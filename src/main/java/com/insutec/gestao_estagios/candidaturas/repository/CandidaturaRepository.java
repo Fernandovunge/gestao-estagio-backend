@@ -38,4 +38,32 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
     Page<Candidatura> doEstudante(@Param("estudanteId") Long estudanteId,
                                   @Param("estado") EstadoCandidatura estado,
                                   Pageable pageable);
+
+    /** Candidaturas às vagas de uma empresa; vagaId/estado null = sem filtro. */
+    @Query("""
+            select c from Candidatura c
+            where c.vaga.empresa.id = :empresaId
+              and (:vagaId is null or c.vaga.id = :vagaId)
+              and (:estado is null or c.estado = :estado)
+            order by c.atualizadaEm desc, c.id desc
+            """)
+    Page<Candidatura> daEmpresa(@Param("empresaId") Long empresaId,
+                                @Param("vagaId") Long vagaId,
+                                @Param("estado") EstadoCandidatura estado,
+                                Pageable pageable);
+
+    /** Candidaturas dos estudantes de uma instituição; filtros null = sem filtro. */
+    @Query("""
+            select c from Candidatura c
+            where c.estudante.instituicao.id = :instituicaoId
+              and (:estado is null or c.estado = :estado)
+              and (:vagaId is null or c.vaga.id = :vagaId)
+              and (:estudanteId is null or c.estudante.id = :estudanteId)
+            order by c.atualizadaEm desc, c.id desc
+            """)
+    Page<Candidatura> daInstituicao(@Param("instituicaoId") Long instituicaoId,
+                                    @Param("estado") EstadoCandidatura estado,
+                                    @Param("vagaId") Long vagaId,
+                                    @Param("estudanteId") Long estudanteId,
+                                    Pageable pageable);
 }

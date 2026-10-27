@@ -24,4 +24,10 @@ public record PerfilEstudanteResponse(
         SituacaoDocumental documentacao,
         CompletudeResponse completude
 ) {
+    /** Cópia sem a situação documental (para a empresa ver o candidato). */
+    public PerfilEstudanteResponse semDocumentacao() {
+        return new PerfilEstudanteResponse(id, nomeCompleto, email, numeroEstudante, curso, anoCurricular,
+                resumo, localizacao, disponibilidade, linkedinUrl, githubUrl, idiomas, competencias, cv,
+                null, completude);
+    }
 }
