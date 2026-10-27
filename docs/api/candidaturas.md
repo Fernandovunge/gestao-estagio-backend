@@ -109,6 +109,7 @@ Só para candidaturas `APROVADA`. Ao confirmar:
 |---|---|---|
 | 422 | `O prazo para responder a esta oferta terminou.` | Prazo ultrapassado. A candidatura fica `EXPIRADA` |
 | 422 | `A vaga já foi preenchida.` | Caso raro de ofertas simultâneas. A candidatura fica `ENCERRADA` |
+| 409 | `O pedido entrou em conflito com outro feito ao mesmo tempo. Tente novamente.` | O mesmo estudante confirmou duas ofertas ao mesmo tempo (por exemplo em dois separadores) |
 
 ### `POST /api/candidaturas/{id}/recusar` e `/desistir`
 
@@ -154,6 +155,8 @@ Ambos os campos são opcionais. Sem `prazoResposta`, o prazo é hoje + 5 dias. S
 |---|---|---|
 | 422 | `O prazo de resposta deve estar entre hoje e 30 dias.` | Prazo no passado ou depois de hoje + 30 |
 | 422 | `Não há lugares disponíveis nesta vaga para mais ofertas.` | Confirmadas + ofertas pendentes já ocupam todos os lugares |
+
+Antes de contar os lugares, as ofertas desta vaga com o prazo já terminado passam logo a `EXPIRADA`, sem esperar pela tarefa de hora a hora. Assim, no fim do prazo de um candidato, a empresa pode aprovar o seguinte de imediato.
 
 O limite de lugares garante que qualquer oferta pode mesmo ser confirmada.
 
