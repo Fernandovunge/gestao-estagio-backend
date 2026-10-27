@@ -5,9 +5,11 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -66,4 +68,9 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                     @Param("vagaId") Long vagaId,
                                     @Param("estudanteId") Long estudanteId,
                                     Pageable pageable);
+
+    /** Grava só a compatibilidade (atualização em massa: não mexe na versão da candidatura). */
+    @Modifying
+    @Query("update Candidatura c set c.compatibilidade = :valor where c.id = :id")
+    int gravarCompatibilidade(@Param("id") Long id, @Param("valor") BigDecimal valor);
 }
