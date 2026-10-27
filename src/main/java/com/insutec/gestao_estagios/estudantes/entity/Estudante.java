@@ -1,11 +1,16 @@
 package com.insutec.gestao_estagios.estudantes.entity;
 
 
+import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -32,6 +37,41 @@ public class Estudante {
             length = 30
     )
     private String numeroEstudante;
+
+    // Dados académicos (geridos pela coordenação).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "curso_id")
+    private Curso curso;
+
+    @Column(name = "ano_curricular")
+    private Short anoCurricular;
+
+    // Dados do perfil (editados pelo próprio estudante).
+    @Column(columnDefinition = "TEXT")
+    private String resumo;
+
+    @Column(length = 180)
+    private String localizacao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Disponibilidade disponibilidade;
+
+    @Column(name = "linkedin_url", length = 255)
+    private String linkedinUrl;
+
+    @Column(name = "github_url", length = 255)
+    private String githubUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cv_ficheiro_id")
+    private Ficheiro cv;
+
+    @OneToMany(mappedBy = "estudante", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<EstudanteCompetencia> competencias = new HashSet<>();
+
+    @OneToMany(mappedBy = "estudante", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<EstudanteIdioma> idiomas = new HashSet<>();
 
     protected Estudante() {
     }

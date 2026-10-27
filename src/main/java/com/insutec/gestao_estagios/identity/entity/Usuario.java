@@ -1,5 +1,6 @@
     package com.insutec.gestao_estagios.identity.entity;
 
+    import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
     import jakarta.persistence.*;
     import lombok.Getter;
     import lombok.Setter;
@@ -41,6 +42,11 @@
 
         @Column(name = "atualizado_em", nullable = false)
         private Instant atualizadoEm;
+
+        // Preenchido para contas INSTITUICAO e ORIENTADOR.
+        @ManyToOne(fetch = FetchType.LAZY)
+        @JoinColumn(name = "instituicao_id")
+        private Instituicao instituicao;
 
         @ManyToMany(fetch = FetchType.LAZY)
         @JoinTable(

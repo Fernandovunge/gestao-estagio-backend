@@ -40,3 +40,9 @@ build/
 .github/modernize/
 src/.github/
 .tsupgrader/
+
+### Ficheiros enviados (CV, documentos) ###
+storage/
+
+### Workspace do plano ###
+.superpowers/
