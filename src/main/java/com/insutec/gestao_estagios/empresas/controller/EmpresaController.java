@@ -1,9 +1,9 @@
 package com.insutec.gestao_estagios.empresas.controller;
 
 import com.insutec.gestao_estagios.empresas.dto.*;
-// >>> NOVO: DTO que devolve a empresa aprovada + palavra-passe temporária
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.empresas.service.EmpresaService;
+import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,8 +25,7 @@ public class EmpresaController {
         this.empresaService = empresaService;
     }
 
-    // >>> ALTERADO: removido @PreAuthorize("hasAnyRole('ADMIN', 'EMPRESA')").
-    // >>> O registo é público; o parâmetro "autenticacao" pode vir null (utilizador anónimo).
+    // Registo público: "autenticacao" pode vir null (utilizador anónimo).
     @PostMapping
     public ResponseEntity<EmpresaResponse> registarEmpresa(
             @Valid @RequestBody RegistrarEmpresaRequest request,
@@ -104,6 +103,28 @@ public class EmpresaController {
         return ResponseEntity.ok(resposta);
     }
 
+
+    /**
+     * Gera um novo link de ativação (o anterior deixa de valer).
+     */
+    @PostMapping("/{id}/reenviar-convite")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EmpresaConviteResponse> reenviarConvite(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(empresaService.reenviarConvite(id));
+    }
+
+    /**
+     * Público: a empresa define a senha usando o token do convite.
+     */
+    @PostMapping("/ativar-conta")
+    public ResponseEntity<Void> ativarConta(
+            @Valid @RequestBody AtivarContaRequest request) {
+
+        empresaService.ativarContaPrimeiroAcesso(request);
+        return ResponseEntity.noContent().build();
+    }
 
     @PatchMapping("/{id}/rejeitar")
     @PreAuthorize("hasRole('ADMIN')")

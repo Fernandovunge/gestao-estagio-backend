@@ -1,9 +1,6 @@
 spring:
   application:
     name: gestao-estagios
-  security:
-    user:
-      name: admin
   config:
     import: "optional:file:.env[.properties]"
   datasource:
@@ -20,35 +17,34 @@ spring:
       hibernate:
         format_sql: true
 
-  # 👇 O bloco flyway foi movido para dentro de "spring:"
   flyway:
     enabled: true
-    clean-disabled: false
-    baseline-on-migrate: true
-    clean-on-validation-error: true
-    repair-on-migrate: true
-    validate-on-migrate: false
     locations: classpath:db/migration
+    # Nunca apagar a base automaticamente. Se uma migration já aplicada
+    # for editada, a aplicação recusa arrancar em vez de perder dados:
+    # crie sempre uma nova migration (V9__..., V10__...).
+    clean-disabled: true
+    validate-on-migrate: true
+    baseline-on-migrate: true
 
-  logging:
-    level:
-      org.springframework.security: DEBUG
-      org.springframework.security.oauth2: DEBUG
+logging:
+  level:
+    org.springframework.security: INFO
 
-# 👇 Propriedades exclusivas da sua aplicação (customizadas)
 app:
   jwt:
     issuer: gestao-estagios-insutec
-    expiracao-segundos: 3600
+    expiracao: 3600   # segundos
     secret: ${JWT_SECRET}
 
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:4200}
 
   bootstrap-admin:
     nome: ${BOOTSTRAP_ADMIN_NOME:}
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
     senha: ${BOOTSTRAP_ADMIN_SENHA:}
 
-# 👇 Movidos para a raiz (fora de "app:"), que é onde o Spring os procura
 server:
   port: ${SERVER_PORT:8080}
 

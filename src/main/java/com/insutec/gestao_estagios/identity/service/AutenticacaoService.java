@@ -57,17 +57,19 @@ public class AutenticacaoService {
      */
     @Transactional(readOnly = true)
     public LoginResponse autenticar(LoginRequest request){
-        String identificador = request.identificador().trim().toLowerCase(Locale.ROOT);
+        // O identificador pode ser o número de estudante ou o email.
+        String identificador = request.identificador().trim();
 
         Usuario usuario;
-        Optional<Estudante> resultado = estudanteRepository.findByNumeroEstudante(identificador);
+        Optional<Estudante> resultado =
+                estudanteRepository.findByNumeroEstudanteIgnoreCase(identificador);
 
         if(resultado.isPresent()){
             usuario = resultado.get().getUsuario();
         }else {
-            usuario = usuarioRepository.findByEmail(identificador).orElseThrow(
-                    this::credenciaisInvalidas
-            );
+            usuario = usuarioRepository
+                    .findByEmail(identificador.toLowerCase(Locale.ROOT))
+                    .orElseThrow(this::credenciaisInvalidas);
         }
 
         if(!Boolean.TRUE.equals(usuario.getContaAtiva()) || !Boolean.TRUE.equals(usuario.getContaNaoBloqueada())){

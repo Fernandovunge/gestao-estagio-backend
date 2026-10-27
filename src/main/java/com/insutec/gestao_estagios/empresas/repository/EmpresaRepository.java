@@ -14,7 +14,7 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
 
     Optional<Empresa> findByNif(String nif);
 
-    Optional<Empresa> findByUsuarioResponsavel_Email(String email);
+    Optional<Empresa> findByUsuarioResponsavel_Id(Long usuarioId);
 
     Page<Empresa> findByNomeContainingIgnoreCaseOrNifContainingIgnoreCase(
             String nome,

@@ -38,8 +38,10 @@ public class SecurityConfig {
                         "/api/auth/login").permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/empresas"
+                                "/api/empresas",
+                                "/api/empresas/ativar-conta"
                         ).permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
 
                         .requestMatchers(
                         HttpMethod.POST,

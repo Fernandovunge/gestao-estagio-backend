@@ -77,7 +77,7 @@ public class EmpresaService {
             PasswordEncoder passwordEncoder,
             ConviteEmpresaRepository conviteEmpresaRepository,
 
-            @Value("${app.frontend.url:http://localhost:3000}") String urlFrontend)  {
+            @Value("${app.frontend.url}") String urlFrontend)  {
 
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -611,22 +611,60 @@ public class EmpresaService {
         );
 
         Empresa guardada = empresaRepository.save(empresa);
-        if (emailAlterado
-                && guardada.getEstadoAprovacao()
-                == EstadoAprovacaoEmpresa.APROVADA
-                && guardada.getUsuarioResponsavel() != null
-                && !Boolean.TRUE.equals(
-                guardada.getUsuarioResponsavel().getContaAtiva()
-        )) {
 
-            conviteEmpresaRepository.deleteByEmpresaId(
-                    guardada.getId()
-            );
-
-            criarContaEmpresa(guardada);
+        // Se a conta ainda não foi ativada, o convite antigo foi gerado
+        // para o email anterior: deixa de valer. A conta responsável já
+        // existe (o email foi sincronizado acima), por isso não se cria
+        // outra. O administrador gera o novo link com reenviarConvite.
+        if (emailAlterado && aguardaAtivacao(guardada)) {
+            conviteEmpresaRepository.deleteByEmpresaId(guardada.getId());
         }
 
         return converterParaResponse(guardada);
+    }
+
+    // =========================================================
+    // 7. REENVIO DO CONVITE
+    // =========================================================
+
+    /**
+     * Gera um novo link de ativação (por exemplo, quando o anterior
+     * expirou). Só se aplica a empresas aprovadas cuja conta ainda
+     * não foi ativada.
+     */
+    @Transactional
+    public EmpresaConviteResponse reenviarConvite(Long id) {
+
+        Empresa empresa = obterEntidade(id);
+
+        if (empresa.getEstadoAprovacao() != EstadoAprovacaoEmpresa.APROVADA) {
+            throw new RegraNegocioException(
+                    "Só é possível reenviar o convite a empresas aprovadas."
+            );
+        }
+
+        if (!Boolean.TRUE.equals(empresa.getContaAtiva())) {
+            throw new RegraNegocioException(
+                    "A empresa está desativada. Ative-a antes de reenviar o convite."
+            );
+        }
+
+        if (!aguardaAtivacao(empresa)) {
+            throw new RegraNegocioException(
+                    "A conta desta empresa já foi ativada."
+            );
+        }
+
+        conviteEmpresaRepository.deleteByEmpresaId(empresa.getId());
+
+        return criarConvite(empresa);
+    }
+
+    private boolean aguardaAtivacao(Empresa empresa) {
+        return empresa.getEstadoAprovacao() == EstadoAprovacaoEmpresa.APROVADA
+                && empresa.getUsuarioResponsavel() != null
+                && !Boolean.TRUE.equals(
+                        empresa.getUsuarioResponsavel().getContaAtiva());
     }
 
     private void sincronizarEmailConta(

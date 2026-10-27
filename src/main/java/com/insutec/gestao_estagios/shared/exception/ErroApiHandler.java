@@ -1,4 +1,3 @@
-
 package com.insutec.gestao_estagios.shared.exception;
 
 import org.slf4j.Logger;
@@ -6,9 +5,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ErroApiHandler {
@@ -19,28 +23,44 @@ public class ErroApiHandler {
     @ExceptionHandler(RecursoDuplicadoException.class)
     public ResponseEntity<MensagemErro> tratarRecursoDuplicado(
             RecursoDuplicadoException excecao) {
-
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(new MensagemErro(excecao.getMessage()));
+        return resposta(HttpStatus.CONFLICT, excecao.getMessage());
     }
 
-    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    @ExceptionHandler({
+            RecursoNaoEncontradoException.class,
+            EntidadadeNaoEcontrada.class
+    })
     public ResponseEntity<MensagemErro> tratarRecursoNaoEncontrado(
-            RecursoNaoEncontradoException excecao) {
-
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(new MensagemErro(excecao.getMessage()));
+            RuntimeException excecao) {
+        return resposta(HttpStatus.NOT_FOUND, excecao.getMessage());
     }
 
     @ExceptionHandler(RegraNegocioException.class)
     public ResponseEntity<MensagemErro> tratarRegraNegocio(
             RegraNegocioException excecao) {
+        return resposta(HttpStatus.UNPROCESSABLE_ENTITY, excecao.getMessage());
+    }
 
+    @ExceptionHandler(AcessoNegadoException.class)
+    public ResponseEntity<MensagemErro> tratarAcessoNegado(
+            AcessoNegadoException excecao) {
+        return resposta(HttpStatus.FORBIDDEN, excecao.getMessage());
+    }
+
+    // Lançada pelo @PreAuthorize quando o papel não é suficiente.
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<MensagemErro> tratarSemPermissao(
+            AccessDeniedException excecao) {
+        return resposta(HttpStatus.FORBIDDEN,
+                "Não tem permissão para executar esta operação.");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<MensagemErro> tratarResponseStatus(
+            ResponseStatusException excecao) {
         return ResponseEntity
-                .status(HttpStatus.UNPROCESSABLE_ENTITY)
-                .body(new MensagemErro(excecao.getMessage()));
+                .status(excecao.getStatusCode())
+                .body(new MensagemErro(excecao.getReason()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -54,9 +74,18 @@ public class ErroApiHandler {
                 .map(erro -> erro.getDefaultMessage())
                 .orElse("Os dados enviados são inválidos.");
 
-        return ResponseEntity
-                .badRequest()
-                .body(new MensagemErro(mensagem));
+        return resposta(HttpStatus.BAD_REQUEST, mensagem);
+    }
+
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class
+    })
+    public ResponseEntity<MensagemErro> tratarPedidoMalFormado(
+            Exception excecao) {
+        return resposta(HttpStatus.BAD_REQUEST,
+                "O pedido contém dados em falta ou num formato inválido.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -65,11 +94,13 @@ public class ErroApiHandler {
 
         log.warn("Ocorreu um conflito de integridade na base de dados.");
 
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(new MensagemErro(
-                        "Os dados entram em conflito com um registo existente."
-                ));
+        return resposta(HttpStatus.CONFLICT,
+                "Os dados entram em conflito com um registo existente.");
+    }
+
+    private ResponseEntity<MensagemErro> resposta(
+            HttpStatus estado, String mensagem) {
+        return ResponseEntity.status(estado).body(new MensagemErro(mensagem));
     }
 
     public record MensagemErro(String mensagem) {}
