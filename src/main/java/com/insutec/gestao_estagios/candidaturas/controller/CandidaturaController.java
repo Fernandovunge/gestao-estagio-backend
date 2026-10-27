@@ -2,7 +2,10 @@ package com.insutec.gestao_estagios.candidaturas.controller;
 
 import com.insutec.gestao_estagios.candidaturas.dto.CandidatarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
+import com.insutec.gestao_estagios.candidaturas.dto.DecisaoRequest;
+import com.insutec.gestao_estagios.candidaturas.dto.EntrevistaRequest;
 import com.insutec.gestao_estagios.candidaturas.service.CandidaturaService;
+import com.insutec.gestao_estagios.candidaturas.service.SelecaoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,9 +17,38 @@ import org.springframework.web.bind.annotation.*;
 public class CandidaturaController {
 
     private final CandidaturaService candidaturaService;
+    private final SelecaoService selecaoService;
 
-    public CandidaturaController(CandidaturaService candidaturaService) {
+    public CandidaturaController(CandidaturaService candidaturaService, SelecaoService selecaoService) {
         this.candidaturaService = candidaturaService;
+        this.selecaoService = selecaoService;
+    }
+
+    // ---------- empresa ----------
+
+    /** Marca ou reagenda a entrevista. */
+    @PutMapping("/candidaturas/{id}/entrevista")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public CandidaturaResponse marcarEntrevista(@PathVariable Long id,
+                                                @Valid @RequestBody EntrevistaRequest request,
+                                                Authentication autenticacao) {
+        return selecaoService.marcarEntrevista(id, request, autenticacao);
+    }
+
+    @PostMapping("/candidaturas/{id}/nao-selecionar")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public CandidaturaResponse naoSelecionar(@PathVariable Long id,
+                                             @Valid @RequestBody(required = false) DecisaoRequest request,
+                                             Authentication autenticacao) {
+        return selecaoService.naoSelecionar(id, request, autenticacao);
+    }
+
+    @PostMapping("/candidaturas/{id}/reprovar")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public CandidaturaResponse reprovar(@PathVariable Long id,
+                                        @Valid @RequestBody(required = false) DecisaoRequest request,
+                                        Authentication autenticacao) {
+        return selecaoService.reprovar(id, request, autenticacao);
     }
 
     @PostMapping("/vagas/{vagaId}/candidaturas")
