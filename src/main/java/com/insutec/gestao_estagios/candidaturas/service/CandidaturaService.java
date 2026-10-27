@@ -17,13 +17,17 @@ import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.candidaturas.entity.OrigemTransicao;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 /** Ações do estudante sobre as suas candidaturas. */
@@ -38,19 +42,79 @@ public class CandidaturaService {
     private final DocumentacaoService documentacaoService;
     private final CandidaturasProperties propriedades;
     private final CandidaturaMapper mapper;
+    private final AcessoCandidatura acesso;
+    private final EncerramentoCandidaturas encerramento;
+
+    static final String VAGA_PREENCHIDA = "Encerrada automaticamente: a vaga foi preenchida.";
 
     public CandidaturaService(CandidaturaRepository candidaturaRepository,
                               VagaRepository vagaRepository,
                               EstudanteAtual estudanteAtual,
                               DocumentacaoService documentacaoService,
                               CandidaturasProperties propriedades,
-                              CandidaturaMapper mapper) {
+                              CandidaturaMapper mapper,
+                              AcessoCandidatura acesso,
+                              EncerramentoCandidaturas encerramento) {
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
         this.estudanteAtual = estudanteAtual;
         this.documentacaoService = documentacaoService;
         this.propriedades = propriedades;
         this.mapper = mapper;
+        this.acesso = acesso;
+        this.encerramento = encerramento;
+    }
+
+    /**
+     * O estudante aceita a oferta. A vaga fica bloqueada durante a confirmação
+     * para que pedidos simultâneos não ultrapassem os lugares.
+     */
+    @Transactional
+    public CandidaturaResponse confirmar(Long id, Authentication autor) {
+        Candidatura c = acesso.doEstudante(id, autor);
+        Vaga vaga = vagaRepository.findByIdParaAtualizar(c.getVaga().getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Vaga não encontrada."));
+
+        if (c.getEstado() == EstadoCandidatura.APROVADA
+                && c.getPrazoResposta() != null && c.getPrazoResposta().isBefore(Instant.now())) {
+            encerramento.expirarEmNovaTransacao(c.getId());
+            throw new RegraNegocioException("O prazo para responder a esta oferta terminou.");
+        }
+        if (c.getEstado() == EstadoCandidatura.APROVADA && confirmadas(vaga) >= vaga.getNumeroVagas()) {
+            encerramento.encerrarEmNovaTransacao(c.getId(), VAGA_PREENCHIDA);
+            throw new RegraNegocioException("A vaga já foi preenchida.");
+        }
+
+        Usuario estudante = c.getEstudante().getUsuario();
+        c.mudarPara(EstadoCandidatura.CONFIRMADA, "confirmar", OrigemTransicao.ESTUDANTE, estudante, null);
+        candidaturaRepository.save(c);
+        encerramento.retirarOutras(c);
+
+        if (confirmadas(vaga) >= vaga.getNumeroVagas()) {
+            vaga.setEstado(EstadoVaga.ENCERRADA);
+            encerramento.encerrarAtivasDaVaga(vaga.getId(), VAGA_PREENCHIDA);
+        }
+        return mapper.paraEstudante(c);
+    }
+
+    @Transactional
+    public CandidaturaResponse recusar(Long id, Authentication autor) {
+        return responder(id, EstadoCandidatura.RECUSADA, "recusar", autor);
+    }
+
+    @Transactional
+    public CandidaturaResponse desistir(Long id, Authentication autor) {
+        return responder(id, EstadoCandidatura.DESISTIU, "desistir de", autor);
+    }
+
+    private CandidaturaResponse responder(Long id, EstadoCandidatura destino, String acao, Authentication autor) {
+        Candidatura c = acesso.doEstudante(id, autor);
+        c.mudarPara(destino, acao, OrigemTransicao.ESTUDANTE, c.getEstudante().getUsuario(), null);
+        return mapper.paraEstudante(candidaturaRepository.save(c));
+    }
+
+    private long confirmadas(Vaga vaga) {
+        return candidaturaRepository.countByVaga_IdAndEstadoIn(vaga.getId(), EnumSet.of(EstadoCandidatura.CONFIRMADA));
     }
 
     /** Regras pela ordem da spec (secção 2): a primeira que falhar define o erro. */

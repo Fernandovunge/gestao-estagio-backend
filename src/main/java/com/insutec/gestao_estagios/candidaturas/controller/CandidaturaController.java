@@ -25,6 +25,26 @@ public class CandidaturaController {
         this.selecaoService = selecaoService;
     }
 
+    // ---------- estudante ----------
+
+    @PostMapping("/candidaturas/{id}/confirmar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public CandidaturaResponse confirmar(@PathVariable Long id, Authentication autenticacao) {
+        return candidaturaService.confirmar(id, autenticacao);
+    }
+
+    @PostMapping("/candidaturas/{id}/recusar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public CandidaturaResponse recusar(@PathVariable Long id, Authentication autenticacao) {
+        return candidaturaService.recusar(id, autenticacao);
+    }
+
+    @PostMapping("/candidaturas/{id}/desistir")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public CandidaturaResponse desistir(@PathVariable Long id, Authentication autenticacao) {
+        return candidaturaService.desistir(id, autenticacao);
+    }
+
     // ---------- empresa ----------
 
     /** Marca ou reagenda a entrevista. */

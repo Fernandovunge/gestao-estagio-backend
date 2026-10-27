@@ -52,7 +52,7 @@ class CandidaturaServiceCandidatarTest {
     @BeforeEach
     void preparar() {
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, estudanteAtual,
-                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper());
+                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null);
         estudante = estudante(10);
         vaga = vaga(5, empresa(3), 2);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
