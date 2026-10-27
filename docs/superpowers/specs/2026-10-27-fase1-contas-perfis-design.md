@@ -150,14 +150,14 @@ A entidade `Usuario` passa a mapear `instituicao_id` (`@ManyToOne` LAZY, opciona
   existir a verificação por IA.
 
 ### Envio pelo estudante
-- Formatos: PDF, JPEG, PNG, confirmados pelo conteúdo (`%PDF-`, `FF D8 FF`,
-  `89 50 4E 47`) e não só pelo `Content-Type`. Máximo 5 MB.
+- Formato: **só PDF** nesta fase (`application/pdf` e conteúdo a começar por
+  `%PDF-`), igual ao CV. Máximo 5 MB. Imagens (JPEG/PNG) podem ser aceites mais tarde.
 - Um documento por tipo. Reenviar substitui o anterior, volta a `PENDENTE` e limpa
   a validação; o ficheiro antigo é apagado do disco depois do commit.
 - Um documento `VALIDADO` **não** pode ser substituído nem apagado pelo estudante
   (evita trocar o ficheiro depois de validado). Para o corrigir, a coordenação
   rejeita-o primeiro.
-- Guardado em `${app.storage.dir}/documentos/<ano>/<uuid>.<ext>`.
+- Guardado em `${app.storage.dir}/documentos/<ano>/<uuid>.pdf`.
 
 ### Validação pela coordenação (INSTITUICAO, ADMIN)
 - **Fila de pendentes:** ordenada pelo envio mais antigo, com filtro por tipo.
@@ -268,7 +268,7 @@ não é teu, 409 duplicado (email, curso), 422 regra de negócio, 413 ficheiro g
 ## 8. Testes
 
 - Unitários (Mockito): normalização de competências, completude do perfil,
-  validação do formato dos ficheiros, gerador de senha, regras de quem pode repor
+  validação do PDF (CV e documentos), gerador de senha, regras de quem pode repor
   senha de quem, isolamento empresa ↔ supervisores, situação documental
   (`podeCandidatar` / `documentosValidados`), substituição bloqueada de documento
   validado, validação em lote com IDs mistos.
