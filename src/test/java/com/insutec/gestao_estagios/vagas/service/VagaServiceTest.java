@@ -2,7 +2,7 @@ package com.insutec.gestao_estagios.vagas.service;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
-import com.insutec.gestao_estagios.empresas.repository.EmpresaRepository;
+import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -35,7 +35,7 @@ class VagaServiceTest {
     private VagaRepository vagaRepository;
 
     @Mock
-    private EmpresaRepository empresaRepository;
+    private EmpresaAtual empresaAtual;
 
     @InjectMocks
     private VagaService vagaService;
@@ -63,9 +63,8 @@ class VagaServiceTest {
     }
 
     @Test
-    void registarVagaEncontraEmpresaPeloIdDoUtilizador() {
-        when(empresaRepository.findByUsuarioResponsavel_Id(5L))
-                .thenReturn(Optional.of(empresa));
+    void registarVagaFicaEmRascunhoNaEmpresaDoAutor() {
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
         when(vagaRepository.save(any(Vaga.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
@@ -79,20 +78,8 @@ class VagaServiceTest {
     }
 
     @Test
-    void utilizadorSemEmpresaRecebeAcessoNegado() {
-        when(empresaRepository.findByUsuarioResponsavel_Id(5L))
-                .thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> vagaService.registarVaga(
-                pedido("REMOTO", LocalDate.now().plusDays(10)),
-                autenticacao))
-                .isInstanceOf(AcessoNegadoException.class);
-    }
-
-    @Test
     void modalidadeInvalidaEhRegraDeNegocio() {
-        when(empresaRepository.findByUsuarioResponsavel_Id(5L))
-                .thenReturn(Optional.of(empresa));
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
 
         assertThatThrownBy(() -> vagaService.registarVaga(
                 pedido("NAVIO", LocalDate.now().plusDays(10)),
@@ -111,8 +98,7 @@ class VagaServiceTest {
         vaga.setEstado(EstadoVaga.RASCUNHO);
         vaga.setDataLimiteCandidatura(LocalDate.now().plusDays(5));
 
-        when(empresaRepository.findByUsuarioResponsavel_Id(5L))
-                .thenReturn(Optional.of(empresa));
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
         when(vagaRepository.findById(1L)).thenReturn(Optional.of(vaga));
 
         assertThatThrownBy(() -> vagaService.publicarVaga(1L, autenticacao))

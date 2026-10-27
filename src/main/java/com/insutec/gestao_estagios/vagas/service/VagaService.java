@@ -2,7 +2,7 @@ package com.insutec.gestao_estagios.vagas.service;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
-import com.insutec.gestao_estagios.empresas.repository.EmpresaRepository;
+import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -26,14 +26,14 @@ import java.util.Set;
 public class VagaService {
 
     private final VagaRepository vagaRepository;
-    private final EmpresaRepository empresaRepository;
+    private final EmpresaAtual empresaAtual;
 
     public VagaService(
             VagaRepository vagaRepository,
-            EmpresaRepository empresaRepository
+            EmpresaAtual empresaAtual
     ) {
         this.vagaRepository = vagaRepository;
-        this.empresaRepository = empresaRepository;
+        this.empresaAtual = empresaAtual;
     }
 
     @Transactional
@@ -158,26 +158,7 @@ public class VagaService {
             Set.of("PRESENCIAL", "REMOTO", "HIBRIDO");
 
     private Empresa obterEmpresaAutenticada(Authentication autenticacao) {
-        if (autenticacao == null || !autenticacao.isAuthenticated()) {
-            throw new AcessoNegadoException(
-                    "É necessário iniciar sessão para executar esta operação."
-            );
-        }
-
-        // O "subject" do JWT é o ID do utilizador (ver JwtService).
-        Long usuarioId;
-        try {
-            usuarioId = Long.valueOf(autenticacao.getName().trim());
-        } catch (NumberFormatException ex) {
-            throw new AcessoNegadoException(
-                    "Não foi possível identificar o utilizador autenticado."
-            );
-        }
-
-        return empresaRepository.findByUsuarioResponsavel_Id(usuarioId)
-                .orElseThrow(() -> new AcessoNegadoException(
-                        "O utilizador autenticado não está associado a uma empresa."
-                ));
+        return empresaAtual.obter(autenticacao);
     }
 
     private void validarEmpresaParaPublicacao(Empresa empresa) {
