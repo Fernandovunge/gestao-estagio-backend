@@ -1,0 +1,127 @@
+package com.insutec.gestao_estagios.documentos.service;
+
+import com.insutec.gestao_estagios.documentos.dto.DocumentoPendenteResponse;
+import com.insutec.gestao_estagios.documentos.dto.DocumentoResponse;
+import com.insutec.gestao_estagios.documentos.dto.RejeitarDocumentoRequest;
+import com.insutec.gestao_estagios.documentos.dto.ResultadoLoteResponse;
+import com.insutec.gestao_estagios.documentos.dto.ValidarLoteRequest;
+import com.insutec.gestao_estagios.documentos.entity.DocumentoEstudante;
+import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.OrigemValidacao;
+import com.insutec.gestao_estagios.documentos.repository.DocumentoEstudanteRepository;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+
+/** Validação manual dos documentos pela coordenação. */
+@Service
+public class ValidacaoDocumentoService {
+
+    private final DocumentoEstudanteRepository documentoRepository;
+    private final ContaService contaService;
+    private final UsuarioAtual usuarioAtual;
+    private final ArmazenamentoFicheiros armazenamento;
+
+    public ValidacaoDocumentoService(DocumentoEstudanteRepository documentoRepository,
+                                     ContaService contaService,
+                                     UsuarioAtual usuarioAtual,
+                                     ArmazenamentoFicheiros armazenamento) {
+        this.documentoRepository = documentoRepository;
+        this.contaService = contaService;
+        this.usuarioAtual = usuarioAtual;
+        this.armazenamento = armazenamento;
+    }
+
+    /** Fila de pendentes, mais antigos primeiro. tipoId null = todos os tipos. */
+    @Transactional(readOnly = true)
+    public Page<DocumentoPendenteResponse> pendentes(Long tipoId, Pageable pageable, Authentication autor) {
+        Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
+        return documentoRepository.fila(EstadoDocumento.PENDENTE, instituicaoId, tipoId, pageable)
+                .map(DocumentoPendenteResponse::de);
+    }
+
+    @Transactional
+    public ResultadoLoteResponse validarLote(ValidarLoteRequest request, Authentication autor) {
+        Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
+        Usuario validador = usuarioAtual.usuario(autor);
+        Instant agora = Instant.now();
+
+        int validados = 0;
+        List<ResultadoLoteResponse.Ignorado> ignorados = new ArrayList<>();
+
+        for (Long id : new LinkedHashSet<>(request.ids())) {
+            Optional<DocumentoEstudante> encontrado = daInstituicao(id, instituicaoId);
+            if (encontrado.isEmpty()) {
+                ignorados.add(new ResultadoLoteResponse.Ignorado(id, "Documento não encontrado."));
+                continue;
+            }
+
+            DocumentoEstudante documento = encontrado.get();
+            switch (documento.getEstado()) {
+                case VALIDADO -> ignorados.add(
+                        new ResultadoLoteResponse.Ignorado(id, "O documento já está validado."));
+                case REJEITADO -> ignorados.add(
+                        new ResultadoLoteResponse.Ignorado(id, "O documento está rejeitado."));
+                case PENDENTE -> {
+                    documento.setEstado(EstadoDocumento.VALIDADO);
+                    documento.setMotivoRejeicao(null);
+                    registarDecisao(documento, validador, agora);
+                    validados++;
+                }
+            }
+        }
+
+        return new ResultadoLoteResponse(validados, List.copyOf(ignorados));
+    }
+
+    /**
+     * Rejeita um documento. Também serve para reabrir um documento já
+     * validado, para que o estudante o possa substituir.
+     */
+    @Transactional
+    public DocumentoResponse rejeitar(Long id, RejeitarDocumentoRequest request, Authentication autor) {
+        Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
+        DocumentoEstudante documento = daInstituicao(id, instituicaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+
+        documento.setEstado(EstadoDocumento.REJEITADO);
+        documento.setMotivoRejeicao(request.motivo().trim());
+        registarDecisao(documento, usuarioAtual.usuario(autor), Instant.now());
+        return DocumentoResponse.de(documentoRepository.save(documento));
+    }
+
+    @Transactional(readOnly = true)
+    public ResponseEntity<Resource> descarregar(Long documentoId, Authentication autor) {
+        Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
+        DocumentoEstudante documento = daInstituicao(documentoId, instituicaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+        return RespostaFicheiro.pdf(documento.getFicheiro(), armazenamento.ler(documento.getFicheiro()));
+    }
+
+    private Optional<DocumentoEstudante> daInstituicao(Long id, Long instituicaoId) {
+        return documentoRepository.findById(id)
+                .filter(d -> d.getTipoDocumento().getInstituicao().getId().equals(instituicaoId));
+    }
+
+    private static void registarDecisao(DocumentoEstudante documento, Usuario autor, Instant quando) {
+        documento.setValidadoPor(autor);
+        documento.setValidadoEm(quando);
+        documento.setOrigemValidacao(OrigemValidacao.MANUAL);
+    }
+}
