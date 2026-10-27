@@ -202,6 +202,15 @@ esperar_vetores; verifica "recálculo concluído" "[ $? = 0 ]"
 pedido GET "/candidaturas/empresa?vagaId=$VJ&ordenar=compatibilidade" "$EX"
 passo "ordem mantém-se depois do recálculo" 200 "[c['id'] for c in d['content']] == [$CA, $CB]"
 
+# ---------- trocar o CV depois de extraído ----------
+python3 scripts/gerar-cv-pdf.py "$TMP/cv2.pdf" "Novo CV: desenvolvimento web com Java, Spring Boot, Angular e PostgreSQL" \
+  "Projeto final: plataforma de gestao de estagios com recomendacoes por inteligencia artificial"
+pedido POST /estudantes/me/cv "$EA" -F "ficheiro=@$TMP/cv2.pdf;type=application/pdf"
+passo "trocar o CV depois de extraído" 201
+esperar_vetores; verifica "texto do novo CV extraído" "[ \"$(sql "select position('Angular' in cv_texto) > 0 from estudante where usuario_id=$EA_ID")\" = t ]"
+pedido DELETE /estudantes/me/cv "$EA"; passo "apagar o CV depois de extraído" 204
+esperar_vetores; verifica "texto do CV apagado" "[ -z \"$(sql "select cv_texto from estudante where usuario_id=$EA_ID")\" ]"
+
 # ---------- Python desligado ----------
 kill "$PID_IA" 2>/dev/null; wait "$PID_IA" 2>/dev/null; PID_IA=""
 json PUT /estudantes/me/perfil "$EA" '{"resumo":"Programador backend Java.","localizacao":"Luanda","disponibilidade":"REMOTO","aceitaDeslocar":true}'
