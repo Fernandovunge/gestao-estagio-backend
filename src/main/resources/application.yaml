@@ -9,6 +9,11 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   jpa:
     open-in-view: false
     hibernate:
@@ -39,6 +44,10 @@ app:
 
   frontend:
     url: ${FRONTEND_URL:http://localhost:4200}
+
+  # Pasta onde ficam os PDFs enviados (CV, documentos). Fora do git.
+  storage:
+    dir: ${STORAGE_DIR:./storage}
 
   bootstrap-admin:
     nome: ${BOOTSTRAP_ADMIN_NOME:}

@@ -12,6 +12,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -80,12 +82,19 @@ public class ErroApiHandler {
     @ExceptionHandler({
             HttpMessageNotReadableException.class,
             MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class
+            MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class
     })
     public ResponseEntity<MensagemErro> tratarPedidoMalFormado(
             Exception excecao) {
         return resposta(HttpStatus.BAD_REQUEST,
                 "O pedido contém dados em falta ou num formato inválido.");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<MensagemErro> tratarFicheiroGrande(
+            MaxUploadSizeExceededException excecao) {
+        return resposta(HttpStatus.CONTENT_TOO_LARGE, "O ficheiro excede o limite de 5 MB.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

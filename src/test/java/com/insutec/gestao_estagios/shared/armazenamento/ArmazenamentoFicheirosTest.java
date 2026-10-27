@@ -1,0 +1,73 @@
+package com.insutec.gestao_estagios.shared.armazenamento;
+
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+
+@ExtendWith(MockitoExtension.class)
+class ArmazenamentoFicheirosTest {
+
+    @TempDir Path raiz;
+    @Mock FicheiroRepository ficheiroRepository;
+
+    private ArmazenamentoFicheiros armazenamento;
+    private final Usuario dono = usuario(10, "aluno@x.ao", "ESTUDANTE");
+    private final MockMultipartFile pdf = new MockMultipartFile(
+            "ficheiro", "meu cv.pdf", "application/pdf", ValidadorPdfTest.PDF);
+
+    @BeforeEach
+    void preparar() {
+        armazenamento = new ArmazenamentoFicheiros(raiz.toString(), ficheiroRepository);
+        lenient().when(ficheiroRepository.save(any(Ficheiro.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void guardarPdfGravaDentroDaRaizComHashCorreto() throws Exception {
+        Ficheiro ficheiro = armazenamento.guardarPdf(pdf, "cv", dono);
+
+        Path gravado = raiz.resolve(ficheiro.getCaminhoRelativo());
+        assertThat(gravado.normalize()).startsWith(raiz);
+        assertThat(Files.readAllBytes(gravado)).isEqualTo(ValidadorPdfTest.PDF);
+        assertThat(ficheiro.getCaminhoRelativo()).startsWith("cv/").endsWith(".pdf");
+        assertThat(ficheiro.getNomeOriginal()).isEqualTo("meu cv.pdf");
+        assertThat(ficheiro.getTamanhoBytes()).isEqualTo(ValidadorPdfTest.PDF.length);
+        assertThat(ficheiro.getDono()).isSameAs(dono);
+
+        String esperado = HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(ValidadorPdfTest.PDF));
+        assertThat(ficheiro.getHashSha256()).isEqualTo(esperado);
+    }
+
+    @Test
+    void pastaComPontoPontoEhRecusada() {
+        assertThatThrownBy(() -> armazenamento.guardarPdf(pdf, "../fora", dono))
+                .isInstanceOf(RegraNegocioException.class);
+    }
+
+    @Test
+    void apagarSemTransacaoRemoveODoDisco() throws Exception {
+        Ficheiro ficheiro = armazenamento.guardarPdf(pdf, "cv", dono);
+        Path gravado = raiz.resolve(ficheiro.getCaminhoRelativo());
+
+        armazenamento.apagar(ficheiro);
+
+        assertThat(Files.exists(gravado)).isFalse();
+    }
+}

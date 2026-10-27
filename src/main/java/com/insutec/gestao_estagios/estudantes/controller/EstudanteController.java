@@ -7,7 +7,12 @@ import com.insutec.gestao_estagios.estudantes.dto.SubstituirCompetenciasRequest;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteRegistadoResponse;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.ResgistroEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.service.CvService;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteCompetenciaService;
+import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
 
 import jakarta.validation.Valid;
@@ -29,11 +34,14 @@ public class EstudanteController {
 
     private final EstudanteService estudanteService;
     private final EstudanteCompetenciaService competenciaService;
+    private final CvService cvService;
 
     public EstudanteController(EstudanteService estudanteService,
-                               EstudanteCompetenciaService competenciaService) {
+                               EstudanteCompetenciaService competenciaService,
+                               CvService cvService) {
         this.estudanteService = estudanteService;
         this.competenciaService = competenciaService;
+        this.cvService = cvService;
     }
 
     // =========================================================
@@ -47,6 +55,34 @@ public class EstudanteController {
             @Valid @RequestBody SubstituirCompetenciasRequest request,
             Authentication autenticacao) {
         return competenciaService.substituirMinhas(autenticacao, request.competencias());
+    }
+
+    /** Envia (ou substitui) o CV em PDF. Campo multipart: "ficheiro". */
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @PostMapping(value = "/me/cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public FicheiroResponse enviarCv(@RequestParam("ficheiro") MultipartFile ficheiro,
+                                     Authentication autenticacao) {
+        return cvService.enviar(autenticacao, ficheiro);
+    }
+
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @GetMapping("/me/cv")
+    public ResponseEntity<Resource> descarregarMeuCv(Authentication autenticacao) {
+        return cvService.descarregarMeu(autenticacao);
+    }
+
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @DeleteMapping("/me/cv")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void apagarCv(Authentication autenticacao) {
+        cvService.apagarMeu(autenticacao);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'ORIENTADOR')")
+    @GetMapping("/{id}/cv")
+    public ResponseEntity<Resource> descarregarCvDoEstudante(@PathVariable Long id) {
+        return cvService.descarregarDoEstudante(id);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")

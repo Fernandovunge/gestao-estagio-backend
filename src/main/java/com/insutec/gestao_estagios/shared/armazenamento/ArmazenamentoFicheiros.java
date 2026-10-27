@@ -1,0 +1,155 @@
+package com.insutec.gestao_estagios.shared.armazenamento;
+
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Year;
+import java.util.HexFormat;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * Guarda os ficheiros no disco (em app.storage.dir) e os metadados na
+ * tabela ficheiro. O disco acompanha a transação: um ficheiro novo é
+ * removido se houver rollback, e um ficheiro apagado só sai do disco
+ * depois do commit.
+ */
+@Component
+public class ArmazenamentoFicheiros {
+
+    private static final Logger log = LoggerFactory.getLogger(ArmazenamentoFicheiros.class);
+    private static final Pattern PASTA_VALIDA = Pattern.compile("^[a-z]+$");
+
+    private final Path raiz;
+    private final FicheiroRepository ficheiroRepository;
+
+    public ArmazenamentoFicheiros(@Value("${app.storage.dir}") String raiz,
+                                  FicheiroRepository ficheiroRepository) {
+        this.raiz = Path.of(raiz).toAbsolutePath().normalize();
+        this.ficheiroRepository = ficheiroRepository;
+    }
+
+    public Ficheiro guardarPdf(MultipartFile ficheiro, String pasta, Usuario dono) {
+        ValidadorPdf.validar(ficheiro);
+
+        if (!PASTA_VALIDA.matcher(pasta).matches()) {
+            throw new RegraNegocioException("Pasta de armazenamento inválida.");
+        }
+
+        String relativo = pasta + "/" + Year.now() + "/" + UUID.randomUUID() + ".pdf";
+        Path destino = resolver(relativo);
+        String hash = gravar(ficheiro, destino);
+
+        aoReverter(() -> apagarDoDisco(destino));
+
+        Ficheiro registo = new Ficheiro();
+        registo.setNomeOriginal(nomeOriginal(ficheiro));
+        registo.setTipoConteudo("application/pdf");
+        registo.setTamanhoBytes(ficheiro.getSize());
+        registo.setHashSha256(hash);
+        registo.setCaminhoRelativo(relativo);
+        registo.setDono(dono);
+        return ficheiroRepository.save(registo);
+    }
+
+    public void apagar(Ficheiro ficheiro) {
+        Path caminho = resolver(ficheiro.getCaminhoRelativo());
+        ficheiroRepository.delete(ficheiro);
+        depoisDoCommit(() -> apagarDoDisco(caminho));
+    }
+
+    public Resource ler(Ficheiro ficheiro) {
+        Path caminho = resolver(ficheiro.getCaminhoRelativo());
+        if (!Files.isReadable(caminho)) {
+            throw new RecursoNaoEncontradoException(
+                    "O ficheiro não foi encontrado no armazenamento.");
+        }
+        return new FileSystemResource(caminho);
+    }
+
+    private Path resolver(String relativo) {
+        Path caminho = raiz.resolve(relativo).normalize();
+        if (!caminho.startsWith(raiz)) {
+            throw new RegraNegocioException("Pasta de armazenamento inválida.");
+        }
+        return caminho;
+    }
+
+    private static String gravar(MultipartFile ficheiro, Path destino) {
+        try {
+            Files.createDirectories(destino.getParent());
+            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            try (InputStream entrada = new DigestInputStream(ficheiro.getInputStream(), sha256)) {
+                Files.copy(entrada, destino, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return HexFormat.of().formatHex(sha256.digest());
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Não foi possível guardar o ficheiro.", ex);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static String nomeOriginal(MultipartFile ficheiro) {
+        String nome = ficheiro.getOriginalFilename();
+        if (nome == null || nome.isBlank()) {
+            return "documento.pdf";
+        }
+        // Só o nome, sem pastas que o browser possa ter enviado.
+        String simples = Path.of(nome.replace('\\', '/')).getFileName().toString();
+        return simples.length() > 255 ? simples.substring(simples.length() - 255) : simples;
+    }
+
+    private static void apagarDoDisco(Path caminho) {
+        try {
+            Files.deleteIfExists(caminho);
+        } catch (IOException ex) {
+            log.warn("Não foi possível apagar o ficheiro {}", caminho, ex);
+        }
+    }
+
+    private static void aoReverter(Runnable tarefa) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int estado) {
+                    if (estado == STATUS_ROLLED_BACK) {
+                        tarefa.run();
+                    }
+                }
+            });
+        }
+    }
+
+    private static void depoisDoCommit(Runnable tarefa) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    tarefa.run();
+                }
+            });
+        } else {
+            tarefa.run();
+        }
+    }
+}
