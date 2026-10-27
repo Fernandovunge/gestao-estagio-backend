@@ -34,6 +34,16 @@ class ProcessadorVetoresJobTest {
     }
 
     @Test
+    void reveOutrosModelosAntesEMesmoComPythonEmBaixo() {
+        propriedades.setChave("x");
+        when(processador.processarLote()).thenThrow(new IaIndisponivelException("em baixo", null));
+        job.executar();
+        org.mockito.InOrder ordem = org.mockito.Mockito.inOrder(processador);
+        ordem.verify(processador).reverOutrosModelos();
+        ordem.verify(processador).processarLote();
+    }
+
+    @Test
     void pythonEmBaixoNaoRebentaATarefa() {
         propriedades.setChave("x");
         when(processador.processarLote()).thenThrow(new IaIndisponivelException("em baixo", null));

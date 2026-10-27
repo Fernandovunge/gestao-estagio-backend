@@ -215,6 +215,10 @@ pedido GET "/vagas/$VE/compatibilidade" "$EA"
 passo "detalhe fica a calcular" 200 "d['estado'] == 'A_CALCULAR' and d['compatibilidade'] is None"
 verifica "Python em baixo não conta tentativas" "[ \"$(sql "select count(*) from vetor_ia where tentativas > 0 or estado = 'ERRO'")\" = 0 ]"
 pedido GET "/candidaturas/$CA" "$EX"; passo "candidatura continua a abrir" 200 "d['compatibilidade'] is not None"
+sql "update vetor_ia set modelo = 'modelo-antigo' where tipo = 'VAGA' and entidade_id = $VE" >/dev/null
+pedido GET "/vagas/recomendadas" "$EB"; passo "recomendações ignoram vetores de outro modelo" 200 "all(i['vaga']['id'] != $VE for i in d['itens'])"
+sleep 2
+verifica "vetor de outro modelo volta a pendente" "[ \"$(sql "select estado from vetor_ia where tipo = 'VAGA' and entidade_id = $VE")\" = PENDENTE ]"
 
 echo "---"
 if [ $FALHAS = 0 ]; then echo "TODOS OS PASSOS OK"; else echo "$FALHAS PASSO(S) FALHARAM"; fi

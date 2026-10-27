@@ -320,4 +320,32 @@ class ProcessadorVetoresTest {
         assertThat(processador.processarLote()).isZero();
         verifyNoInteractions(cliente);
     }
+
+    @Test
+    void loteRecusadoRepeteUmAUmESoFalhaOCulpado() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false),
+                linha(TipoVetor.VAGA, 3L, null, null, 1, false)));
+        String textoEstudante = composicao.estudante(estudante);
+        String textoVaga = composicao.vaga(vaga);
+        when(cliente.vetores(List.of(textoEstudante, textoVaga)))
+                .thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+        when(cliente.vetores(List.of(textoEstudante))).thenReturn(resposta(MODELO, 384, 1));
+        when(cliente.vetores(List.of(textoVaga))).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verify(repositorio).gravarVetor(eq(TipoVetor.ESTUDANTE), eq(5L), any(), eq(MODELO), any());
+        verify(compatibilidade).atualizarCandidaturasDoEstudante(5L);
+        verify(repositorio).registarFalha(eq(TipoVetor.VAGA), eq(3L), eq(2), any(), eq(EstadoVetor.PENDENTE),
+                anyString());
+        verify(repositorio, never()).registarFalha(eq(TipoVetor.ESTUDANTE), any(Long.class), any(Integer.class),
+                any(), any(), any());
+    }
+
+    @Test
+    void vetoresDeOutroModeloVoltamAPendentes() {
+        processador.reverOutrosModelos();
+        verify(repositorio).marcarOutrosModelosPendentes(MODELO);
+    }
 }

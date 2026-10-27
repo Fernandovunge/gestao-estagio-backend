@@ -92,4 +92,20 @@ class ClienteIaTest {
                         MediaType.APPLICATION_JSON));
         assertThat(cliente.saude()).contains(new RespostaSaude("ok", "m", 384, "cpu"));
     }
+
+    @Test
+    void chaveErradaEServicoIndisponivelENaoCvIlegivel() {
+        servidor.expect(requestTo("http://127.0.0.1:8001/v1/cv/texto"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"detail\":\"Chave de serviço inválida.\"}"));
+        assertThatThrownBy(() -> cliente.textoCv(new byte[]{1}, "cv.pdf"))
+                .isInstanceOf(IaIndisponivelException.class)
+                .hasMessageContaining("401");
+    }
+
+    @Test
+    void rotaInexistenteEServicoIndisponivel() {
+        servidor.expect(requestTo("http://127.0.0.1:8001/v1/vetores")).andRespond(withStatus(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> cliente.vetores(List.of("x"))).isInstanceOf(IaIndisponivelException.class);
+    }
 }

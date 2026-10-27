@@ -70,6 +70,15 @@ public class ProcessadorVetores {
     private record PorCalcular(LinhaVetor linha, String texto, String hash) {
     }
 
+    /**
+     * Vetores de outro modelo (ex.: depois de mudar app.ia.modelo) voltam a pendentes.
+     * Transação própria: fica gravado mesmo que o lote seguinte seja desfeito (Python em baixo).
+     */
+    @Transactional
+    public void reverOutrosModelos() {
+        repositorio.marcarOutrosModelosPendentes(propriedades.getModelo());
+    }
+
     /** @return quantas linhas foram tratadas */
     @Transactional
     public int processarLote() {
@@ -100,8 +109,19 @@ public class ProcessadorVetores {
         }
 
         if (!porCalcular.isEmpty()) {
-            if (calcular(porCalcular)) {
+            try {
+                calcular(porCalcular);
                 porCalcular.forEach(p -> prontas.add(p.linha()));
+            } catch (IaPedidoRejeitadoException loteRecusado) {
+                // Um texto recusado não pode prejudicar os outros: repete um a um e só conta a tentativa ao culpado.
+                for (PorCalcular p : porCalcular) {
+                    try {
+                        calcular(List.of(p));
+                        prontas.add(p.linha());
+                    } catch (IaPedidoRejeitadoException e) {
+                        registarFalha(p.linha(), "HTTP " + e.getStatus() + ": " + e.getMessage());
+                    }
+                }
             }
         }
 
@@ -109,15 +129,9 @@ public class ProcessadorVetores {
         return linhas.size();
     }
 
-    /** @return true se os vetores foram gravados; false se o pedido foi recusado (tentativa contada). */
-    private boolean calcular(List<PorCalcular> porCalcular) {
-        RespostaVetores resposta;
-        try {
-            resposta = cliente.vetores(porCalcular.stream().map(PorCalcular::texto).toList());
-        } catch (IaPedidoRejeitadoException e) {
-            porCalcular.forEach(p -> registarFalha(p.linha(), "HTTP " + e.getStatus() + ": " + e.getMessage()));
-            return false;
-        }
+    /** Pede e grava os vetores; lança IaPedidoRejeitadoException se o Python recusar o pedido. */
+    private void calcular(List<PorCalcular> porCalcular) {
+        RespostaVetores resposta = cliente.vetores(porCalcular.stream().map(PorCalcular::texto).toList());
 
         if (!propriedades.getModelo().equals(resposta.modelo()) || resposta.dimensao() != DIMENSAO
                 || resposta.vetores() == null || resposta.vetores().size() != porCalcular.size()) {
@@ -134,7 +148,6 @@ public class ProcessadorVetores {
             }
             repositorio.gravarVetor(p.linha().tipo(), p.linha().entidadeId(), vetor, resposta.modelo(), p.hash());
         }
-        return true;
     }
 
     private void registarFalha(LinhaVetor linha, String erro) {

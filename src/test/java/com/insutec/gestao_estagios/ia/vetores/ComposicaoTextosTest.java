@@ -109,4 +109,26 @@ class ComposicaoTextosTest {
         assertThat(ComposicaoTextos.hash("abc"))
                 .isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
+
+    @Test
+    void textoDoEstudanteNuncaPassaDoLimiteECortaOCv() {
+        Estudante e = estudante();
+        e.setResumo("Resumo importante.");
+        e.setCvTexto("x".repeat(60_000));
+        e.setCvTextoLegivel(true);
+        String texto = composicao.estudante(e);
+        assertThat(texto.codePointCount(0, texto.length())).isEqualTo(ComposicaoTextos.MAX_CARACTERES);
+        assertThat(texto).startsWith("Resumo importante.\nxxx");
+    }
+
+    @Test
+    void textoDaVagaNuncaPassaDoLimite() {
+        Vaga v = new Vaga();
+        v.setTitulo("Estágio");
+        v.setDescricao("é".repeat(60_000));
+        v.setAreaFormacao("Gestão");
+        String texto = composicao.vaga(v);
+        assertThat(texto.codePointCount(0, texto.length())).isLessThanOrEqualTo(ComposicaoTextos.MAX_CARACTERES);
+        assertThat(texto).startsWith("Estágio\n");
+    }
 }

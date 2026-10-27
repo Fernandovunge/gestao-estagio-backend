@@ -104,7 +104,9 @@ public class ClienteIa {
 
     private static RuntimeException erro(HttpStatusCode status, byte[] corpo) {
         String detalhe = new String(corpo, StandardCharsets.UTF_8);
-        if (status.is4xxClientError()) {
+        // Só estes dizem respeito aos dados enviados; 401/403/404… são problemas de configuração do serviço.
+        int codigo = status.value();
+        if (codigo == 400 || codigo == 413 || codigo == 422) {
             return new IaPedidoRejeitadoException(status.value(), detalhe);
         }
         return new IaIndisponivelException("Serviço de IA respondeu " + status.value() + ": " + detalhe, null);

@@ -35,6 +35,7 @@ public class ProcessadorVetoresJob {
             return;
         }
         try {
+            processador.reverOutrosModelos();
             processador.processarLote();
         } catch (IaIndisponivelException e) {
             Instant agora = Instant.now(relogio);

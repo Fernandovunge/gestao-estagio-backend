@@ -17,6 +17,9 @@ import java.util.List;
 @Component
 public class ComposicaoTextos {
 
+    /** Máximo aceite pelo serviço de IA por texto. */
+    public static final int MAX_CARACTERES = 50_000;
+
     public String estudante(Estudante e) {
         List<String> partes = new ArrayList<>();
         if (e.getCurso() != null) {
@@ -71,11 +74,16 @@ public class ComposicaoTextos {
         }
     }
 
+    /** Junta as partes e corta no fim (o CV é a última parte do estudante, por isso é o primeiro a ser cortado). */
     private static String juntar(List<String> partes) {
-        return String.join("\n", partes.stream()
+        String texto = String.join("\n", partes.stream()
                 .filter(p -> p != null && !p.isBlank())
                 .map(String::trim)
                 .toList());
+        if (texto.codePointCount(0, texto.length()) <= MAX_CARACTERES) {
+            return texto;
+        }
+        return texto.substring(0, texto.offsetByCodePoints(0, MAX_CARACTERES));
     }
 
     private static String nivel(NivelIdioma nivel) {
