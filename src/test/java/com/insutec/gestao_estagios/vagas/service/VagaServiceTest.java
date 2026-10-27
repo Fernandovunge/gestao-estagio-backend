@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.vagas.service;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
+import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
@@ -36,6 +37,9 @@ class VagaServiceTest {
 
     @Mock
     private EmpresaAtual empresaAtual;
+
+    @Mock
+    private EncerramentoCandidaturas encerramento;
 
     @InjectMocks
     private VagaService vagaService;
@@ -111,5 +115,21 @@ class VagaServiceTest {
 
         assertThatThrownBy(() -> vagaService.obterVagaPublicada(42L))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void encerrarVagaEncerraCandidaturasAtivas() {
+        Vaga vaga = new Vaga();
+        vaga.setId(1L);
+        vaga.setEmpresa(empresa);
+        vaga.setEstado(EstadoVaga.PUBLICADA);
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
+        when(vagaRepository.findById(1L)).thenReturn(Optional.of(vaga));
+        when(vagaRepository.save(any(Vaga.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        vagaService.encerrarVaga(1L, autenticacao);
+
+        org.mockito.Mockito.verify(encerramento)
+                .encerrarAtivasDaVaga(1L, "Encerrada automaticamente: a vaga foi encerrada pela empresa.");
     }
 }

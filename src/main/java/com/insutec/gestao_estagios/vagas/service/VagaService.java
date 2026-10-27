@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.vagas.service;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
+import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
@@ -27,13 +28,16 @@ public class VagaService {
 
     private final VagaRepository vagaRepository;
     private final EmpresaAtual empresaAtual;
+    private final EncerramentoCandidaturas encerramento;
 
     public VagaService(
             VagaRepository vagaRepository,
-            EmpresaAtual empresaAtual
+            EmpresaAtual empresaAtual,
+            EncerramentoCandidaturas encerramento
     ) {
         this.vagaRepository = vagaRepository;
         this.empresaAtual = empresaAtual;
+        this.encerramento = encerramento;
     }
 
     @Transactional
@@ -111,6 +115,8 @@ public class VagaService {
         }
 
         vaga.setEstado(EstadoVaga.ENCERRADA);
+        encerramento.encerrarAtivasDaVaga(vaga.getId(),
+                "Encerrada automaticamente: a vaga foi encerrada pela empresa.");
 
         return converterParaResposta(vagaRepository.save(vaga));
     }
