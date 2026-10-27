@@ -19,6 +19,8 @@ Decisões tomadas em conversa:
 - Máximo de 5 candidaturas ativas por estudante (configurável).
 - Retiradas automáticas para não fazer a empresa perder tempo.
 - A empresa define o prazo de resposta da oferta; o estudante vê-o na candidatura.
+- A empresa pode ver os documentos dos tipos que a coordenação marcar como
+  "visível para a empresa" (ex.: declaração de frequência e declaração com notas).
 
 ## Fora do âmbito
 
@@ -114,9 +116,20 @@ as de origem `ESTUDANTE` e `SISTEMA` são mostradas.
 | Quem | O que vê |
 |---|---|
 | Estudante | As suas candidaturas: vaga, empresa, estado, mensagem, entrevista (data, formato, local/link, notas), prazo da oferta, histórico **sem** observações internas |
-| Empresa | Candidaturas às **suas** vagas (outras → 404): tudo, incluindo observações internas; o perfil do candidato (`PerfilEstudanteResponse` **sem** `documentacao`) e o CV |
+| Empresa | Candidaturas às **suas** vagas (outras → 404): tudo, incluindo observações internas; o perfil do candidato (`PerfilEstudanteResponse` **sem** `documentacao`), o CV e os documentos visíveis para a empresa (secção 3.1) |
 | INSTITUICAO, ADMIN | Todas as candidaturas de estudantes da sua instituição, com observações internas |
 | ORIENTADOR | Igual à coordenação, só leitura (a atribuição a estudantes entra na Fase 4) |
+
+### 3.1 Documentos visíveis para a empresa
+
+- Novo campo em `tipo_documento`: `visivel_para_empresa` (boolean, padrão `false`),
+  definido pela coordenação no `POST`/`PUT /api/tipos-documento` (`visivelParaEmpresa`,
+  opcional; omitido no `PUT` mantém o valor atual).
+- A empresa vê, de cada candidato às suas vagas, os documentos cujo tipo está **ativo e
+  visível para a empresa** e cujo estado é `PENDENTE` ou `VALIDADO` (os rejeitados nunca
+  aparecem). Cada documento mostra o estado, para a empresa saber se já foi validado
+  pela escola.
+- Tipos não marcados (ex.: BI) continuam privados entre o estudante e a escola.
 
 ## 4. Modelo de dados (migration `V12__candidaturas.sql`)
 
@@ -142,6 +155,8 @@ historico_candidatura id, candidatura_id FK (CASCADE), estado_anterior varchar(2
                       origem varchar(20) CHECK (ESTUDANTE, EMPRESA, SISTEMA),
                       observacao varchar(2000) null, ocorrido_em
                       índice: (candidatura_id, ocorrido_em)
+
+tipo_documento (+)    visivel_para_empresa boolean not null default false
 ```
 
 ## 5. Endpoints
@@ -164,6 +179,8 @@ Todos com JWT e senha já trocada.
 | POST | `/api/candidaturas/{id}/aprovar` | `{ "prazoResposta": "2026-11-05", "observacoes": "..." }` (ambos opcionais) |
 | GET | `/api/candidaturas/{id}/candidato` | Perfil do estudante (sem documentação) |
 | GET | `/api/candidaturas/{id}/candidato/cv` | CV do estudante (PDF) |
+| GET | `/api/candidaturas/{id}/candidato/documentos` | Documentos visíveis para a empresa: `[{documentoId, tipoNome, estado, submetidoEm}]` |
+| GET | `/api/candidaturas/{id}/candidato/documentos/{documentoId}/ficheiro` | O PDF (só se o documento for visível para a empresa; senão 404) |
 
 ### Comuns / coordenação
 | Método | Rota | Quem | Descrição |
@@ -181,6 +198,8 @@ link, notas}` (null se não há), `observacoesInternas` (null para o estudante),
 ## 6. Alterações a código existente
 
 - `VagaService.encerrarVaga` chama o encerramento das candidaturas ativas.
+- `TipoDocumento`: campo `visivelParaEmpresa`; `TipoDocumentoRequest`/`Response` com
+  `visivelParaEmpresa` (a documentação de `tipos-documento` é atualizada).
 - Fila de documentos (`DocumentoEstudanteRepository.fila`): primeiro os estudantes com
   candidatura `APROVADA` ou `CONFIRMADA`, depois por `submetidoEm`.
 - `@EnableScheduling` numa classe de configuração.
@@ -210,9 +229,12 @@ Os do `ErroApiHandler` atual: 400 validação, 403 papel, 404 não existe / não
   cada regra de candidatura (vaga fechada, confirmada, duplicada, limite 5, documentação),
   entrevista (data passada, formato sem local/link), aprovar sem lugares, prazo
   padrão/fora dos limites, confirmação com retiradas e vaga preenchida, expiração,
-  visibilidade das observações internas.
+  visibilidade das observações internas, documentos visíveis para a empresa (tipo não
+  visível, tipo inativo e documento rejeitado não aparecem; ficheiro de documento não
+  visível → 404).
 - `scripts/e2e-fase2.sh` (base temporária): estudante candidata-se a 2 vagas → limite e
   duplicado → empresa marca, reagenda e aprova com prazo → outra empresa aprova também →
   estudante confirma uma → a outra fica `RETIRADA` → vaga com 1 lugar fica `ENCERRADA`
-  e o outro candidato `ENCERRADA` → oferta com prazo forçado no passado (via SQL) dá 422
+  e o outro candidato `ENCERRADA` → empresa vê a declaração de notas (tipo visível) e não
+vê um tipo privado → oferta com prazo forçado no passado (via SQL) dá 422
   e fica `EXPIRADA` → visibilidade (empresa de fora 404, estudante sem observações).
