@@ -36,6 +36,7 @@ Os documentos estão em [documentos.md](documentos.md).
   "resumo": "Gosto de backend com Java.",
   "localizacao": "Luanda",
   "disponibilidade": "HIBRIDO",
+  "aceitaDeslocar": true,
   "linkedinUrl": "https://linkedin.com/in/ana",
   "githubUrl": "https://github.com/ana",
   "idiomas": [
@@ -88,14 +89,19 @@ Os documentos estão em [documentos.md](documentos.md).
 | `linkedinUrl` | texto | não | Máx. 255; tem de começar por `https://` |
 | `githubUrl` | texto | não | Máx. 255; tem de começar por `https://` |
 | `idiomas` | lista | não | Máx. 10. Cada item: `idioma` (texto, obrigatório, máx. 60) e `nivel` (enum obrigatório: `BASICO`, `INTERMEDIO`, `AVANCADO`, `NATIVO`). O mesmo idioma não pode repetir-se (sem distinguir maiúsculas). |
+| `aceitaDeslocar` | booleano | não | Fase 3. `true` = aceita deslocar-se para outra cidade ou trabalhar presencialmente; melhora as **preferências de trabalho** na [compatibilidade](ia.md). Omitido = `false` |
 
 Textos só com espaços são guardados como vazios.
+
+Gravar o perfil, as competências ou o CV marca o perfil para a IA recalcular (alguns segundos depois); ver [ia.md](ia.md).
+O texto do CV é extraído automaticamente; um CV digitalizado (imagem, sem texto) é ignorado na compatibilidade.
 
 ```json
 {
   "resumo": "Gosto de backend com Java.",
   "localizacao": "Luanda",
   "disponibilidade": "HIBRIDO",
+  "aceitaDeslocar": true,
   "linkedinUrl": "https://linkedin.com/in/ana",
   "githubUrl": "https://github.com/ana",
   "idiomas": [

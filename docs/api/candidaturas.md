@@ -17,7 +17,7 @@ O estudante candidata-se a uma vaga e a empresa conduz a seleção: triagem → 
 | POST | `/api/candidaturas/{id}/confirmar` | ESTUDANTE | Aceitar a oferta |
 | POST | `/api/candidaturas/{id}/recusar` | ESTUDANTE | Recusar a oferta |
 | POST | `/api/candidaturas/{id}/desistir` | ESTUDANTE | Desistir (antes da oferta) |
-| GET | `/api/candidaturas/empresa?vagaId=&estado=` | EMPRESA | Candidaturas às minhas vagas |
+| GET | `/api/candidaturas/empresa?vagaId=&estado=&ordenar=` | EMPRESA | Candidaturas às minhas vagas (`ordenar=compatibilidade`: da mais compatível para a menos) |
 | PUT | `/api/candidaturas/{id}/entrevista` | EMPRESA | Marcar ou reagendar a entrevista |
 | POST | `/api/candidaturas/{id}/nao-selecionar` | EMPRESA | Rejeitar na triagem |
 | POST | `/api/candidaturas/{id}/reprovar` | EMPRESA | Reprovar depois da entrevista |
@@ -29,6 +29,7 @@ O estudante candidata-se a uma vaga e a empresa conduz a seleção: triagem → 
 | GET | `/api/candidaturas?estado=&vagaId=&estudanteId=` | ADMIN, INSTITUICAO, ORIENTADOR | Todas as candidaturas da instituição |
 | GET | `/api/candidaturas/{id}` | estudante dono, empresa da vaga, ADMIN, INSTITUICAO, ORIENTADOR | Detalhe |
 | GET | `/api/candidaturas/{id}/historico` | idem | Histórico de estados |
+| GET | `/api/candidaturas/{id}/compatibilidade` | idem | Detalhe da compatibilidade — ver [ia.md](ia.md) |
 
 Quem não tem acesso a uma candidatura recebe **404** "Candidatura não encontrada.", para não revelar que ela existe.
 
@@ -76,7 +77,9 @@ stateDiagram-v2
 ```
 
 - `observacoesInternas` vem **sempre `null` para o estudante**.
-- `compatibilidade` fica vazia até à Fase 3 (IA).
+- `compatibilidade` (0–100, 2 casas) é calculada ao candidatar-se se a IA já processou o perfil e a vaga;
+  senão fica `null` e é preenchida em segundo plano. É atualizada enquanto a candidatura estiver ativa.
+  Detalhe em [`GET /api/candidaturas/{id}/compatibilidade`](ia.md).
 - `prazoResposta` é o fim desse dia em Luanda (23:59:59), mostrado em UTC.
 
 ---
@@ -173,6 +176,12 @@ O limite de lugares garante que qualquer oferta pode mesmo ser confirmada.
 Pedir o ficheiro de um documento que não é visível para a empresa dá **404** "Documento não encontrado.".
 
 ---
+
+### Ordenar por compatibilidade
+
+`GET /api/candidaturas/empresa?vagaId=3&ordenar=compatibilidade` → da maior para a menor; as que ainda
+não têm valor ficam no fim; em empate, a mais antiga primeiro. Sem `ordenar`, a ordem é a habitual
+(atualizadas mais recentemente primeiro). Outro valor → 400 `Ordenação inválida. Utilize compatibilidade.`
 
 ## Histórico — `GET /api/candidaturas/{id}/historico`
 

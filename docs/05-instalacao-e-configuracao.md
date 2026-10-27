@@ -46,6 +46,8 @@ cp .env.example .env
 | `FRONTEND_URL` | não | `http://localhost:4200` | Origem autorizada no CORS e base do link de convite das empresas |
 | `STORAGE_DIR` | não | `./storage` | Pasta onde ficam os PDFs |
 | `SERVER_PORT` | não | `8080` | Porta da API |
+| `IA_URL` | não | `http://127.0.0.1:8001` | Endereço do serviço de IA (Python) |
+| `IA_CHAVE_SERVICO` | não | (gerar: `openssl rand -hex 24`) | Chave partilhada com o serviço de IA. **Vazia = IA desligada** (a aplicação funciona; compatibilidade e recomendações ficam "a calcular") |
 
 Gerar a chave JWT:
 
@@ -79,7 +81,28 @@ curl http://localhost:8080/actuator/health
 # {"groups":["liveness","readiness"],"status":"UP"}
 ```
 
-## 5.5 Gerar o pacote para instalar noutro servidor
+## 5.5 Serviço de IA (Python)
+
+A compatibilidade e as recomendações (Fase 3) precisam do serviço `gestao-estagios-ia`, na pasta ao lado
+do backend. Detalhes no README desse projeto.
+
+```bash
+cd ../gestao-estagios-ia
+source ~/Projetos/Python_projects/.venv/bin/activate   # ou outro venv com Python 3.12
+pip install -r requirements.txt
+cp .env.example .env        # pôr em IA_CHAVE_SERVICO a mesma chave do .env do backend
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+Na primeira vez o modelo (`paraphrase-multilingual-MiniLM-L12-v2`, ~470 MB) é descarregado; depois é lido da
+cache local. Confirmar: `curl 127.0.0.1:8001/v1/saude` → `"dimensao": 384`; no backend,
+`GET /api/ia/estado` (ADMIN) → `"servico": "DISPONIVEL"`.
+
+Afinações em `application.yaml` (`app.ia`): `intervalo-ms` (10 000), `lote` (20), `max-tentativas` (5),
+`candidatos-recomendacao` (100), `semelhanca-minima`/`maxima` (0,30/0,85), `pesos` (50/30/10/10),
+`localizacao-ignorar` ([angola]). Depois de trocar o modelo: `POST /api/ia/recalcular`.
+
+## 5.6 Gerar o pacote para instalar noutro servidor
 
 ```bash
 ./mvnw clean package
@@ -88,7 +111,7 @@ java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar
 
 Qualquer valor do `.env` pode ser substituído na linha de comando, por exemplo `--server.port=9090`.
 
-## 5.6 Problemas comuns no arranque
+## 5.7 Problemas comuns no arranque
 
 | Mensagem | Causa | Solução |
 |---|---|---|

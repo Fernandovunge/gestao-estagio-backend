@@ -1,6 +1,6 @@
 # Documentação técnica — Gestão de Estágios INSUTEC (backend)
 
-> **Estado do projeto:** Fases 0 e 1 concluídas (contas, perfis e documentos).
+> **Estado do projeto:** Fases 0 a 3 concluídas (contas, perfis, documentos, candidaturas, compatibilidade e recomendações).
 > **Última atualização desta documentação:** 2026-10-27 · commit de referência `089d272`.
 
 Esta pasta descreve o que já está feito no backend: como está organizado, porque se escolheu cada peça,
@@ -40,11 +40,15 @@ Cada página indica, para cada rota: **verbo HTTP**, **endereço**, **quem pode 
 | Empresas e convites | [api/empresas.md](api/empresas.md) |
 | Supervisores | [api/supervisores.md](api/supervisores.md) |
 | Vagas | [api/vagas.md](api/vagas.md) |
+| Candidaturas | [api/candidaturas.md](api/candidaturas.md) |
+| Compatibilidade, recomendações e IA | [api/ia.md](api/ia.md) |
 
 ## Outros documentos do projeto
 
 - [Especificação da Fase 1](superpowers/specs/2026-10-27-fase1-contas-perfis-design.md) — o desenho aprovado antes de implementar.
 - [Plano de implementação da Fase 1](superpowers/plans/2026-10-27-fase1-contas-perfis.md) — as tarefas em que a fase foi dividida.
+- [Especificação da Fase 3](superpowers/specs/2026-10-27-fase3-compatibilidade-ia-design.md) e [plano](superpowers/plans/2026-10-27-fase3-compatibilidade-ia.md) — compatibilidade e recomendações.
+- Serviço Python: `../gestao-estagios-ia` (README próprio).
 - [`rotas.md`](../rotas.md) — guia rápido de rotas (resumo; o detalhe está em [`api/`](api/README.md)).
 
 ## Como manter esta documentação
@@ -68,3 +72,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-10-27 | 1 | Empresas: email repetido passa a 409 (como o NIF); mensagens de validação indicam o campo; reativar a empresa reativa a conta do responsável que já tinha definido a senha (migration V11). Removidas as três linhas correspondentes de 07. |
 | 2026-10-27 | 1 | Rota inexistente dá 404 também sem token; `senhaAtual` sem mínimo e mensagens corrigidas; `PUT` de estudantes e cursos mantém os campos opcionais omitidos (sigla `""` retira-a). 07 fica sem inconsistências pendentes. |
 | 2026-10-27 | 2 | Fase 2 (candidaturas): nova página [api/candidaturas.md](api/candidaturas.md); `visivelParaEmpresa` nos tipos de documento; V12 no modelo de dados; fluxo da candidatura em 04; decisões em 02; estado em 07. Depois da revisão: ofertas vencidas libertam o lugar ao aprovar; conflito de bloqueio dá 409; e2e com confirmações simultâneas. |
+| 2026-10-27 | 3 | Fase 3 (compatibilidade e recomendações): nova página [api/ia.md](api/ia.md); competências e cursos-alvo em [vagas](api/vagas.md); `aceitaDeslocar` no perfil; `ordenar=compatibilidade` nas candidaturas; V13 no modelo de dados; serviço Python em 02, 03 e 05; fluxo dos vetores em 04; estado em 07. |

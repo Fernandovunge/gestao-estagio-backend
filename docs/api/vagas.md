@@ -12,6 +12,10 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | GET | `/api/vagas/minhas` | EMPRESA | Todas as vagas da empresa (qualquer estado) |
 | GET | `/api/vagas` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Vagas publicadas |
 | GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Ver uma vaga publicada |
+| PUT | `/api/vagas/{id}/competencias` | EMPRESA (dona) | Competências pedidas (Fase 3) |
+| PUT | `/api/vagas/{id}/cursos-alvo` | EMPRESA (dona) | Cursos a que a vaga se destina (Fase 3) |
+| GET | `/api/vagas/recomendadas` | ESTUDANTE | Recomendações — ver [ia.md](ia.md) |
+| GET | `/api/vagas/{id}/compatibilidade` | ESTUDANTE | Compatibilidade — ver [ia.md](ia.md) |
 
 ### Formato de uma vaga (`VagaResponse`)
 
@@ -31,7 +35,11 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
   "dataLimiteCandidatura": "2026-12-31",
   "estado": "PUBLICADA",
   "criadoEm": "2026-10-27T12:50:00Z",
-  "atualizadoEm": "2026-10-27T13:00:00Z"
+  "atualizadoEm": "2026-10-27T13:00:00Z",
+  "competencias": [
+    { "competenciaId": 7, "nome": "Java", "obrigatoria": true, "nivelMinimo": 3 }
+  ],
+  "cursosAlvo": [ { "id": 1, "nome": "Engenharia Informática" } ]
 }
 ```
 
@@ -119,3 +127,38 @@ Só vagas **PUBLICADAS** de empresas **aprovadas e ativas**. [Paginação](READM
 | 404 | `Não foi encontrada uma vaga com o identificador …` | ID inexistente |
 
 **Como testar:** como empresa, criar → `GET /api/vagas/{id}` → 404 (rascunho) → publicar → como estudante, `GET /api/vagas` → aparece → encerrar → desaparece.
+
+---
+
+## `PUT /api/vagas/{id}/competencias` — Competências pedidas (Fase 3)
+
+**Acesso:** EMPRESA dona da vaga (outra empresa → 404). A vaga tem de estar em `RASCUNHO` ou `PUBLICADA`.
+Substitui a lista inteira; lista vazia apaga. Usadas na [compatibilidade](ia.md).
+
+```json
+{ "competencias": [
+    { "competenciaId": 7, "obrigatoria": true,  "nivelMinimo": 3 },
+    { "competenciaId": 9, "obrigatoria": false, "nivelMinimo": 2 } ] }
+```
+
+| Campo | Regras |
+|---|---|
+| `competenciaId` | Do catálogo (`GET /api/competencias?termo=`) |
+| `obrigatoria` | `true` conta a dobrar na compatibilidade |
+| `nivelMinimo` | 1–5 |
+
+**Resposta 200:** a lista gravada, por ordem do nome. **Erros:**
+
+| Código | Mensagem |
+|---|---|
+| 400 | `Pode indicar no máximo 30 competências.` · `O nível mínimo deve estar entre 1 e 5.` |
+| 404 | `Vaga não encontrada.` (não existe ou é de outra empresa) |
+| 422 | `Não é possível alterar uma vaga encerrada.` · `Competência 99 não existe.` · `Competência repetida: Java.` |
+
+## `PUT /api/vagas/{id}/cursos-alvo` — Cursos-alvo (Fase 3)
+
+Mesmo acesso e regras de estado. `{ "cursoIds": [1, 4] }` (no máximo 30; vazia apaga).
+Um estudante de um curso-alvo tem 100 % no alinhamento académico.
+**Resposta 200:** `[{ "id": 1, "nome": "Engenharia Informática" }]`.
+**Erros:** 404 como acima · 422 `Curso 8 não existe ou está inativo.`
+

@@ -191,6 +191,7 @@ Exemplo do `PUT /me/perfil`:
   "resumo": "Gosto de backend com Java.",
   "localizacao": "Luanda",
   "disponibilidade": "HIBRIDO",
+  "aceitaDeslocar": true,
   "linkedinUrl": "https://linkedin.com/in/ana",
   "githubUrl": "https://github.com/ana",
   "idiomas": [
@@ -308,7 +309,9 @@ Todas exigem o papel EMPRESA. Cada empresa só vê os seus supervisores (os de o
 | PATCH | `/api/vagas/{id}/encerrar` | EMPRESA | Só vagas publicadas |
 | GET | `/api/vagas/minhas` | EMPRESA | Todas as vagas da empresa |
 | GET | `/api/vagas` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Só as publicadas de empresas aprovadas e ativas |
-| GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Só se estiver publicada |
+| GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Só se estiver publicada. Inclui `competencias` e `cursosAlvo` |
+| PUT | `/api/vagas/{id}/competencias` | EMPRESA (dona) | `{"competencias":[{"competenciaId":7,"obrigatoria":true,"nivelMinimo":3}]}` (ids de `GET /api/competencias`; máx. 30; vazia apaga) |
+| PUT | `/api/vagas/{id}/cursos-alvo` | EMPRESA (dona) | `{"cursoIds":[1,4]}` (cursos ativos; vazia apaga) |
 
 - `modalidade`: `PRESENCIAL`, `REMOTO` ou `HIBRIDO`.
 - Uma empresa só gere as suas vagas (403 nas de outra).
@@ -324,7 +327,7 @@ Percurso: **SUBMETIDA → EM_ENTREVISTA → APROVADA (com prazo) → CONFIRMADA*
 | POST | `/api/vagas/{vagaId}/candidaturas` | ESTUDANTE | `{"mensagem":"..."}` (opcional). Exige vaga aberta, documentação a permitir e menos de 5 ativas |
 | GET | `/api/candidaturas/minhas?estado=` | ESTUDANTE | Inclui a entrevista e o `prazoResposta` |
 | POST | `/api/candidaturas/{id}/confirmar` · `/recusar` · `/desistir` | ESTUDANTE | Confirmar retira as outras candidaturas; depois do prazo dá 422 |
-| GET | `/api/candidaturas/empresa?vagaId=&estado=` | EMPRESA | Candidaturas às suas vagas |
+| GET | `/api/candidaturas/empresa?vagaId=&estado=&ordenar=` | EMPRESA | Candidaturas às suas vagas; `ordenar=compatibilidade` = mais compatíveis primeiro |
 | PUT | `/api/candidaturas/{id}/entrevista` | EMPRESA | `{"dataHora":"2026-11-05T10:00:00+01:00","formato":"PRESENCIAL","local":"Sede"}` ou `"formato":"ONLINE","link":"https://..."` |
 | POST | `/api/candidaturas/{id}/nao-selecionar` · `/reprovar` | EMPRESA | `{"observacoes":"..."}` (internas, o estudante não vê) |
 | POST | `/api/candidaturas/{id}/aprovar` | EMPRESA | `{"prazoResposta":"2026-11-02","observacoes":"..."}` (prazo: hoje a 30 dias; por omissão 5) |
@@ -332,9 +335,26 @@ Percurso: **SUBMETIDA → EM_ENTREVISTA → APROVADA (com prazo) → CONFIRMADA*
 | GET | `/api/candidaturas/{id}/candidato/documentos` | EMPRESA | Documentos dos tipos visíveis para a empresa (com estado) |
 | GET | `/api/candidaturas/{id}/candidato/documentos/{documentoId}/ficheiro` | EMPRESA | O PDF |
 | GET | `/api/candidaturas?estado=&vagaId=&estudanteId=` | ADMIN, INSTITUICAO, ORIENTADOR | Todas as candidaturas da instituição |
-| GET | `/api/candidaturas/{id}` · `/{id}/historico` | dono, empresa da vaga, coordenação | Detalhe e histórico |
+| GET | `/api/candidaturas/{id}` · `/{id}/historico` · `/{id}/compatibilidade` | dono, empresa da vaga, coordenação | Detalhe, histórico e detalhe da compatibilidade |
 
 Automático: confirmar → as outras candidaturas ficam `RETIRADA`; vaga cheia ou encerrada → as restantes ficam `ENCERRADA`; prazo ultrapassado → `EXPIRADA` (verificado de hora a hora e no momento da confirmação).
+
+## 19-A. Compatibilidade, recomendações e IA (Fase 3)
+
+Precisa do serviço Python `../gestao-estagios-ia` ligado e da mesma `IA_CHAVE_SERVICO` nos dois `.env`.
+Sem ele, tudo responde, mas a compatibilidade fica `A_CALCULAR`. Detalhe em [docs/api/ia.md](docs/api/ia.md).
+
+| Método | Rota | Acesso | Notas |
+|---|---|---|---|
+| GET | `/api/vagas/recomendadas?page=0&size=10` | ESTUDANTE | `{estado: PRONTO \| A_CALCULAR \| JA_CONFIRMOU, itens: [{vaga, compatibilidade}], pagina, tamanho, total}` |
+| GET | `/api/vagas/{id}/compatibilidade` | ESTUDANTE | `{estado, compatibilidade (0–100), componentes: [SEMANTICA, COMPETENCIAS, ACADEMICO, PREFERENCIAS], calculadoEm}` |
+| GET | `/api/candidaturas/{id}/compatibilidade` | dono, empresa da vaga, coordenação | Igual; explicações na 3.ª pessoa para a empresa |
+| GET | `/api/ia/estado` | ADMIN, INSTITUICAO | `{ligada, servico: DISPONIVEL \| INDISPONIVEL \| DESLIGADO, modelo, vetores: {PENDENTE, ATUALIZADO, SEM_TEXTO, ERRO}}` |
+| POST | `/api/ia/recalcular` | ADMIN | 202 `{marcados}`: recalcula todos os vetores |
+
+Para testar: preencher o perfil, competências e CV do estudante; criar a vaga com competências; esperar que
+`GET /api/ia/estado` mostre `PENDENTE: 0` (segundos); depois `GET /api/vagas/recomendadas`.
+Teste automático: `bash scripts/e2e-fase3.sh`.
 
 ## 20. Outros
 

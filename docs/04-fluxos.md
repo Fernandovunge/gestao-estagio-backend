@@ -227,6 +227,37 @@ sequenceDiagram
 - Se o prazo já passou, a confirmação responde 422 e a candidatura fica `EXPIRADA`, gravada numa transação própria para não ser desfeita com o erro. A tarefa de hora a hora faz o mesmo às ofertas que ninguém tentou confirmar.
 - A **fila de documentos** da coordenação mostra primeiro os estudantes com candidatura `APROVADA` ou `CONFIRMADA`.
 
+## 4.6.2 Compatibilidade e recomendações (Fase 3)
+
+Os vetores são calculados **em segundo plano**; os pedidos dos utilizadores só leem da base.
+
+```mermaid
+sequenceDiagram
+    participant E as Estudante / Empresa
+    participant API as Spring
+    participant DB as PostgreSQL (pgvector)
+    participant JOB as Tarefa (a cada 10 s)
+    participant PY as Serviço Python
+
+    E->>API: grava perfil / CV / vaga / competências
+    API->>DB: dados + vetor_ia = PENDENTE (mesma transação)
+    JOB->>DB: reserva até 20 PENDENTE (FOR UPDATE SKIP LOCKED)
+    JOB->>PY: POST /v1/cv/texto (só se o CV mudou)
+    JOB->>JOB: compõe os textos; hash igual ao anterior? → não chama o Python
+    JOB->>PY: POST /v1/vetores (um pedido para o lote)
+    JOB->>DB: grava vetores (ATUALIZADO) e recalcula candidatura.compatibilidade das candidaturas ativas
+    E->>API: GET /vagas/recomendadas
+    API->>DB: 100 vagas abertas mais próximas (ordem pelo vetor)
+    API->>API: pontuação completa (4 componentes), ordena e pagina
+```
+
+- **Python desligado:** o lote é desfeito e fica tudo `PENDENTE`, sem contar tentativas; o aviso no registo
+  aparece no máximo de 5 em 5 minutos. As rotas respondem `A_CALCULAR` para o que ainda não tem vetor.
+- **Erro causado pelos dados** (resposta 4xx do Python): a tentativa conta; espera 20 s, 40 s, 80 s…
+  (máximo 10 min); à 5.ª falha o vetor fica `ERRO`.
+- **CV ilegível** (digitalizado ou danificado): o perfil é calculado sem o CV.
+- **Modelo diferente** do configurado: nada é gravado (os vetores de modelos diferentes não se comparam).
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

@@ -22,6 +22,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Supervisores | [supervisores.md](supervisores.md) | `/api/empresas/me/supervisores` |
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |
 | Candidaturas | [candidaturas.md](candidaturas.md) | `/api/vagas/{id}/candidaturas`, `/api/candidaturas` |
+| Compatibilidade, recomendações e IA | [ia.md](ia.md) | `/api/vagas/recomendadas`, `/api/vagas/{id}/compatibilidade`, `/api/candidaturas/{id}/compatibilidade`, `/api/ia` |
 | Saúde da aplicação | — | `GET /actuator/health` (público) → `{"status":"UP"}` |
 
 ---
@@ -234,5 +235,7 @@ Esta ordem testa tudo de ponta a ponta; cada passo usa o anterior. Os detalhes e
 | 19 | Estudante | Ver vagas publicadas | [vagas](vagas.md) |
 | 20 | Empresa | Criar supervisor; supervisor faz login e troca a senha | [supervisores](supervisores.md) |
 | 21 | ADMIN | Lista central de contas, filtros, desativar o supervisor e confirmar que fica bloqueado | [contas](contas.md) |
+| 22 | Empresa | Definir competências e cursos-alvo da vaga (Fase 3) | [vagas](vagas.md) |
+| 23 | Estudante | Vagas recomendadas e detalhe da compatibilidade (com o serviço de IA ligado) | [ia](ia.md) |
 
 O script `bash scripts/e2e-fase1.sh` faz este percurso automaticamente (ver [6. Testes](../06-testes.md)).

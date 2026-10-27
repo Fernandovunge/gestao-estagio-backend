@@ -20,10 +20,13 @@ flowchart TB
         ARM[ArmazenamentoFicheiros]
     end
     DB[(PostgreSQL + pgvector)]
+    IA[[Serviço Python gestao-estagios-ia<br/>127.0.0.1:8001 · vetores · texto do CV]]
     DISK[[Disco: STORAGE_DIR]]
 
     FE -->|HTTP JSON / multipart| SEC --> CTRL --> SRV --> REP --> DB
     SRV --> ARM --> DISK
+    JOB[Tarefa em segundo plano<br/>ProcessadorVetoresJob] -->|HTTP + X-Chave-Servico| IA
+    JOB --> DB
     CTRL -.erro.-> ERR
     SRV -.erro.-> ERR
     ERR -.resposta de erro.-> FE
@@ -105,6 +108,8 @@ flowchart LR
     perfil --> estudantes & orientadores & supervisores & empresas
     candidaturas --> vagas & estudantes & documentos & empresas & identity
     vagas --> candidaturas
+    ia --> estudantes & vagas & cursos & candidaturas & shared
+    estudantes & vagas & cursos & candidaturas --> ia
 ```
 
 - **`identity/ContaService`** é o ponto único de criação de contas com senha temporária. É usado pelos estudantes, orientadores, supervisores e pelas contas da coordenação.
@@ -112,6 +117,7 @@ flowchart LR
 - **`documentos/DocumentacaoService.situacao()`** é a regra documental: a Fase 2 usa `podeCandidatar`; a Fase 4 vai usar `documentosValidados`.
 - **`candidaturas/Candidatura.mudarPara()`** é o único sítio onde o estado de uma candidatura muda: valida a transição e grava o histórico.
 - **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
+- **`ia/`** (Fase 3): `vetores/MarcadorVetores` é chamado pelos serviços de estudantes, vagas e cursos para marcar vetores pendentes (daí as setas para `ia`); `vetores/ProcessadorVetores` trata-os em segundo plano; `compatibilidade/CalculadoraCompatibilidade` compõe a pontuação sem aceder à base; `recomendacoes/RecomendacaoService` serve as rotas. As candidaturas usam `ServicoCompatibilidade` ao candidatar-se.
 
 ## 3.4 Segurança em detalhe
 
@@ -191,6 +197,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V13__compatibilidade_ia` | Fase 3: `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo`, `estudante.aceita_deslocar` e `cv_texto*`, `vetor_ia` (um vetor `vector(384)` por estudante, vaga, área da vaga e curso, com estado, modelo, hash do texto e tentativas; índice HNSW para as vagas) |
 | `V12__candidaturas` | Fase 2: `candidatura` (um por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura`, `tipo_documento.visivel_para_empresa` |
 
 ```mermaid

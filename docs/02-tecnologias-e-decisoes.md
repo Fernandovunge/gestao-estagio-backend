@@ -24,13 +24,15 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Spring Boot DevTools** | (do Boot) | Reinício automático em desenvolvimento | Acelera o desenvolvimento; não entra na versão de produção (`optional` e `runtime`). |
 | **JUnit 5 + Mockito** | (do Boot) | Testes unitários | Padrão em Java. O Mockito permite testar as regras de negócio sem base de dados. |
 | **Maven** (com `mvnw`) | wrapper | Compilar, testar e empacotar | O `mvnw` descarrega a versão certa do Maven sozinho: não é preciso instalá-lo. |
+| **Python + FastAPI + sentence-transformers** | 3.12 · 0.143 · 6.1 | Serviço de IA separado (`../gestao-estagios-ia`): transforma textos em vetores | As bibliotecas de IA estão no ecossistema Python. O modelo `paraphrase-multilingual-MiniLM-L12-v2` (384 números por texto) entende português, é pequeno e corre na GPU ou no processador. |
+| **pypdf** | 6.21 | Extrair o texto dos CVs em PDF (no serviço Python) | Puro Python, sem programas externos. Um CV digitalizado (imagem) não tem texto; ler esses exigiria OCR. |
+| **RestClient** (Spring) | (do Boot) | O Spring chamar o serviço Python | Já vem com o Spring; com tempos-limite curtos para nunca prender a aplicação. |
 | **Bash + curl + Python 3** | — | Scripts de teste de ponta a ponta (`scripts/`) | Ferramentas que existem em qualquer Linux; os scripts testam a API como um cliente real. |
 
 ### Planeadas (ainda não presentes neste repositório)
 
 | Tecnologia | Fase | Para quê |
 |---|---|---|
-| Python + FastAPI + sentence-transformers | 3 | Serviço separado de IA: calcular a compatibilidade estudante ↔ vaga e recomendar vagas. Python porque as bibliotecas de IA estão nesse ecossistema. A forma de comunicação Java ↔ Python ainda está por decidir. |
 | Serviço de email (EmailJS, Brevo, Resend ou Gmail SMTP) | 6 | Enviar senhas temporárias, convites e notificações. Não há servidor de email próprio; a escolha fica para a Fase 6. |
 | Angular | — | Frontend, em projeto separado (`../gestao-estagios-fd`). |
 
@@ -80,6 +82,20 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Ofertas limitadas aos lugares livres** | Qualquer oferta pode ser confirmada: o estudante nunca aceita um lugar que já não existe. |
 | **Histórico de todas as transições, com origem** | É a base das notificações (Fase 6) e das métricas (Fase 7), sem ter de reconstruir o passado. |
 | **Documentos visíveis para a empresa por tipo, decididos pela coordenação** | As declarações de frequência e de notas ajudam a empresa a avaliar. O BI e outros documentos pessoais ficam entre o estudante e a escola. |
+
+### Compatibilidade e IA (Fase 3)
+
+| Decisão | Porquê |
+|---|---|
+| **O Python só calcula vetores; o resto fica no Spring e no PostgreSQL** | O Python não guarda nada nem acede à base. Os vetores ficam no pgvector, que calcula a semelhança dentro da base (rápido, com índice HNSW), e a pontuação é composta no Spring. Assim o Python pode ser reiniciado ou trocado sem perder dados, e nenhum pedido de um utilizador fica à espera da IA. |
+| **Vetores calculados em segundo plano** | Gravar um perfil ou uma vaga só marca o vetor como pendente. Uma tarefa trata os pendentes a cada 10 s. Se o Python estiver desligado, nada falha: a compatibilidade fica "a calcular" e as tentativas não contam (só contam erros causados pelos dados). |
+| **Pontuação em 4 componentes explicadas** (semelhança 50, competências 30, académico 10, preferências 10) | Um número sozinho não diz nada ao estudante nem à empresa. Cada componente traz a percentagem e uma frase ("Falta: Docker"), e o frontend pode mostrar o detalhe. Os pesos são configuráveis. |
+| **Componente sem dados é "não avaliada" e o peso passa para as outras** | Uma vaga sem competências não deve penalizar ninguém: a compatibilidade usa o que existe. |
+| **A semelhança é reescalada (0,30 → 0 %, 0,85 → 100 %)** | O cosseno entre textos raramente fica abaixo de 0,3 ou acima de 0,85; sem reescala, quase tudo pareceria "60 %". |
+| **Textos longos partidos em blocos** | O modelo só lê ~128 palavras de cada vez; o vetor de um CV é a média dos vetores dos blocos, para o fim do CV também contar. |
+| **A empresa só vê a compatibilidade de quem se candidatou** | Privacidade. Ver estudantes recomendados que não se candidataram ("procura de talentos") fica para depois, com consentimento. |
+| **Chave partilhada (`X-Chave-Servico`) e Python só em `127.0.0.1`** | O serviço de IA não fica exposto na rede e só o Spring o pode usar. |
+| **Coluna `vetor` sem mapeamento JPA (SQL direto)** | O suporte do Hibernate a pgvector exigiria uma biblioteca extra; com SQL direto (`?::vector`) não é preciso. |
 
 ### Documentos e ficheiros
 

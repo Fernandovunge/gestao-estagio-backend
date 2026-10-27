@@ -7,6 +7,7 @@
 | 0 — Estabilizar | ✅ | Fluxo de empresas/vagas corrigido; configuração por `.env`; Flyway protegido contra apagar a base |
 | 1 — Contas e perfis | ✅ | Migrations V9 e V10; orientadores, supervisores, cursos, perfil do estudante, competências, CV, documentos com validação, `/api/me`, gestão central de contas; 111 testes unitários; e2e `scripts/e2e-fase1.sh` |
 | 2 — Candidaturas | ✅ | Migration V12; candidatura com triagem, entrevista, oferta com prazo, confirmação; retiradas, vaga preenchida e expiração automáticas; histórico; documentos visíveis para a empresa; 210 testes unitários; e2e `scripts/e2e-fase2.sh` |
+| 3 — Compatibilidade (IA) | ✅ | Serviço Python `gestao-estagios-ia` (vetores com sentence-transformers, texto do CV com pypdf); migration V13 (pgvector `vetor_ia`, competências e cursos-alvo da vaga, `aceitaDeslocar`); vetores em segundo plano; compatibilidade em 4 componentes explicada; recomendações; ordenação dos candidatos; 325 testes unitários + 24 em Python; e2e `scripts/e2e-fase3.sh` |
 
 ## 7.2 Limitações conhecidas
 
@@ -19,9 +20,11 @@ inconsistências a corrigir numa fase próxima.
 |---|---|---|
 | Sem envio de email | Senhas temporárias e links de convite aparecem **só na resposta da API**; quem cria a conta tem de os entregar | Fase 6 |
 | Âmbito por instituição em algumas rotas de estudantes | `GET /api/estudantes`, `/{id}`, `/{id}/perfil`, `/{id}/cv` e `/{id}/documentos` não filtram pela instituição de quem pede. Com uma só instituição (INSUTEC) não tem efeito prático | Quando houver mais de uma instituição |
-| Verificação automática (IA) de documentos | Os campos `verificacao_auto_*` e `permiteValidacaoAutomatica` existem, mas estão sempre vazios / `false` | Depois da Fase 3 |
+| Verificação automática (IA) de documentos | Os campos `verificacao_auto_*` e `permiteValidacaoAutomatica` existem, mas estão sempre vazios / `false`. Precisa de OCR | A decidir |
 | Motivo de rejeição | Ao validar um documento rejeitado e reaberto, o motivo anterior é limpo; não há histórico de decisões | A decidir |
-| Vagas sem competências estruturadas | A vaga tem `requisitos` em texto livre | Fase 3 (reutiliza o catálogo de competências) |
+| Competências da vaga só do catálogo | A empresa só pode pedir competências que já existam no catálogo (criadas por estudantes). Uma competência nova tem de ser escrita nos `requisitos` (entra só na semelhança semântica) | A decidir |
+| Procura de talentos | A empresa só vê a compatibilidade de quem se candidatou; ver estudantes recomendados (com consentimento) ficou adiado | A decidir |
+| CV digitalizado | Um CV que é só imagem não tem texto: a compatibilidade usa apenas o resto do perfil | Com OCR |
 | Notificações das candidaturas | Entrevista marcada, oferta aprovada, prazo e expiração aparecem só na candidatura (`GET /api/candidaturas/minhas`); o histórico já guarda os acontecimentos | Fase 6 |
 | Desativar uma empresa ou um estudante | As candidaturas em curso não mudam automaticamente | A decidir |
 | Estado `CANCELADA` da vaga | Existe na base, mas não há rota para cancelar | A decidir |
@@ -34,7 +37,6 @@ Nenhuma registada neste momento. As seis anteriores foram corrigidas (ver histó
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
-| 3 — IA | Serviço Python (FastAPI + sentence-transformers): embeddings de perfis e vagas no pgvector, percentagem de compatibilidade (campo `candidatura.compatibilidade` já existe), recomendações de vagas | Como o Java comunica com o serviço Python |
 | 4 — Estágio | Associação estudante + vaga + supervisor + orientador a partir de uma candidatura **CONFIRMADA**; registo de atividades diárias validadas pelo supervisor. Início exige `documentosValidados`. | — |
 | 5 — Avaliações | Nota base calculada automaticamente a partir das atividades e relatórios; o orientador valida e dá parecer | — |
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
