@@ -34,15 +34,17 @@ public class SelecaoService {
     private final UsuarioAtual usuarioAtual;
     private final CandidaturaMapper mapper;
     private final CandidaturasProperties propriedades;
+    private final EncerramentoCandidaturas encerramento;
 
     public SelecaoService(AcessoCandidatura acesso, CandidaturaRepository candidaturaRepository,
                           UsuarioAtual usuarioAtual, CandidaturaMapper mapper,
-                          CandidaturasProperties propriedades) {
+                          CandidaturasProperties propriedades, EncerramentoCandidaturas encerramento) {
         this.acesso = acesso;
         this.candidaturaRepository = candidaturaRepository;
         this.usuarioAtual = usuarioAtual;
         this.mapper = mapper;
         this.propriedades = propriedades;
+        this.encerramento = encerramento;
     }
 
     /** Marca a entrevista (SUBMETIDA) ou reagenda-a (EM_ENTREVISTA). */
@@ -99,6 +101,12 @@ public class SelecaoService {
             throw new RegraNegocioException("O prazo de resposta deve estar entre hoje e "
                     + propriedades.getPrazoRespostaMaximoDias() + " dias.");
         }
+
+        // Ofertas desta vaga com o prazo já terminado expiram já, sem esperar
+        // pela tarefa de hora a hora, para libertarem o lugar.
+        Instant agora = Instant.now();
+        candidaturaRepository.findByVaga_IdAndEstadoIn(c.getVaga().getId(), EnumSet.of(EstadoCandidatura.APROVADA))
+                .forEach(oferta -> encerramento.expirarSeVencida(oferta, agora));
 
         long ocupados = candidaturaRepository.countByVaga_IdAndEstadoIn(c.getVaga().getId(),
                 EnumSet.of(EstadoCandidatura.CONFIRMADA, EstadoCandidatura.APROVADA));

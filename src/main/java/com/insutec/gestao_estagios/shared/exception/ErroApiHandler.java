@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.shared.exception;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -103,6 +104,16 @@ public class ErroApiHandler {
             ObjectOptimisticLockingFailureException excecao) {
         return resposta(HttpStatus.CONFLICT,
                 "Os dados foram alterados por outro pedido. Atualize e tente novamente.");
+    }
+
+    // Ex.: impasse (deadlock) na base quando o mesmo estudante confirma duas
+    // ofertas ao mesmo tempo. Uma das operações é cancelada pela base.
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<MensagemErro> tratarConflitoDeBloqueio(
+            PessimisticLockingFailureException excecao) {
+        log.warn("Conflito de bloqueio na base de dados: {}", excecao.getMessage());
+        return resposta(HttpStatus.CONFLICT,
+                "O pedido entrou em conflito com outro feito ao mesmo tempo. Tente novamente.");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

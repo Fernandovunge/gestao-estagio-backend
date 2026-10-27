@@ -48,7 +48,7 @@ class SelecaoServiceEntrevistaTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new SelecaoService(acesso, candidaturaRepository, usuarioAtual, new CandidaturaMapper(),
-                new CandidaturasProperties());
+                new CandidaturasProperties(), new EncerramentoCandidaturas(candidaturaRepository));
         lenient().when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         lenient().when(usuarioRepository.findById(20L)).thenReturn(Optional.of(usuario(20, "rh@x.ao", "EMPRESA")));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));

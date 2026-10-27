@@ -21,6 +21,7 @@ import org.springframework.security.core.Authentication;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
@@ -49,7 +50,8 @@ class SelecaoServiceAprovarTest {
     void preparar() {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         servico = new SelecaoService(new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService),
-                candidaturaRepository, usuarioAtual, new CandidaturaMapper(), new CandidaturasProperties());
+                candidaturaRepository, usuarioAtual, new CandidaturaMapper(), new CandidaturasProperties(),
+                new EncerramentoCandidaturas(candidaturaRepository));
         lenient().when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         lenient().when(usuarioRepository.findById(20L)).thenReturn(Optional.of(usuario(20, "rh@x.ao", "EMPRESA")));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -119,5 +121,19 @@ class SelecaoServiceAprovarTest {
         assertThatThrownBy(() -> aprovar(null))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Não é possível aprovar uma candidatura no estado SUBMETIDA.");
+    }
+
+    @Test
+    void ofertaVencidaExpiraAntesDeContarLugares() {
+        // 1 lugar ocupado por uma oferta cujo prazo já passou (a tarefa de hora a hora ainda não correu)
+        Candidatura vencida = candidatura(2, candidatura.getVaga(), estudante(11), EstadoCandidatura.APROVADA);
+        vencida.setPrazoResposta(Instant.now().minusSeconds(60));
+        when(candidaturaRepository.findByVaga_IdAndEstadoIn(5L, EnumSet.of(EstadoCandidatura.APROVADA)))
+                .thenReturn(List.of(vencida));
+
+        servico.aprovar(1L, new AprovarRequest(null, null), rh);
+
+        assertThat(vencida.getEstado()).isEqualTo(EstadoCandidatura.EXPIRADA);
+        assertThat(candidatura.getEstado()).isEqualTo(EstadoCandidatura.APROVADA);
     }
 }

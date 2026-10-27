@@ -197,9 +197,37 @@ pedido PATCH "/vagas/$V2/encerrar" "$EY"; passo "empresa encerra a vaga" 200
 pedido GET "/candidaturas/$CC2" "$EC"; passo "candidaturas da vaga encerrada ficam encerradas" 200 "d['estado'] == 'ENCERRADA'"
 pedido POST "/candidaturas/$CC2/desistir" "$EC"; passo "não desiste de candidatura encerrada" 422
 
+# ---------- oferta vencida liberta o lugar sem esperar pela tarefa agendada ----------
+V6=$(criar_vaga "$EX" "Suporte" 1)
+json POST "/vagas/$V6/candidaturas" "$EB" '{}'; CB6=$(campo "d['id']")
+json POST "/vagas/$V6/candidaturas" "$EC" '{}'; CC6=$(campo "d['id']")
+for c in $CB6 $CC6; do json PUT "/candidaturas/$c/entrevista" "$EX" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"; done
+json POST "/candidaturas/$CB6/aprovar" "$EX" '{}'
+sql "update candidatura set prazo_resposta = now() - interval '1 minute' where id = $CB6"
+json POST "/candidaturas/$CC6/aprovar" "$EX" '{}'
+passo "oferta vencida liberta o lugar na aprovação seguinte" 200 "d['estado'] == 'APROVADA'"
+pedido GET "/candidaturas/$CB6" "$EB"; passo "a oferta vencida ficou expirada" 200 "d['estado'] == 'EXPIRADA'"
+
+# ---------- duas confirmações ao mesmo tempo para o último lugar ----------
+V5=$(criar_vaga "$EX" "Redes" 1)
+json POST "/vagas/$V5/candidaturas" "$EB" '{}'; CB5=$(campo "d['id']")
+json POST "/vagas/$V5/candidaturas" "$EC" '{}'; CC5=$(campo "d['id']")
+for c in $CB5 $CC5; do json PUT "/candidaturas/$c/entrevista" "$EX" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"; done
+json POST "/candidaturas/$CB5/aprovar" "$EX" '{}'
+# A API não deixa fazer duas ofertas para 1 lugar; força-se a segunda na base.
+sql "update candidatura set estado = 'APROVADA', prazo_resposta = now() + interval '1 day' where id = $CC5"
+curl -s -o "$TMP/r1" -w "%{http_code}\n" -X POST -H "Authorization: Bearer $EB" "$API/candidaturas/$CB5/confirmar" > "$TMP/c1" & P1=$!
+curl -s -o "$TMP/r2" -w "%{http_code}\n" -X POST -H "Authorization: Bearer $EC" "$API/candidaturas/$CC5/confirmar" > "$TMP/c2" & P2=$!
+wait $P1 $P2
+CODIGOS=$(sort "$TMP/c1" "$TMP/c2" | tr '\n' ' ')
+CONFIRMADAS=$(sql "select count(*) from candidatura where vaga_id = $V5 and estado = 'CONFIRMADA'")
+if [ "$CODIGOS" = "200 422 " ] && [ "$CONFIRMADAS" = "1" ]; then echo "OK      confirmações simultâneas: só uma fica com o lugar"
+else echo "FALHOU  confirmações simultâneas: códigos [$CODIGOS], confirmadas=$CONFIRMADAS $(cat "$TMP/r1" "$TMP/r2")"; FALHAS=$((FALHAS+1)); fi
+grep -h "mensagem" "$TMP/r1" "$TMP/r2" | grep -q "A vaga já foi preenchida." && echo "OK      quem perdeu recebe 'A vaga já foi preenchida.'" || { echo "FALHOU  mensagem de quem perdeu"; FALHAS=$((FALHAS+1)); }
+
 # ---------- coordenação ----------
-pedido GET /candidaturas "$COORD"; passo "coordenação vê todas as candidaturas" 200 "d['totalElements'] == 5"
-pedido GET "/candidaturas?estado=CONFIRMADA" "$COORD"; passo "coordenação filtra por estado" 200 "d['totalElements'] == 1"
+pedido GET /candidaturas "$COORD"; passo "coordenação vê todas as candidaturas" 200 "d['totalElements'] == 9"
+pedido GET "/candidaturas?estado=CONFIRMADA" "$COORD"; passo "coordenação filtra por estado" 200 "d['totalElements'] == 2"
 pedido GET "/candidaturas/$CA1" "$COORD"; passo "coordenação vê as observações" 200 "d['observacoesInternas'] == 'Muito bom.'"
 pedido GET "/candidaturas/$CA1/historico" "$COORD"; passo "histórico completo" 200 "[h['estadoNovo'] for h in d] == ['SUBMETIDA','EM_ENTREVISTA','EM_ENTREVISTA','APROVADA','CONFIRMADA']"
 
