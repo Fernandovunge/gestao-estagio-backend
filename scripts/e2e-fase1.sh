@@ -129,10 +129,18 @@ passo "guarda 3 competências" 200 "len(d) == 3"
 json PUT /estudantes/me/competencias "$EST" '{"competencias":[{"nome":"Comunicação","nivel":3},{"nome":"comunicacao","nivel":4}]}'
 passo "competências repetidas (acentos) dão 422" 422
 
+json PUT /estudantes/me/competencias "$EST" '{"competencias":[{"nome":"java","nivel":5},{"nome":"Spring Boot","nivel":3},{"nome":"Docker","nivel":2}]}'
+passo "competências: mantém, muda nível, remove e acrescenta" 200 "sorted((c['nome'], c['nivel']) for c in d) == [('Docker', 2), ('Java', 5), ('Spring Boot', 3)]"
+json PUT /estudantes/me/perfil "$EST" '{"resumo":"Gosto de backend com Java.","localizacao":"Luanda","disponibilidade":"HIBRIDO","linkedinUrl":"https://linkedin.com/in/ana","idiomas":[{"idioma":"Português","nivel":"NATIVO"},{"idioma":"Inglês","nivel":"AVANCADO"}]}'
+passo "idiomas: reenviar os mesmos com outro nível" 200 "sorted((i['idioma'], i['nivel']) for i in d['idiomas']) == [('Inglês', 'AVANCADO'), ('Português', 'NATIVO')]"
+
 pedido GET "/competencias?termo=spring" "$EST"; passo "autocompletar encontra Spring Boot" 200 "d[0]['nome'] == 'Spring Boot'"
 
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/falso.pdf;type=application/pdf"
 passo "PNG com nome .pdf dá 422" 422
+{ printf '%%PDF-1.4\n'; head -c $((30*1024*1024)) /dev/zero; } > "$TMP/grande.pdf"
+pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/grande.pdf;type=application/pdf"
+passo "PDF de 30 MB dá 413 com mensagem" 413 "d['mensagem'] == 'O ficheiro excede o limite de 5 MB.'"
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "envia o CV" 201
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "substitui o CV" 201
 [ "$(find "$TMP/storage/cv" -name '*.pdf' | wc -l)" = "1" ] && echo "OK      só o CV novo fica no disco" || { echo "FALHOU  CV antigo continua no disco"; FALHAS=$((FALHAS+1)); }
@@ -147,13 +155,15 @@ passo "com documentos pendentes pode candidatar-se" 200 "d['documentacao']['pode
 
 # ---------- validação ----------
 pedido GET /documentos/pendentes "$COORD"; passo "fila sem filtro tem 2 pendentes" 200 "d['totalElements'] == 2"
+FIC_FREQ=$(campo "[x['ficheiroId'] for x in d['content'] if x['id']==$DOC_FREQ][0]")
+FIC_NOTAS=$(campo "[x['ficheiroId'] for x in d['content'] if x['id']==$DOC_NOTAS][0]")
 pedido GET "/documentos/pendentes?tipoId=$TIPO_FREQ" "$COORD"; passo "fila filtrada por tipo tem 1" 200 "d['totalElements'] == 1"
 
-json POST /documentos/validar "$COORD" "{\"ids\":[$DOC_FREQ,$DOC_FREQ,999999]}"
+json POST /documentos/validar "$COORD" "{\"documentos\":[{\"id\":$DOC_FREQ,\"ficheiroId\":$FIC_FREQ},{\"id\":$DOC_FREQ,\"ficheiroId\":$FIC_FREQ},{\"id\":999999,\"ficheiroId\":1}]}"
 passo "validação em lote com IDs mistos" 200 "d['validados'] == 1 and [i['motivo'] for i in d['ignorados']] == ['Documento não encontrado.']"
 
-json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" '{"motivo":"curto"}'; passo "motivo curto dá 400" 400
-json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" '{"motivo":"O documento está ilegível, envie outra vez."}'; passo "rejeita a declaração com notas" 200
+json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" "{\"motivo\":\"curto\",\"ficheiroId\":$FIC_NOTAS}"; passo "motivo curto dá 400" 400
+json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" "{\"motivo\":\"O documento está ilegível, envie outra vez.\",\"ficheiroId\":$FIC_NOTAS}"; passo "rejeita a declaração com notas" 200
 
 pedido GET /estudantes/me/perfil "$EST"
 passo "obrigatório rejeitado impede candidatura" 200 "d['documentacao']['podeCandidatar'] == False and d['documentacao']['rejeitados'] == ['Declaração com notas']"
@@ -162,8 +172,15 @@ pedido POST "/estudantes/me/documentos/$TIPO_FREQ" "$EST" -F "ficheiro=@$TMP/doc
 passo "não substitui documento validado" 422
 pedido POST "/estudantes/me/documentos/$TIPO_NOTAS" "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"
 passo "reenvia o rejeitado e volta a pendente" 201 "d['estado'] == 'PENDENTE' and d['motivoRejeicao'] is None"
+FIC_NOTAS_1=$(campo "d['ficheiro']['id']")
 
-json POST /documentos/validar "$COORD" "{\"ids\":[$DOC_NOTAS]}"; passo "valida o reenviado" 200 "d['validados'] == 1"
+# A coordenação abriu a versão 1; o estudante troca por outra antes da validação.
+pedido POST "/estudantes/me/documentos/$TIPO_NOTAS" "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"
+FIC_NOTAS_2=$(campo "d['ficheiro']['id']")
+json POST /documentos/validar "$COORD" "{\"documentos\":[{\"id\":$DOC_NOTAS,\"ficheiroId\":$FIC_NOTAS_1}]}"
+passo "não valida um ficheiro que a coordenação não viu" 200 "d['validados'] == 0 and d['ignorados'][0]['motivo'].startswith('O documento foi substituído')"
+
+json POST /documentos/validar "$COORD" "{\"documentos\":[{\"id\":$DOC_NOTAS,\"ficheiroId\":$FIC_NOTAS_2}]}"; passo "valida o reenviado" 200 "d['validados'] == 1"
 
 pedido GET /estudantes/me/perfil "$EST"
 passo "perfil completo a 100% e documentos validados" 200 "d['completude']['percentagem'] == 100 and d['documentacao']['documentosValidados']"
