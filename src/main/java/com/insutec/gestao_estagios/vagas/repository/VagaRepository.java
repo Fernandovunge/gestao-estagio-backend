@@ -5,9 +5,20 @@ import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
 
 public interface VagaRepository extends JpaRepository<Vaga, Long> {
+
+    /** Bloqueia a linha da vaga até ao fim da transação (confirmações simultâneas). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select v from Vaga v where v.id = :id")
+    Optional<Vaga> findByIdParaAtualizar(@Param("id") Long id);
 
     Page<Vaga> findByEmpresa_Id(Long empresaId, Pageable pageable);
 

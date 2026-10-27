@@ -1,0 +1,41 @@
+package com.insutec.gestao_estagios.candidaturas.repository;
+
+import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
+import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+
+public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> {
+
+    boolean existsByVaga_IdAndEstudante_Id(Long vagaId, Long estudanteId);
+
+    boolean existsByEstudante_IdAndEstado(Long estudanteId, EstadoCandidatura estado);
+
+    long countByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoCandidatura> estados);
+
+    long countByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);
+
+    List<Candidatura> findByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoCandidatura> estados);
+
+    List<Candidatura> findByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);
+
+    List<Candidatura> findByEstadoAndPrazoRespostaBefore(EstadoCandidatura estado, Instant limite);
+
+    /** estado null = todos; mais recentes primeiro. */
+    @Query("""
+            select c from Candidatura c
+            where c.estudante.id = :estudanteId
+              and (:estado is null or c.estado = :estado)
+            order by c.submetidaEm desc, c.id desc
+            """)
+    Page<Candidatura> doEstudante(@Param("estudanteId") Long estudanteId,
+                                  @Param("estado") EstadoCandidatura estado,
+                                  Pageable pageable);
+}
