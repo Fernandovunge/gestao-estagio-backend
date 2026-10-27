@@ -1,0 +1,323 @@
+package com.insutec.gestao_estagios.ia.vetores;
+
+import com.insutec.gestao_estagios.cursos.entity.Curso;
+import com.insutec.gestao_estagios.cursos.repository.CursoRepository;
+import com.insutec.gestao_estagios.estudantes.entity.Estudante;
+import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
+import com.insutec.gestao_estagios.ia.IaProperties;
+import com.insutec.gestao_estagios.ia.cliente.ClienteIa;
+import com.insutec.gestao_estagios.ia.cliente.IaIndisponivelException;
+import com.insutec.gestao_estagios.ia.cliente.IaPedidoRejeitadoException;
+import com.insutec.gestao_estagios.ia.cliente.RespostaCv;
+import com.insutec.gestao_estagios.ia.cliente.RespostaVetores;
+import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
+import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
+import com.insutec.gestao_estagios.vagas.entity.Vaga;
+import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class ProcessadorVetoresTest {
+
+    private static final String MODELO = "paraphrase-multilingual-MiniLM-L12-v2";
+    private static final Instant AGORA = Instant.parse("2026-10-27T10:00:00Z");
+
+    private final IaProperties propriedades = new IaProperties();
+    private final RepositorioVetores repositorio = mock(RepositorioVetores.class);
+    private final ComposicaoTextos composicao = new ComposicaoTextos();
+    private final ClienteIa cliente = mock(ClienteIa.class);
+    private final EstudanteRepository estudantes = mock(EstudanteRepository.class);
+    private final VagaRepository vagas = mock(VagaRepository.class);
+    private final CursoRepository cursos = mock(CursoRepository.class);
+    private final ArmazenamentoFicheiros armazenamento = mock(ArmazenamentoFicheiros.class);
+    private final ServicoCompatibilidade compatibilidade = mock(ServicoCompatibilidade.class);
+    private ProcessadorVetores processador;
+
+    private Estudante estudante;
+    private Vaga vaga;
+
+    @BeforeEach
+    void preparar() {
+        propriedades.setChave("x");
+        processador = new ProcessadorVetores(propriedades, repositorio, composicao, cliente, estudantes, vagas,
+                cursos, armazenamento, compatibilidade, Clock.fixed(AGORA, ZoneOffset.UTC));
+        estudante = new Estudante(usuario(5, "a@x.ao", "ESTUDANTE"), "INF5");
+        estudante.setId(5L);
+        estudante.setResumo("Programador Java.");
+        vaga = new Vaga();
+        vaga.setId(3L);
+        vaga.setTitulo("Estágio Java");
+        vaga.setDescricao("Backend.");
+        vaga.setAreaFormacao("Informática");
+        when(estudantes.findById(5L)).thenReturn(Optional.of(estudante));
+        when(vagas.findById(3L)).thenReturn(Optional.of(vaga));
+    }
+
+    private static LinhaVetor linha(TipoVetor tipo, long id, String hash, String modelo, int tentativas,
+                                    boolean temVetor) {
+        return new LinhaVetor(tipo, id, EstadoVetor.PENDENTE, modelo, hash, tentativas, temVetor);
+    }
+
+    private static RespostaVetores resposta(String modelo, int dimensao, int quantos) {
+        return new RespostaVetores(modelo, dimensao, java.util.Collections.nCopies(quantos, new float[dimensao]));
+    }
+
+    @Test
+    void semAlteracoesNaoChamaPython() {
+        String hash = ComposicaoTextos.hash(composicao.estudante(estudante));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, hash, MODELO, 0, true)));
+
+        assertThat(processador.processarLote()).isEqualTo(1);
+
+        verify(repositorio).marcarAtualizado(TipoVetor.ESTUDANTE, 5L);
+        verifyNoInteractions(cliente);
+        verify(compatibilidade).atualizarCandidaturasDoEstudante(5L);
+    }
+
+    @Test
+    void modeloDiferenteRecalculaMesmoComHashIgual() {
+        String hash = ComposicaoTextos.hash(composicao.estudante(estudante));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, hash, "modelo-antigo", 0, true)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        verify(repositorio).gravarVetor(eq(TipoVetor.ESTUDANTE), eq(5L), any(), eq(MODELO), eq(hash));
+    }
+
+    @Test
+    void textoVazioMarcaSemTexto() {
+        estudante.setResumo(null);
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+
+        processador.processarLote();
+
+        verify(repositorio).marcarSemTexto(TipoVetor.ESTUDANTE, 5L, ComposicaoTextos.hash(""));
+        verifyNoInteractions(cliente);
+        verify(compatibilidade).atualizarCandidaturasDoEstudante(5L);
+    }
+
+    @Test
+    void gravaVetoresNaOrdem() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false),
+                linha(TipoVetor.VAGA, 3L, null, null, 0, false)));
+        float[] v1 = new float[384];
+        v1[0] = 1;
+        float[] v2 = new float[384];
+        v2[1] = 1;
+        when(cliente.vetores(List.of(composicao.estudante(estudante), composicao.vaga(vaga))))
+                .thenReturn(new RespostaVetores(MODELO, 384, List.of(v1, v2)));
+
+        processador.processarLote();
+
+        verify(repositorio).gravarVetor(TipoVetor.ESTUDANTE, 5L, v1, MODELO,
+                ComposicaoTextos.hash(composicao.estudante(estudante)));
+        verify(repositorio).gravarVetor(TipoVetor.VAGA, 3L, v2, MODELO,
+                ComposicaoTextos.hash(composicao.vaga(vaga)));
+        verify(compatibilidade).atualizarCandidaturasDaVaga(3L);
+    }
+
+    @Test
+    void pythonIndisponivelPropagaSemContarTentativas() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaIndisponivelException("ligação recusada", null));
+
+        assertThatThrownBy(() -> processador.processarLote()).isInstanceOf(IaIndisponivelException.class);
+        verify(repositorio, never()).registarFalha(any(), any(Long.class), any(Integer.class), any(), any(), any());
+    }
+
+    @Test
+    void rejeicaoContaTentativaComEsperaCrescente() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 2, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verify(repositorio).registarFalha(eq(TipoVetor.VAGA), eq(3L), eq(3), eq(AGORA.plusSeconds(80)),
+                eq(EstadoVetor.PENDENTE), anyString());
+        verify(compatibilidade, never()).atualizarCandidaturasDaVaga(3L);
+    }
+
+    @Test
+    void esperaNuncaPassaDeDezMinutos() {
+        propriedades.setMaxTentativas(20);
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 9, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verify(repositorio).registarFalha(eq(TipoVetor.VAGA), eq(3L), eq(10), eq(AGORA.plusSeconds(600)),
+                eq(EstadoVetor.PENDENTE), anyString());
+    }
+
+    @Test
+    void quintaFalhaPassaAErro() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 4, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verify(repositorio).registarFalha(eq(TipoVetor.VAGA), eq(3L), eq(5), any(), eq(EstadoVetor.ERRO),
+                eq("HTTP 422: inválido"));
+    }
+
+    @Test
+    void modeloErradoNaoGrava() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta("outro", 384, 1));
+
+        assertThatThrownBy(() -> processador.processarLote()).isInstanceOf(IllegalStateException.class);
+        verify(repositorio, never()).gravarVetor(any(), any(Long.class), any(), any(), any());
+    }
+
+    @Test
+    void dimensaoErradaNaoGrava() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 768, 1));
+
+        assertThatThrownBy(() -> processador.processarLote()).isInstanceOf(IllegalStateException.class);
+    }
+
+    private Ficheiro ficheiro(long id) {
+        Ficheiro f = new Ficheiro();
+        f.setId(id);
+        f.setNomeOriginal("cv.pdf");
+        return f;
+    }
+
+    @Test
+    void cvNovoExtraiTexto() {
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
+        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf")).thenReturn(new RespostaCv("Spring Boot", 1, true));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        assertThat(estudante.getCvTexto()).isEqualTo("Spring Boot");
+        assertThat(estudante.getCvTextoLegivel()).isTrue();
+        assertThat(estudante.getCvTextoFicheiro()).isSameAs(cv);
+        verify(cliente).vetores(List.of("Programador Java.\nSpring Boot"));
+    }
+
+    @Test
+    void cvJaExtraidoNaoChamaDeNovo() {
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        estudante.setCvTextoFicheiro(cv);
+        estudante.setCvTexto("Spring Boot");
+        estudante.setCvTextoLegivel(true);
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        verify(cliente, never()).textoCv(any(), any());
+    }
+
+    @Test
+    void cvIlegivel422SegueSemTexto() {
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1}));
+        when(cliente.textoCv(any(), any())).thenThrow(new IaPedidoRejeitadoException(422, "ilegível"));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        assertThat(estudante.getCvTexto()).isNull();
+        assertThat(estudante.getCvTextoLegivel()).isFalse();
+        assertThat(estudante.getCvTextoFicheiro()).isSameAs(cv);
+        verify(cliente).vetores(List.of("Programador Java."));
+    }
+
+    @Test
+    void cvRemovidoLimpaTexto() {
+        estudante.setCvTextoFicheiro(ficheiro(9));
+        estudante.setCvTexto("texto antigo");
+        estudante.setCvTextoLegivel(true);
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        assertThat(estudante.getCvTexto()).isNull();
+        assertThat(estudante.getCvTextoLegivel()).isNull();
+        assertThat(estudante.getCvTextoFicheiro()).isNull();
+        verify(cliente).vetores(List.of("Programador Java."));
+    }
+
+    @Test
+    void entidadeApagadaRemoveLinha() {
+        when(cursos.findById(8L)).thenReturn(Optional.empty());
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.CURSO, 8L, null, null, 0, false)));
+
+        processador.processarLote();
+
+        verify(repositorio).apagar(TipoVetor.CURSO, 8L);
+        verifyNoInteractions(cliente);
+    }
+
+    @Test
+    void cursoEAreaUsamOsSeusTextos() {
+        Curso curso = new Curso();
+        curso.setId(8L);
+        curso.setNome("Enfermagem");
+        when(cursos.findById(8L)).thenReturn(Optional.of(curso));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.CURSO, 8L, null, null, 0, false),
+                linha(TipoVetor.VAGA_AREA, 3L, null, null, 0, false)));
+        when(cliente.vetores(List.of("Enfermagem", "Informática"))).thenReturn(resposta(MODELO, 384, 2));
+
+        processador.processarLote();
+
+        verify(repositorio).gravarVetor(eq(TipoVetor.CURSO), eq(8L), any(), eq(MODELO), any());
+        verify(repositorio).gravarVetor(eq(TipoVetor.VAGA_AREA), eq(3L), any(), eq(MODELO), any());
+    }
+
+    @Test
+    void semPendentesNaoFazNada() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of());
+        assertThat(processador.processarLote()).isZero();
+        verifyNoInteractions(cliente);
+    }
+}
