@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
+import org.hibernate.annotations.DynamicUpdate;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +20,7 @@ import java.util.List;
  */
 @Getter
 @Entity
+@DynamicUpdate // a compatibilidade é gravada à parte (sem mexer na versão)
 @Table(name = "candidatura")
 public class Candidatura {
 

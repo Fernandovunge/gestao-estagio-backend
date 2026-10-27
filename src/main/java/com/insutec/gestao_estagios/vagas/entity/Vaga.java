@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.vagas.entity;
 
+import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -7,6 +8,8 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -52,6 +55,15 @@ public class Vaga {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoVaga estado = EstadoVaga.RASCUNHO;
+
+    @OneToMany(mappedBy = "vaga", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<VagaCompetencia> competencias = new HashSet<>();
+
+    @ManyToMany
+    @JoinTable(name = "vaga_curso_alvo",
+            joinColumns = @JoinColumn(name = "vaga_id"),
+            inverseJoinColumns = @JoinColumn(name = "curso_id"))
+    private Set<Curso> cursosAlvo = new HashSet<>();
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;

@@ -51,6 +51,25 @@ app:
     prazo-resposta-maximo-dias: 30
     expiracao-cron: "0 0 * * * *"   # de hora a hora
 
+  # Serviço Python de IA (gestao-estagios-ia). Sem chave, a IA fica desligada.
+  ia:
+    url: ${IA_URL:http://127.0.0.1:8001}
+    chave: ${IA_CHAVE_SERVICO:}
+    modelo: paraphrase-multilingual-MiniLM-L12-v2
+    timeout-segundos: 30
+    intervalo-ms: 10000
+    lote: 20
+    max-tentativas: 5
+    candidatos-recomendacao: 100
+    semelhanca-minima: 0.30   # → 0 %
+    semelhanca-maxima: 0.85   # → 100 %
+    pesos:
+      semantica: 50
+      competencias: 30
+      academico: 10
+      preferencias: 10
+    localizacao-ignorar: [angola]
+
   # Pasta onde ficam os PDFs enviados (CV, documentos). Fora do git.
   storage:
     dir: ${STORAGE_DIR:./storage}

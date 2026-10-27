@@ -67,6 +67,20 @@ public class Estudante {
     @JoinColumn(name = "cv_ficheiro_id")
     private Ficheiro cv;
 
+    @Column(name = "aceita_deslocar", nullable = false)
+    private boolean aceitaDeslocar;
+
+    // Texto extraído do CV pelo serviço de IA, e o ficheiro de onde veio.
+    @Column(name = "cv_texto", columnDefinition = "TEXT")
+    private String cvTexto;
+
+    @Column(name = "cv_texto_legivel")
+    private Boolean cvTextoLegivel;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cv_texto_ficheiro_id")
+    private Ficheiro cvTextoFicheiro;
+
     @OneToMany(mappedBy = "estudante", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<EstudanteCompetencia> competencias = new HashSet<>();
 
