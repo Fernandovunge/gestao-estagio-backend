@@ -2,9 +2,12 @@
 package com.insutec.gestao_estagios.estudantes.controller;
 
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.dto.CompetenciaNivelResponse;
+import com.insutec.gestao_estagios.estudantes.dto.SubstituirCompetenciasRequest;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteRegistadoResponse;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.ResgistroEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.service.EstudanteCompetenciaService;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
 
 import jakarta.validation.Valid;
@@ -18,14 +21,32 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/estudantes")
 public class EstudanteController {
 
     private final EstudanteService estudanteService;
+    private final EstudanteCompetenciaService competenciaService;
 
-    public EstudanteController(EstudanteService estudanteService) {
+    public EstudanteController(EstudanteService estudanteService,
+                               EstudanteCompetenciaService competenciaService) {
         this.estudanteService = estudanteService;
+        this.competenciaService = competenciaService;
+    }
+
+    // =========================================================
+    // Área do próprio estudante (/me)
+    // =========================================================
+
+    /** Substitui a lista de competências do estudante autenticado. */
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @PutMapping("/me/competencias")
+    public List<CompetenciaNivelResponse> substituirCompetencias(
+            @Valid @RequestBody SubstituirCompetenciasRequest request,
+            Authentication autenticacao) {
+        return competenciaService.substituirMinhas(autenticacao, request.competencias());
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
