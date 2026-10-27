@@ -1,0 +1,121 @@
+# Vagas — `/api/vagas`
+
+[← Guia da API](README.md)
+
+A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo em [4. Fluxos](../04-fluxos.md#46-vaga-ciclo-de-vida).
+
+| Verbo | Rota | Acesso | Para quê |
+|---|---|---|---|
+| POST | `/api/vagas` | EMPRESA | Criar (rascunho) |
+| PATCH | `/api/vagas/{id}/publicar` | EMPRESA | Publicar |
+| PATCH | `/api/vagas/{id}/encerrar` | EMPRESA | Encerrar |
+| GET | `/api/vagas/minhas` | EMPRESA | Todas as vagas da empresa (qualquer estado) |
+| GET | `/api/vagas` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Vagas publicadas |
+| GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Ver uma vaga publicada |
+
+### Formato de uma vaga (`VagaResponse`)
+
+```json
+{
+  "id": 3,
+  "empresaId": 1,
+  "nomeEmpresa": "Tech Angola",
+  "titulo": "Estágio Backend Java",
+  "descricao": "Desenvolvimento de APIs REST.",
+  "requisitos": "Java, Spring Boot, SQL",
+  "areaFormacao": "Engenharia Informática",
+  "modalidade": "HIBRIDO",
+  "localizacao": "Luanda",
+  "numeroVagas": 2,
+  "dataPublicacao": "2026-10-27T13:00:00Z",
+  "dataLimiteCandidatura": "2026-12-31",
+  "estado": "PUBLICADA",
+  "criadoEm": "2026-10-27T12:50:00Z",
+  "atualizadoEm": "2026-10-27T13:00:00Z"
+}
+```
+
+`estado`: `RASCUNHO`, `PUBLICADA`, `ENCERRADA` (`CANCELADA` existe mas ainda não tem rota). `dataPublicacao` é `null` em rascunho.
+
+---
+
+## `POST /api/vagas` — Criar
+
+**Acesso:** EMPRESA, com a empresa **aprovada e ativa**.
+
+| Campo | Tipo | Obrigatório | Regras |
+|---|---|---|---|
+| `titulo` | texto | sim | Máx. 180 |
+| `descricao` | texto | sim | |
+| `requisitos` | texto | não | |
+| `areaFormacao` | texto | sim | Máx. 120 |
+| `modalidade` | texto | sim | `PRESENCIAL`, `REMOTO` ou `HIBRIDO` (aceita minúsculas; é guardado em maiúsculas) |
+| `localizacao` | texto | não | Máx. 180 |
+| `numeroVagas` | número | sim | 1 a 10000 |
+| `dataLimiteCandidatura` | data | sim | `AAAA-MM-DD`, hoje ou futura |
+
+```json
+{
+  "titulo": "Estágio Backend Java",
+  "descricao": "Desenvolvimento de APIs REST.",
+  "requisitos": "Java, Spring Boot, SQL",
+  "areaFormacao": "Engenharia Informática",
+  "modalidade": "HIBRIDO",
+  "localizacao": "Luanda",
+  "numeroVagas": 2,
+  "dataLimiteCandidatura": "2026-12-31"
+}
+```
+
+**Resposta `201 Created`:** `VagaResponse` com `estado: "RASCUNHO"`.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 400 | `O título é obrigatório.` / `A descrição é obrigatória.` / `A área de formação é obrigatória.` / `A modalidade é obrigatória.` / `O número de vagas é obrigatório.` / `Deve existir pelo menos uma vaga.` / `O número de vagas é demasiado elevado.` / `A data-limite é obrigatória.` / `A data-limite não pode estar no passado.` | Validação |
+| 400 | `O pedido contém dados em falta ou num formato inválido.` | Data mal escrita (ex.: `31/12/2026`) |
+| 403 | `O utilizador autenticado não está associado a uma empresa.` | Conta EMPRESA sem empresa |
+| 422 | `Modalidade inválida. Utilize PRESENCIAL, REMOTO ou HIBRIDO.` | Modalidade desconhecida |
+| 422 | `A empresa está inativa e não pode publicar vagas.` | Empresa desativada |
+| 422 | `A empresa precisa de estar aprovada para publicar vagas.` | Empresa não aprovada |
+
+## `PATCH /api/vagas/{id}/publicar` — Publicar
+
+**Acesso:** EMPRESA dona da vaga. **Corpo:** nenhum. **Resposta `200 OK`:** a vaga com `estado: "PUBLICADA"` e `dataPublicacao` preenchida.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 403 | `Não tem autorização para gerir esta vaga.` | Vaga de outra empresa |
+| 404 | `Não foi encontrada uma vaga com o identificador 3.` | ID inexistente |
+| 422 | `Só é possível publicar vagas que estejam em rascunho.` | Não está em rascunho |
+| 422 | `Não é possível publicar uma vaga cuja data-limite já passou.` | Data-limite no passado |
+| 422 | `A empresa está inativa…` / `A empresa precisa de estar aprovada…` | Estado da empresa |
+
+## `PATCH /api/vagas/{id}/encerrar` — Encerrar
+
+**Acesso:** EMPRESA dona. **Resposta `200 OK`:** `estado: "ENCERRADA"`. A vaga deixa de aparecer na lista pública.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 403 | `Não tem autorização para gerir esta vaga.` | Vaga de outra empresa |
+| 404 | `Não foi encontrada uma vaga com o identificador …` | |
+| 422 | `Só é possível encerrar uma vaga publicada.` | Não está publicada |
+
+## `GET /api/vagas/minhas` — As minhas vagas
+
+**Acesso:** EMPRESA. Todas as vagas da empresa, em qualquer estado. [Paginação](README.md#6-paginação): 20 por página por omissão.
+
+## `GET /api/vagas` — Vagas publicadas
+
+**Acesso:** ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN.
+Só vagas **PUBLICADAS** de empresas **aprovadas e ativas**. [Paginação](README.md#6-paginação): 20 por página; sugestão `?sort=dataPublicacao,desc`.
+
+## `GET /api/vagas/{id}` — Ver uma vaga publicada
+
+**Acesso:** ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN. **Resposta `200 OK`:** `VagaResponse`.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 404 | `A vaga não está disponível para consulta pública.` | Vaga em rascunho/encerrada, ou empresa inativa/não aprovada (também para a própria empresa: usar `/minhas`) |
+| 404 | `Não foi encontrada uma vaga com o identificador …` | ID inexistente |
+
+**Como testar:** como empresa, criar → `GET /api/vagas/{id}` → 404 (rascunho) → publicar → como estudante, `GET /api/vagas` → aparece → encerrar → desaparece.

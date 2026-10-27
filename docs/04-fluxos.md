@@ -1,0 +1,227 @@
+# 4. Fluxos de processamento
+
+Este documento explica **o que acontece por dentro** em cada situação: primeiro o caminho genérico de qualquer
+pedido, depois os fluxos de negócio principais.
+
+## 4.1 Caminho de um pedido (qualquer rota)
+
+Exemplo: o estudante pede `PUT /api/estudantes/me/perfil`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Cliente (frontend/Postman)
+    participant S as Filtro de segurança
+    participant DB as PostgreSQL
+    participant Ctl as Controller
+    participant Svc as Service
+    participant H as ErroApiHandler
+
+    C->>S: PUT /api/estudantes/me/perfil<br/>Authorization: Bearer <token>
+    S->>S: Valida assinatura, emissor e validade do token
+    alt token inválido ou ausente
+        S-->>C: 401 (sem corpo)
+    end
+    S->>S: alteracaoSenhaObrigatoria = true?
+    alt sim
+        S-->>C: 403 (sem corpo)
+    end
+    S->>DB: A conta (sub) está ativa e não bloqueada?
+    alt não
+        S-->>C: 403 (sem corpo)
+    end
+    S->>Ctl: Pedido autorizado
+    Ctl->>Ctl: @PreAuthorize("hasRole('ESTUDANTE')")
+    Ctl->>Ctl: @Valid valida o JSON (tamanhos, obrigatórios)
+    Ctl->>Svc: atualizarMeu(autenticação, dados)
+    Svc->>DB: abre transação · lê o estudante pelo ID do token
+    Svc->>Svc: aplica regras (links https, idiomas não repetidos…)
+    Svc->>DB: grava · commit
+    Svc-->>Ctl: PerfilEstudanteResponse (DTO)
+    Ctl-->>C: 200 + JSON
+    Note over Ctl,H: Se algo falhar (validação, regra, não encontrado),<br/>a exceção vai para o ErroApiHandler
+    H-->>C: 4xx + {"mensagem": "..."}
+```
+
+**Pontos-chave**
+
+- A identidade vem **sempre do token**, nunca do corpo do pedido. Um estudante não consegue alterar o perfil de outro mudando um ID, porque as rotas `/me/...` usam o ID do token.
+- Cada método de serviço que grava corre numa **transação**: ou grava tudo, ou não grava nada.
+- Os DTOs de resposta são montados **dentro** da transação (`open-in-view: false`).
+
+## 4.2 Ciclo de vida de uma conta criada por outra pessoa
+
+Aplica-se a coordenação (INSTITUICAO), orientadores, estudantes e supervisores.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SenhaTemporaria: criada (POST) → senhaTemporaria na resposta
+    SenhaTemporaria --> Ativa: POST /auth/alterar-senha
+    Ativa --> SenhaTemporaria: repor-senha (nova senha temporária)
+    Ativa --> Desativada: desativar
+    SenhaTemporaria --> Desativada: desativar
+    Desativada --> Ativa: ativar (mantém a senha)
+```
+
+1. Quem tem permissão cria a conta. O sistema gera a senha temporária, guarda só o **hash** BCrypt e marca `alteracaoSenhaObrigatoria = true`.
+2. A senha temporária aparece **uma vez** na resposta. Quem criou entrega-a ao dono (ainda não há email).
+3. O dono faz login → recebe um token com `alteracaoSenhaObrigatoria: true` → só consegue chamar `alterar-senha`.
+4. Depois de trocar, recebe um **token novo**, sem a marca, e passa a usar o sistema normalmente.
+
+## 4.3 Empresa: do registo ao primeiro login
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor E as Empresa
+    actor A as ADMIN
+    participant API as Backend
+
+    E->>API: POST /api/empresas (público)
+    API->>API: Normaliza e valida o NIF (10 dígitos ou BI)<br/>email e NIF únicos
+    API-->>E: 201 · estado PENDENTE · contaAtiva false
+    A->>API: GET /api/empresas/estado/PENDENTE
+    A->>API: POST /api/empresas/{id}/aprovar
+    API->>API: Cria utilizador EMPRESA inativo (senha aleatória desconhecida)<br/>estado APROVADA · gera token de convite (48 h)
+    API-->>A: 200 · linkAtivacao = FRONTEND_URL/ativar-conta?token=…
+    A-->>E: Entrega o link (por agora, manualmente)
+    E->>API: POST /api/empresas/ativar-conta {token, definirSenha}
+    API->>API: Token existe e não expirou? Empresa aprovada e ativa?<br/>Conta ainda não ativada?
+    API->>API: Define a senha · ativa a conta · apaga o convite
+    API-->>E: 204
+    E->>API: POST /api/auth/login {emailContacto, senha}
+    API-->>E: 200 · token (sem troca obrigatória)
+```
+
+**Desvios possíveis**
+
+- **O link expirou ou perdeu-se** → o ADMIN chama `POST /api/empresas/{id}/reenviar-convite` (o link anterior deixa de valer).
+- **O email da empresa mudou antes da ativação** → o convite antigo é apagado; o ADMIN reenvia o convite.
+- **Empresa rejeitada** → `PATCH /api/empresas/{id}/rejeitar` (só se ainda não foi aprovada).
+- **Empresa desativada** → a conta do responsável também fica inativa e os convites pendentes são apagados.
+  Reativar a empresa reativa também a conta do responsável, se ele já tinha definido a senha (volta a entrar com a mesma). Se a empresa ainda não tinha ativado a conta, ela continua inativa e o ADMIN reenvia o convite. Para isto, a conta de empresa fica com `alteracaoSenhaObrigatoria = true` até a senha ser definida pelo convite.
+
+## 4.4 Estudante: da criação ao perfil completo
+
+```mermaid
+flowchart TD
+    A[Coordenação cria o estudante<br/>POST /api/estudantes] --> B[Estudante faz login com nº de estudante<br/>ou email + senha temporária]
+    B --> C[Troca a senha<br/>POST /api/auth/alterar-senha]
+    C --> D[Preenche o perfil<br/>PUT /api/estudantes/me/perfil]
+    D --> E[Competências<br/>PUT /api/estudantes/me/competencias]
+    E --> F[CV em PDF<br/>POST /api/estudantes/me/cv]
+    F --> G[Documentos obrigatórios<br/>POST /api/estudantes/me/documentos/tipoId]
+    G --> H{GET /api/estudantes/me/perfil<br/>completude = 100%?}
+    H -- não --> I[Ver completude.emFalta e completar]
+    I --> D
+    H -- sim --> J[Perfil pronto para candidaturas - Fase 2]
+```
+
+### Como se calcula a completude
+
+São 9 itens com o mesmo peso. `percentagem = arredondar(cumpridos ÷ 9 × 100)`.
+
+| # | Item (texto em `emFalta`) | Cumprido quando |
+|---|---|---|
+| 1 | Curso | A coordenação associou um curso |
+| 2 | Ano curricular | A coordenação indicou o ano |
+| 3 | Resumo | Texto não vazio |
+| 4 | Localização | Texto não vazio |
+| 5 | Disponibilidade | PRESENCIAL, REMOTO ou HIBRIDO |
+| 6 | Pelo menos 3 competências | 3 ou mais |
+| 7 | Pelo menos 1 idioma | 1 ou mais |
+| 8 | CV | CV enviado |
+| 9 | Documentos obrigatórios | Todos os tipos **obrigatórios e ativos** foram entregues (em qualquer estado). Se não existir nenhum tipo obrigatório ativo, conta como cumprido. |
+
+Exemplos: 9/9 = 100 %, 8/9 = 89 %, 7/9 = 78 %, 0/9 = 0 %.
+
+## 4.5 Documentos: envio, validação e rejeição
+
+### Estados de um documento
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDENTE: estudante envia
+    PENDENTE --> PENDENTE: estudante substitui
+    PENDENTE --> VALIDADO: coordenação valida (lote)
+    PENDENTE --> REJEITADO: coordenação rejeita (com motivo)
+    REJEITADO --> PENDENTE: estudante reenvia
+    VALIDADO --> REJEITADO: coordenação reabre (rejeita)
+    PENDENTE --> [*]: estudante apaga
+    REJEITADO --> [*]: estudante apaga
+```
+
+- **VALIDADO** é o único estado que o estudante não pode alterar nem apagar.
+- Reenviar limpa o motivo de rejeição, quem validou e quando, e volta a `PENDENTE`.
+
+### Fluxo da coordenação (com proteção contra substituições)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Co as Coordenação
+    actor Es as Estudante
+    participant API as Backend
+
+    Co->>API: GET /api/documentos/pendentes
+    API-->>Co: lista com id e ficheiroId (ex.: id 5, ficheiroId 12)
+    Co->>API: GET /api/documentos/5/ficheiro (abre o PDF)
+    Es->>API: POST /api/estudantes/me/documentos/1 (substitui → ficheiroId 13)
+    Co->>API: POST /api/documentos/validar {documentos:[{id:5, ficheiroId:12}]}
+    API->>API: ficheiro atual (13) ≠ ficheiro visto (12)
+    API-->>Co: 200 · validados 0 · ignorados [{id 5, "O documento foi substituído entretanto. Abra-o novamente."}]
+```
+
+### Situação documental (regra usada nas próximas fases)
+
+Calculada por `DocumentacaoService.situacao()` e mostrada no perfil do estudante (`documentacao`).
+Só contam os tipos **ativos**.
+
+| Situação dos tipos obrigatórios | `podeCandidatar` | `documentosValidados` |
+|---|---|---|
+| Algum em falta | ❌ false | ❌ false |
+| Algum rejeitado | ❌ false | ❌ false |
+| Todos entregues, algum pendente | ✅ true | ❌ false |
+| Todos validados | ✅ true | ✅ true |
+
+- **Fase 2** (candidaturas) vai exigir `podeCandidatar = true`.
+- **Fase 4** (início do estágio) vai exigir `documentosValidados = true`.
+
+## 4.6 Vaga: ciclo de vida
+
+```mermaid
+stateDiagram-v2
+    [*] --> RASCUNHO: POST /api/vagas (empresa aprovada e ativa)
+    RASCUNHO --> PUBLICADA: PATCH /publicar (data-limite não passou)
+    PUBLICADA --> ENCERRADA: PATCH /encerrar
+```
+
+- Só a empresa dona gere a vaga (outra empresa recebe 403).
+- Os estudantes, a coordenação e o ADMIN só veem vagas **PUBLICADAS** de empresas **aprovadas e ativas**.
+- O estado `CANCELADA` existe na base mas ainda não tem rota.
+
+## 4.7 Gravação de ficheiros (CV e documentos)
+
+```mermaid
+flowchart TD
+    A[Pedido multipart com campo 'ficheiro'] --> B{Tamanho ≤ 5 MB?}
+    B -- não --> X1[413 · O ficheiro excede o limite de 5 MB.]
+    B -- sim --> C{Vazio?}
+    C -- sim --> X2[422 · O ficheiro está vazio.]
+    C -- não --> D{Content-Type application/pdf<br/>e começa por %PDF- ?}
+    D -- não --> X3[422 · Só são aceites ficheiros PDF.]
+    D -- sim --> E[Grava em STORAGE_DIR/pasta/ano/uuid.pdf<br/>e calcula o SHA-256]
+    E --> F[Regista os metadados na tabela ficheiro]
+    F --> G{Transação}
+    G -- commit --> H[Apaga do disco o ficheiro antigo, se houve substituição]
+    G -- rollback --> I[Apaga do disco o ficheiro novo]
+```
+
+## 4.8 Arranque da aplicação
+
+1. Lê `application.yaml` e o `.env`.
+2. Valida a chave JWT (Base64, ≥ 32 bytes), senão não arranca.
+3. **Flyway** aplica as migrations em falta (V1…V10).
+4. **Hibernate** valida que as entidades batem com o esquema (`ddl-auto: validate`), senão não arranca.
+5. **InicializadorAdministrador**: se as 3 variáveis `BOOTSTRAP_ADMIN_*` estiverem preenchidas e ainda não existir nenhum ADMIN, cria-o com troca de senha obrigatória. Se só algumas estiverem preenchidas, a aplicação não arranca.
+6. Fica à escuta na porta `SERVER_PORT` (8080 por omissão).

@@ -1,0 +1,220 @@
+# 3. Arquitetura
+
+## 3.1 Visão de alto nível
+
+O backend é um **monólito modular**: uma única aplicação Spring Boot, dividida por dentro em módulos de negócio.
+Cada módulo tem a mesma estrutura em camadas.
+
+```mermaid
+flowchart TB
+    subgraph Cliente
+        FE[Frontend Angular / Postman / curl]
+    end
+    subgraph Backend[Backend Spring Boot]
+        direction TB
+        SEC[Camada de segurança<br/>CORS · JWT · conta ativa · senha trocada]
+        CTRL[Controllers<br/>rotas · @PreAuthorize · @Valid]
+        SRV[Services<br/>regras de negócio · @Transactional]
+        REP[Repositories<br/>Spring Data JPA]
+        ERR[ErroApiHandler<br/>exceções → JSON]
+        ARM[ArmazenamentoFicheiros]
+    end
+    DB[(PostgreSQL + pgvector)]
+    DISK[[Disco: STORAGE_DIR]]
+
+    FE -->|HTTP JSON / multipart| SEC --> CTRL --> SRV --> REP --> DB
+    SRV --> ARM --> DISK
+    CTRL -.erro.-> ERR
+    SRV -.erro.-> ERR
+    ERR -.resposta de erro.-> FE
+```
+
+### O que faz cada camada
+
+| Camada | Responsabilidade | Não deve |
+|---|---|---|
+| **Segurança** (`config/SecurityConfig`) | Validar o token, a troca de senha e a conta ativa antes de o pedido chegar ao código | Conhecer regras de negócio |
+| **Controller** | Definir a rota e o verbo, exigir o papel (`@PreAuthorize`), validar o formato (`@Valid`), chamar o serviço e escolher o código HTTP | Aceder à base de dados diretamente |
+| **DTO** (`dto/`) | Formato do que entra (`…Request`) e do que sai (`…Response`) | Ter lógica |
+| **Service** | Regras de negócio, permissões finas (ex.: "só a empresa dona"), transações | Saber de HTTP (exceto devolver ficheiros) |
+| **Entity** (`entity/`) | Representar uma tabela | Ser devolvida diretamente na API |
+| **Repository** | Consultas à base de dados | Ter regras de negócio |
+
+## 3.2 Estrutura de pastas
+
+```
+gestao-estagios/
+├── pom.xml                       Dependências e build (Maven)
+├── mvnw, mvnw.cmd                Maven wrapper (não precisa de Maven instalado)
+├── .env.example                  Modelo das variáveis de ambiente (copiar para .env)
+├── rotas.md                      Guia rápido de rotas
+├── docs/                         Esta documentação + especificações e planos
+├── scripts/
+│   ├── e2e-fase1.sh              Teste de ponta a ponta da Fase 1 (base temporária)
+│   └── verificar-esquema.sh      Confirma que as migrations aplicam numa base vazia
+├── storage/                      PDFs enviados (criado em execução; fora do git)
+└── src/
+    ├── main/
+    │   ├── java/com/insutec/gestao_estagios/
+    │   │   ├── GestaoEstagiosApplication.java   Ponto de arranque
+    │   │   ├── config/           Segurança, JWT, CORS, criação do admin inicial
+    │   │   ├── shared/
+    │   │   │   ├── exception/    Exceções de negócio + ErroApiHandler (formato dos erros)
+    │   │   │   ├── seguranca/    UsuarioAtual (quem está autenticado), GeradorSenhaTemporaria
+    │   │   │   └── armazenamento/ Guardar/ler/apagar PDFs, validador de PDF, entidade Ficheiro
+    │   │   ├── identity/         Utilizadores, papéis, login, troca/reposição de senha, gestão de contas
+    │   │   ├── instituicao/      Instituição (INSUTEC)
+    │   │   ├── cursos/           Cursos da instituição
+    │   │   ├── orientadores/     Docentes orientadores
+    │   │   ├── estudantes/       Registo, perfil, idiomas, competências do estudante, CV, completude
+    │   │   ├── competencias/     Catálogo de competências + normalização
+    │   │   ├── documentos/       Tipos de documento, envio, validação, situação documental
+    │   │   ├── empresas/         Registo, aprovação, convites, ativação
+    │   │   ├── supervisores/     Supervisores da empresa
+    │   │   ├── vagas/            Vagas de estágio
+    │   │   └── perfil/           /api/me (dados do utilizador autenticado)
+    │   └── resources/
+    │       ├── application.yaml  Configuração (lê valores do .env)
+    │       └── db/migration/     V1 … V11 (esquema da base, Flyway)
+    └── test/java/…               Testes unitários (111) com JUnit 5 + Mockito
+```
+
+Cada módulo de negócio segue o mesmo padrão:
+
+```
+estudantes/
+├── controller/   EstudanteController            → rotas /api/estudantes/...
+├── dto/          ResgistroEstudanteRequest, PerfilEstudanteResponse, ...
+├── entity/       Estudante, EstudanteIdioma, EstudanteCompetencia, enums
+├── repository/   EstudanteRepository
+└── service/      EstudanteService, PerfilEstudanteService, CvService, ...
+```
+
+## 3.3 Mapa de módulos e dependências
+
+```mermaid
+flowchart LR
+    identity --> shared
+    cursos --> identity
+    orientadores --> identity
+    estudantes --> identity & cursos & competencias & documentos & shared
+    documentos --> identity & estudantes & shared
+    empresas --> identity
+    supervisores --> empresas & identity
+    vagas --> empresas
+    perfil --> estudantes & orientadores & supervisores & empresas
+```
+
+- **`identity/ContaService`** é o ponto único de criação de contas com senha temporária. É usado pelos estudantes, orientadores, supervisores e pelas contas da coordenação.
+- **`ContaService.instituicaoDoAutor`** decide em nome de que instituição se cria um registo: a do utilizador (se for da coordenação) ou o INSUTEC (se for ADMIN).
+- **`documentos/DocumentacaoService.situacao()`** é a regra documental que as Fases 2 e 4 vão reutilizar.
+
+## 3.4 Segurança em detalhe
+
+### Rotas públicas (sem token)
+
+| Verbo | Rota |
+|---|---|
+| POST | `/api/auth/login` |
+| POST | `/api/empresas` (registo de empresa) |
+| POST | `/api/empresas/ativar-conta` |
+| GET | `/actuator/health` |
+
+### Rota que só exige token (aceita senha por trocar)
+
+| Verbo | Rota |
+|---|---|
+| POST | `/api/auth/alterar-senha` |
+
+### Todas as outras rotas exigem, por esta ordem
+
+1. Token JWT válido (assinatura, emissor `gestao-estagios-insutec`, não expirado), senão **401**. Exceção: pedidos para rotas sem controller passam sem token e dão **404** (`RotaInexistente` no `SecurityConfig`).
+2. `alteracaoSenhaObrigatoria = false` no token, senão **403**.
+3. Conta **ativa** e **não bloqueada** na base de dados (confirmado em cada pedido), senão **403**.
+4. Papel exigido pela rota (`@PreAuthorize`), senão **403** com mensagem.
+5. Regras de pertença no serviço (ex.: a vaga é desta empresa?), que dão **403** ou **404** com mensagem.
+
+> Os passos 1 a 3 são feitos pelo filtro de segurança e respondem **sem corpo** (só o código e o cabeçalho
+> `WWW-Authenticate`). Os passos 4 e 5 respondem com `{"mensagem": "..."}`.
+
+### Conteúdo do token (JWT)
+
+| Campo | Exemplo | Significado |
+|---|---|---|
+| `iss` | `gestao-estagios-insutec` | Quem emitiu |
+| `sub` | `"7"` | ID do utilizador |
+| `iat` / `exp` | datas | Emitido em / expira em (1 h depois) |
+| `papeis` | `["ESTUDANTE"]` | Papéis (o Spring converte-os em `ROLE_ESTUDANTE`) |
+| `alteracaoSenhaObrigatoria` | `true` | Se ainda tem de trocar a senha |
+
+### CORS
+
+Só a origem definida em `FRONTEND_URL` (por omissão `http://localhost:4200`) pode chamar a API a partir de um browser.
+Métodos permitidos: GET, POST, PUT, PATCH, DELETE, OPTIONS. Ferramentas como Postman e curl não são afetadas pelo CORS.
+
+## 3.5 Tratamento de erros
+
+Todas as exceções passam pelo `shared/exception/ErroApiHandler`, que as transforma numa resposta `{"mensagem": "..."}`:
+
+| Exceção (no código) | Código HTTP | Quando |
+|---|---|---|
+| `MethodArgumentNotValidException` | 400 | Um campo falha a validação (`@NotBlank`, `@Size`…). Devolve a mensagem do **primeiro** campo inválido. |
+| `HttpMessageNotReadableException`, `MethodArgumentTypeMismatchException`, `MissingServletRequestParameterException`, `MissingServletRequestPartException` | 400 | JSON mal formado, valor de enum inválido, parâmetro ou ficheiro em falta. Mensagem: "O pedido contém dados em falta ou num formato inválido." |
+| `CredenciasIncorretas` / `ResponseStatusException` | o indicado (401 no login) | Credenciais inválidas |
+| `AcessoNegadoException` | 403 | Autenticado mas sem acesso a este recurso |
+| `AccessDeniedException` (do `@PreAuthorize`) | 403 | Papel sem permissão. Mensagem: "Não tem permissão para executar esta operação." |
+| `RecursoNaoEncontradoException`, `EntidadadeNaoEcontrada` | 404 | Não existe (ou não é seu) |
+| `RecursoDuplicadoException` | 409 | Já existe (email, NIF, nome de curso…) |
+| `ObjectOptimisticLockingFailureException` | 409 | Dois pedidos alteraram o mesmo registo ao mesmo tempo |
+| `DataIntegrityViolationException` | 409 | A base de dados recusou (restrição única, etc.) |
+| `MaxUploadSizeExceededException` | 413 | Ficheiro acima de 5 MB |
+| `RegraNegocioException` | 422 | Os dados têm o formato certo, mas violam uma regra (ex.: documento já validado) |
+
+## 3.6 Modelo de dados
+
+Gerido pelas migrations em `src/main/resources/db/migration/`:
+
+| Migration | O que cria |
+|---|---|
+| `V1__enable_pgvector` | Extensão `vector` (para a Fase 3) |
+| `V2__create_identity_tables` | `usuario`, `papeis`, `usuario_papel` + papéis ADMIN, ESTUDANTE, INSTITUICAO, EMPRESA, SUPERVISOR |
+| `V3__create_student_profile` | `estudante` (nº de estudante) e `usuario.alteracao_senha_obrigatoria` |
+| `V4__create_institutions` | `instituicao` + ligação de `usuario` e `estudante` à instituição |
+| `V5__insert_insutec` | Regista o INSUTEC |
+| `V6__create_companies` | `empresa` (NIF único, estado de aprovação) |
+| `V7__create_vacancies` | `vaga` (modalidade, estado, data-limite) |
+| `V8__create_company_invites` | `convites_empresas` (token único, um convite por empresa) |
+| `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
+| `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
+| `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+
+```mermaid
+erDiagram
+    INSTITUICAO ||--o{ USUARIO : "tem (coordenação, orientadores, estudantes)"
+    INSTITUICAO ||--o{ CURSO : oferece
+    INSTITUICAO ||--o{ TIPO_DOCUMENTO : define
+    USUARIO }o--o{ PAPEIS : "usuario_papel"
+    USUARIO ||--o| ESTUDANTE : "é (mesmo id)"
+    USUARIO ||--o| ORIENTADOR : "é (mesmo id)"
+    USUARIO ||--o| SUPERVISOR : "é (mesmo id)"
+    USUARIO ||--o| EMPRESA : "é responsável de"
+    CURSO ||--o{ ESTUDANTE : frequenta
+    ESTUDANTE ||--o{ ESTUDANTE_IDIOMA : fala
+    ESTUDANTE ||--o{ ESTUDANTE_COMPETENCIA : tem
+    COMPETENCIA ||--o{ ESTUDANTE_COMPETENCIA : "usada em"
+    ESTUDANTE ||--o| FICHEIRO : "CV"
+    ESTUDANTE ||--o{ DOCUMENTO_ESTUDANTE : envia
+    TIPO_DOCUMENTO ||--o{ DOCUMENTO_ESTUDANTE : classifica
+    FICHEIRO ||--|| DOCUMENTO_ESTUDANTE : "conteúdo"
+    EMPRESA ||--o{ SUPERVISOR : emprega
+    EMPRESA ||--o{ VAGA : publica
+    EMPRESA ||--o| CONVITES_EMPRESAS : "convite pendente"
+```
+
+### Notas sobre o modelo
+
+- **Herança por chave partilhada:** `estudante`, `orientador` e `supervisor` usam como chave o mesmo `id` do `usuario`. O ID de um estudante na API é, portanto, o ID da sua conta.
+- **Estados guardados como texto** com `CHECK` na base: `empresa.estado_aprovacao` (PENDENTE, APROVADA, REJEITADA), `vaga.estado` (RASCUNHO, PUBLICADA, ENCERRADA, CANCELADA), `documento_estudante.estado` (PENDENTE, VALIDADO, REJEITADO).
+- **Um documento por tipo e por estudante** (`UNIQUE (estudante_id, tipo_documento_id)`).
+- **Campos já criados para o futuro:** `documento_estudante.verificacao_auto_*` e `tipo_documento.permite_validacao_automatica` (verificação por IA), extensão `vector` (Fase 3).
+- **Datas** em `timestamptz` (com fuso). Na API saem em formato ISO-8601 UTC, ex.: `2026-10-27T14:03:11.512Z`.

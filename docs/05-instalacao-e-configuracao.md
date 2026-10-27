@@ -1,0 +1,103 @@
+# 5. Instalação e configuração
+
+## 5.1 O que é preciso instalar
+
+| Programa | Versão | Para quê | Como confirmar |
+|---|---|---|---|
+| Java (JDK) | 21 | Correr a aplicação | `java -version` |
+| PostgreSQL | 16 (ou 15+) com a extensão **pgvector** | Base de dados | `psql --version` |
+| Git | qualquer | Obter o código | `git --version` |
+| Postman ou Insomnia (opcional) | — | Testar a API com interface gráfica | — |
+| curl e Python 3 (opcional) | — | Correr os scripts de teste em `scripts/` | `curl --version`, `python3 --version` |
+
+O Maven **não** é preciso: o projeto traz o `mvnw`, que o descarrega sozinho.
+
+> **pgvector:** em Ubuntu/Debian instala-se com `sudo apt install postgresql-16-pgvector`. Sem ele, a migration
+> `V1` falha e a aplicação não arranca.
+
+## 5.2 Preparar a base de dados
+
+```bash
+# Entrar no PostgreSQL como administrador e criar a base
+sudo -u postgres psql -c "CREATE DATABASE gestao_estagios;"
+```
+
+Não é preciso criar tabelas: o Flyway cria-as no primeiro arranque.
+O nome da base (`gestao_estagios`) está fixo em `application.yaml`.
+
+## 5.3 Configurar o `.env`
+
+Copiar o modelo e preencher:
+
+```bash
+cp .env.example .env
+```
+
+| Variável | Obrigatória | Exemplo | Para quê |
+|---|---|---|---|
+| `DB_HOST` | sim | `localhost` | Servidor do PostgreSQL |
+| `DB_PORT` | sim | `5432` | Porta do PostgreSQL |
+| `DB_USER` | sim | `postgres` | Utilizador da base |
+| `DB_PASSWORD` | sim | `segredo` | Senha da base |
+| `JWT_SECRET` | sim | (gerar, ver abaixo) | Chave que assina os tokens. Base64, **mínimo 32 bytes**. |
+| `BOOTSTRAP_ADMIN_NOME` | no 1º arranque | `Administrador` | Nome do primeiro ADMIN |
+| `BOOTSTRAP_ADMIN_EMAIL` | no 1º arranque | `admin@insutec.ao` | Email do primeiro ADMIN |
+| `BOOTSTRAP_ADMIN_SENHA` | no 1º arranque | `UmaSenhaLonga2026` | Senha inicial (**12+ caracteres**, máx. 72 bytes). Tem de ser trocada no 1º login. |
+| `FRONTEND_URL` | não | `http://localhost:4200` | Origem autorizada no CORS e base do link de convite das empresas |
+| `STORAGE_DIR` | não | `./storage` | Pasta onde ficam os PDFs |
+| `SERVER_PORT` | não | `8080` | Porta da API |
+
+Gerar a chave JWT:
+
+```bash
+openssl rand -base64 48
+```
+
+> As três variáveis `BOOTSTRAP_ADMIN_*` têm de estar **todas preenchidas ou todas vazias**. Depois de existir
+> um ADMIN, são ignoradas (podem ficar ou ser apagadas).
+
+> O `.env` está no `.gitignore`: **nunca** deve ir para o git.
+
+## 5.4 Arrancar
+
+```bash
+./mvnw spring-boot:run
+```
+
+Ou, no IDE, correr a classe `GestaoEstagiosApplication`.
+
+Sinais de que arrancou bem (no terminal):
+
+- `Successfully applied N migrations` (só na primeira vez ou quando há migrations novas)
+- `Conta inicial de administrador criada com sucesso.` (só na primeira vez)
+- `Started GestaoEstagiosApplication in … seconds`
+
+Confirmar no browser ou com curl:
+
+```bash
+curl http://localhost:8080/actuator/health
+# {"groups":["liveness","readiness"],"status":"UP"}
+```
+
+## 5.5 Gerar o pacote para instalar noutro servidor
+
+```bash
+./mvnw clean package
+java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar
+```
+
+Qualquer valor do `.env` pode ser substituído na linha de comando, por exemplo `--server.port=9090`.
+
+## 5.6 Problemas comuns no arranque
+
+| Mensagem | Causa | Solução |
+|---|---|---|
+| `O JWT_SECRET deve conter uma chave codificada em Base64` | `JWT_SECRET` vazio ou com caracteres inválidos | Gerar com `openssl rand -base64 48` |
+| `O JWT_SECRET deve ter pelo menos 32 bytes` | Chave curta | Gerar uma nova com o comando acima |
+| `Configure as três variáveis do administrador inicial` | Só algumas `BOOTSTRAP_ADMIN_*` preenchidas | Preencher as três ou apagar as três |
+| `A senha inicial deve ter pelo menos 12 caracteres` | `BOOTSTRAP_ADMIN_SENHA` curta | Usar 12+ caracteres |
+| `extension "vector" is not available` | pgvector não instalado | Instalar `postgresql-16-pgvector` |
+| `Migration checksum mismatch` / `Validate failed` | Uma migration já aplicada foi editada | Repor o ficheiro original e criar uma migration nova |
+| `Schema-validation: missing column/table` | Entidade e esquema não batem | Criar a migration em falta |
+| `Connection refused` (porta 5432) | PostgreSQL parado ou dados de ligação errados | Iniciar o PostgreSQL e rever `DB_*` |
+| `Port 8080 was already in use` | Outra aplicação na porta | Mudar `SERVER_PORT` ou parar a outra aplicação |

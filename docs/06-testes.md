@@ -1,0 +1,100 @@
+# 6. Testes
+
+Há três formas de testar, da mais rápida à mais completa:
+
+| Tipo | Comando | O que prova | Precisa de base de dados? |
+|---|---|---|---|
+| Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
+| Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
+
+## 6.1 Testes unitários
+
+```bash
+./mvnw test
+```
+
+Resultado esperado (estado atual): **111 testes, 0 falhas**.
+
+| Classe de teste | O que verifica |
+|---|---|
+| `AutenticacaoServiceTest` | Login por nº de estudante em maiúsculas e por email (normalizado para minúsculas) |
+| `ContaServiceTest` | Criação de contas (email normalizado, senha codificada, email duplicado) e quem pode repor a senha de quem |
+| `GestaoContasServiceTest` | Desativar contas, o admin não se desativa, o último admin ativo não é desativado, filtros da lista |
+| `PapelServiceTest` | Mensagens claras quando o nome ou o filtro do papel vêm vazios |
+| `GeradorSenhaTemporariaTest` | 12 caracteres do alfabeto permitido; duas senhas seguidas são diferentes |
+| `CursoServiceTest` | Nome único por instituição, curso inativo ou de outra instituição, lista só com ativos |
+| `OrientadorServiceTest` | Criação na instituição do autor, ativar/desativar e listar só na própria instituição |
+| `SupervisorServiceTest` | Ligação à empresa do autor, isolamento entre empresas (404), repor senha exige nova troca |
+| `EstudanteServiceTest` | Registo com senha temporária (e não o nº), curso/ano, curso inativo, email duplicado na edição |
+| `PerfilEstudanteServiceTest` | Substituição de idiomas, idioma repetido, link sem `https://`, o estudante não altera curso/ano |
+| `EstudanteCompetenciaServiceTest` | Guardar com nível, atualizar sem recriar, repetidas por acentos, máximo de 30, lista vazia |
+| `CalculadoraCompletudeTest` | 0 %, 100 %, 5/9 = 56 %, menos de 3 competências, resumo só com espaços, sem tipos obrigatórios |
+| `CvServiceTest` | Novo CV apaga o anterior, primeiro CV, descarregar sem CV |
+| `CompetenciaServiceTest`, `NormalizadorCompetenciaTest` | Reutilizar ou criar no catálogo; normalização de espaços, maiúsculas e acentos |
+| `TipoDocumentoServiceTest` | Estudante só vê os tipos ativos, coordenação vê todos, nome repetido |
+| `DocumentoEstudanteServiceTest` | Envio, reenvio de rejeitado, bloqueio de validado (enviar/apagar), tipo inativo, lista por tipo |
+| `ValidacaoDocumentoServiceTest` | Lote com IDs mistos, ficheiro substituído, outra instituição, rejeitar pendente e validado |
+| `DocumentacaoServiceTest` | `podeCandidatar` / `documentosValidados` em todos os cenários (falta, pendente, rejeitado, opcional, tipo desativado) |
+| `EmpresaServiceTest`, `EmpresaAtualTest` | Mudança de email antes da ativação, reenvio de convite; empresa do utilizador autenticado |
+| `VagaServiceTest` | Vaga criada em rascunho, modalidade inválida, vaga de outra empresa, vaga inexistente |
+| `MeServiceTest` | `/api/me` para estudante, empresa, supervisor e admin |
+| `ArmazenamentoFicheirosTest`, `ValidadorPdfTest` | Gravação com hash, caminho com `..` recusado, apagar; PDF verdadeiro, vazio, falso, tipo errado |
+| `ErroApiHandlerTest` | Conflito de versão responde 409 com mensagem clara |
+| `GestaoEstagiosApplicationTests` | A aplicação arranca (usa a base configurada no `.env`, que tem de estar ligada) |
+
+Os relatórios ficam em `target/surefire-reports/`.
+
+## 6.2 Verificar o esquema
+
+```bash
+bash scripts/verificar-esquema.sh
+```
+
+Cria a base `gestao_estagios_e2e`, arranca a aplicação na porta 8099 contra ela e confirma que arrancou.
+Imprime `ESQUEMA OK` ou `ESQUEMA FALHOU` com a causa. A base é apagada no fim.
+
+**Quando usar:** sempre que se cria uma migration nova.
+
+## 6.3 Percurso completo da Fase 1 (e2e)
+
+```bash
+bash scripts/e2e-fase1.sh
+```
+
+O script:
+
+1. Cria uma base temporária `gestao_estagios_e2e` e uma pasta de ficheiros temporária.
+2. Compila e arranca a aplicação na porta **8099** (não interfere com a aplicação de desenvolvimento na 8080).
+3. Executa o percurso abaixo, imprimindo `OK` ou `FALHOU` em cada passo.
+4. Apaga a base e os ficheiros no fim, **mesmo que algo falhe**.
+
+Requisitos: `.env` preenchido (incluindo as `BOOTSTRAP_ADMIN_*`), `psql`, `curl` e `python3`.
+O utilizador da base tem de poder criar bases.
+
+O que o percurso cobre:
+
+- ADMIN entra, troca a senha e cria a conta da coordenação (email repetido com maiúsculas → 409).
+- Coordenação cria curso, orientador, estudante e tipos de documento; não consegue repor a senha do ADMIN (403).
+- O nº de estudante já não serve de senha (401).
+- Estudante preenche o perfil (link sem https → 422), competências (repetidas com acentos → 422), CV (PNG renomeado → 422, PDF de 30 MB → 413).
+- Envio de documentos, rejeição, validação em lote, tentativa de substituir documento validado (422), ficheiro substituído entretanto.
+- Completude 100 % e `documentosValidados = true`.
+- Orientador descarrega o CV.
+- Empresa: registo, aprovação, ativação, vaga, supervisor; supervisor não gere supervisores (403).
+- ADMIN: lista central, filtros, não se desativa a si próprio (422), supervisor desativado fica bloqueado de imediato (403).
+
+Resultado esperado: todas as linhas com `OK` e nenhuma `FALHOU`.
+
+## 6.4 Testes manuais
+
+Ver o [Guia da API](api/README.md): explica como configurar o Postman, obter o token e testar cada rota, com
+exemplos de pedidos, respostas e erros. Há um percurso recomendado em [api/README.md](api/README.md#7-percurso-de-teste-recomendado).
+
+## 6.5 Ao acrescentar uma funcionalidade
+
+1. Escrever os testes unitários do serviço novo (`src/test/java/...`, seguindo os existentes; `apoio/Fabrica.java` cria objetos de teste).
+2. Se houver migration nova, correr `scripts/verificar-esquema.sh`.
+3. Criar ou alargar um script e2e da fase (ex.: `scripts/e2e-fase2.sh`, com a mesma estrutura do da Fase 1).
+4. Atualizar esta página e o guia da API.

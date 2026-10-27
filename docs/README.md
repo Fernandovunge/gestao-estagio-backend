@@ -1,0 +1,69 @@
+# Documentação técnica — Gestão de Estágios INSUTEC (backend)
+
+> **Estado do projeto:** Fases 0 e 1 concluídas (contas, perfis e documentos).
+> **Última atualização desta documentação:** 2026-10-27 · commit de referência `089d272`.
+
+Esta pasta descreve o que já está feito no backend: como está organizado, porque se escolheu cada peça,
+como os pedidos são processados e como testar cada rota, passo a passo.
+Foi escrita para ser lida também por quem **não é programador**: os termos técnicos estão explicados no
+[glossário](08-glossario.md).
+
+## Por onde começar
+
+| Quero… | Ler |
+|---|---|
+| Perceber o que o sistema faz e quem o usa | [1. Visão geral](01-visao-geral.md) |
+| Saber que tecnologias se usam e **porquê** | [2. Tecnologias e decisões](02-tecnologias-e-decisoes.md) |
+| Perceber como o código está organizado | [3. Arquitetura](03-arquitetura.md) |
+| Perceber o que acontece quando alguém faz um pedido | [4. Fluxos de processamento](04-fluxos.md) |
+| Instalar e arrancar a aplicação | [5. Instalação e configuração](05-instalacao-e-configuracao.md) |
+| Testar a API (manual e automaticamente) | [6. Testes](06-testes.md) e [Guia da API](api/README.md) |
+| Saber o que falta e o que tem limitações conhecidas | [7. Estado, limitações e próximas fases](07-estado-e-proximas-fases.md) |
+| Perceber uma palavra técnica | [8. Glossário](08-glossario.md) |
+
+## Guia da API (uma página por módulo)
+
+Cada página indica, para cada rota: **verbo HTTP**, **endereço**, **quem pode usar**, **dados a enviar**
+(com regras de cada campo), **resposta esperada**, **erros possíveis** e **como testar**.
+
+| Módulo | Página |
+|---|---|
+| Como testar, autenticação, erros e paginação | [api/README.md](api/README.md) |
+| Login e troca de senha | [api/autenticacao.md](api/autenticacao.md) |
+| O meu perfil (`/api/me`) | [api/me.md](api/me.md) |
+| Gestão central de contas (admin) | [api/contas.md](api/contas.md) |
+| Cursos | [api/cursos.md](api/cursos.md) |
+| Orientadores | [api/orientadores.md](api/orientadores.md) |
+| Estudantes (coordenação) | [api/estudantes.md](api/estudantes.md) |
+| Perfil, competências e CV do estudante | [api/perfil-estudante.md](api/perfil-estudante.md) |
+| Tipos de documento, envio e validação | [api/documentos.md](api/documentos.md) |
+| Empresas e convites | [api/empresas.md](api/empresas.md) |
+| Supervisores | [api/supervisores.md](api/supervisores.md) |
+| Vagas | [api/vagas.md](api/vagas.md) |
+
+## Outros documentos do projeto
+
+- [Especificação da Fase 1](superpowers/specs/2026-10-27-fase1-contas-perfis-design.md) — o desenho aprovado antes de implementar.
+- [Plano de implementação da Fase 1](superpowers/plans/2026-10-27-fase1-contas-perfis.md) — as tarefas em que a fase foi dividida.
+- [`rotas.md`](../rotas.md) — guia rápido de rotas (resumo; o detalhe está em [`api/`](api/README.md)).
+
+## Como manter esta documentação
+
+A documentação acompanha o código. Ao terminar cada fase (ou cada funcionalidade relevante):
+
+1. **Rotas novas ou alteradas** → atualizar a página do módulo em `api/` (ou criar uma nova e ligá-la na tabela acima e em [api/README.md](api/README.md)).
+2. **Tabelas novas** (nova migration `V11__…`) → atualizar o modelo de dados em [3. Arquitetura](03-arquitetura.md#36-modelo-de-dados).
+3. **Nova biblioteca ou decisão importante** → acrescentar uma linha em [2. Tecnologias e decisões](02-tecnologias-e-decisoes.md), sempre com o **porquê**.
+4. **Novo fluxo de negócio** (ex.: candidatura) → descrevê-lo em [4. Fluxos](04-fluxos.md).
+5. **Fase concluída** → mudar o estado em [7. Estado e próximas fases](07-estado-e-proximas-fases.md) e registar no [histórico](#histórico-de-alterações) abaixo.
+6. Atualizar a data e o commit de referência no topo deste ficheiro.
+
+Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a documentação muda no mesmo commit.**
+
+## Histórico de alterações
+
+| Data | Fase | O que mudou na documentação |
+|---|---|---|
+| 2026-10-27 | 0 + 1 | Primeira versão: arquitetura, decisões, fluxos, guia completo da API e testes. |
+| 2026-10-27 | 1 | Empresas: email repetido passa a 409 (como o NIF); mensagens de validação indicam o campo; reativar a empresa reativa a conta do responsável que já tinha definido a senha (migration V11). Removidas as três linhas correspondentes de 07. |
+| 2026-10-27 | 1 | Rota inexistente dá 404 também sem token; `senhaAtual` sem mínimo e mensagens corrigidas; `PUT` de estudantes e cursos mantém os campos opcionais omitidos (sigla `""` retira-a). 07 fica sem inconsistências pendentes. |

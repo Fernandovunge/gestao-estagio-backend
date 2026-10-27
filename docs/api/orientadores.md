@@ -1,0 +1,72 @@
+# Orientadores — `/api/orientadores`
+
+[← Guia da API](README.md)
+
+Docentes do INSUTEC que acompanham os estágios pela escola. Todas as rotas exigem **ADMIN** ou **INSTITUICAO**
+e só mostram orientadores da instituição de quem pede.
+
+| Verbo | Rota | Para quê |
+|---|---|---|
+| POST | `/api/orientadores` | Criar (devolve a senha temporária) |
+| GET | `/api/orientadores` | Listar e pesquisar (paginado) |
+| PATCH | `/api/orientadores/{id}/ativar` | Ativar |
+| PATCH | `/api/orientadores/{id}/desativar` | Desativar |
+
+Para repor a senha de um orientador: `POST /api/usuarios/{id}/repor-senha` ([contas.md](contas.md)).
+
+### Formato de um orientador
+
+```json
+{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "departamento": "Informática", "contaAtiva": true }
+```
+
+---
+
+## `POST /api/orientadores` — Criar
+
+**Corpo (JSON)**
+
+| Campo | Tipo | Obrigatório | Regras |
+|---|---|---|---|
+| `nomeCompleto` | texto | sim | Máx. 150 |
+| `email` | texto | sim | Email válido, máx. 254, único |
+| `departamento` | texto | não | Máx. 120 |
+
+```json
+{ "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "departamento": "Informática" }
+```
+
+**Resposta `201 Created`**
+
+```json
+{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "papel": "ORIENTADOR", "senhaTemporaria": "Hk7mPq2xZt9a" }
+```
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 400 | `O nome completo é obrigatório.` / `O email é obrigatório.` / `O endereço de email não é válido.` / `O departamento não pode exceder 120 caracteres.` | Validação |
+| 403 | `Não tem permissão para executar esta operação.` | Papel sem permissão |
+| 409 | `Já existe uma conta associada a este email.` | Email repetido |
+
+---
+
+## `GET /api/orientadores` — Listar e pesquisar
+
+| Parâmetro | Tipo | Efeito |
+|---|---|---|
+| `termo` | texto, opcional | Procura no nome ou no email (contém, sem distinguir maiúsculas) |
+| `page`, `size`, `sort` | opcional | [Paginação](README.md#6-paginação); 10 por página por omissão |
+
+**Resposta `200 OK`:** página de orientadores.
+
+---
+
+## `PATCH /api/orientadores/{id}/ativar` e `/desativar`
+
+**Corpo:** nenhum. **Resposta `200 OK`:** o orientador atualizado. Desativar bloqueia o login e os pedidos seguintes.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 404 | `Orientador não encontrado.` | ID inexistente ou de outra instituição |
+
+**Como testar:** criar → login do orientador com a senha temporária → `alterar-senha` → `GET /api/estudantes/{id}/perfil` de um estudante → 200.

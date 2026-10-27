@@ -1,0 +1,92 @@
+# 2. Tecnologias e decisões
+
+Este documento responde a duas perguntas: **o que se usa** e **porque se usa**.
+Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve entrar aqui uma linha nova com a justificação.
+
+## 2.1 Tecnologias em uso
+
+| Tecnologia | Versão | Para que serve | Porque foi escolhida |
+|---|---|---|---|
+| **Java** | 21 (LTS) | Linguagem do backend | Versão de suporte longo (LTS): recebe correções durante anos. Traz `record` (usado em todos os DTOs, menos código repetido) e `switch` com padrões. |
+| **Spring Boot** | 4.1.1 | Base da aplicação: servidor web, injeção de dependências, configuração | É o padrão de mercado em Java para APIs: muita documentação, segurança madura e integração direta com base de dados, validação e testes. Arranca com um servidor embutido (não é preciso instalar Tomcat à parte). |
+| **Spring Web MVC** | (do Boot) | Recebe os pedidos HTTP e encaminha-os para os controllers | Modelo simples "um pedido = uma thread", suficiente para o volume esperado de uma instituição. |
+| **Spring Security** + **OAuth2 Resource Server** | (do Boot) | Autenticação por token JWT e controlo de acesso por papel | Evita escrever segurança à mão. O "resource server" já sabe ler e validar tokens JWT em cada pedido. |
+| **Nimbus JOSE + JWT** | (do Boot) | Gerar e assinar os tokens | Vem com o resource server; é a biblioteca de JWT usada pelo próprio Spring. |
+| **BCrypt** | (do Security) | Guardar senhas de forma irreversível | Algoritmo lento de propósito e com "sal" automático: mesmo que a base de dados fuja, as senhas não se leem. |
+| **Spring Data JPA** + **Hibernate** | (do Boot) | Ler e gravar na base de dados com objetos Java | Os repositórios (`findByEmail`, etc.) são gerados a partir do nome do método, o que poupa SQL repetitivo. Consultas especiais usam `@Query`. |
+| **PostgreSQL** | 16 | Base de dados | Robusta, gratuita, com `jsonb` (usado nos detalhes da verificação automática de documentos) e com a extensão **pgvector**. |
+| **pgvector** | extensão | Guardar vetores (embeddings) para pesquisa por semelhança | Ativada já na migration `V1`, a pensar na Fase 3: a IA vai comparar perfis e vagas por semelhança de significado, e o pgvector faz isso dentro da própria base de dados, sem precisar de outra base. |
+| **Flyway** | (do Boot) | Versionar o esquema da base de dados (`V1__…sql`, `V2__…sql`…) | Cada alteração à base fica num ficheiro numerado no git. Qualquer máquina chega ao mesmo esquema só arrancando a aplicação. |
+| **Bean Validation** (Jakarta Validation) | (do Boot) | Validar os dados recebidos (`@NotBlank`, `@Size`, `@Email`…) | As regras ficam escritas ao lado dos campos e o erro é devolvido automaticamente com a mensagem definida. |
+| **Lombok** | (do Boot) | Gerar getters/setters nas entidades | Reduz código repetitivo nas classes de entidade. |
+| **dotenv-java** | 3.2.0 | Ler o ficheiro `.env` | As credenciais ficam fora do código e fora do git. O Spring importa o `.env` através de `spring.config.import`. |
+| **Spring Boot Actuator** | (do Boot) | Rota `/actuator/health` | Permite verificar se a aplicação está viva (útil para monitorização e para scripts de teste). Só `health` e `info` estão expostos. |
+| **Spring Boot DevTools** | (do Boot) | Reinício automático em desenvolvimento | Acelera o desenvolvimento; não entra na versão de produção (`optional` e `runtime`). |
+| **JUnit 5 + Mockito** | (do Boot) | Testes unitários | Padrão em Java. O Mockito permite testar as regras de negócio sem base de dados. |
+| **Maven** (com `mvnw`) | wrapper | Compilar, testar e empacotar | O `mvnw` descarrega a versão certa do Maven sozinho: não é preciso instalá-lo. |
+| **Bash + curl + Python 3** | — | Scripts de teste de ponta a ponta (`scripts/`) | Ferramentas que existem em qualquer Linux; os scripts testam a API como um cliente real. |
+
+### Planeadas (ainda não presentes neste repositório)
+
+| Tecnologia | Fase | Para quê |
+|---|---|---|
+| Python + FastAPI + sentence-transformers | 3 | Serviço separado de IA: calcular a compatibilidade estudante ↔ vaga e recomendar vagas. Python porque as bibliotecas de IA estão nesse ecossistema. A forma de comunicação Java ↔ Python ainda está por decidir. |
+| Serviço de email (EmailJS, Brevo, Resend ou Gmail SMTP) | 6 | Enviar senhas temporárias, convites e notificações. Não há servidor de email próprio; a escolha fica para a Fase 6. |
+| Angular | — | Frontend, em projeto separado (`../gestao-estagios-fd`). |
+
+## 2.2 Decisões de desenho (e porquê)
+
+### Segurança e contas
+
+| Decisão | Porquê |
+|---|---|
+| **Autenticação por token JWT, sem sessão no servidor** (`STATELESS`) | O frontend Angular é uma aplicação separada; um token no cabeçalho `Authorization` é a forma mais simples de autenticar cada pedido. Sem sessões, o servidor não guarda estado e pode ser replicado. |
+| **Token assinado com HS256 e chave secreta em Base64 (mín. 32 bytes)** | Há um só serviço a emitir e a validar tokens, por isso uma chave simétrica basta. A aplicação recusa arrancar se a chave for curta ou inválida. |
+| **Token válido 1 hora** | Equilíbrio entre comodidade e risco: um token roubado deixa de servir em pouco tempo. |
+| **O token leva o ID do utilizador, os papéis e a marca `alteracaoSenhaObrigatoria`** | O servidor sabe quem é e o que pode fazer sem ir à base de dados para cada verificação de papel. |
+| **Mesmo com token válido, cada pedido confirma na base de dados que a conta está ativa** | Desativar uma conta tem efeito imediato. Sem esta verificação, a pessoa continuaria a usar o sistema até o token expirar. |
+| **Senha temporária aleatória (12 caracteres, sem `0 O o 1 l I`) em vez do nº de estudante** | O nº de estudante é conhecido por colegas, por isso não serve de senha. Os caracteres ambíguos foram retirados porque a senha pode ser ditada ou copiada à mão. |
+| **Senha temporária mostrada uma única vez, na resposta** | Ainda não há envio de email (Fase 6). Quem cria a conta entrega a senha ao dono. A base de dados guarda só o hash. |
+| **Troca de senha obrigatória no primeiro acesso** | Quem criou a conta viu a senha temporária; só o dono deve conhecer a senha final. Enquanto não a trocar, todas as rotas (exceto a troca) dão 403. |
+| **Empresas ativam a conta por um link com token de 48 h** | A empresa regista-se sozinha e é o ADMIN que a aprova. O link prova que quem define a senha recebeu o convite. O token é aleatório (32 bytes) e é apagado depois de usado. |
+| **ADMIN inicial criado a partir do `.env`, só se ainda não existir nenhum ADMIN** | Resolve o "ovo e galinha" (é preciso um admin para criar os outros) sem deixar senhas no código. Exige senha com 12+ caracteres. |
+| **O ADMIN não se pode desativar, e o último ADMIN ativo não pode ser desativado** | Evita que o sistema fique sem ninguém para o administrar. |
+| **Recurso de outra empresa/instituição → 404 (e não 403)** | Não revela que o recurso existe. Ex.: uma empresa que tenta mexer no supervisor de outra recebe "não encontrado". |
+
+### Dados e regras de negócio
+
+| Decisão | Porquê |
+|---|---|
+| **Esquema da base gerido só pelo Flyway; Hibernate em modo `validate`** | O Hibernate nunca altera tabelas sozinho; só confirma que as entidades batem com o esquema. Se não baterem, a aplicação não arranca, e o erro aparece logo em desenvolvimento e não em produção. |
+| **`clean-disabled: true` e migrations nunca editadas depois de aplicadas** | Impede apagar a base por engano. Qualquer mudança é uma migration nova (`V11__…`). |
+| **`open-in-view: false`** | A ligação à base fecha no fim do serviço. Os DTOs são montados dentro da transação, o que evita consultas escondidas durante a escrita da resposta e o erro `LazyInitializationException`. |
+| **DTOs (`record`) em vez de devolver entidades** | A API só mostra o que deve (ex.: nunca o hash da senha) e o formato da resposta não muda quando a tabela muda. |
+| **Normalização de emails (minúsculas, sem espaços)** | `Ana@INSUTEC.ao` e `ana@insutec.ao` são a mesma conta: evita duplicados e problemas no login. |
+| **Catálogo de competências com chave normalizada** (minúsculas, sem acentos, espaços únicos) | "Comunicação", "comunicacao" e " COMUNICAÇÃO " passam a ser a mesma competência. Isto é essencial para a IA da Fase 3 comparar estudantes e vagas. |
+| **Competências e idiomas: o `PUT` substitui a lista inteira** | É mais simples para o frontend (envia o estado final) e evita rotas separadas para adicionar, alterar e remover. |
+| **Percentagem de completude com 9 itens de peso igual** | É simples de explicar ao estudante ("faltam 2 de 9") e indica exatamente o que falta. |
+| **Uma instituição por registo (`instituicao_id`), assumindo hoje só o INSUTEC** | O sistema arranca com uma instituição, mas as tabelas já estão prontas para várias, sem refazer o modelo. |
+
+### Documentos e ficheiros
+
+| Decisão | Porquê |
+|---|---|
+| **Ficheiros no disco (`STORAGE_DIR`) e só os metadados na base** | PDFs na base de dados tornam-na pesada e lenta nas cópias de segurança. No disco, a base guarda o nome, o tamanho, o hash SHA-256 e o caminho. |
+| **Nome no disco gerado (`<pasta>/<ano>/<uuid>.pdf`), nunca o nome enviado** | Impede ataques com nomes como `../../etc/passwd` e colisões entre ficheiros com o mesmo nome. O nome original fica só nos metadados, para o download. |
+| **Disco sincronizado com a transação** | Se a gravação na base falhar, o ficheiro novo é apagado. Um ficheiro substituído só sai do disco **depois** do commit. Assim, base e disco nunca ficam desencontrados. |
+| **Só PDF: confirma o tipo declarado e os primeiros bytes (`%PDF-`)** | A extensão e o tipo declarado podem ser falsificados; a assinatura no conteúdo confirma que é mesmo um PDF. |
+| **Limite de 5 MB por ficheiro (pedido até 6 MB)** | Chega para declarações e CVs e protege o disco. Acima disso a resposta é 413 com mensagem clara. |
+| **A coordenação valida os documentos manualmente; a IA fica preparada mas desligada** | A IA não garante a autenticidade de um documento. A tabela já tem os campos `verificacao_auto_*` e `permite_validacao_automatica` para uma pré-verificação futura; as rejeições serão sempre humanas. |
+| **Candidatar exige obrigatórios entregues; iniciar estágio exige obrigatórios validados** | Evita que a validação da coordenação atrase as candidaturas. A validação só bloqueia mais tarde, no início do estágio (Fase 4). |
+| **Validar/rejeitar exige o `ficheiroId` que a coordenação abriu** | Se o estudante trocar o ficheiro enquanto a coordenação o está a ver, a validação não se aplica ao ficheiro novo, que ninguém viu. |
+| **Controlo de versão otimista no documento (`versao`, migration V10)** | Se um reenvio do estudante e uma validação acontecerem ao mesmo tempo, o segundo falha com 409 em vez de se sobrepor em silêncio. |
+| **Documento validado não pode ser substituído nem apagado pelo estudante** | Evita trocar o ficheiro depois de aprovado. Para corrigir, a coordenação rejeita-o primeiro (reabre-o). |
+
+### Organização do código
+
+| Decisão | Porquê |
+|---|---|
+| **Organização por módulo de negócio** (`estudantes/`, `empresas/`…), cada um com `controller/dto/entity/repository/service` | Tudo o que diz respeito a um assunto está junto. Facilita encontrar código e, se um dia for preciso, separar um módulo. |
+| **Regras de negócio nos *services*, controllers finos** | O controller só recebe o pedido, valida o formato e chama o serviço. As regras ficam num sítio só e podem ser testadas sem servidor. |
+| **Erros por exceções próprias convertidas num formato único `{"mensagem": "..."}`** | O frontend trata todos os erros da mesma forma e as mensagens já vêm em português, prontas a mostrar. |
+| **Componentes partilhados em `shared/`** (`UsuarioAtual`, `ArmazenamentoFicheiros`, `GeradorSenhaTemporaria`) | Evitam repetir em cada módulo o código de "quem está autenticado" e de "guardar um ficheiro". |
