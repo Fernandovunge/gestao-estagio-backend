@@ -1,6 +1,9 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
+import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
+import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidatarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
@@ -8,7 +11,6 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
-import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteAtual;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
@@ -44,6 +46,7 @@ public class CandidaturaService {
     private final CandidaturaMapper mapper;
     private final AcessoCandidatura acesso;
     private final EncerramentoCandidaturas encerramento;
+    private final ServicoCompatibilidade compatibilidade;
 
     static final String VAGA_PREENCHIDA = "Encerrada automaticamente: a vaga foi preenchida.";
 
@@ -54,7 +57,8 @@ public class CandidaturaService {
                               CandidaturasProperties propriedades,
                               CandidaturaMapper mapper,
                               AcessoCandidatura acesso,
-                              EncerramentoCandidaturas encerramento) {
+                              EncerramentoCandidaturas encerramento,
+                              ServicoCompatibilidade compatibilidade) {
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
         this.estudanteAtual = estudanteAtual;
@@ -63,6 +67,7 @@ public class CandidaturaService {
         this.mapper = mapper;
         this.acesso = acesso;
         this.encerramento = encerramento;
+        this.compatibilidade = compatibilidade;
     }
 
     /**
@@ -145,14 +150,14 @@ public class CandidaturaService {
         }
 
         Candidatura candidatura = Candidatura.nova(vaga, estudante, request.mensagem(), estudante.getUsuario());
+        // Fica null se os vetores ainda não estiverem prontos; a tarefa da IA preenche-a depois.
+        candidatura.definirCompatibilidade(ServicoCompatibilidade.valorParaGravar(
+                compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)));
         return mapper.paraEstudante(candidaturaRepository.save(candidatura));
     }
 
     private static boolean aberta(Vaga vaga) {
-        return vaga.getEstado() == EstadoVaga.PUBLICADA
-                && Boolean.TRUE.equals(vaga.getEmpresa().getContaAtiva())
-                && vaga.getEmpresa().getEstadoAprovacao() == EstadoAprovacaoEmpresa.APROVADA
-                && !vaga.getDataLimiteCandidatura().isBefore(LocalDate.now(LUANDA));
+        return RegrasVaga.aberta(vaga, LocalDate.now(LUANDA));
     }
 
     private static String motivo(SituacaoDocumental s) {

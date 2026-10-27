@@ -1,5 +1,12 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
+import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.EstadoCompatibilidade;
+import java.math.BigDecimal;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.verify;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidatarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
@@ -43,6 +50,7 @@ class CandidaturaServiceCandidatarTest {
     @Mock private VagaRepository vagaRepository;
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private DocumentacaoService documentacaoService;
+    @Mock private ServicoCompatibilidade compatibilidade;
 
     private CandidaturaService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -52,7 +60,7 @@ class CandidaturaServiceCandidatarTest {
     @BeforeEach
     void preparar() {
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, estudanteAtual,
-                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null);
+                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null, compatibilidade);
         estudante = estudante(10);
         vaga = vaga(5, empresa(3), 2);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
@@ -60,6 +68,7 @@ class CandidaturaServiceCandidatarTest {
         lenient().when(documentacaoService.situacao(10L))
                 .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of(), List.of()));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(compatibilidade.calcular(any(), any(), any())).thenReturn(CompatibilidadeResponse.aCalcular());
     }
 
     private CandidaturaResponse candidatar() {
@@ -150,5 +159,21 @@ class CandidaturaServiceCandidatarTest {
         assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
                 .hasMessage("A sua documentação não permite candidatar-se: em falta: Declaração de frequência; "
                         + "rejeitados: Declaração com notas.");
+    }
+
+    @Test
+    void candidatarGravaCompatibilidade() {
+        when(compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)).thenReturn(new CompatibilidadeResponse(
+                EstadoCompatibilidade.CALCULADA, 86, List.of(), null, 85.5));
+        CandidaturaResponse r = candidatar();
+        assertThat(r.compatibilidade()).isEqualByComparingTo("85.50");
+    }
+
+    @Test
+    void candidatarComIaACalcularGravaNull() {
+        ArgumentCaptor<Candidatura> guardada = ArgumentCaptor.forClass(Candidatura.class);
+        candidatar();
+        verify(candidaturaRepository).save(guardada.capture());
+        assertThat(guardada.getValue().getCompatibilidade()).isNull();
     }
 }

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.HistoricoResponse;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
@@ -58,10 +60,17 @@ public class ConsultaCandidaturaService {
                 .map(mapper::paraEstudante);
     }
 
-    public Page<CandidaturaResponse> daEmpresa(Long vagaId, EstadoCandidatura estado, Pageable pageable,
-                                               Authentication autor) {
-        return candidaturaRepository.daEmpresa(empresaAtual.obter(autor).getId(), vagaId, estado, pageable)
-                .map(mapper::completa);
+    /** @param ordenar null (mais recentes primeiro) ou "compatibilidade" */
+    public Page<CandidaturaResponse> daEmpresa(Long vagaId, EstadoCandidatura estado, String ordenar,
+                                               Pageable pageable, Authentication autor) {
+        if (ordenar != null && !ordenar.equals("compatibilidade")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ordenação inválida. Utilize compatibilidade.");
+        }
+        Long empresaId = empresaAtual.obter(autor).getId();
+        Page<Candidatura> pagina = ordenar == null
+                ? candidaturaRepository.daEmpresa(empresaId, vagaId, estado, pageable)
+                : candidaturaRepository.daEmpresaPorCompatibilidade(empresaId, vagaId, estado, pageable);
+        return pagina.map(mapper::completa);
     }
 
     public Page<CandidaturaResponse> daInstituicao(EstadoCandidatura estado, Long vagaId, Long estudanteId,

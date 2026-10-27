@@ -71,9 +71,10 @@ public class CandidaturaController {
     @PreAuthorize("hasRole('EMPRESA')")
     public Page<CandidaturaResponse> daEmpresa(@RequestParam(required = false) Long vagaId,
                                                @RequestParam(required = false) EstadoCandidatura estado,
+                                               @RequestParam(required = false) String ordenar,
                                                @PageableDefault(size = 20) Pageable pageable,
                                                Authentication autenticacao) {
-        return consulta.daEmpresa(vagaId, estado, pageable, autenticacao);
+        return consulta.daEmpresa(vagaId, estado, ordenar, pageable, autenticacao);
     }
 
     @GetMapping("/candidaturas")

@@ -1,5 +1,11 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.HistoricoResponse;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
@@ -125,5 +131,29 @@ class ConsultaCandidaturaServiceTest {
 
         assertThatThrownBy(() -> servico.candidato(1L, rh))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void ordenarPorCompatibilidadeUsaConsultaPropria() {
+        PageRequest pagina = PageRequest.of(0, 20);
+        when(candidaturaRepository.daEmpresaPorCompatibilidade(3L, null, null, pagina)).thenReturn(Page.empty());
+        servico.daEmpresa(null, null, "compatibilidade", pagina, rh);
+        verify(candidaturaRepository).daEmpresaPorCompatibilidade(3L, null, null, pagina);
+        verify(candidaturaRepository, never()).daEmpresa(any(), any(), any(), any());
+    }
+
+    @Test
+    void semOrdenarUsaConsultaHabitual() {
+        PageRequest pagina = PageRequest.of(0, 20);
+        when(candidaturaRepository.daEmpresa(3L, null, null, pagina)).thenReturn(Page.empty());
+        servico.daEmpresa(null, null, null, pagina, rh);
+        verify(candidaturaRepository).daEmpresa(3L, null, null, pagina);
+    }
+
+    @Test
+    void ordenacaoInvalida400() {
+        assertThatThrownBy(() -> servico.daEmpresa(null, null, "xpto", PageRequest.of(0, 20), rh))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("Ordenação inválida. Utilize compatibilidade.");
     }
 }

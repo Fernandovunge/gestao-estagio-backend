@@ -54,6 +54,19 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                 @Param("estado") EstadoCandidatura estado,
                                 Pageable pageable);
 
+    /** Como daEmpresa, mas da maior compatibilidade para a menor (sem valor no fim). */
+    @Query("""
+            select c from Candidatura c
+            where c.vaga.empresa.id = :empresaId
+              and (:vagaId is null or c.vaga.id = :vagaId)
+              and (:estado is null or c.estado = :estado)
+            order by c.compatibilidade desc nulls last, c.submetidaEm asc, c.id asc
+            """)
+    Page<Candidatura> daEmpresaPorCompatibilidade(@Param("empresaId") Long empresaId,
+                                                  @Param("vagaId") Long vagaId,
+                                                  @Param("estado") EstadoCandidatura estado,
+                                                  Pageable pageable);
+
     /** Candidaturas dos estudantes de uma instituição; filtros null = sem filtro. */
     @Query("""
             select c from Candidatura c

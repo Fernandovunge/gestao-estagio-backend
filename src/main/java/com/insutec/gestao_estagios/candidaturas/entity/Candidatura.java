@@ -114,4 +114,9 @@ public class Candidatura {
         historico.add(linha);
         return linha;
     }
+
+    /** Compatibilidade inicial, calculada ao candidatar-se (depois é atualizada em massa). */
+    public void definirCompatibilidade(BigDecimal valor) {
+        this.compatibilidade = valor;
+    }
 }

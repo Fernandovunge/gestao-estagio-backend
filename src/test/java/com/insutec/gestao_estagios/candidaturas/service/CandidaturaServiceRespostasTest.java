@@ -58,7 +58,7 @@ class CandidaturaServiceRespostasTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, null, null,
-                new CandidaturasProperties(), new CandidaturaMapper(), acesso, encerramento);
+                new CandidaturasProperties(), new CandidaturaMapper(), acesso, encerramento, null);
         vaga = vaga(5, empresa(3), 2);
         candidatura = candidatura(1, vaga, estudante(10), EstadoCandidatura.APROVADA);
         candidatura.setPrazoResposta(Instant.now().plusSeconds(3600));
