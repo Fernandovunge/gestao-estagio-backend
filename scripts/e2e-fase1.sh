@@ -214,6 +214,18 @@ SUP=$(trocar_senha "$(campo "d['token']")" "$TMP_SUP" "$SENHA")
 pedido GET /empresas/me/supervisores "$SUP"; passo "supervisor não gere supervisores" 403
 pedido GET /me "$SUP"; passo "/api/me do supervisor traz a empresa" 200 "d['supervisor']['cargo'] == 'Engenheiro' and d['empresa']['nome'] == 'Tech Angola'"
 
+# ---------- gestão central de contas (admin) ----------
+pedido GET "/usuarios?papel=supervisor" "$ADMIN"; passo "admin filtra contas por papel" 200 "d['totalElements'] == 1 and d['content'][0]['email'] == 'sup@techangola.ao'"
+pedido GET "/usuarios?termo=ANA" "$ADMIN"; passo "admin pesquisa por nome" 200 "[c['email'] for c in d['content']] == ['ana@insutec.ao']"
+pedido GET "/usuarios" "$ADMIN"; passo "lista não expõe senhas" 200 "all('hashSenha' not in c and 'senha' not in c for c in d['content'])"
+pedido GET "/usuarios" "$COORD"; passo "coordenação não vê a lista central" 403
+pedido PATCH "/usuarios/$ADMIN_ID/desativar" "$ADMIN"; passo "admin não se desativa a si próprio" 422
+pedido PATCH "/usuarios/$SUP_ID/desativar" "$ADMIN"; passo "admin desativa o supervisor" 200 "d['contaAtiva'] == False"
+pedido GET /me "$SUP"; passo "supervisor desativado fica bloqueado de imediato" 403
+pedido GET "/usuarios?papel=SUPERVISOR&ativa=false" "$ADMIN"; passo "filtro por contas inativas" 200 "d['totalElements'] == 1"
+pedido PATCH "/usuarios/$SUP_ID/ativar" "$ADMIN"; passo "admin reativa o supervisor" 200
+pedido GET /me "$SUP"; passo "supervisor reativado volta a entrar" 200
+
 # ---------- resultado ----------
 echo
 if [ $FALHAS = 0 ]; then echo "TODOS OS PASSOS OK"; exit 0

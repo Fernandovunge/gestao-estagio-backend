@@ -1,10 +1,15 @@
 package com.insutec.gestao_estagios.identity.controller;
 
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
+import com.insutec.gestao_estagios.identity.dto.ContaResumoResponse;
 import com.insutec.gestao_estagios.identity.dto.CriarContaRequest;
 import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.identity.service.GestaoContasService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -15,9 +20,39 @@ import org.springframework.web.bind.annotation.*;
 public class UsuarioController {
 
     private final ContaService contaService;
+    private final GestaoContasService gestaoContas;
 
-    public UsuarioController(ContaService contaService) {
+    public UsuarioController(ContaService contaService, GestaoContasService gestaoContas) {
         this.contaService = contaService;
+        this.gestaoContas = gestaoContas;
+    }
+
+    /** Todas as contas, com filtros opcionais por papel, termo (nome/email) e estado. */
+    @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public Page<ContaResumoResponse> listar(@RequestParam(required = false) String papel,
+                                            @RequestParam(required = false) String termo,
+                                            @RequestParam(required = false) Boolean ativa,
+                                            @PageableDefault(size = 20) Pageable pageable) {
+        return gestaoContas.listar(papel, termo, ativa, pageable);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContaResumoResponse obter(@PathVariable Long id) {
+        return gestaoContas.obter(id);
+    }
+
+    @PatchMapping("/{id}/ativar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContaResumoResponse ativar(@PathVariable Long id, Authentication autenticacao) {
+        return gestaoContas.definirAtiva(id, true, autenticacao);
+    }
+
+    @PatchMapping("/{id}/desativar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContaResumoResponse desativar(@PathVariable Long id, Authentication autenticacao) {
+        return gestaoContas.definirAtiva(id, false, autenticacao);
     }
 
     /** Cria uma conta da coordenação de estágios (papel INSTITUICAO). */

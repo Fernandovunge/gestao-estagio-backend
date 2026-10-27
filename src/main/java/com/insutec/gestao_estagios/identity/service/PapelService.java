@@ -34,7 +34,7 @@ public class PapelService {
     }
 
     public Papel buscarPapelPeloNome(String nome){
-        if(nome.equals(null) || nome.isBlank()){
+        if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("O papel é obrigatório");
         }
 
@@ -44,7 +44,7 @@ public class PapelService {
     }
 
     public List<Papel> filtrarPorNome(String nome){
-        if(nome.equals(null) || nome.isBlank()){
+        if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("O papel é obrigatório");
         }
         return this.papelRepository.filtrarPapelPorNome(nome);
