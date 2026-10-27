@@ -31,7 +31,17 @@ inconsistências a corrigir numa fase próxima.
 
 ### Pequenas inconsistências observadas
 
-Nenhuma registada neste momento. As seis anteriores foram corrigidas (ver histórico no [README](README.md)).
+Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem):
+
+| Observação | Efeito hoje |
+|---|---|
+| Pedidos ao Python feitos com as linhas do lote bloqueadas | Com o Python **desligado** nada bloqueia. Se o Python ficar **pendurado** (sem responder), gravar o perfil de um dos ≤ 20 estudantes do lote em curso pode esperar até ~60 s; numa máquina só com CPU, um lote mais lento do que 30 s pode ficar a repetir. Atenuar baixando `app.ia.lote` ou subindo `app.ia.timeout-segundos` |
+| Mudar só o nome de um curso ou a área de uma vaga | O valor guardado em `candidatura.compatibilidade` (usado para ordenar) só se atualiza quando o estudante ou a vaga mudam, ou quando alguém abre o detalhe. Diferença máxima: o peso académico (10) |
+| Vaga sem área de formação | O alinhamento académico diz "A comparar o curso com a área da vaga." em vez de "a vaga não indica a área" |
+| Localização do estudante só "Angola" | Conta como cidade diferente em vez de "não avaliada" |
+| Modelo errado no Python | O erro aparece no registo a cada 10 s (sem limitar) |
+| Recomendações | Cerca de 3 consultas por vaga candidata (até 100) em cada página; sem cache |
+| Serviço Python | Uma chave com caracteres não ASCII dá 500 em vez de 401; `app.ia.lote` acima de 64 não é validado |
 
 ## 7.3 Próximas fases
 
