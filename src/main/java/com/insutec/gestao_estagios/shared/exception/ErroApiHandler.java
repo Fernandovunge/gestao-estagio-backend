@@ -16,6 +16,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class ErroApiHandler {
@@ -56,6 +57,11 @@ public class ErroApiHandler {
             AccessDeniedException excecao) {
         return resposta(HttpStatus.FORBIDDEN,
                 "Não tem permissão para executar esta operação.");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<MensagemErro> tratarRotaInexistente(NoResourceFoundException excecao) {
+        return resposta(HttpStatus.NOT_FOUND, "Rota não encontrada.");
     }
 
     @ExceptionHandler(ResponseStatusException.class)

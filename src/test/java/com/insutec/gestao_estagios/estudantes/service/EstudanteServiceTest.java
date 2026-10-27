@@ -149,4 +149,23 @@ class EstudanteServiceTest {
                 new AtualizarEstudanteRequest("Aluno", " Outro@insutec.ao", null, null)))
                 .isInstanceOf(RecursoDuplicadoException.class);
     }
+
+    @Test
+    void atualizarSemCursoNemAnoMantemOsAtuais() {
+        Usuario usuario = usuario(10, "aluno@insutec.ao", "ESTUDANTE");
+        Estudante estudante = new Estudante(usuario, "INF1");
+        estudante.setId(10L);
+        estudante.setInstituicao(insutec);
+        Curso atual = curso(7, "Engenharia Informática");
+        estudante.setCurso(atual);
+        estudante.setAnoCurricular((short) 3);
+        when(estudanteRepository.findById(10L)).thenReturn(Optional.of(estudante));
+
+        EstudanteResponse resposta = estudanteService.atualizarEstudante(10L,
+                new AtualizarEstudanteRequest("Aluno Novo", "aluno@insutec.ao", null, null));
+
+        assertThat(estudante.getCurso()).isSameAs(atual);
+        assertThat(resposta.anoCurricular()).isEqualTo((short) 3);
+        assertThat(resposta.nomeCompleto()).isEqualTo("Aluno Novo");
+    }
 }

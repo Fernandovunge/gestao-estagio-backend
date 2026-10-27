@@ -246,6 +246,22 @@ pedido GET "/usuarios?papel=SUPERVISOR&ativa=false" "$ADMIN"; passo "filtro por 
 pedido PATCH "/usuarios/$SUP_ID/ativar" "$ADMIN"; passo "admin reativa o supervisor" 200
 pedido GET /me "$SUP"; passo "supervisor reativado volta a entrar" 200
 
+# ---------- rotas inexistentes, senha atual e PUT parcial ----------
+pedido GET /nao-existe ""; passo "rota inexistente sem token dá 404" 404 "d['mensagem'] == 'Rota não encontrada.'"
+pedido GET /me ""; passo "rota existente sem token continua a dar 401" 401
+pedido DELETE /me ""; passo "rota existente com outro método sem token dá 401" 401
+pedido GET "/estudantes/$EST_ID/nao-existe" "$COORD"; passo "rota inexistente com token dá 404" 404
+
+json POST /auth/alterar-senha "$EST" '{"senhaAtual":"abc","novaSenha":"OutraSenha#2026"}'
+passo "senha atual curta e errada dá 422 'incorreta' (não 'exceder 72')" 422 "d['mensagem'] == 'A senha atual está incorreta.'"
+
+json PUT "/estudantes/$EST_ID" "$COORD" '{"nomeCompleto":"Ana Estudante Silva","email":"ana@insutec.ao"}'
+passo "PUT do estudante sem curso nem ano mantém-nos" 200 "d['cursoNome'] == 'Engenharia Informática' and d['anoCurricular'] == 3 and d['nomeCompleto'] == 'Ana Estudante Silva'"
+json PUT "/cursos/$CURSO" "$COORD" '{"nome":"Engenharia Informática"}'
+passo "PUT do curso sem sigla mantém a sigla" 200 "d['sigla'] == 'EI'"
+json PUT "/cursos/$CURSO" "$COORD" '{"nome":"Engenharia Informática","sigla":""}'
+passo "PUT do curso com sigla vazia retira-a" 200 "d['sigla'] is None"
+
 # ---------- resultado ----------
 echo
 if [ $FALHAS = 0 ]; then echo "TODOS OS PASSOS OK"; exit 0

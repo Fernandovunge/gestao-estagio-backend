@@ -1,6 +1,10 @@
 package com.insutec.gestao_estagios.config;
 
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.web.servlet.HandlerMapping;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,7 +30,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filtroDeSeguranca(HttpSecurity http, UsuarioRepository usuarioRepository) {
+    public SecurityFilterChain filtroDeSeguranca(
+            HttpSecurity http,
+            UsuarioRepository usuarioRepository,
+            ObjectProvider<RequestMappingInfoHandlerMapping> mapeamentosDeControllers) {
+
+        // Rotas sem controller respondem 404 em vez de 401.
+        RotaInexistente rotaInexistente = new RotaInexistente(() ->
+                mapeamentosDeControllers.orderedStream().map(m -> (HandlerMapping) m).toList());
+
         http
                 .csrf( csrf -> csrf.disable())
 
@@ -34,6 +46,9 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(autorizacao -> autorizacao
+                        // A página de erro interna (ex.: 404) não exige token.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(rotaInexistente).permitAll()
                 .requestMatchers(
                         "/api/auth/login").permitAll()
                         .requestMatchers(

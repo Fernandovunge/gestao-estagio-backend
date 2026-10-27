@@ -86,9 +86,11 @@ public class CursoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Curso não encontrado."));
     }
 
+    /** Sigla omitida (null) mantém a atual; sigla vazia retira-a. */
     private static void preencher(Curso curso, CursoRequest request) {
         curso.setNome(request.nome().trim());
-        curso.setSigla(request.sigla() == null || request.sigla().isBlank()
-                ? null : request.sigla().trim());
+        if (request.sigla() != null) {
+            curso.setSigla(request.sigla().isBlank() ? null : request.sigla().trim());
+        }
     }
 }

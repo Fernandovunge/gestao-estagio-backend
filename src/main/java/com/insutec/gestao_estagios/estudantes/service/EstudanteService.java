@@ -88,6 +88,7 @@ public class EstudanteService {
 
     /**
      * Atualiza os dados geridos pela coordenação: nome, email, curso e ano.
+     * Curso e ano omitidos (null) mantêm o valor atual.
      * Não altera o número de estudante, a senha, os papéis nem o estado da conta.
      */
     @Transactional
@@ -109,10 +110,14 @@ public class EstudanteService {
             );
         }
 
-        estudante.setCurso(request.cursoId() == null
-                ? null
-                : cursoService.obterAtivo(request.cursoId(), estudante.getInstituicao().getId()));
-        estudante.setAnoCurricular(request.anoCurricular());
+        // Campos opcionais omitidos (null) mantêm o valor atual.
+        if (request.cursoId() != null) {
+            estudante.setCurso(cursoService.obterAtivo(
+                    request.cursoId(), estudante.getInstituicao().getId()));
+        }
+        if (request.anoCurricular() != null) {
+            estudante.setAnoCurricular(request.anoCurricular());
+        }
 
         usuario.setNomeCompleto(request.nomeCompleto().trim());
         usuario.setEmail(email);

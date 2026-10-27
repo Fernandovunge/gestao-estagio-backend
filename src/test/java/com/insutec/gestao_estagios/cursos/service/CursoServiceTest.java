@@ -87,4 +87,29 @@ class CursoServiceTest {
 
         assertThat(cursos).extracting(CursoResponse::id).containsExactly(7L);
     }
+
+    @Test
+    void atualizarSemSiglaMantemASiglaAtual() {
+        Curso curso = curso(7, insutec, true);
+        curso.setSigla("EI");
+        when(cursoRepository.findById(7L)).thenReturn(Optional.of(curso));
+        when(cursoRepository.save(curso)).thenReturn(curso);
+
+        cursoService.atualizar(7L, new CursoRequest("Engenharia Informática", null), coordenacao);
+
+        assertThat(curso.getSigla()).isEqualTo("EI");
+        assertThat(curso.getNome()).isEqualTo("Engenharia Informática");
+    }
+
+    @Test
+    void atualizarComSiglaVaziaRetiraASigla() {
+        Curso curso = curso(7, insutec, true);
+        curso.setSigla("EI");
+        when(cursoRepository.findById(7L)).thenReturn(Optional.of(curso));
+        when(cursoRepository.save(curso)).thenReturn(curso);
+
+        cursoService.atualizar(7L, new CursoRequest("Engenharia Informática", " "), coordenacao);
+
+        assertThat(curso.getSigla()).isNull();
+    }
 }
