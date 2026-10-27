@@ -106,7 +106,7 @@ public class EmpresaService {
         String email = normalizarEmail(request.emailContacto());
 
         if (empresaRepository.existsByEmailContacto(email)) {
-            throw new RegraNegocioException(
+            throw new RecursoDuplicadoException(
                     "Já existe uma empresa com este email.");
         }
 
@@ -295,7 +295,9 @@ public class EmpresaService {
 
         conta.setContaAtiva(false);
         conta.setContaNaoBloqueada(true);
-        conta.setAlteracaoSenhaObrigatoria(false);
+        // true = a empresa ainda não definiu a senha pelo convite.
+        // Distingue esta conta de uma que já foi ativada e depois desativada.
+        conta.setAlteracaoSenhaObrigatoria(true);
 
         conta.setPapeis(
                 new HashSet<>(List.of(papelEmpresa))
@@ -512,8 +514,15 @@ public class EmpresaService {
 
         empresa.setContaAtiva(true);
 
-        // Não ativar automaticamente o utilizador:
-        // a definição da palavra-passe continua obrigatória.
+        // Reativar também a conta do responsável, mas só se ele já tinha
+        // definido a senha. Uma conta que ainda espera o convite continua
+        // inativa: a senha dela é aleatória e ninguém a conhece.
+        Usuario responsavel = empresa.getUsuarioResponsavel();
+        if (responsavel != null
+                && !Boolean.TRUE.equals(responsavel.getAlteracaoSenhaObrigatoria())) {
+            definirContaResponsavelAtiva(empresa, true);
+        }
+
         return converterParaResponse(
                 empresaRepository.save(empresa)
         );

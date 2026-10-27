@@ -6,25 +6,25 @@ import jakarta.validation.constraints.Size;
 
 public record AtualizarEmpresaRequest(
 
-        @NotBlank
-        @Size(max = 150)
+        @NotBlank(message = "O nome da empresa é obrigatório.")
+        @Size(max = 150, message = "O nome da empresa não pode exceder 150 caracteres.")
         String nome,
 
-        @NotBlank
-        @Email
-        @Size(max = 254)
+        @NotBlank(message = "O email de contacto é obrigatório.")
+        @Email(message = "O email de contacto não é válido.")
+        @Size(max = 254, message = "O email de contacto não pode exceder 254 caracteres.")
         String emailContacto,
 
-        @Size(max = 30)
+        @Size(max = 30, message = "O telefone não pode exceder 30 caracteres.")
         String telefone,
 
-        @Size(max = 255)
+        @Size(max = 255, message = "O endereço não pode exceder 255 caracteres.")
         String endereco,
 
-        @Size(max = 100)
+        @Size(max = 100, message = "O setor de atividade não pode exceder 100 caracteres.")
         String setorAtividade,
 
-        @Size(max = 5000)
+        @Size(max = 5000, message = "A descrição não pode exceder 5000 caracteres.")
         String descricao
 ) {
 }

@@ -1,6 +1,14 @@
 package com.insutec.gestao_estagios.empresas.service;
 
 import com.insutec.gestao_estagios.empresas.dto.AtualizarEmpresaRequest;
+import com.insutec.gestao_estagios.empresas.dto.RegistrarEmpresaRequest;
+import com.insutec.gestao_estagios.empresas.entity.ConviteEmpresa;
+import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
+import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
+import org.mockito.ArgumentCaptor;
+import java.time.ZonedDateTime;
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import com.insutec.gestao_estagios.empresas.dto.EmpresaConviteResponse;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
@@ -115,5 +123,72 @@ class EmpresaServiceTest {
 
         assertThatThrownBy(() -> empresaService.reenviarConvite(3L))
                 .isInstanceOf(RegraNegocioException.class);
+    }
+
+    // ---------- inconsistências corrigidas ----------
+
+    @Test
+    void registarEmpresaComEmailRepetidoLancaDuplicadoComoONif() {
+        when(empresaRepository.existsByEmailContacto("rh@empresa.ao")).thenReturn(true);
+
+        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
+                "Nova", "5417000009", " RH@empresa.ao ", null, null, null, null), null))
+                .isInstanceOf(RecursoDuplicadoException.class)
+                .hasMessage("Já existe uma empresa com este email.");
+    }
+
+    @Test
+    void aprovarCriaContaQueAindaTemDeDefinirASenha() {
+        empresa.setEstadoAprovacao(EstadoAprovacaoEmpresa.PENDENTE);
+        empresa.setUsuarioResponsavel(null);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1, "admin@x.ao", "ADMIN")));
+        when(usuarioRepository.findByEmail("antigo@empresa.ao")).thenReturn(Optional.empty());
+        when(papelRepository.findByNome("EMPRESA")).thenReturn(Optional.of(criarPapel("EMPRESA")));
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        empresaService.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
+
+        Usuario criada = empresa.getUsuarioResponsavel();
+        assertThat(criada.getContaAtiva()).isFalse();
+        assertThat(criada.getAlteracaoSenhaObrigatoria()).isTrue();
+    }
+
+    @Test
+    void ativarContaPeloConviteRegistaQueASenhaFoiDefinida() {
+        responsavel.setAlteracaoSenhaObrigatoria(true);
+        when(conviteEmpresaRepository.findByToken("tok"))
+                .thenReturn(Optional.of(new ConviteEmpresa("tok", ZonedDateTime.now().plusHours(1), empresa)));
+        when(passwordEncoder.encode("SenhaNova123")).thenReturn("hash");
+
+        empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "SenhaNova123"));
+
+        assertThat(responsavel.getContaAtiva()).isTrue();
+        assertThat(responsavel.getAlteracaoSenhaObrigatoria()).isFalse();
+    }
+
+    @Test
+    void reativarEmpresaReativaAContaDeQuemJaTinhaDefinidoASenha() {
+        empresa.setContaAtiva(false);
+        responsavel.setContaAtiva(false);
+        responsavel.setAlteracaoSenhaObrigatoria(false);
+
+        empresaService.ativarEmpresa(3L);
+
+        assertThat(empresa.getContaAtiva()).isTrue();
+        assertThat(responsavel.getContaAtiva()).isTrue();
+        verify(usuarioRepository).save(responsavel);
+    }
+
+    @Test
+    void reativarEmpresaNaoAtivaContaQueAindaEsperaOConvite() {
+        empresa.setContaAtiva(false);
+        responsavel.setContaAtiva(false);
+        responsavel.setAlteracaoSenhaObrigatoria(true);
+
+        empresaService.ativarEmpresa(3L);
+
+        assertThat(empresa.getContaAtiva()).isTrue();
+        assertThat(responsavel.getContaAtiva()).isFalse();
     }
 }

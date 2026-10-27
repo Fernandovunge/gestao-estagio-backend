@@ -203,6 +203,26 @@ TOKEN_CONVITE=$(campo "d['linkAtivacao'].split('token=')[1]")
 json POST /empresas/ativar-conta "" "{\"token\":\"$TOKEN_CONVITE\",\"definirSenha\":\"$SENHA\"}"; passo "empresa ativa a conta" 204
 login rh@techangola.ao "$SENHA"; EMP=$(campo "d['token']")
 
+json POST /empresas "" '{"nome":"Outra","nif":"5417000002","emailContacto":"RH@techangola.ao"}'
+passo "empresa com email repetido dá 409 (como o NIF)" 409 "d['mensagem'] == 'Já existe uma empresa com este email.'"
+json POST /empresas "" '{"nome":"Outra","nif":"5417000001","emailContacto":"outra@x.ao"}'; passo "empresa com NIF repetido dá 409" 409
+json POST /empresas "" '{"nome":" ","nif":"5417000003","emailContacto":"outra@x.ao"}'
+passo "validação da empresa diz qual é o campo" 400 "d['mensagem'] == 'O nome da empresa é obrigatório.'"
+
+pedido PATCH "/empresas/$EMP_ID/desativar" "$ADMIN"; passo "admin desativa a empresa" 200
+login rh@techangola.ao "$SENHA"; passo "empresa desativada não entra" 401
+pedido PATCH "/empresas/$EMP_ID/ativar" "$ADMIN"; passo "admin reativa a empresa" 200
+login rh@techangola.ao "$SENHA"; passo "reativar a empresa reativa a conta do responsável" 200
+EMP=$(campo "d['token']")
+
+json POST /empresas "" '{"nome":"Por Ativar","nif":"5417000004","emailContacto":"rh@porativar.ao"}'; EMP2=$(campo "d['id']")
+pedido POST "/empresas/$EMP2/aprovar" "$ADMIN"
+pedido PATCH "/empresas/$EMP2/desativar" "$ADMIN"
+pedido PATCH "/empresas/$EMP2/ativar" "$ADMIN"
+pedido GET "/usuarios?termo=rh@porativar.ao" "$ADMIN"
+passo "reativar não ativa conta que ainda espera o convite" 200 "d['content'][0]['contaAtiva'] == False"
+pedido POST "/empresas/$EMP2/reenviar-convite" "$ADMIN"; passo "essa empresa recebe novo convite" 200
+
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Supervisor Tech","email":"sup@techangola.ao","cargo":"Engenheiro"}'
 passo "empresa cria supervisor" 201; SUP_ID=$(campo "d['id']"); TMP_SUP=$(campo "d['senhaTemporaria']")
 pedido GET /empresas/me/supervisores "$EMP"; passo "empresa lista os seus supervisores" 200 "d['totalElements'] == 1"
