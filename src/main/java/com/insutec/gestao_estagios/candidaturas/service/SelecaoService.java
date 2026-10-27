@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
+import com.insutec.gestao_estagios.candidaturas.dto.AprovarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.DecisaoRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.EntrevistaRequest;
@@ -18,10 +19,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.EnumSet;
 
 /** Ações da empresa na seleção: entrevista, triagem, reprovação e aprovação. */
 @Service
 public class SelecaoService {
+
+    private static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
 
     private final AcessoCandidatura acesso;
     private final CandidaturaRepository candidaturaRepository;
@@ -69,6 +75,42 @@ public class SelecaoService {
         } else {
             c.registarNota("Entrevista reagendada.", OrigemTransicao.EMPRESA, autorUsuario);
         }
+        return mapper.completa(candidaturaRepository.save(c));
+    }
+
+    /**
+     * Aprova depois da entrevista, com prazo de resposta para o estudante.
+     * Só há oferta se houver lugar livre (confirmadas + ofertas pendentes
+     * menos que o número de vagas), para que qualquer oferta possa ser confirmada.
+     */
+    @Transactional
+    public CandidaturaResponse aprovar(Long id, AprovarRequest request, Authentication autor) {
+        Candidatura c = acesso.daEmpresa(id, autor);
+        if (c.getEstado() != EstadoCandidatura.EM_ENTREVISTA) {
+            throw new RegraNegocioException(
+                    "Não é possível aprovar uma candidatura no estado " + c.getEstado() + ".");
+        }
+
+        LocalDate hoje = LocalDate.now(LUANDA);
+        LocalDate prazo = request == null || request.prazoResposta() == null
+                ? hoje.plusDays(propriedades.getPrazoRespostaPadraoDias())
+                : request.prazoResposta();
+        if (prazo.isBefore(hoje) || prazo.isAfter(hoje.plusDays(propriedades.getPrazoRespostaMaximoDias()))) {
+            throw new RegraNegocioException("O prazo de resposta deve estar entre hoje e "
+                    + propriedades.getPrazoRespostaMaximoDias() + " dias.");
+        }
+
+        long ocupados = candidaturaRepository.countByVaga_IdAndEstadoIn(c.getVaga().getId(),
+                EnumSet.of(EstadoCandidatura.CONFIRMADA, EstadoCandidatura.APROVADA));
+        if (ocupados >= c.getVaga().getNumeroVagas()) {
+            throw new RegraNegocioException("Não há lugares disponíveis nesta vaga para mais ofertas.");
+        }
+
+        String observacoes = opcional(request == null ? null : request.observacoes());
+        c.mudarPara(EstadoCandidatura.APROVADA, "aprovar", OrigemTransicao.EMPRESA,
+                usuarioAtual.usuario(autor), observacoes);
+        c.setObservacoesInternas(observacoes);
+        c.setPrazoResposta(prazo.atTime(23, 59, 59).atZone(LUANDA).toInstant());
         return mapper.completa(candidaturaRepository.save(c));
     }
 

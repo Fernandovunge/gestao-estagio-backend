@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.candidaturas.controller;
 
+import com.insutec.gestao_estagios.candidaturas.dto.AprovarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidatarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.DecisaoRequest;
@@ -41,6 +42,15 @@ public class CandidaturaController {
                                              @Valid @RequestBody(required = false) DecisaoRequest request,
                                              Authentication autenticacao) {
         return selecaoService.naoSelecionar(id, request, autenticacao);
+    }
+
+    /** Aprova com prazo de resposta (opcional; por omissão 5 dias). */
+    @PostMapping("/candidaturas/{id}/aprovar")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public CandidaturaResponse aprovar(@PathVariable Long id,
+                                       @Valid @RequestBody(required = false) AprovarRequest request,
+                                       Authentication autenticacao) {
+        return selecaoService.aprovar(id, request, autenticacao);
     }
 
     @PostMapping("/candidaturas/{id}/reprovar")
