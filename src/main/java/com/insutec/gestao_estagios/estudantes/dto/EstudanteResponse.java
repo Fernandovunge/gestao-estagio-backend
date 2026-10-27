@@ -5,5 +5,8 @@ public record EstudanteResponse(
         String nomeCompleto,
         String email,
         String numeroEstudante,
-        boolean contaAtiva
+        boolean contaAtiva,
+        Long cursoId,
+        String cursoNome,
+        Short anoCurricular
 ) {}

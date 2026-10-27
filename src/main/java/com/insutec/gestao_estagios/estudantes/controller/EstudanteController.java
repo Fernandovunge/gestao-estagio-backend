@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.estudantes.controller;
 
+import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.dto.EstudanteRegistadoResponse;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.ResgistroEstudanteRequest;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
@@ -13,6 +15,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,11 +30,25 @@ public class EstudanteController {
 
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
     @PostMapping
-    public ResponseEntity<EstudanteResponse> registarEstudante(@Valid @RequestBody ResgistroEstudanteRequest request) {
-        EstudanteResponse resposta = estudanteService.registarEstudante(request);
+    public ResponseEntity<EstudanteRegistadoResponse> registarEstudante(
+            @Valid @RequestBody ResgistroEstudanteRequest request,
+            Authentication autenticacao) {
+        EstudanteRegistadoResponse resposta =
+                estudanteService.registarEstudante(request, autenticacao);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(resposta);
+    }
+
+    /**
+     * Atualizar nome, email, curso e ano curricular.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    @PutMapping("/{id}")
+    public EstudanteResponse atualizarEstudante(
+            @PathVariable Long id,
+            @Valid @RequestBody AtualizarEstudanteRequest request) {
+        return estudanteService.atualizarEstudante(id, request);
     }
 
     /**
