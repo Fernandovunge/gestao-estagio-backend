@@ -14,11 +14,14 @@ Contexto de domínio já decidido:
 - Na Fase 5 a nota base será calculada automaticamente; o orientador valida e
   dá o parecer. Nada disso entra nesta fase.
 - Não há servidor de email: senhas temporárias voltam na resposta da API até à Fase 6.
+- Documentos do estudante: na Fase 1 quem valida é a coordenação; o modelo fica
+  preparado para uma verificação automática por IA numa fase posterior (secção 4).
 
 ## Fora do âmbito
 
-Candidaturas, IA, estágios, avaliações, envio de email, competências nas vagas
-(entram na Fase 3, reutilizando o catálogo criado aqui).
+Candidaturas, IA (incluindo a verificação automática de documentos), estágios,
+avaliações, envio de email, competências nas vagas (entram na Fase 3, reutilizando
+o catálogo criado aqui), emissão de declarações pelo próprio sistema.
 
 ## 1. Papéis e criação de contas
 
@@ -85,6 +88,25 @@ orientador            usuario_id PK/FK, departamento varchar(120) null
 
 supervisor            usuario_id PK/FK, empresa_id FK not null, cargo varchar(120) null,
                       telefone varchar(30) null
+
+tipo_documento        id, instituicao_id FK, nome varchar(120), descricao varchar(500) null,
+                      obrigatorio bool, permite_validacao_automatica bool default false,
+                      ativo bool default true, criado_em, atualizado_em
+                      UNIQUE (instituicao_id, nome)
+
+documento_estudante   id, estudante_id FK, tipo_documento_id FK, ficheiro_id FK,
+                      estado varchar(20) CHECK IN (PENDENTE, VALIDADO, REJEITADO),
+                      submetido_em,
+                      motivo_rejeicao varchar(500) null,
+                      validado_por_usuario_id FK null, validado_em null,
+                      origem_validacao varchar(20) null CHECK IN (MANUAL, AUTOMATICA),
+                      -- preenchidos só quando existir a verificação por IA:
+                      verificacao_auto_resultado varchar(20) null
+                          CHECK IN (CONFORME, SUSPEITO, INCONCLUSIVO),
+                      verificacao_auto_confianca numeric(5,4) null,
+                      verificacao_auto_detalhes jsonb null,
+                      verificacao_auto_em null
+                      UNIQUE (estudante_id, tipo_documento_id)
 ```
 
 A entidade `Usuario` passa a mapear `instituicao_id` (`@ManyToOne` LAZY, opcional).
@@ -110,12 +132,60 @@ A entidade `Usuario` passa a mapear `instituicao_id` (`@ManyToOne` LAZY, opciona
   - Guardado em `${app.storage.dir}/cv/<ano>/<uuid>.pdf` (por omissão `./storage`, fora do git).
   - Novo CV substitui o anterior; o ficheiro antigo é apagado do disco **depois do commit**.
   - Leitura: o próprio estudante, INSTITUICAO, ADMIN e ORIENTADOR.
-- **Completude do perfil (%)**: 8 itens com o mesmo peso:
+- **Completude do perfil (%)**: 9 itens com o mesmo peso:
   curso, ano curricular, resumo, localização, disponibilidade, ≥ 3 competências,
-  ≥ 1 idioma, CV. `percentagem = round(preenchidos / 8 × 100)`.
+  ≥ 1 idioma, CV, documentos obrigatórios entregues.
+  `percentagem = round(preenchidos / 9 × 100)`. Se não existir nenhum tipo de
+  documento obrigatório ativo, o último item conta como cumprido.
   A resposta inclui também a lista dos itens em falta.
 
-## 4. Endpoints
+## 4. Documentos do estudante
+
+### Tipos de documento
+- Criados e geridos pela INSTITUICAO/ADMIN (ex.: "Declaração de frequência",
+  "Declaração com notas"). Cada tipo é **obrigatório** ou **opcional**.
+- Desativar um tipo esconde-o dos estudantes e deixa de contar para as regras;
+  os documentos já enviados mantêm-se.
+- `permite_validacao_automatica` existe já, mas fica `false` e sem efeito até
+  existir a verificação por IA.
+
+### Envio pelo estudante
+- Formatos: PDF, JPEG, PNG, confirmados pelo conteúdo (`%PDF-`, `FF D8 FF`,
+  `89 50 4E 47`) e não só pelo `Content-Type`. Máximo 5 MB.
+- Um documento por tipo. Reenviar substitui o anterior, volta a `PENDENTE` e limpa
+  a validação; o ficheiro antigo é apagado do disco depois do commit.
+- Um documento `VALIDADO` **não** pode ser substituído nem apagado pelo estudante
+  (evita trocar o ficheiro depois de validado). Para o corrigir, a coordenação
+  rejeita-o primeiro.
+- Guardado em `${app.storage.dir}/documentos/<ano>/<uuid>.<ext>`.
+
+### Validação pela coordenação (INSTITUICAO, ADMIN)
+- **Fila de pendentes:** ordenada pelo envio mais antigo, com filtro por tipo.
+  Na Fase 2 passa a mostrar primeiro os estudantes com candidatura aceite.
+- **Validação em lote:** recebe uma lista de IDs e valida os que estão `PENDENTE`.
+  A resposta indica quantos foram validados e quais foram ignorados (e porquê).
+- **Rejeição:** um a um, com motivo obrigatório (10 a 500 caracteres). O estudante
+  vê o motivo e pode reenviar.
+- Cada validação ou rejeição regista quem, quando e `origem_validacao = MANUAL`.
+
+### Situação documental (usada pelas fases seguintes)
+`DocumentacaoService.situacao(estudanteId)` devolve:
+- `podeCandidatar`: todos os tipos obrigatórios ativos estão entregues e nenhum
+  está `REJEITADO`. A Fase 2 bloqueia a candidatura se for `false`.
+- `documentosValidados`: todos os obrigatórios ativos estão `VALIDADO`.
+  A Fase 4 bloqueia o início do estágio se for `false`.
+- A lista de obrigatórios em falta, pendentes e rejeitados.
+
+A situação aparece também no perfil do estudante.
+
+### Preparação para a IA (não implementado nesta fase)
+Mais tarde, o serviço Python pré-verifica cada documento enviado (OCR + presença
+do nome/nº de estudante, tipo e data) e preenche os campos `verificacao_auto_*`.
+Nos tipos com `permite_validacao_automatica = true`, os casos `CONFORME` de alta
+confiança são validados com `origem_validacao = AUTOMATICA`. Os restantes casos, e
+todas as rejeições, continuam com a coordenação, que pode rever por amostragem.
+
+## 5. Endpoints
 
 Todos exigem JWT válido e senha já trocada (regra atual do `SecurityConfig`).
 
@@ -158,7 +228,22 @@ Todos exigem JWT válido e senha já trocada (regra atual do `SecurityConfig`).
 Uma empresa só vê e gere os seus supervisores; tentar outro → 404
 (não revelar que existe).
 
-## 5. Organização do código
+### Documentos
+| Método | Rota | Quem |
+|---|---|---|
+| GET | `/api/tipos-documento` | qualquer (ESTUDANTE vê só os ativos) |
+| POST · PUT | `/api/tipos-documento` · `/{id}` | INSTITUICAO, ADMIN |
+| PATCH | `/api/tipos-documento/{id}/ativar` · `/desativar` | INSTITUICAO, ADMIN |
+| GET | `/api/estudantes/me/documentos` | ESTUDANTE — cada tipo ativo com o estado do seu documento |
+| POST · DELETE | `/api/estudantes/me/documentos/{tipoId}` | ESTUDANTE (POST multipart, campo `ficheiro`) |
+| GET | `/api/estudantes/me/documentos/{tipoId}/ficheiro` | ESTUDANTE |
+| GET | `/api/estudantes/{id}/documentos` | INSTITUICAO, ADMIN, ORIENTADOR |
+| GET | `/api/documentos/pendentes?tipoId=` | INSTITUICAO, ADMIN (paginado) |
+| GET | `/api/documentos/{id}/ficheiro` | INSTITUICAO, ADMIN, ORIENTADOR |
+| POST | `/api/documentos/validar` | INSTITUICAO, ADMIN — corpo `{ "ids": [...] }` |
+| POST | `/api/documentos/{id}/rejeitar` | INSTITUICAO, ADMIN — corpo `{ "motivo": "..." }` |
+
+## 6. Organização do código
 
 Segue a estrutura por módulo já usada (`controller/dto/entity/repository/service`).
 
@@ -169,22 +254,28 @@ Segue a estrutura por módulo já usada (`controller/dto/entity/repository/servi
   entidade `Ficheiro`. Será reutilizado nos documentos da Fase 5.
 - `empresas/service/EmpresaAtual` — resolve a empresa do utilizador autenticado
   (o `VagaService` passa a usá-lo).
-- Novos módulos: `cursos`, `competencias`, `orientadores`, `supervisores`, `perfil` (`/api/me`).
+- Novos módulos: `cursos`, `competencias`, `orientadores`, `supervisores`,
+  `documentos`, `perfil` (`/api/me`).
 - `ContaService` (em `identity`) — criação de contas com senha temporária e repor
   senha; usado por estudantes, orientadores, supervisores e INSTITUICAO.
 
-## 6. Erros
+## 7. Erros
 
 Usa o `ErroApiHandler` atual: 400 validação, 403 sem permissão, 404 não existe ou
 não é teu, 409 duplicado (email, curso), 422 regra de negócio, 413 ficheiro grande
 (handler novo para `MaxUploadSizeExceededException`).
 
-## 7. Testes
+## 8. Testes
 
 - Unitários (Mockito): normalização de competências, completude do perfil,
-  validação do PDF, gerador de senha, regras de quem pode repor senha de quem,
-  isolamento empresa ↔ supervisores.
+  validação do formato dos ficheiros, gerador de senha, regras de quem pode repor
+  senha de quem, isolamento empresa ↔ supervisores, situação documental
+  (`podeCandidatar` / `documentosValidados`), substituição bloqueada de documento
+  validado, validação em lote com IDs mistos.
 - Percurso completo numa base temporária `gestao_estagios_e2e`, apagada no fim:
   ADMIN cria INSTITUICAO → INSTITUICAO cria curso, orientador e estudante →
-  estudante troca a senha, preenche o perfil, competências e CV → completude 100% →
+  estudante troca a senha, preenche o perfil, competências e CV →
+  coordenação cria tipos de documento → estudante envia os documentos →
+  coordenação rejeita um e valida os outros em lote → estudante reenvia →
+  coordenação valida → completude 100% e `documentosValidados = true` →
   orientador descarrega o CV → empresa cria supervisor → supervisor entra.
