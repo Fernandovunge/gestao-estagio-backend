@@ -1,0 +1,55 @@
+package com.insutec.gestao_estagios.supervisores.controller;
+
+import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
+import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
+import com.insutec.gestao_estagios.supervisores.dto.CriarSupervisorRequest;
+import com.insutec.gestao_estagios.supervisores.dto.SupervisorResponse;
+import com.insutec.gestao_estagios.supervisores.service.SupervisorService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/empresas/me/supervisores")
+@PreAuthorize("hasRole('EMPRESA')")
+public class SupervisorController {
+
+    private final SupervisorService supervisorService;
+
+    public SupervisorController(SupervisorService supervisorService) {
+        this.supervisorService = supervisorService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContaCriadaResponse criar(@Valid @RequestBody CriarSupervisorRequest request,
+                                     Authentication autenticacao) {
+        return supervisorService.criar(request, autenticacao);
+    }
+
+    @GetMapping
+    public Page<SupervisorResponse> listar(@PageableDefault(size = 10) Pageable pageable,
+                                           Authentication autenticacao) {
+        return supervisorService.listar(autenticacao, pageable);
+    }
+
+    @PatchMapping("/{id}/ativar")
+    public SupervisorResponse ativar(@PathVariable Long id, Authentication autenticacao) {
+        return supervisorService.definirAtivo(id, true, autenticacao);
+    }
+
+    @PatchMapping("/{id}/desativar")
+    public SupervisorResponse desativar(@PathVariable Long id, Authentication autenticacao) {
+        return supervisorService.definirAtivo(id, false, autenticacao);
+    }
+
+    @PostMapping("/{id}/repor-senha")
+    public SenhaRepostaResponse reporSenha(@PathVariable Long id, Authentication autenticacao) {
+        return supervisorService.reporSenha(id, autenticacao);
+    }
+}
