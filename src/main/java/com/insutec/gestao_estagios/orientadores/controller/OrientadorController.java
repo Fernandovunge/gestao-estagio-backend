@@ -1,0 +1,50 @@
+package com.insutec.gestao_estagios.orientadores.controller;
+
+import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
+import com.insutec.gestao_estagios.orientadores.dto.CriarOrientadorRequest;
+import com.insutec.gestao_estagios.orientadores.dto.OrientadorResponse;
+import com.insutec.gestao_estagios.orientadores.service.OrientadorService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/orientadores")
+@PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+public class OrientadorController {
+
+    private final OrientadorService orientadorService;
+
+    public OrientadorController(OrientadorService orientadorService) {
+        this.orientadorService = orientadorService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ContaCriadaResponse criar(@Valid @RequestBody CriarOrientadorRequest request,
+                                     Authentication autenticacao) {
+        return orientadorService.criar(request, autenticacao);
+    }
+
+    @GetMapping
+    public Page<OrientadorResponse> listar(@RequestParam(required = false) String termo,
+                                           @PageableDefault(size = 10) Pageable pageable,
+                                           Authentication autenticacao) {
+        return orientadorService.listar(termo, pageable, autenticacao);
+    }
+
+    @PatchMapping("/{id}/ativar")
+    public OrientadorResponse ativar(@PathVariable Long id, Authentication autenticacao) {
+        return orientadorService.definirAtivo(id, true, autenticacao);
+    }
+
+    @PatchMapping("/{id}/desativar")
+    public OrientadorResponse desativar(@PathVariable Long id, Authentication autenticacao) {
+        return orientadorService.definirAtivo(id, false, autenticacao);
+    }
+}
