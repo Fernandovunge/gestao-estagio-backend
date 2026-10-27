@@ -1,10 +1,11 @@
 # Rotas da API — Gestão de Estágios INSUTEC
 
-Guia para testar tudo o que está implementado até à Fase 1 (contas, perfis e documentos).
+Guia para testar tudo o que está implementado até à Fase 2 (contas, perfis, documentos e candidaturas).
 
 - **URL base:** `http://localhost:8080` (porta em `SERVER_PORT` no `.env`)
 - **Formato:** JSON, exceto o envio de ficheiros (`multipart/form-data`) e os downloads (PDF)
-- **Teste automático de tudo:** `bash scripts/e2e-fase1.sh` corre o percurso completo numa base temporária e apaga-a no fim
+- **Teste automático de tudo:** `bash scripts/e2e-fase1.sh` e `bash scripts/e2e-fase2.sh` correm os percursos completos numa base temporária e apagam-na no fim
+- **Detalhe completo de cada módulo:** pasta [`docs/api/`](docs/api/README.md)
 
 ---
 
@@ -92,6 +93,7 @@ Esta ordem testa tudo de ponta a ponta, e cada passo usa o anterior:
 7. **EMPRESA:** registar → ADMIN aprova → ativar conta com o token do convite → login → criar vaga → publicar → criar supervisor
 8. **SUPERVISOR:** login → `alterar-senha` → `GET /api/me`
 9. **ADMIN:** gestão central de contas (`/api/usuarios`)
+10. **ESTUDANTE → EMPRESA → ESTUDANTE:** candidatar-se → entrevista → aprovar com prazo → confirmar (secção 19)
 
 ---
 
@@ -238,8 +240,8 @@ Curso · Ano curricular · Resumo · Localização · Disponibilidade · Pelo me
 | Método | Rota | Acesso | Corpo / notas |
 |---|---|---|---|
 | GET | `/api/tipos-documento` | Autenticado | O ESTUDANTE vê só os ativos; a coordenação vê todos |
-| POST | `/api/tipos-documento` | ADMIN, INSTITUICAO | `{"nome":"Declaração de frequência","descricao":"...","obrigatorio":true}` |
-| PUT | `/api/tipos-documento/{id}` | ADMIN, INSTITUICAO | Igual ao POST |
+| POST | `/api/tipos-documento` | ADMIN, INSTITUICAO | `{"nome":"Declaração de frequência","descricao":"...","obrigatorio":true,"visivelParaEmpresa":true}` (`visivelParaEmpresa`: a empresa vê estes documentos dos seus candidatos; omitido = `false`) |
+| PUT | `/api/tipos-documento/{id}` | ADMIN, INSTITUICAO | Igual ao POST (`visivelParaEmpresa` omitido mantém o valor) |
 | PATCH | `/api/tipos-documento/{id}/ativar` · `/desativar` | ADMIN, INSTITUICAO | Um tipo desativado deixa de contar para as regras |
 
 ## 15. Validação de documentos — `/api/documentos`
@@ -313,13 +315,34 @@ Todas exigem o papel EMPRESA. Cada empresa só vê os seus supervisores (os de o
 
 ---
 
-## 19. Outros
+## 19. Candidaturas — `/api/candidaturas`
+
+Percurso: **SUBMETIDA → EM_ENTREVISTA → APROVADA (com prazo) → CONFIRMADA**. A aprovação não é o estágio: o estágio é criado na Fase 4 a partir da candidatura confirmada. Detalhe completo em [`docs/api/candidaturas.md`](docs/api/candidaturas.md).
+
+| Método | Rota | Acesso | Corpo / notas |
+|---|---|---|---|
+| POST | `/api/vagas/{vagaId}/candidaturas` | ESTUDANTE | `{"mensagem":"..."}` (opcional). Exige vaga aberta, documentação a permitir e menos de 5 ativas |
+| GET | `/api/candidaturas/minhas?estado=` | ESTUDANTE | Inclui a entrevista e o `prazoResposta` |
+| POST | `/api/candidaturas/{id}/confirmar` · `/recusar` · `/desistir` | ESTUDANTE | Confirmar retira as outras candidaturas; depois do prazo dá 422 |
+| GET | `/api/candidaturas/empresa?vagaId=&estado=` | EMPRESA | Candidaturas às suas vagas |
+| PUT | `/api/candidaturas/{id}/entrevista` | EMPRESA | `{"dataHora":"2026-11-05T10:00:00+01:00","formato":"PRESENCIAL","local":"Sede"}` ou `"formato":"ONLINE","link":"https://..."` |
+| POST | `/api/candidaturas/{id}/nao-selecionar` · `/reprovar` | EMPRESA | `{"observacoes":"..."}` (internas, o estudante não vê) |
+| POST | `/api/candidaturas/{id}/aprovar` | EMPRESA | `{"prazoResposta":"2026-11-02","observacoes":"..."}` (prazo: hoje a 30 dias; por omissão 5) |
+| GET | `/api/candidaturas/{id}/candidato` · `/candidato/cv` | EMPRESA | Perfil e CV do candidato |
+| GET | `/api/candidaturas/{id}/candidato/documentos` | EMPRESA | Documentos dos tipos visíveis para a empresa (com estado) |
+| GET | `/api/candidaturas/{id}/candidato/documentos/{documentoId}/ficheiro` | EMPRESA | O PDF |
+| GET | `/api/candidaturas?estado=&vagaId=&estudanteId=` | ADMIN, INSTITUICAO, ORIENTADOR | Todas as candidaturas da instituição |
+| GET | `/api/candidaturas/{id}` · `/{id}/historico` | dono, empresa da vaga, coordenação | Detalhe e histórico |
+
+Automático: confirmar → as outras candidaturas ficam `RETIRADA`; vaga cheia ou encerrada → as restantes ficam `ENCERRADA`; prazo ultrapassado → `EXPIRADA` (verificado de hora a hora e no momento da confirmação).
+
+## 20. Outros
 
 | Método | Rota | Acesso | Notas |
 |---|---|---|---|
 | GET | `/actuator/health` | Público | `{"status":"UP"}` |
 
-## 20. Dicas para testar
+## 21. Dicas para testar
 
 - **Postman / Insomnia:** cria uma variável `token` por papel (admin, coord, estudante, empresa…) para alternar entre utilizadores sem refazer o login.
 - **Ficheiros grandes:** um PDF acima de 5 MB deve devolver 413 com "O ficheiro excede o limite de 5 MB.".

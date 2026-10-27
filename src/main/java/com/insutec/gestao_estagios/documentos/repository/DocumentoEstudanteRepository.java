@@ -17,13 +17,29 @@ public interface DocumentoEstudanteRepository extends JpaRepository<DocumentoEst
 
     List<DocumentoEstudante> findByEstudante_Id(Long estudanteId);
 
-    /** Fila da coordenação: mais antigos primeiro; tipoId null = todos. */
-    @Query("""
+    /**
+     * Fila da coordenação: primeiro os estudantes com oferta aprovada ou
+     * confirmada (são os que vão começar o estágio), depois os mais antigos.
+     * tipoId null = todos os tipos.
+     */
+    @Query(value = """
             select d from DocumentoEstudante d
             where d.estado = :estado
               and d.tipoDocumento.instituicao.id = :instituicaoId
               and (:tipoId is null or d.tipoDocumento.id = :tipoId)
-            order by d.submetidoEm asc, d.id asc
+            order by case when exists (
+                         select 1 from Candidatura c
+                         where c.estudante.id = d.estudante.id
+                           and c.estado in (com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.APROVADA,
+                                            com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.CONFIRMADA))
+                     then 0 else 1 end,
+                     d.submetidoEm asc, d.id asc
+            """,
+            countQuery = """
+            select count(d) from DocumentoEstudante d
+            where d.estado = :estado
+              and d.tipoDocumento.instituicao.id = :instituicaoId
+              and (:tipoId is null or d.tipoDocumento.id = :tipoId)
             """)
     Page<DocumentoEstudante> fila(@Param("estado") EstadoDocumento estado,
                                   @Param("instituicaoId") Long instituicaoId,

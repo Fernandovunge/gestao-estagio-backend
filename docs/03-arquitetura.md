@@ -75,7 +75,7 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V11 (esquema da base, Flyway)
+    │       └── db/migration/     V1 … V12 (esquema da base, Flyway)
     └── test/java/…               Testes unitários (111) com JUnit 5 + Mockito
 ```
 
@@ -103,11 +103,15 @@ flowchart LR
     supervisores --> empresas & identity
     vagas --> empresas
     perfil --> estudantes & orientadores & supervisores & empresas
+    candidaturas --> vagas & estudantes & documentos & empresas & identity
+    vagas --> candidaturas
 ```
 
 - **`identity/ContaService`** é o ponto único de criação de contas com senha temporária. É usado pelos estudantes, orientadores, supervisores e pelas contas da coordenação.
 - **`ContaService.instituicaoDoAutor`** decide em nome de que instituição se cria um registo: a do utilizador (se for da coordenação) ou o INSUTEC (se for ADMIN).
-- **`documentos/DocumentacaoService.situacao()`** é a regra documental que as Fases 2 e 4 vão reutilizar.
+- **`documentos/DocumentacaoService.situacao()`** é a regra documental: a Fase 2 usa `podeCandidatar`; a Fase 4 vai usar `documentosValidados`.
+- **`candidaturas/Candidatura.mudarPara()`** é o único sítio onde o estado de uma candidatura muda: valida a transição e grava o histórico.
+- **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
 
 ## 3.4 Segurança em detalhe
 
@@ -187,6 +191,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V12__candidaturas` | Fase 2: `candidatura` (um por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura`, `tipo_documento.visivel_para_empresa` |
 
 ```mermaid
 erDiagram
@@ -209,12 +214,16 @@ erDiagram
     EMPRESA ||--o{ SUPERVISOR : emprega
     EMPRESA ||--o{ VAGA : publica
     EMPRESA ||--o| CONVITES_EMPRESAS : "convite pendente"
+    VAGA ||--o{ CANDIDATURA : recebe
+    ESTUDANTE ||--o{ CANDIDATURA : faz
+    CANDIDATURA ||--o| ENTREVISTA : marca
+    CANDIDATURA ||--o{ HISTORICO_CANDIDATURA : regista
 ```
 
 ### Notas sobre o modelo
 
 - **Herança por chave partilhada:** `estudante`, `orientador` e `supervisor` usam como chave o mesmo `id` do `usuario`. O ID de um estudante na API é, portanto, o ID da sua conta.
-- **Estados guardados como texto** com `CHECK` na base: `empresa.estado_aprovacao` (PENDENTE, APROVADA, REJEITADA), `vaga.estado` (RASCUNHO, PUBLICADA, ENCERRADA, CANCELADA), `documento_estudante.estado` (PENDENTE, VALIDADO, REJEITADO).
+- **Estados guardados como texto** com `CHECK` na base: `empresa.estado_aprovacao` (PENDENTE, APROVADA, REJEITADA), `vaga.estado` (RASCUNHO, PUBLICADA, ENCERRADA, CANCELADA), `documento_estudante.estado` (PENDENTE, VALIDADO, REJEITADO), `candidatura.estado` (11 estados, ver [candidaturas](api/candidaturas.md#estados)).
 - **Um documento por tipo e por estudante** (`UNIQUE (estudante_id, tipo_documento_id)`).
 - **Campos já criados para o futuro:** `documento_estudante.verificacao_auto_*` e `tipo_documento.permite_validacao_automatica` (verificação por IA), extensão `vector` (Fase 3).
 - **Datas** em `timestamptz` (com fuso). Na API saem em formato ISO-8601 UTC, ex.: `2026-10-27T14:03:11.512Z`.

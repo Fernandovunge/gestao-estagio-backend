@@ -21,6 +21,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Empresas | [empresas.md](empresas.md) | `/api/empresas` |
 | Supervisores | [supervisores.md](supervisores.md) | `/api/empresas/me/supervisores` |
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |
+| Candidaturas | [candidaturas.md](candidaturas.md) | `/api/vagas/{id}/candidaturas`, `/api/candidaturas` |
 | Saúde da aplicação | — | `GET /actuator/health` (público) → `{"status":"UP"}` |
 
 ---

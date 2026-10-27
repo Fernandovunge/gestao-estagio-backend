@@ -67,3 +67,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-10-27 | 0 + 1 | Primeira versão: arquitetura, decisões, fluxos, guia completo da API e testes. |
 | 2026-10-27 | 1 | Empresas: email repetido passa a 409 (como o NIF); mensagens de validação indicam o campo; reativar a empresa reativa a conta do responsável que já tinha definido a senha (migration V11). Removidas as três linhas correspondentes de 07. |
 | 2026-10-27 | 1 | Rota inexistente dá 404 também sem token; `senhaAtual` sem mínimo e mensagens corrigidas; `PUT` de estudantes e cursos mantém os campos opcionais omitidos (sigla `""` retira-a). 07 fica sem inconsistências pendentes. |
+| 2026-10-27 | 2 | Fase 2 (candidaturas): nova página [api/candidaturas.md](api/candidaturas.md); `visivelParaEmpresa` nos tipos de documento; V12 no modelo de dados; fluxo da candidatura em 04; decisões em 02; estado em 07. |

@@ -67,6 +67,20 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Percentagem de completude com 9 itens de peso igual** | É simples de explicar ao estudante ("faltam 2 de 9") e indica exatamente o que falta. |
 | **Uma instituição por registo (`instituicao_id`), assumindo hoje só o INSUTEC** | O sistema arranca com uma instituição, mas as tabelas já estão prontas para várias, sem refazer o modelo. |
 
+### Candidaturas (Fase 2)
+
+| Decisão | Porquê |
+|---|---|
+| **A empresa conduz a seleção (triagem → entrevista → oferta); a coordenação acompanha sem aprovar passos** | Evita o gargalo da escola. O controlo institucional fica onde importa: documentos validados e orientador atribuído antes de o estágio começar (Fase 4). |
+| **Aprovada ≠ confirmada ≠ estágio** | A empresa quer, o estudante aceita, e a escola e a empresa completam o resto. Cada passo tem um responsável claro. |
+| **Uma entrevista por candidatura, reagendável** | É o caso comum em estágios. Várias rondas complicariam o modelo sem necessidade. Podem ser acrescentadas depois. |
+| **Máximo de 5 candidaturas ativas (configurável)** | Com a IA a sugerir as vagas mais compatíveis, 5 chegam. Evita candidaturas "a tudo" e respeita o tempo das empresas. |
+| **Retiradas e encerramentos automáticos** | Quando o estudante confirma uma oferta, as outras empresas deixam de ter um candidato que já não está disponível. Quando a vaga fica cheia, os restantes candidatos sabem logo. |
+| **A empresa define o prazo de resposta (padrão 5 dias, máx. 30)** | A empresa conhece a sua urgência. O limite máximo evita bloquear o estudante e o lugar indefinidamente. |
+| **Ofertas limitadas aos lugares livres** | Qualquer oferta pode ser confirmada: o estudante nunca aceita um lugar que já não existe. |
+| **Histórico de todas as transições, com origem** | É a base das notificações (Fase 6) e das métricas (Fase 7), sem ter de reconstruir o passado. |
+| **Documentos visíveis para a empresa por tipo, decididos pela coordenação** | As declarações de frequência e de notas ajudam a empresa a avaliar. O BI e outros documentos pessoais ficam entre o estudante e a escola. |
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

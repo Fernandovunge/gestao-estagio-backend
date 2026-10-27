@@ -199,6 +199,33 @@ stateDiagram-v2
 - Só a empresa dona gere a vaga (outra empresa recebe 403).
 - Os estudantes, a coordenação e o ADMIN só veem vagas **PUBLICADAS** de empresas **aprovadas e ativas**.
 - O estado `CANCELADA` existe na base mas ainda não tem rota.
+- Encerrar a vaga encerra também as candidaturas ativas. A vaga é encerrada automaticamente quando todos os lugares ficam confirmados.
+
+## 4.6.1 Candidatura: da candidatura à confirmação (Fase 2)
+
+```mermaid
+sequenceDiagram
+    actor E as Estudante
+    participant API
+    actor R as Empresa
+    E->>API: POST /vagas/{id}/candidaturas
+    API->>API: vaga aberta? já confirmou? duplicada? limite 5? podeCandidatar?
+    API-->>E: 201 SUBMETIDA
+    R->>API: PUT /candidaturas/{id}/entrevista
+    API-->>R: EM_ENTREVISTA (data, formato, local/link)
+    R->>API: POST /candidaturas/{id}/aprovar {prazoResposta}
+    API->>API: há lugar? (confirmadas + ofertas < lugares)
+    API-->>R: APROVADA (prazo até ao fim do dia indicado)
+    E->>API: POST /candidaturas/{id}/confirmar
+    API->>API: bloqueia a vaga; prazo ok? vaga com lugar?
+    API->>API: outras candidaturas do estudante → RETIRADA
+    API->>API: vaga cheia? → vaga ENCERRADA + restantes → ENCERRADA
+    API-->>E: CONFIRMADA
+```
+
+- A **vaga fica bloqueada** durante a confirmação, para que duas confirmações simultâneas não ultrapassem os lugares.
+- Se o prazo já passou, a confirmação responde 422 e a candidatura fica `EXPIRADA`, gravada numa transação própria para não ser desfeita com o erro. A tarefa de hora a hora faz o mesmo às ofertas que ninguém tentou confirmar.
+- A **fila de documentos** da coordenação mostra primeiro os estudantes com candidatura `APROVADA` ou `CONFIRMADA`.
 
 ## 4.7 Gravação de ficheiros (CV e documentos)
 

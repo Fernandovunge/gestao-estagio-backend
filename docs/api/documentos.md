@@ -39,11 +39,14 @@ Estados e regras completas em [4. Fluxos](../04-fluxos.md#45-documentos-envio-va
   "descricao": "Emitida pela secretaria no ano corrente.",
   "obrigatorio": true,
   "permiteValidacaoAutomatica": false,
+  "visivelParaEmpresa": true,
   "ativo": true
 }
 ```
 
 `permiteValidacaoAutomatica` existe para a futura verificação por IA e está sempre `false` por agora.
+
+`visivelParaEmpresa` (Fase 2): as empresas veem os documentos deste tipo dos estudantes que se candidataram às suas vagas (ver [candidaturas](candidaturas.md#ver-o-candidato)). Usa-se, por exemplo, nas declarações de frequência e de notas. O BI e outros tipos pessoais ficam `false`.
 
 ### `GET /api/tipos-documento` — Listar
 
@@ -58,6 +61,7 @@ Estados e regras completas em [4. Fluxos](../04-fluxos.md#45-documentos-envio-va
 | `nome` | texto | sim | Máx. 120. Único na instituição (sem distinguir maiúsculas) |
 | `descricao` | texto | não | Máx. 500 |
 | `obrigatorio` | booleano | sim | `true` = conta para as regras de candidatura e de início de estágio |
+| `visivelParaEmpresa` | booleano | não | `true` = as empresas veem estes documentos dos seus candidatos. Omitido: `false` ao criar; mantém o valor atual ao editar |
 
 ```json
 { "nome": "Declaração de frequência", "descricao": "Emitida pela secretaria no ano corrente.", "obrigatorio": true }
@@ -72,7 +76,7 @@ Estados e regras completas em [4. Fluxos](../04-fluxos.md#45-documentos-envio-va
 
 ### `PUT /api/tipos-documento/{id}` — Editar
 
-Mesmo corpo do POST (substitui os três campos). **Resposta `200 OK`.**
+Mesmo corpo do POST (`nome`, `descricao` e `obrigatorio` são substituídos; `visivelParaEmpresa` omitido mantém o valor). **Resposta `200 OK`.**
 
 | Código | Mensagem | Quando |
 |---|---|---|
