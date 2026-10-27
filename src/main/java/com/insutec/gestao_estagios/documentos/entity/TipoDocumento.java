@@ -34,6 +34,10 @@ public class TipoDocumento {
     @Column(name = "permite_validacao_automatica", nullable = false)
     private Boolean permiteValidacaoAutomatica = false;
 
+    // A empresa vê os documentos deste tipo dos seus candidatos (Fase 2).
+    @Column(name = "visivel_para_empresa", nullable = false)
+    private Boolean visivelParaEmpresa = false;
+
     @Column(nullable = false)
     private Boolean ativo = true;
 
