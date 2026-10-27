@@ -1,0 +1,137 @@
+package com.insutec.gestao_estagios.empresas.controller;
+
+import com.insutec.gestao_estagios.empresas.dto.*;
+// >>> NOVO: DTO que devolve a empresa aprovada + palavra-passe temporária
+import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
+import com.insutec.gestao_estagios.empresas.service.EmpresaService;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+
+@RestController
+@RequestMapping("/api/empresas")
+public class EmpresaController {
+
+    private final EmpresaService empresaService;
+
+    public EmpresaController(EmpresaService empresaService) {
+        this.empresaService = empresaService;
+    }
+
+    // >>> ALTERADO: removido @PreAuthorize("hasAnyRole('ADMIN', 'EMPRESA')").
+    // >>> O registo é público; o parâmetro "autenticacao" pode vir null (utilizador anónimo).
+    @PostMapping
+    public ResponseEntity<EmpresaResponse> registarEmpresa(
+            @Valid @RequestBody RegistrarEmpresaRequest request,
+            Authentication autenticacao) {
+
+        EmpresaResponse resposta =
+                empresaService.registarEmpresa(request, autenticacao);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<Page<EmpresaResponse>> listarEmpresas(
+            @PageableDefault(size = 10, sort = "nome")
+            Pageable pageable) {
+
+        return ResponseEntity.ok(
+                empresaService.listarEmpresas(pageable)
+        );
+    }
+
+    @GetMapping("/pesquisar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<Page<EmpresaResponse>> pesquisarEmpresas(
+            @RequestParam String termo,
+            @PageableDefault(size = 10, sort = "nome")
+            Pageable pageable) {
+
+        return ResponseEntity.ok(
+                empresaService.pesquisarEmpresas(termo, pageable)
+        );
+    }
+
+    @GetMapping("/estado/{estado}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<Page<EmpresaResponse>> listarPorEstado(
+            @PathVariable EstadoAprovacaoEmpresa estado,
+            @PageableDefault(size = 10, sort = "nome")
+            Pageable pageable) {
+
+        return ResponseEntity.ok(
+                empresaService.listarPorEstado(estado, pageable)
+        );
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<EmpresaResponse> obterEmpresa(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(empresaService.obterPorId(id));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<EmpresaResponse> atualizarEmpresa(
+            @PathVariable Long id,
+            @Valid @RequestBody AtualizarEmpresaRequest request) {
+
+        return ResponseEntity.ok(
+                empresaService.atualizarEmpresa(id, request)
+        );
+    }
+
+    @PostMapping("/{id}/aprovar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EmpresaConviteResponse> aprovarEmpresa(
+            @PathVariable Long id,
+            Authentication autenticacao) {
+
+        EmpresaConviteResponse resposta =
+                empresaService.aprovarEmpresa(id, autenticacao);
+
+        return ResponseEntity.ok(resposta);
+    }
+
+
+    @PatchMapping("/{id}/rejeitar")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<EmpresaResponse> rejeitarEmpresa(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                empresaService.rejeitarEmpresa(id)
+        );
+    }
+
+    @PatchMapping("/{id}/ativar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<EmpresaResponse> ativarEmpresa(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                empresaService.ativarEmpresa(id)
+        );
+    }
+
+    @PatchMapping("/{id}/desativar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ResponseEntity<EmpresaResponse> desativarEmpresa(
+            @PathVariable Long id) {
+
+        return ResponseEntity.ok(
+                empresaService.desativarEmpresa(id)
+        );
+    }
+}

@@ -1,0 +1,25 @@
+package com.insutec.gestao_estagios.vagas.dto;
+
+import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
+
+import java.time.Instant;
+import java.time.LocalDate;
+
+public record VagaResponse(
+        Long id,
+        Long empresaId,
+        String nomeEmpresa,
+        String titulo,
+        String descricao,
+        String requisitos,
+        String areaFormacao,
+        String modalidade,
+        String localizacao,
+        Integer numeroVagas,
+        Instant dataPublicacao,
+        LocalDate dataLimiteCandidatura,
+        EstadoVaga estado,
+        Instant criadoEm,
+        Instant atualizadoEm
+) {
+}

@@ -1,0 +1,83 @@
+package com.insutec.gestao_estagios.empresas.entity;
+
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+
+
+@Getter
+@Setter
+@Entity
+@Table(name = "empresa")
+public class Empresa {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 150)
+    private String nome;
+
+    @Column(nullable = false, unique = true, length = 30)
+    private String nif;
+
+    @Column(name = "email_contacto", nullable = false, length = 254, unique = true)
+    private String emailContacto;
+
+    @Column(length = 30)
+    private String telefone;
+
+    @Column(length = 255)
+    private String endereco;
+
+    @Column(name = "setor_atividade", length = 100)
+    private String setorAtividade;
+
+    @Column(columnDefinition = "TEXT")
+    private String descricao;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_aprovacao", nullable = false, length = 20)
+    private EstadoAprovacaoEmpresa estadoAprovacao =
+            EstadoAprovacaoEmpresa.PENDENTE;
+
+    @Column(name = "conta_ativa", nullable = false)
+    private Boolean contaAtiva = true;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_responsavel_id", unique = true)
+    private Usuario usuarioResponsavel;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "aprovada_por_usuario_id")
+    private Usuario aprovadaPor;
+
+    @Column(name = "aprovada_em")
+    private Instant aprovadaEm;
+
+    @Column(name = "criado_em", nullable = false, updatable = false)
+    private Instant criadoEm;
+
+    @Column(name = "atualizado_em", nullable = false)
+    private Instant atualizadoEm;
+
+    public Empresa() {
+    }
+
+    @PrePersist
+    protected void aoCriar() {
+        Instant agora = Instant.now();
+        criadoEm = agora;
+        atualizadoEm = agora;
+    }
+
+    @PreUpdate
+    protected void aoAtualizar() {
+        atualizadoEm = Instant.now();
+    }
+}
+

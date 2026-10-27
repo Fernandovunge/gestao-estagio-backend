@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: gestao-estagios
+  security:
+    user:
+      name: admin
+  config:
+    import: "optional:file:.env[.properties]"
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/gestao_estagios
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  # 👇 O bloco flyway foi movido para dentro de "spring:"
+  flyway:
+    enabled: true
+    clean-disabled: false
+    baseline-on-migrate: true
+    clean-on-validation-error: true
+    repair-on-migrate: true
+    validate-on-migrate: false
+    locations: classpath:db/migration
+
+  logging:
+    level:
+      org.springframework.security: DEBUG
+      org.springframework.security.oauth2: DEBUG
+
+# 👇 Propriedades exclusivas da sua aplicação (customizadas)
+app:
+  jwt:
+    issuer: gestao-estagios-insutec
+    expiracao-segundos: 3600
+    secret: ${JWT_SECRET}
+
+
+  bootstrap-admin:
+    nome: ${BOOTSTRAP_ADMIN_NOME:}
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    senha: ${BOOTSTRAP_ADMIN_SENHA:}
+
+# 👇 Movidos para a raiz (fora de "app:"), que é onde o Spring os procura
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
