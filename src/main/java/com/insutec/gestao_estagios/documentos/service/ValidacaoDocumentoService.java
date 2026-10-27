@@ -14,6 +14,7 @@ import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -25,13 +26,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Validação manual dos documentos pela coordenação. */
 @Service
 public class ValidacaoDocumentoService {
+
+    private static final String SUBSTITUIDO =
+            "O documento foi substituído entretanto. Abra-o novamente.";
 
     private final DocumentoEstudanteRepository documentoRepository;
     private final ContaService contaService;
@@ -65,7 +70,12 @@ public class ValidacaoDocumentoService {
         int validados = 0;
         List<ResultadoLoteResponse.Ignorado> ignorados = new ArrayList<>();
 
-        for (Long id : new LinkedHashSet<>(request.ids())) {
+        // Um pedido por documento (IDs repetidos contam uma vez).
+        Map<Long, Long> ficheiroVisto = new LinkedHashMap<>();
+        request.documentos().forEach(item -> ficheiroVisto.putIfAbsent(item.id(), item.ficheiroId()));
+
+        for (Map.Entry<Long, Long> item : ficheiroVisto.entrySet()) {
+            Long id = item.getKey();
             Optional<DocumentoEstudante> encontrado = daInstituicao(id, instituicaoId);
             if (encontrado.isEmpty()) {
                 ignorados.add(new ResultadoLoteResponse.Ignorado(id, "Documento não encontrado."));
@@ -73,6 +83,10 @@ public class ValidacaoDocumentoService {
             }
 
             DocumentoEstudante documento = encontrado.get();
+            if (!documento.getFicheiro().getId().equals(item.getValue())) {
+                ignorados.add(new ResultadoLoteResponse.Ignorado(id, SUBSTITUIDO));
+                continue;
+            }
             switch (documento.getEstado()) {
                 case VALIDADO -> ignorados.add(
                         new ResultadoLoteResponse.Ignorado(id, "O documento já está validado."));
@@ -99,6 +113,9 @@ public class ValidacaoDocumentoService {
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
         DocumentoEstudante documento = daInstituicao(id, instituicaoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
+        if (!documento.getFicheiro().getId().equals(request.ficheiroId())) {
+            throw new RegraNegocioException(SUBSTITUIDO);
+        }
 
         documento.setEstado(EstadoDocumento.REJEITADO);
         documento.setMotivoRejeicao(request.motivo().trim());

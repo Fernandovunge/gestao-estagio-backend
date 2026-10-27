@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -89,6 +90,13 @@ public class ErroApiHandler {
             Exception excecao) {
         return resposta(HttpStatus.BAD_REQUEST,
                 "O pedido contém dados em falta ou num formato inválido.");
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<MensagemErro> tratarConflitoDeVersao(
+            ObjectOptimisticLockingFailureException excecao) {
+        return resposta(HttpStatus.CONFLICT,
+                "Os dados foram alterados por outro pedido. Atualize e tente novamente.");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

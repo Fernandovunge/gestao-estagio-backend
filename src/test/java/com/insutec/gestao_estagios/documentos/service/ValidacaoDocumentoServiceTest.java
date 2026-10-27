@@ -13,6 +13,8 @@ import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,8 +65,44 @@ class ValidacaoDocumentoServiceTest {
         d.setId(id);
         d.setEstado(estado);
         d.setTipoDocumento(tipoDoc);
+        Ficheiro f = new Ficheiro();
+        f.setId(id * 10);   // ficheiro que a coordenação abriu
+        d.setFicheiro(f);
         lenient().when(documentoRepository.findById(id)).thenReturn(Optional.of(d));
         return d;
+    }
+
+    private static ValidarLoteRequest lote(long... ids) {
+        return new ValidarLoteRequest(java.util.Arrays.stream(ids)
+                .mapToObj(id -> new ValidarLoteRequest.Item(id, id * 10)).toList());
+    }
+
+    private static RejeitarDocumentoRequest rejeicao(String motivo, long ficheiroId) {
+        return new RejeitarDocumentoRequest(motivo, ficheiroId);
+    }
+
+    @Test
+    void validarLoteIgnoraDocumentoSubstituidoDepoisDeAberto() {
+        DocumentoEstudante d = doc(1, EstadoDocumento.PENDENTE, tipo);
+        d.getFicheiro().setId(77L);   // o estudante reenviou outro PDF
+
+        ResultadoLoteResponse resultado = servico.validarLote(lote(1), coordenacao);
+
+        assertThat(resultado.validados()).isZero();
+        assertThat(resultado.ignorados()).extracting(ResultadoLoteResponse.Ignorado::motivo)
+                .containsExactly("O documento foi substituído entretanto. Abra-o novamente.");
+        assertThat(d.getEstado()).isEqualTo(EstadoDocumento.PENDENTE);
+    }
+
+    @Test
+    void rejeitarDocumentoSubstituidoLancaRegraNegocio() {
+        DocumentoEstudante d = doc(1, EstadoDocumento.PENDENTE, tipo);
+        d.getFicheiro().setId(77L);
+
+        assertThatThrownBy(() -> servico.rejeitar(1L,
+                rejeicao("Documento ilegível, envie outra vez.", 10L), coordenacao))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O documento foi substituído entretanto. Abra-o novamente.");
     }
 
     @Test
@@ -74,7 +112,7 @@ class ValidacaoDocumentoServiceTest {
         doc(3, EstadoDocumento.REJEITADO, tipo);
 
         ResultadoLoteResponse resultado = servico.validarLote(
-                new ValidarLoteRequest(List.of(1L, 1L, 2L, 3L, 99L)), coordenacao);
+                lote(1, 1, 2, 3, 99), coordenacao);
 
         assertThat(resultado.validados()).isEqualTo(1);
         assertThat(resultado.ignorados())
@@ -93,7 +131,7 @@ class ValidacaoDocumentoServiceTest {
     void validarLoteIgnoraDocumentoDeOutraInstituicao() {
         doc(1, EstadoDocumento.PENDENTE, tipo(9, "X", true, true, instituicao(2, "OUTRA")));
 
-        ResultadoLoteResponse resultado = servico.validarLote(new ValidarLoteRequest(List.of(1L)), coordenacao);
+        ResultadoLoteResponse resultado = servico.validarLote(lote(1), coordenacao);
 
         assertThat(resultado.validados()).isZero();
         assertThat(resultado.ignorados()).extracting(ResultadoLoteResponse.Ignorado::motivo)
@@ -104,7 +142,7 @@ class ValidacaoDocumentoServiceTest {
     void rejeitarPendenteGuardaMotivo() {
         DocumentoEstudante d = doc(1, EstadoDocumento.PENDENTE, tipo);
 
-        servico.rejeitar(1L, new RejeitarDocumentoRequest("  Documento ilegível, envie outra vez. "), coordenacao);
+        servico.rejeitar(1L, rejeicao("  Documento ilegível, envie outra vez. ", 10L), coordenacao);
 
         assertThat(d.getEstado()).isEqualTo(EstadoDocumento.REJEITADO);
         assertThat(d.getMotivoRejeicao()).isEqualTo("Documento ilegível, envie outra vez.");
@@ -116,7 +154,7 @@ class ValidacaoDocumentoServiceTest {
     void rejeitarValidadoTambemEhPermitido() {
         DocumentoEstudante d = doc(1, EstadoDocumento.VALIDADO, tipo);
 
-        servico.rejeitar(1L, new RejeitarDocumentoRequest("Validado por engano, reenvie."), coordenacao);
+        servico.rejeitar(1L, rejeicao("Validado por engano, reenvie.", 10L), coordenacao);
 
         assertThat(d.getEstado()).isEqualTo(EstadoDocumento.REJEITADO);
     }
@@ -126,7 +164,7 @@ class ValidacaoDocumentoServiceTest {
         doc(1, EstadoDocumento.PENDENTE, tipo(9, "X", true, true, instituicao(2, "OUTRA")));
 
         assertThatThrownBy(() -> servico.rejeitar(1L,
-                new RejeitarDocumentoRequest("Motivo suficientemente longo."), coordenacao))
+                rejeicao("Motivo suficientemente longo.", 10L), coordenacao))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

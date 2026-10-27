@@ -11,6 +11,7 @@ public record DocumentoPendenteResponse(
         String numeroEstudante,
         Long tipoDocumentoId,
         String tipoNome,
+        Long ficheiroId,
         Instant submetidoEm
 ) {
     public static DocumentoPendenteResponse de(DocumentoEstudante d) {
@@ -21,6 +22,7 @@ public record DocumentoPendenteResponse(
                 d.getEstudante().getNumeroEstudante(),
                 d.getTipoDocumento().getId(),
                 d.getTipoDocumento().getNome(),
+                d.getFicheiro().getId(),
                 d.getSubmetidoEm());
     }
 }

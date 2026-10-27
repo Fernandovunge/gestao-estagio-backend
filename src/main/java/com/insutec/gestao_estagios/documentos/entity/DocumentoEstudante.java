@@ -69,4 +69,9 @@ public class DocumentoEstudante {
 
     @Column(name = "verificacao_auto_em")
     private Instant verificacaoAutoEm;
+
+    // Evita que dois pedidos simultâneos (reenvio e validação) se sobreponham.
+    @Version
+    @Column(nullable = false)
+    private Long versao;
 }
