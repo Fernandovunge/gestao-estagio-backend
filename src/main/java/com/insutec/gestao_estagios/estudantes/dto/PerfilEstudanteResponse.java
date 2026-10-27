@@ -16,6 +16,7 @@ public record PerfilEstudanteResponse(
         String resumo,
         String localizacao,
         Disponibilidade disponibilidade,
+        boolean aceitaDeslocar,
         String linkedinUrl,
         String githubUrl,
         List<IdiomaResponse> idiomas,
@@ -27,7 +28,7 @@ public record PerfilEstudanteResponse(
     /** Cópia sem a situação documental (para a empresa ver o candidato). */
     public PerfilEstudanteResponse semDocumentacao() {
         return new PerfilEstudanteResponse(id, nomeCompleto, email, numeroEstudante, curso, anoCurricular,
-                resumo, localizacao, disponibilidade, linkedinUrl, githubUrl, idiomas, competencias, cv,
+                resumo, localizacao, disponibilidade, aceitaDeslocar, linkedinUrl, githubUrl, idiomas, competencias, cv,
                 null, completude);
     }
 }

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import static org.mockito.Mockito.verify;
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.competencias.NormalizadorCompetencia;
 import com.insutec.gestao_estagios.competencias.entity.Competencia;
 import com.insutec.gestao_estagios.competencias.service.CompetenciaService;
@@ -29,6 +31,7 @@ import static org.mockito.Mockito.lenient;
 class EstudanteCompetenciaServiceTest {
 
     @Mock private CompetenciaService competenciaService;
+    @Mock private MarcadorVetores marcador;
     @InjectMocks private EstudanteCompetenciaService servico;
 
     private Estudante estudante;
@@ -108,5 +111,11 @@ class EstudanteCompetenciaServiceTest {
         servico.substituir(estudante, List.of());
 
         assertThat(estudante.getCompetencias()).isEmpty();
+    }
+
+    @Test
+    void substituirMarcaVetor() {
+        servico.substituir(estudante, List.of(c("Java", 2)));
+        verify(marcador).estudante(10L);
     }
 }

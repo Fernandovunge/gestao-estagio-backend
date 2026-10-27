@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
@@ -22,13 +23,16 @@ public class CvService {
     private final EstudanteAtual estudanteAtual;
     private final EstudanteRepository estudanteRepository;
     private final ArmazenamentoFicheiros armazenamento;
+    private final MarcadorVetores marcador;
 
     public CvService(EstudanteAtual estudanteAtual,
                      EstudanteRepository estudanteRepository,
-                     ArmazenamentoFicheiros armazenamento) {
+                     ArmazenamentoFicheiros armazenamento,
+                     MarcadorVetores marcador) {
         this.estudanteAtual = estudanteAtual;
         this.estudanteRepository = estudanteRepository;
         this.armazenamento = armazenamento;
+        this.marcador = marcador;
     }
 
     /** Guarda o novo CV; o anterior é apagado. */
@@ -40,6 +44,7 @@ public class CvService {
         Ficheiro novo = armazenamento.guardarPdf(ficheiro, PASTA, estudante.getUsuario());
         estudante.setCv(novo);
         estudanteRepository.save(estudante);
+        marcador.estudante(estudante.getId());
 
         if (anterior != null) {
             armazenamento.apagar(anterior);
@@ -58,6 +63,7 @@ public class CvService {
         Ficheiro cv = cvDe(estudante);
         estudante.setCv(null);
         estudanteRepository.save(estudante);
+        marcador.estudante(estudante.getId());
         armazenamento.apagar(cv);
     }
 

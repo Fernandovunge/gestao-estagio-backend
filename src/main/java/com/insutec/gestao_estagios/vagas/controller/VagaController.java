@@ -1,7 +1,12 @@
 package com.insutec.gestao_estagios.vagas.controller;
 
 
+import com.insutec.gestao_estagios.estudantes.dto.CursoResumo;
 import com.insutec.gestao_estagios.vagas.dto.RegistrarVagaRequest;
+import com.insutec.gestao_estagios.vagas.dto.SubstituirCursosAlvoRequest;
+import com.insutec.gestao_estagios.vagas.dto.SubstituirVagaCompetenciasRequest;
+import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaResponse;
+import com.insutec.gestao_estagios.vagas.service.VagaRequisitosService;
 import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.service.VagaService;
 import jakarta.validation.Valid;
@@ -12,14 +17,36 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/vagas")
 public class VagaController {
 
     private final VagaService vagaService;
+    private final VagaRequisitosService requisitosService;
 
-    public VagaController(VagaService vagaService) {
+    public VagaController(VagaService vagaService, VagaRequisitosService requisitosService) {
         this.vagaService = vagaService;
+        this.requisitosService = requisitosService;
+    }
+
+    @PutMapping("/{id}/competencias")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<VagaCompetenciaResponse> substituirCompetencias(
+            @PathVariable Long id,
+            @Valid @RequestBody SubstituirVagaCompetenciasRequest pedido,
+            Authentication autenticacao) {
+        return requisitosService.substituirCompetencias(id, pedido, autenticacao);
+    }
+
+    @PutMapping("/{id}/cursos-alvo")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<CursoResumo> substituirCursosAlvo(
+            @PathVariable Long id,
+            @Valid @RequestBody SubstituirCursosAlvoRequest pedido,
+            Authentication autenticacao) {
+        return requisitosService.substituirCursosAlvo(id, pedido, autenticacao);
     }
 
     @PostMapping

@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarPerfilRequest;
@@ -30,15 +31,18 @@ public class PerfilEstudanteService {
     private final EstudanteRepository estudanteRepository;
     private final DocumentacaoService documentacaoService;
     private final EstudanteCompetenciaService competenciaService;
+    private final MarcadorVetores marcador;
 
     public PerfilEstudanteService(EstudanteAtual estudanteAtual,
                                   EstudanteRepository estudanteRepository,
                                   DocumentacaoService documentacaoService,
-                                  EstudanteCompetenciaService competenciaService) {
+                                  EstudanteCompetenciaService competenciaService,
+                                  MarcadorVetores marcador) {
         this.estudanteAtual = estudanteAtual;
         this.estudanteRepository = estudanteRepository;
         this.documentacaoService = documentacaoService;
         this.competenciaService = competenciaService;
+        this.marcador = marcador;
     }
 
     @Transactional(readOnly = true)
@@ -63,11 +67,13 @@ public class PerfilEstudanteService {
         estudante.setResumo(opcional(request.resumo()));
         estudante.setLocalizacao(opcional(request.localizacao()));
         estudante.setDisponibilidade(request.disponibilidade());
+        estudante.setAceitaDeslocar(Boolean.TRUE.equals(request.aceitaDeslocar()));
         estudante.setLinkedinUrl(linkedin);
         estudante.setGithubUrl(github);
         substituirIdiomas(estudante, idiomas);
 
         estudanteRepository.save(estudante);
+        marcador.estudante(estudante.getId());
         return converter(estudante);
     }
 
@@ -130,6 +136,7 @@ public class PerfilEstudanteService {
                 e.getResumo(),
                 e.getLocalizacao(),
                 e.getDisponibilidade(),
+                e.isAceitaDeslocar(),
                 e.getLinkedinUrl(),
                 e.getGithubUrl(),
                 idiomas,

@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
@@ -29,6 +30,7 @@ class CvServiceTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private MarcadorVetores marcador;
     @InjectMocks private CvService cvService;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -78,5 +80,19 @@ class CvServiceTest {
         assertThatThrownBy(() -> cvService.descarregarMeu(aluno))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("O estudante ainda não enviou o CV.");
+    }
+
+    @Test
+    void enviarMarcaVetor() {
+        when(armazenamento.guardarPdf(pdf, "cv", estudante.getUsuario())).thenReturn(ficheiro(2));
+        cvService.enviar(aluno, pdf);
+        verify(marcador).estudante(10L);
+    }
+
+    @Test
+    void apagarMarcaVetor() {
+        estudante.setCv(ficheiro(1));
+        cvService.apagarMeu(aluno);
+        verify(marcador).estudante(10L);
     }
 }

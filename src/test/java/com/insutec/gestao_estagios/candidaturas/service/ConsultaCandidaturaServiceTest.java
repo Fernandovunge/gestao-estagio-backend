@@ -107,7 +107,7 @@ class ConsultaCandidaturaServiceTest {
     @Test
     void candidatoVemSemDocumentacao() {
         PerfilEstudanteResponse perfil = new PerfilEstudanteResponse(10L, "Aluno", "a@x.ao", "INF10", null, null,
-                null, null, null, null, null, List.of(), List.of(), null,
+                null, null, null, false, null, null, List.of(), List.of(), null,
                 new SituacaoDocumental(true, false, List.of(), List.of("Declaração"), List.of()),
                 new CompletudeResponse(50, List.of()));
         when(perfilService.obterDoEstudante(10L)).thenReturn(perfil);

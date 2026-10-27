@@ -24,6 +24,9 @@ public record AtualizarPerfilRequest(
         String githubUrl,
 
         @Size(max = 10, message = "Pode indicar no máximo 10 idiomas.")
-        List<@Valid @NotNull IdiomaRequest> idiomas
+        List<@Valid @NotNull IdiomaRequest> idiomas,
+
+        /** Aceita deslocar-se para outra cidade ou para o local da vaga. Omitido = não. */
+        Boolean aceitaDeslocar
 ) {
 }

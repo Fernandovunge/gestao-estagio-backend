@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.cursos.service;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.cursos.dto.CursoRequest;
 import com.insutec.gestao_estagios.cursos.dto.CursoResponse;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
@@ -31,6 +34,7 @@ class CursoServiceTest {
 
     @Mock private CursoRepository cursoRepository;
     @Mock private ContaService contaService;
+    @Mock private MarcadorVetores marcador;
     @InjectMocks private CursoService cursoService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -111,5 +115,24 @@ class CursoServiceTest {
         cursoService.atualizar(7L, new CursoRequest("Engenharia Informática", " "), coordenacao);
 
         assertThat(curso.getSigla()).isNull();
+    }
+
+    @Test
+    void criarMarcaVetor() {
+        when(cursoRepository.save(any(Curso.class))).thenAnswer(inv -> {
+            Curso c = inv.getArgument(0);
+            c.setId(12L);
+            return c;
+        });
+        cursoService.criar(new CursoRequest("Enfermagem", "ENF"), coordenacao);
+        verify(marcador).curso(12L);
+    }
+
+    @Test
+    void atualizarMarcaVetor() {
+        when(cursoRepository.findById(7L)).thenReturn(java.util.Optional.of(curso(7, insutec, true)));
+        when(cursoRepository.save(any(Curso.class))).thenAnswer(inv -> inv.getArgument(0));
+        cursoService.atualizar(7L, new CursoRequest("Enfermagem Geral", "ENF"), coordenacao);
+        verify(marcador).curso(7L);
     }
 }

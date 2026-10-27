@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import static org.mockito.Mockito.verify;
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
@@ -34,6 +36,7 @@ class PerfilEstudanteServiceTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private DocumentacaoService documentacaoService;
+    @Mock private MarcadorVetores marcador;
 
     private PerfilEstudanteService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -43,7 +46,7 @@ class PerfilEstudanteServiceTest {
     @BeforeEach
     void preparar() {
         servico = new PerfilEstudanteService(estudanteAtual, estudanteRepository,
-                documentacaoService, new EstudanteCompetenciaService(null, estudanteAtual));
+                documentacaoService, new EstudanteCompetenciaService(null, estudanteAtual, marcador), marcador);
         estudante = new Estudante(usuario(10, "a@x.ao", "ESTUDANTE"), "INF1");
         estudante.setId(10L);
         curso = new Curso();
@@ -58,7 +61,7 @@ class PerfilEstudanteServiceTest {
 
     private static AtualizarPerfilRequest pedido(String linkedin, List<IdiomaRequest> idiomas) {
         return new AtualizarPerfilRequest(" Gosto de backend. ", "Luanda", Disponibilidade.REMOTO,
-                linkedin, null, idiomas);
+                linkedin, null, idiomas, null);
     }
 
     @Test
@@ -109,5 +112,22 @@ class PerfilEstudanteServiceTest {
         assertThat(resposta.curso().nome()).isEqualTo("Engenharia Informática");
         assertThat(resposta.completude().percentagem()).isBetween(0, 100);
         assertThat(resposta.documentacao().podeCandidatar()).isTrue();
+    }
+
+    @Test
+    void gravaAceitaDeslocarEMarcaVetor() {
+        PerfilEstudanteResponse resposta = servico.atualizarMeu(aluno, new AtualizarPerfilRequest(
+                null, "Luanda", Disponibilidade.REMOTO, null, null, List.of(), true));
+
+        assertThat(resposta.aceitaDeslocar()).isTrue();
+        assertThat(estudante.isAceitaDeslocar()).isTrue();
+        verify(marcador).estudante(10L);
+    }
+
+    @Test
+    void aceitaDeslocarOmitidoFicaFalso() {
+        estudante.setAceitaDeslocar(true);
+        servico.atualizarMeu(aluno, pedido(null, List.of()));
+        assertThat(estudante.isAceitaDeslocar()).isFalse();
     }
 }

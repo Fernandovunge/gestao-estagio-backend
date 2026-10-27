@@ -1,9 +1,11 @@
 package com.insutec.gestao_estagios.vagas.dto;
 
+import com.insutec.gestao_estagios.estudantes.dto.CursoResumo;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
 public record VagaResponse(
         Long id,
@@ -20,6 +22,8 @@ public record VagaResponse(
         LocalDate dataLimiteCandidatura,
         EstadoVaga estado,
         Instant criadoEm,
-        Instant atualizadoEm
+        Instant atualizadoEm,
+        List<VagaCompetenciaResponse> competencias,
+        List<CursoResumo> cursosAlvo
 ) {
 }

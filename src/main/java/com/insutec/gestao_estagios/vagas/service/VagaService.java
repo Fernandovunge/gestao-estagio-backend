@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -29,15 +30,18 @@ public class VagaService {
     private final VagaRepository vagaRepository;
     private final EmpresaAtual empresaAtual;
     private final EncerramentoCandidaturas encerramento;
+    private final MarcadorVetores marcador;
 
     public VagaService(
             VagaRepository vagaRepository,
             EmpresaAtual empresaAtual,
-            EncerramentoCandidaturas encerramento
+            EncerramentoCandidaturas encerramento,
+            MarcadorVetores marcador
     ) {
         this.vagaRepository = vagaRepository;
         this.empresaAtual = empresaAtual;
         this.encerramento = encerramento;
+        this.marcador = marcador;
     }
 
     @Transactional
@@ -64,6 +68,7 @@ public class VagaService {
         vaga.setEstado(EstadoVaga.RASCUNHO);
 
         Vaga vagaGuardada = vagaRepository.save(vaga);
+        marcador.vaga(vagaGuardada.getId());
 
         return converterParaResposta(vagaGuardada);
     }
@@ -224,6 +229,11 @@ public class VagaService {
     }
 
     private VagaResponse converterParaResposta(Vaga vaga) {
+        return paraResposta(vaga);
+    }
+
+    /** Tem de correr com a transação aberta (relações LAZY). */
+    public VagaResponse paraResposta(Vaga vaga) {
         return new VagaResponse(
                 vaga.getId(),
                 vaga.getEmpresa().getId(),
@@ -239,7 +249,9 @@ public class VagaService {
                 vaga.getDataLimiteCandidatura(),
                 vaga.getEstado(),
                 vaga.getCriadoEm(),
-                vaga.getAtualizadoEm()
+                vaga.getAtualizadoEm(),
+                VagaRequisitosService.competencias(vaga),
+                VagaRequisitosService.cursosAlvo(vaga)
         );
     }
 }

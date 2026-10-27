@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.cursos.service.CursoService;
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
@@ -40,6 +41,7 @@ class EstudanteServiceTest {
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private ContaService contaService;
     @Mock private CursoService cursoService;
+    @Mock private MarcadorVetores marcador;
     @InjectMocks private EstudanteService estudanteService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -167,5 +169,25 @@ class EstudanteServiceTest {
         assertThat(estudante.getCurso()).isSameAs(atual);
         assertThat(resposta.anoCurricular()).isEqualTo((short) 3);
         assertThat(resposta.nomeCompleto()).isEqualTo("Aluno Novo");
+    }
+
+    @Test
+    void registoMarcaVetor() {
+        contaCriadaCom("Tmp7xKq2PzRb");
+        EstudanteRegistadoResponse resposta = estudanteService.registarEstudante(
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null), coordenacao);
+        assertThat(resposta.numeroEstudante()).isEqualTo("INF1");
+        verify(marcador).estudante(10L);
+    }
+
+    @Test
+    void atualizarMarcaVetor() {
+        Estudante estudante = new Estudante(usuario(10, "aluno@insutec.ao", "ESTUDANTE"), "INF1");
+        estudante.setId(10L);
+        estudante.setInstituicao(insutec);
+        when(estudanteRepository.findById(10L)).thenReturn(Optional.of(estudante));
+        estudanteService.atualizarEstudante(10L,
+                new AtualizarEstudanteRequest("Aluno", "aluno@insutec.ao", null, null));
+        verify(marcador).estudante(10L);
     }
 }

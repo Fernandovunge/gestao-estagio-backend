@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.competencias.NormalizadorCompetencia;
 import com.insutec.gestao_estagios.competencias.entity.Competencia;
 import com.insutec.gestao_estagios.competencias.service.CompetenciaService;
@@ -25,11 +26,14 @@ public class EstudanteCompetenciaService {
 
     private final CompetenciaService competenciaService;
     private final EstudanteAtual estudanteAtual;
+    private final MarcadorVetores marcador;
 
     public EstudanteCompetenciaService(CompetenciaService competenciaService,
-                                       EstudanteAtual estudanteAtual) {
+                                       EstudanteAtual estudanteAtual,
+                                       MarcadorVetores marcador) {
         this.competenciaService = competenciaService;
         this.estudanteAtual = estudanteAtual;
+        this.marcador = marcador;
     }
 
     @Transactional
@@ -78,6 +82,8 @@ public class EstudanteCompetenciaService {
 
         niveis.forEach((id, nivel) -> estudante.getCompetencias()
                 .add(new EstudanteCompetencia(estudante, competencias.get(id), nivel)));
+
+        marcador.estudante(estudante.getId());
 
         return listar(estudante);
     }

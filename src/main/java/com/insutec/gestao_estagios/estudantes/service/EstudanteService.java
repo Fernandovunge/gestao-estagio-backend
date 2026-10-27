@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.cursos.service.CursoService;
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
@@ -33,17 +34,20 @@ public class EstudanteService {
     private final EstudanteRepository estudanteRepository;
     private final ContaService contaService;
     private final CursoService cursoService;
+    private final MarcadorVetores marcador;
 
     public EstudanteService(
             UsuarioRepository usuarioRepository,
             EstudanteRepository estudanteRepository,
             ContaService contaService,
-            CursoService cursoService) {
+            CursoService cursoService,
+            MarcadorVetores marcador) {
 
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
         this.contaService = contaService;
         this.cursoService = cursoService;
+        this.marcador = marcador;
     }
 
     /**
@@ -78,6 +82,7 @@ public class EstudanteService {
         estudante.setAnoCurricular(request.anoCurricular());
 
         Estudante guardado = estudanteRepository.save(estudante);
+        marcador.estudante(conta.usuario().getId());
         EstudanteResponse dados = converterParaResponse(guardado);
 
         return new EstudanteRegistadoResponse(
@@ -122,6 +127,7 @@ public class EstudanteService {
         usuario.setNomeCompleto(request.nomeCompleto().trim());
         usuario.setEmail(email);
         usuarioRepository.save(usuario);
+        marcador.estudante(estudante.getId());
 
         return converterParaResponse(estudante);
     }

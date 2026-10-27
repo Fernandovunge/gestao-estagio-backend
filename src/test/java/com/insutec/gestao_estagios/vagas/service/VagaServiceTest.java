@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.vagas.service;
 
+import static org.mockito.Mockito.verify;
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
@@ -41,6 +43,9 @@ class VagaServiceTest {
     @Mock
     private EncerramentoCandidaturas encerramento;
 
+    @Mock
+    private MarcadorVetores marcador;
+
     @InjectMocks
     private VagaService vagaService;
 
@@ -69,8 +74,11 @@ class VagaServiceTest {
     @Test
     void registarVagaFicaEmRascunhoNaEmpresaDoAutor() {
         when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
-        when(vagaRepository.save(any(Vaga.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
+        when(vagaRepository.save(any(Vaga.class))).thenAnswer(inv -> {
+            Vaga v = inv.getArgument(0);
+            v.setId(1L); // como a base de dados (IDENTITY)
+            return v;
+        });
 
         VagaResponse resposta = vagaService.registarVaga(
                 pedido("remoto", LocalDate.now().plusDays(10)),
@@ -131,5 +139,19 @@ class VagaServiceTest {
 
         org.mockito.Mockito.verify(encerramento)
                 .encerrarAtivasDaVaga(1L, "Encerrada automaticamente: a vaga foi encerrada pela empresa.");
+    }
+
+    @Test
+    void registarVagaMarcaVetor() {
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
+        when(vagaRepository.save(any(Vaga.class))).thenAnswer(inv -> {
+            Vaga v = inv.getArgument(0);
+            v.setId(33L);
+            return v;
+        });
+        VagaResponse resposta = vagaService.registarVaga(pedido("remoto", LocalDate.now().plusDays(10)), autenticacao);
+        verify(marcador).vaga(33L);
+        assertThat(resposta.competencias()).isEmpty();
+        assertThat(resposta.cursosAlvo()).isEmpty();
     }
 }

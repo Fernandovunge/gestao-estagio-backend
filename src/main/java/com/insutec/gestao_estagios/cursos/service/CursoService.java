@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.cursos.service;
 
+import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.cursos.dto.CursoRequest;
 import com.insutec.gestao_estagios.cursos.dto.CursoResponse;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
@@ -20,10 +21,12 @@ public class CursoService {
 
     private final CursoRepository cursoRepository;
     private final ContaService contaService;
+    private final MarcadorVetores marcador;
 
-    public CursoService(CursoRepository cursoRepository, ContaService contaService) {
+    public CursoService(CursoRepository cursoRepository, ContaService contaService, MarcadorVetores marcador) {
         this.cursoRepository = cursoRepository;
         this.contaService = contaService;
+        this.marcador = marcador;
     }
 
     @Transactional
@@ -38,7 +41,9 @@ public class CursoService {
         Curso curso = new Curso();
         curso.setInstituicao(instituicao);
         preencher(curso, request);
-        return CursoResponse.de(cursoRepository.save(curso));
+        Curso guardado = cursoRepository.save(curso);
+        marcador.curso(guardado.getId());
+        return CursoResponse.de(guardado);
     }
 
     @Transactional
@@ -52,7 +57,9 @@ public class CursoService {
         }
 
         preencher(curso, request);
-        return CursoResponse.de(cursoRepository.save(curso));
+        Curso guardado = cursoRepository.save(curso);
+        marcador.curso(guardado.getId());
+        return CursoResponse.de(guardado);
     }
 
     @Transactional
