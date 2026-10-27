@@ -82,5 +82,8 @@ public class TipoDocumentoService {
         tipo.setDescricao(request.descricao() == null || request.descricao().isBlank()
                 ? null : request.descricao().trim());
         tipo.setObrigatorio(request.obrigatorio());
+        if (request.visivelParaEmpresa() != null) {
+            tipo.setVisivelParaEmpresa(request.visivelParaEmpresa());
+        }
     }
 }

@@ -5,7 +5,9 @@ import com.insutec.gestao_estagios.candidaturas.dto.CandidatarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.DecisaoRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.EntrevistaRequest;
+import com.insutec.gestao_estagios.candidaturas.dto.DocumentoVisivelResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.HistoricoResponse;
+import com.insutec.gestao_estagios.candidaturas.service.DocumentosCandidatoService;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.service.CandidaturaService;
 import com.insutec.gestao_estagios.candidaturas.service.ConsultaCandidaturaService;
@@ -31,12 +33,28 @@ public class CandidaturaController {
     private final CandidaturaService candidaturaService;
     private final SelecaoService selecaoService;
     private final ConsultaCandidaturaService consulta;
+    private final DocumentosCandidatoService documentosCandidato;
 
     public CandidaturaController(CandidaturaService candidaturaService, SelecaoService selecaoService,
-                                 ConsultaCandidaturaService consulta) {
+                                 ConsultaCandidaturaService consulta,
+                                 DocumentosCandidatoService documentosCandidato) {
         this.candidaturaService = candidaturaService;
         this.selecaoService = selecaoService;
         this.consulta = consulta;
+        this.documentosCandidato = documentosCandidato;
+    }
+
+    @GetMapping("/candidaturas/{id}/candidato/documentos")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<DocumentoVisivelResponse> documentosDoCandidato(@PathVariable Long id, Authentication autenticacao) {
+        return documentosCandidato.listar(id, autenticacao);
+    }
+
+    @GetMapping("/candidaturas/{id}/candidato/documentos/{documentoId}/ficheiro")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public ResponseEntity<Resource> ficheiroDoCandidato(@PathVariable Long id, @PathVariable Long documentoId,
+                                                        Authentication autenticacao) {
+        return documentosCandidato.descarregar(id, documentoId, autenticacao);
     }
 
     // ---------- consultas ----------

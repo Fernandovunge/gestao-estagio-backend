@@ -8,6 +8,7 @@ public record TipoDocumentoResponse(
         String descricao,
         boolean obrigatorio,
         boolean permiteValidacaoAutomatica,
+        boolean visivelParaEmpresa,
         boolean ativo
 ) {
     public static TipoDocumentoResponse de(TipoDocumento tipo) {
@@ -15,6 +16,7 @@ public record TipoDocumentoResponse(
                 tipo.getId(), tipo.getNome(), tipo.getDescricao(),
                 Boolean.TRUE.equals(tipo.getObrigatorio()),
                 Boolean.TRUE.equals(tipo.getPermiteValidacaoAutomatica()),
+                Boolean.TRUE.equals(tipo.getVisivelParaEmpresa()),
                 Boolean.TRUE.equals(tipo.getAtivo()));
     }
 }

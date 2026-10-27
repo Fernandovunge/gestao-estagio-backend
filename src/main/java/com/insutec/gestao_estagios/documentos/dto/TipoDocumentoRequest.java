@@ -13,6 +13,10 @@ public record TipoDocumentoRequest(
         String descricao,
 
         @NotNull(message = "Indique se o documento é obrigatório.")
-        Boolean obrigatorio
+        Boolean obrigatorio,
+
+        // A empresa vê este tipo de documento dos seus candidatos.
+        // Omitido: false ao criar; mantém o valor atual ao editar.
+        Boolean visivelParaEmpresa
 ) {
 }

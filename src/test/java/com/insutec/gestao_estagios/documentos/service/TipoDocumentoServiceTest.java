@@ -74,7 +74,49 @@ class TipoDocumentoServiceTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> tipoService.criar(
-                new TipoDocumentoRequest(" Declaração com notas ", null, true), coordenacao))
+                new TipoDocumentoRequest(" Declaração com notas ", null, true, null), coordenacao))
                 .isInstanceOf(RecursoDuplicadoException.class);
+    }
+
+    @Test
+    void postSemVisivelFicaFalse() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.save(org.mockito.ArgumentMatchers.any(TipoDocumento.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        TipoDocumentoResponse r = tipoService.criar(new TipoDocumentoRequest("BI", null, true, null), coordenacao);
+
+        assertThat(r.visivelParaEmpresa()).isFalse();
+    }
+
+    @Test
+    void putSemVisivelMantemValor() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        TipoDocumento notas = tipo(2, "Declaração com notas", true, true, insutec);
+        notas.setVisivelParaEmpresa(true);
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(java.util.Optional.of(notas));
+        when(tipoRepository.save(notas)).thenReturn(notas);
+
+        TipoDocumentoResponse r = tipoService.atualizar(2L,
+                new TipoDocumentoRequest("Declaração com notas", "Nova descrição", true, null), coordenacao);
+
+        assertThat(r.visivelParaEmpresa()).isTrue();
+        assertThat(r.descricao()).isEqualTo("Nova descrição");
+    }
+
+    @Test
+    void putComVisivelFalseRetiraVisibilidade() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        TipoDocumento notas = tipo(2, "Declaração com notas", true, true, insutec);
+        notas.setVisivelParaEmpresa(true);
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(java.util.Optional.of(notas));
+        when(tipoRepository.save(notas)).thenReturn(notas);
+
+        assertThat(tipoService.atualizar(2L,
+                new TipoDocumentoRequest("Declaração com notas", null, true, false), coordenacao)
+                .visivelParaEmpresa()).isFalse();
     }
 }
