@@ -6,7 +6,8 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
 ## 6.1 Testes unitários
@@ -86,6 +87,18 @@ O que o percurso cobre:
 - ADMIN: lista central, filtros, não se desativa a si próprio (422), supervisor desativado fica bloqueado de imediato (403).
 
 Resultado esperado: todas as linhas com `OK` e nenhuma `FALHOU`.
+
+## 6.3.1 Percurso completo da Fase 3 (IA)
+
+```bash
+bash scripts/e2e-fase3.sh
+```
+
+Arranca também o serviço Python (porta 8098, a partir de `../gestao-estagios-ia` e do venv em
+`~/Projetos/Python_projects/.venv`; outro venv com `VENV=/caminho bash scripts/e2e-fase3.sh`). Verifica:
+competências e cursos-alvo da vaga, vetores em segundo plano, texto do CV, recomendações (vaga certa em
+primeiro), detalhe com 4 componentes, ordenação dos candidatos, acessos (403/404), recálculo e, com o Python
+desligado, que o perfil continua a gravar, que tudo fica `A_CALCULAR` e que nenhuma tentativa é contada.
 
 ## 6.4 Testes manuais
 
