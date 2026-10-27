@@ -1,0 +1,27 @@
+package com.insutec.gestao_estagios.estudantes.dto;
+
+import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
+import com.insutec.gestao_estagios.estudantes.entity.Disponibilidade;
+import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
+
+import java.util.List;
+
+public record PerfilEstudanteResponse(
+        Long id,
+        String nomeCompleto,
+        String email,
+        String numeroEstudante,
+        CursoResumo curso,
+        Short anoCurricular,
+        String resumo,
+        String localizacao,
+        Disponibilidade disponibilidade,
+        String linkedinUrl,
+        String githubUrl,
+        List<IdiomaResponse> idiomas,
+        List<CompetenciaNivelResponse> competencias,
+        FicheiroResponse cv,
+        SituacaoDocumental documentacao,
+        CompletudeResponse completude
+) {
+}

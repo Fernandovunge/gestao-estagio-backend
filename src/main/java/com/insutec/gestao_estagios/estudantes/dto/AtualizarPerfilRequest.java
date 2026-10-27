@@ -1,0 +1,29 @@
+package com.insutec.gestao_estagios.estudantes.dto;
+
+import com.insutec.gestao_estagios.estudantes.entity.Disponibilidade;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.util.List;
+
+/** Campos que o próprio estudante edita. Curso e ano são da coordenação. */
+public record AtualizarPerfilRequest(
+        @Size(max = 5000, message = "O resumo não pode exceder 5000 caracteres.")
+        String resumo,
+
+        @Size(max = 180, message = "A localização não pode exceder 180 caracteres.")
+        String localizacao,
+
+        Disponibilidade disponibilidade,
+
+        @Size(max = 255, message = "O link do LinkedIn não pode exceder 255 caracteres.")
+        String linkedinUrl,
+
+        @Size(max = 255, message = "O link do GitHub não pode exceder 255 caracteres.")
+        String githubUrl,
+
+        @Size(max = 10, message = "Pode indicar no máximo 10 idiomas.")
+        List<@Valid @NotNull IdiomaRequest> idiomas
+) {
+}

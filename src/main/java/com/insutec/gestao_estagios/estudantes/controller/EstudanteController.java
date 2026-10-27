@@ -2,6 +2,8 @@
 package com.insutec.gestao_estagios.estudantes.controller;
 
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.dto.AtualizarPerfilRequest;
+import com.insutec.gestao_estagios.estudantes.dto.PerfilEstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.CompetenciaNivelResponse;
 import com.insutec.gestao_estagios.estudantes.dto.SubstituirCompetenciasRequest;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteRegistadoResponse;
@@ -14,6 +16,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
+import com.insutec.gestao_estagios.estudantes.service.PerfilEstudanteService;
 
 import jakarta.validation.Valid;
 
@@ -35,13 +38,35 @@ public class EstudanteController {
     private final EstudanteService estudanteService;
     private final EstudanteCompetenciaService competenciaService;
     private final CvService cvService;
+    private final PerfilEstudanteService perfilService;
 
     public EstudanteController(EstudanteService estudanteService,
                                EstudanteCompetenciaService competenciaService,
-                               CvService cvService) {
+                               CvService cvService,
+                               PerfilEstudanteService perfilService) {
         this.estudanteService = estudanteService;
         this.competenciaService = competenciaService;
         this.cvService = cvService;
+        this.perfilService = perfilService;
+    }
+
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @GetMapping("/me/perfil")
+    public PerfilEstudanteResponse obterMeuPerfil(Authentication autenticacao) {
+        return perfilService.obterMeu(autenticacao);
+    }
+
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    @PutMapping("/me/perfil")
+    public PerfilEstudanteResponse atualizarMeuPerfil(@Valid @RequestBody AtualizarPerfilRequest request,
+                                                      Authentication autenticacao) {
+        return perfilService.atualizarMeu(autenticacao, request);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'ORIENTADOR')")
+    @GetMapping("/{id}/perfil")
+    public PerfilEstudanteResponse obterPerfilDoEstudante(@PathVariable Long id) {
+        return perfilService.obterDoEstudante(id);
     }
 
     // =========================================================
