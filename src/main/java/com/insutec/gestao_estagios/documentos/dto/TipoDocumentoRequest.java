@@ -1,0 +1,18 @@
+package com.insutec.gestao_estagios.documentos.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+public record TipoDocumentoRequest(
+        @NotBlank(message = "O nome do tipo de documento é obrigatório.")
+        @Size(max = 120, message = "O nome não pode exceder 120 caracteres.")
+        String nome,
+
+        @Size(max = 500, message = "A descrição não pode exceder 500 caracteres.")
+        String descricao,
+
+        @NotNull(message = "Indique se o documento é obrigatório.")
+        Boolean obrigatorio
+) {
+}
