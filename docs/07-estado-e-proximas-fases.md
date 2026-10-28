@@ -52,4 +52,14 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
 
+## 7.4 Frontend (`../gestao-estagios-fd`)
+
+O frontend tem documentação própria em `../gestao-estagios-fd/docs/`. Estado:
+
+| Fase do frontend | Estado | Entregue |
+|---|---|---|
+| 1 — Autenticação e fundações | ✅ (2026-10-28) | Angular 22 (Node 22.23.4), CSS próprio + CDK, visual institucional; login, primeiro acesso, alterar senha, registo e ativação de empresa (`/ativar-conta?token=` — o link que este backend gera), casca com menu por papel, página inicial provisória, 404; 89 testes |
+| 2 — Estudante | Próxima | Perfil, documentos, vagas recomendadas, candidaturas e resposta a ofertas |
+| 3 — Coordenação/Admin, 4 — Empresa | Planeadas | — |
+
 Ao concluir cada fase, atualizar esta página e o histórico em [README.md](README.md#histórico-de-alterações).
