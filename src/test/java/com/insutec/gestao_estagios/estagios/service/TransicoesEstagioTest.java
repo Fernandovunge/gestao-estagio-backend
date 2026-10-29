@@ -1,0 +1,108 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
+import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.EventoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.OrigemEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TransicoesEstagioTest {
+
+    @Mock private EstagioRepository estagioRepository;
+    @Mock private DocumentacaoService documentacaoService;
+    @Mock private HistoricoEstagios historico;
+
+    private static final SituacaoDocumental OK = new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
+
+    /** hoje (Luanda) = dia indicado; 10:00 UTC = 11:00 em Luanda. */
+    private TransicoesEstagio em(String dia) {
+        return new TransicoesEstagio(estagioRepository, documentacaoService, historico, relogio(dia + "T10:00:00Z"));
+    }
+
+    private Estagio pronto(LocalDate inicio, LocalDate fim) {
+        Estagio e = estagioPronto(1, inicio, fim);
+        when(estagioRepository.findByIdParaAtualizar(1L)).thenReturn(Optional.of(e));
+        lenient().when(documentacaoService.situacao(10L)).thenReturn(OK);
+        return e;
+    }
+
+    @Test
+    void iniciaQuandoProntoNaData() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+
+        assertThat(em("2026-11-02").iniciarSePronto(1L)).isTrue();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_CURSO);
+        assertThat(e.getInicioEfetivo()).isEqualTo(LocalDate.of(2026, 11, 2));
+        verify(historico).registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);
+    }
+
+    @Test
+    void naoIniciaComPendencias() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        when(documentacaoService.situacao(10L))
+                .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of("BI"), List.of()));
+
+        assertThat(em("2026-11-05").iniciarSePronto(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
+    }
+
+    @Test
+    void naoIniciaAntesDaData() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+
+        assertThat(em("2026-11-01").iniciarSePronto(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
+    }
+
+    @Test
+    void iniciaDepoisDaDataComInicioEfetivoHoje() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 1), LocalDate.of(2027, 1, 29));
+
+        em("2026-11-05").iniciarSePronto(1L);
+
+        assertThat(e.getInicioEfetivo()).isEqualTo(LocalDate.of(2026, 11, 5));
+    }
+
+    @Test
+    void concluiNoDiaSeguinteAoFim() {
+        Estagio e = estagioEmCurso(1, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 31));
+        when(estagioRepository.findByIdParaAtualizar(1L)).thenReturn(Optional.of(e));
+
+        assertThat(em("2026-12-31").concluirSeTerminado(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_CURSO);
+
+        assertThat(em("2027-01-01").concluirSeTerminado(1L)).isTrue();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.CONCLUIDO);
+        verify(historico).registar(e, EventoEstagio.CONCLUIDO, OrigemEstagio.SISTEMA, null, null);
+    }
+
+    @Test
+    void ignoraEstadoErrado() {
+        Estagio e = estagioEmCurso(1, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        e.setEstado(EstadoEstagio.INTERROMPIDO);
+        when(estagioRepository.findByIdParaAtualizar(1L)).thenReturn(Optional.of(e));
+
+        assertThat(em("2026-11-05").concluirSeTerminado(1L)).isFalse();
+        assertThat(em("2026-11-05").iniciarSePronto(1L)).isFalse();
+        verify(historico, never()).registar(any(), any(), any(), any(), any());
+    }
+}

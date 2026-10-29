@@ -1,0 +1,67 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.EventoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.OrigemEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+
+/** Início e conclusão automáticos de um estágio, cada um na sua transação (spec §8). */
+@Component
+public class TransicoesEstagio {
+
+    private final EstagioRepository estagioRepository;
+    private final DocumentacaoService documentacaoService;
+    private final HistoricoEstagios historico;
+    private final Clock relogio;
+
+    public TransicoesEstagio(EstagioRepository estagioRepository, DocumentacaoService documentacaoService,
+                             HistoricoEstagios historico, Clock relogio) {
+        this.estagioRepository = estagioRepository;
+        this.documentacaoService = documentacaoService;
+        this.historico = historico;
+        this.relogio = relogio;
+    }
+
+    /** Passa a EM_CURSO na data de início (ou depois) se não houver pendências. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean iniciarSePronto(Long id) {
+        LocalDate hoje = hoje();
+        Estagio e = estagioRepository.findByIdParaAtualizar(id).orElse(null);
+        if (e == null || e.getEstado() != EstadoEstagio.EM_PREPARACAO
+                || e.getDataInicio() == null || e.getDataInicio().isAfter(hoje)) {
+            return false;
+        }
+        if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId())).isEmpty()) {
+            return false;
+        }
+        e.setEstado(EstadoEstagio.EM_CURSO);
+        e.setInicioEfetivo(hoje);
+        historico.registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);
+        return true;
+    }
+
+    /** Passa a CONCLUIDO no dia seguinte à data de fim. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean concluirSeTerminado(Long id) {
+        Estagio e = estagioRepository.findByIdParaAtualizar(id).orElse(null);
+        if (e == null || e.getEstado() != EstadoEstagio.EM_CURSO || !e.getDataFim().isBefore(hoje())) {
+            return false;
+        }
+        e.setEstado(EstadoEstagio.CONCLUIDO);
+        historico.registar(e, EventoEstagio.CONCLUIDO, OrigemEstagio.SISTEMA, null, null);
+        return true;
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
+    }
+}
