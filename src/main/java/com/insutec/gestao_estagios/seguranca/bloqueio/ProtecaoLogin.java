@@ -54,7 +54,8 @@ public class ProtecaoLogin {
         repositorio.apagar(identificador);
     }
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    /** Corre na transação de quem chama (reposição de senha): só limpa se a reposição gravar. */
+    @Transactional
     public void limparConta(Long usuarioId) {
         repositorio.apagarDaConta(usuarioId);
     }

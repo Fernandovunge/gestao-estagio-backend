@@ -156,7 +156,7 @@ public class ContaService {
 
         // A pessoa pode entrar logo, mesmo que estivesse bloqueada por falhas.
         protecaoLogin.limparConta(alvo.getId());
-        registoAcessos.registar(EventoAcesso.SENHA_REPOSTA, alvo.getId(), emailDoAutor());
+        registoAcessos.registarNaTransacaoAtual(EventoAcesso.SENHA_REPOSTA, alvo.getId(), emailDoAutor());
         return senha;
     }
 

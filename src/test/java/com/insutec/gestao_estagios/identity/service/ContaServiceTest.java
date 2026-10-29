@@ -78,7 +78,7 @@ class ContaServiceTest {
         contaService.reporSenha(5L, autenticacao(1, "ADMIN"));
 
         verify(protecaoLogin).limparConta(5L);
-        verify(registoAcessos).registar(EventoAcesso.SENHA_REPOSTA, 5L, "admin@x.ao");
+        verify(registoAcessos).registarNaTransacaoAtual(EventoAcesso.SENHA_REPOSTA, 5L, "admin@x.ao");
     }
 
     @Test
@@ -87,7 +87,7 @@ class ContaServiceTest {
 
         contaService.gerarNovaSenha(alvo);
 
-        verify(registoAcessos).registar(EventoAcesso.SENHA_REPOSTA, 5L, "sistema");
+        verify(registoAcessos).registarNaTransacaoAtual(EventoAcesso.SENHA_REPOSTA, 5L, "sistema");
     }
 
     private Usuario guardarNoRepositorio(Usuario usuario) {

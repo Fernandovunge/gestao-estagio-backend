@@ -16,13 +16,16 @@ import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoExceptio
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Service
@@ -41,6 +44,8 @@ public class AutenticacaoService {
     private final ProtecaoLogin protecaoLogin;
     private final RegistoAcessosService registoAcessos;
     private final SegurancaProperties seguranca;
+    /** Leituras curtas, fechadas antes da verificação da senha (ver autenticar). */
+    private final TransactionTemplate leitura;
 
     /**
      * Hash de uma senha que ninguém conhece. Quando o identificador não
@@ -57,7 +62,8 @@ public class AutenticacaoService {
             JwtProperties propriedades,
             ProtecaoLogin protecaoLogin,
             RegistoAcessosService registoAcessos,
-            SegurancaProperties seguranca
+            SegurancaProperties seguranca,
+            PlatformTransactionManager transacoes
     ){
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
@@ -67,6 +73,8 @@ public class AutenticacaoService {
         this.protecaoLogin = protecaoLogin;
         this.registoAcessos = registoAcessos;
         this.seguranca = seguranca;
+        this.leitura = new TransactionTemplate(transacoes);
+        this.leitura.setReadOnly(true);
         this.hashFalso = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -74,8 +82,12 @@ public class AutenticacaoService {
      * Login por número de estudante ou email. Falhas seguidas no mesmo
      * identificador bloqueiam-no (ver ProtecaoLogin); todas as tentativas
      * ficam no registo de acessos.
+     *
+     * Sem transação de propósito: a verificação da senha (BCrypt) é lenta, e
+     * segurar uma ligação da base durante ela, mais outra para gravar a falha,
+     * esgotaria o pool com poucos logins simultâneos. A conta é lida numa
+     * transação curta e cada escrita tem a sua.
      */
-    @Transactional
     public LoginResponse autenticar(LoginRequest request){
         String identificador = request.identificador().trim();
         String chave = identificador.toLowerCase(Locale.ROOT);
@@ -85,10 +97,10 @@ public class AutenticacaoService {
             throw credenciaisInvalidas();
         }
 
-        Optional<Usuario> encontrado = estudanteRepository
+        Optional<Usuario> encontrado = ler(() -> estudanteRepository
                 .findByNumeroEstudanteIgnoreCase(identificador)
                 .map(Estudante::getUsuario)
-                .or(() -> usuarioRepository.findByEmail(chave));
+                .or(() -> usuarioRepository.findByEmail(chave)));
 
         if (encontrado.isEmpty()) {
             passwordEncoder.matches(request.senha(), hashFalso);
@@ -113,8 +125,8 @@ public class AutenticacaoService {
         // Senhas antigas de contas de gestão, mais curtas que a regra atual.
         if (ehGestao(usuario) && tamanho(request.senha()) < seguranca.getSenhaMinimaGestao()
                 && !Boolean.TRUE.equals(usuario.getAlteracaoSenhaObrigatoria())) {
+            usuarioRepository.exigirTrocaDeSenha(usuario.getId());
             usuario.setAlteracaoSenhaObrigatoria(true);
-            usuarioRepository.save(usuario);
         }
 
         registoAcessos.registar(EventoAcesso.LOGIN_SUCESSO, usuario.getId(), chave);
@@ -128,9 +140,9 @@ public class AutenticacaoService {
         );
     }
 
-    @Transactional
+    /** Sem transação, pelo mesmo motivo do login. */
     public LoginResponse alterarSenha(Long id, String senhaAtual, String novaSenha){
-        Usuario usuario = usuarioRepository.findById(id)
+        Usuario usuario = ler(() -> usuarioRepository.findById(id))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("A conta de utilizador não foi encontrada"));
 
         if(!Boolean.TRUE.equals(usuario.getContaAtiva()) || !Boolean.TRUE.equals(usuario.getContaNaoBloqueada())){
@@ -149,10 +161,8 @@ public class AutenticacaoService {
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
         }
 
-        usuario.setHashSenha(passwordEncoder.encode(novaSenha));
+        usuarioRepository.atualizarSenha(usuario.getId(), passwordEncoder.encode(novaSenha));
         usuario.setAlteracaoSenhaObrigatoria(false);
-
-        usuarioRepository.save(usuario);
         registoAcessos.registar(EventoAcesso.SENHA_ALTERADA, usuario.getId(), usuario.getEmail());
 
         return new LoginResponse(
@@ -161,6 +171,16 @@ public class AutenticacaoService {
                 propriedades.getExpiracao(),
                 false,
                 papeis(usuario));
+    }
+
+    /** Lê a conta numa transação curta, já com os papéis carregados. */
+    private Optional<Usuario> ler(Supplier<Optional<Usuario>> consulta) {
+        Optional<Usuario> usuario = leitura.execute(estado -> {
+            Optional<Usuario> resultado = consulta.get();
+            resultado.ifPresent(u -> Hibernate.initialize(u.getPapeis()));
+            return resultado;
+        });
+        return usuario == null ? Optional.empty() : usuario;
     }
 
     /** Conta a falha e regista-a; se esta falha bloquear, regista também o bloqueio. */

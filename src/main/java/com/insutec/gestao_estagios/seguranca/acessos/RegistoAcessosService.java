@@ -43,6 +43,15 @@ public class RegistoAcessosService {
                 pedido == null ? null : pedido.getHeader("User-Agent"));
     }
 
+    /**
+     * Para quem já está numa transação que deve gravar o registo junto
+     * (ex.: reposição de senha): não pede uma segunda ligação à base.
+     */
+    @Transactional
+    public void registarNaTransacaoAtual(EventoAcesso evento, Long usuarioId, String identificador) {
+        registar(evento, usuarioId, identificador);
+    }
+
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void registar(EventoAcesso evento, Long usuarioId, String identificador,
                          String ip, String userAgent) {

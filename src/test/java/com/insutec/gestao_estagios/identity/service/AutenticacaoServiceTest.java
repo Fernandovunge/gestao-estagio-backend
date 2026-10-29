@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
@@ -47,6 +48,7 @@ class AutenticacaoServiceTest {
     @Mock private JwtProperties propriedades;
     @Mock private ProtecaoLogin protecaoLogin;
     @Mock private RegistoAcessosService registoAcessos;
+    @Mock private PlatformTransactionManager transacoes;
 
     private AutenticacaoService autenticacaoService;
 
@@ -55,7 +57,7 @@ class AutenticacaoServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hash-falso");
         autenticacaoService = new AutenticacaoService(
                 usuarioRepository, estudanteRepository, passwordEncoder, jwtService,
-                propriedades, protecaoLogin, registoAcessos, new SegurancaProperties());
+                propriedades, protecaoLogin, registoAcessos, new SegurancaProperties(), transacoes);
         lenient().when(jwtService.gerarToken(any())).thenReturn("token");
     }
 
@@ -190,15 +192,14 @@ class AutenticacaoServiceTest {
 
     @Test
     void adminComSenhaCurtaFicaObrigadoATrocar() {
-        Usuario admin = porEmail(usuario(7L, "admin@insutec.ao", "ADMIN"));
+        porEmail(usuario(7L, "admin@insutec.ao", "ADMIN"));
         when(passwordEncoder.matches("Curta#2026", "hash-antigo")).thenReturn(true);
 
         LoginResponse resposta = autenticacaoService.autenticar(
                 new LoginRequest("admin@insutec.ao", "Curta#2026"));
 
         assertThat(resposta.alteracaoSenhaObrigatoria()).isTrue();
-        assertThat(admin.getAlteracaoSenhaObrigatoria()).isTrue();
-        verify(usuarioRepository).save(admin);
+        verify(usuarioRepository).exigirTrocaDeSenha(7L);
     }
 
     @Test
@@ -210,7 +211,7 @@ class AutenticacaoServiceTest {
                 new LoginRequest("est@insutec.ao", "Curta#2026"));
 
         assertThat(resposta.alteracaoSenhaObrigatoria()).isFalse();
-        verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).exigirTrocaDeSenha(any());
     }
 
     @Test
@@ -223,7 +224,7 @@ class AutenticacaoServiceTest {
         assertThatThrownBy(() -> autenticacaoService.alterarSenha(9L, "Atual#2026abc", "Curta#2026"))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.");
-        verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).atualizarSenha(any(), any());
     }
 
     @Test
@@ -235,7 +236,7 @@ class AutenticacaoServiceTest {
 
         autenticacaoService.alterarSenha(10L, "Atual#2026", "Curta#2026");
 
-        verify(usuarioRepository).save(est);
+        verify(usuarioRepository).atualizarSenha(10L, "hash-falso");
         verify(registoAcessos).registar(EventoAcesso.SENHA_ALTERADA, 10L, "est@insutec.ao");
     }
 
