@@ -1,6 +1,12 @@
 package com.insutec.gestao_estagios.estagios.controller;
 
+import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
+import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
+import com.insutec.gestao_estagios.estagios.service.EstagioService;
+import jakarta.validation.Valid;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.service.ConsultaEstagioService;
@@ -22,9 +28,39 @@ public class EstagioController {
     static final String TODOS = "hasAnyRole('ESTUDANTE','EMPRESA','SUPERVISOR','ORIENTADOR','INSTITUICAO','ADMIN')";
 
     private final ConsultaEstagioService consulta;
+    private final EstagioService estagioService;
 
-    public EstagioController(ConsultaEstagioService consulta) {
+    public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService) {
         this.consulta = consulta;
+        this.estagioService = estagioService;
+    }
+
+    @PutMapping("/{id}/preparacao")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EstagioResponse preparar(@PathVariable Long id, @Valid @RequestBody PreparacaoRequest pedido,
+                                    Authentication autor) {
+        return estagioService.preparar(id, pedido, autor);
+    }
+
+    @PatchMapping("/{id}/supervisor")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EstagioResponse trocarSupervisor(@PathVariable Long id, @Valid @RequestBody SupervisorRequest pedido,
+                                            Authentication autor) {
+        return estagioService.trocarSupervisor(id, pedido, autor);
+    }
+
+    @PatchMapping("/{id}/data-fim")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EstagioResponse mudarDataFim(@PathVariable Long id, @Valid @RequestBody DataFimRequest pedido,
+                                        Authentication autor) {
+        return estagioService.mudarDataFim(id, pedido, autor);
+    }
+
+    @PatchMapping("/{id}/orientador")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public EstagioResponse atribuirOrientador(@PathVariable Long id, @Valid @RequestBody OrientadorRequest pedido,
+                                              Authentication autor) {
+        return estagioService.atribuirOrientador(id, pedido, autor);
     }
 
     @GetMapping

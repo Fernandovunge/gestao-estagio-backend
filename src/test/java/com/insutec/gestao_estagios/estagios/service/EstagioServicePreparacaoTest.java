@@ -1,0 +1,195 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.estagios.EstagiosProperties;
+import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
+import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.EventoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.OrigemEstagio;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.supervisores.entity.Supervisor;
+import com.insutec.gestao_estagios.supervisores.repository.SupervisorRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import static java.time.DayOfWeek.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class EstagioServicePreparacaoTest {
+
+    @Mock private AcessoEstagio acesso;
+    @Mock private SupervisorRepository supervisorRepository;
+    @Mock private OrientadorRepository orientadorRepository;
+    @Mock private HistoricoEstagios historico;
+    @Mock private ConsultaEstagioService consulta;
+    @Mock private UsuarioAtual usuarioAtual;
+
+    private EstagioService servico;
+    private final Authentication rh = autenticacao(40, "EMPRESA");
+    private final Authentication coord = autenticacao(50, "INSTITUICAO");
+    private final Usuario autorRh = usuario(40, "rh@x.ao", "EMPRESA");
+    private Estagio estagio;
+    private Supervisor sup;
+
+    private static final LocalDate INICIO = LocalDate.of(2026, 11, 2);
+    private static final LocalDate FIM = LocalDate.of(2027, 1, 29);
+
+    @BeforeEach
+    void preparar() {
+        // hoje = 2026-10-29 em Luanda; confirmado em 2026-10-20
+        servico = new EstagioService(acesso, supervisorRepository, orientadorRepository, historico, consulta,
+                usuarioAtual, new EstagiosProperties(), relogio("2026-10-29T10:00:00Z"));
+        estagio = estagio(1);
+        sup = supervisor(20, estagio.getEmpresa());
+        lenient().when(acesso.daEmpresa(1L, rh)).thenReturn(estagio);
+        lenient().when(acesso.daCoordenacao(1L, coord)).thenReturn(estagio);
+        lenient().when(usuarioAtual.usuario(any())).thenReturn(autorRh);
+        lenient().when(supervisorRepository.findByIdAndEmpresa_Id(20L, 3L)).thenReturn(Optional.of(sup));
+    }
+
+    private PreparacaoRequest pedido(Long supervisorId, LocalDate inicio, LocalDate fim, List<DayOfWeek> dias) {
+        return new PreparacaoRequest(supervisorId, inicio, fim, 40, dias);
+    }
+
+    private void falha(Runnable r, String mensagem) {
+        assertThatThrownBy(r::run).isInstanceOf(RegraNegocioException.class).hasMessage(mensagem);
+    }
+
+    @Test
+    void preparaComDadosValidos() {
+        servico.preparar(1L, pedido(20L, INICIO, FIM, List.of(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY)), rh);
+
+        assertThat(estagio.getSupervisor()).isSameAs(sup);
+        assertThat(estagio.getDataInicio()).isEqualTo(INICIO);
+        assertThat(estagio.getDataFim()).isEqualTo(FIM);
+        assertThat(estagio.getHorasSemanais()).isEqualTo(40);
+        assertThat(estagio.getDiasTrabalho()).isEqualTo(EnumSet.range(MONDAY, FRIDAY));
+        verify(historico).registar(estagio, EventoEstagio.PREPARADO, OrigemEstagio.EMPRESA, autorRh, null);
+    }
+
+    @Test
+    void supervisorDeOutraEmpresaRecusado() {
+        when(supervisorRepository.findByIdAndEmpresa_Id(99L, 3L)).thenReturn(Optional.empty());
+        falha(() -> servico.preparar(1L, pedido(99L, INICIO, FIM, List.of(MONDAY)), rh),
+                "O supervisor tem de ser um supervisor ativo da sua empresa.");
+    }
+
+    @Test
+    void supervisorInativoRecusado() {
+        sup.getUsuario().setContaAtiva(false);
+        falha(() -> servico.preparar(1L, pedido(20L, INICIO, FIM, List.of(MONDAY)), rh),
+                "O supervisor tem de ser um supervisor ativo da sua empresa.");
+    }
+
+    @Test
+    void fimAntesDoInicio() {
+        falha(() -> servico.preparar(1L, pedido(20L, INICIO, INICIO, List.of(MONDAY)), rh),
+                "A data de fim tem de ser depois da data de início.");
+    }
+
+    @Test
+    void maisDe12Meses() {
+        LocalDate inicio = LocalDate.of(2026, 11, 1);
+        falha(() -> servico.preparar(1L, pedido(20L, inicio, LocalDate.of(2027, 11, 2), List.of(MONDAY)), rh),
+                "O estágio não pode durar mais de 12 meses.");
+        servico.preparar(1L, pedido(20L, inicio, LocalDate.of(2027, 11, 1), List.of(MONDAY)), rh);
+        assertThat(estagio.getDataFim()).isEqualTo(LocalDate.of(2027, 11, 1));
+    }
+
+    @Test
+    void inicioAntesDaConfirmacao() {
+        falha(() -> servico.preparar(1L, pedido(20L, LocalDate.of(2026, 10, 19), FIM, List.of(MONDAY)), rh),
+                "A data de início não pode ser anterior à confirmação da candidatura.");
+    }
+
+    @Test
+    void diasRepetidos() {
+        falha(() -> servico.preparar(1L, pedido(20L, INICIO, FIM, List.of(MONDAY, MONDAY)), rh),
+                "Os dias de trabalho não podem repetir-se.");
+    }
+
+    @Test
+    void prepararEmCursoRecusado() {
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        falha(() -> servico.preparar(1L, pedido(20L, INICIO, FIM, List.of(MONDAY)), rh),
+                "Só é possível preparar um estágio em preparação.");
+    }
+
+    @Test
+    void trocarSupervisorSoEmCurso() {
+        falha(() -> servico.trocarSupervisor(1L, new SupervisorRequest(20L), rh),
+                "Esta alteração não é possível no estado atual do estágio.");
+
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        estagio.setSupervisor(supervisor(21, estagio.getEmpresa()));
+        servico.trocarSupervisor(1L, new SupervisorRequest(20L), rh);
+
+        assertThat(estagio.getSupervisor()).isSameAs(sup);
+        verify(historico).registar(estagio, EventoEstagio.SUPERVISOR_TROCADO, OrigemEstagio.EMPRESA, autorRh,
+                "Utilizador 21 → Utilizador 20");
+    }
+
+    @Test
+    void dataFimNoPassadoRecusada() {
+        Estagio emCurso = estagioEmCurso(1, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 31));
+        when(acesso.daEmpresa(1L, rh)).thenReturn(emCurso);
+
+        falha(() -> servico.mudarDataFim(1L, new DataFimRequest(LocalDate.of(2026, 10, 28)), rh),
+                "A data de fim não pode ser anterior a hoje.");
+
+        servico.mudarDataFim(1L, new DataFimRequest(LocalDate.of(2027, 1, 31)), rh);
+        verify(historico).registar(emCurso, EventoEstagio.DATA_FIM_ALTERADA, OrigemEstagio.EMPRESA, autorRh,
+                "2026-12-31 → 2027-01-31");
+    }
+
+    @Test
+    void orientadorDeOutraInstituicao() {
+        when(orientadorRepository.findByIdAndUsuario_Instituicao_Id(31L, 1L)).thenReturn(Optional.empty());
+        falha(() -> servico.atribuirOrientador(1L, new OrientadorRequest(31L), coord),
+                "O orientador tem de ser um orientador ativo da instituição do estudante.");
+    }
+
+    @Test
+    void orientadorAtribuido() {
+        var ori = orientador(30, INSUTEC);
+        when(orientadorRepository.findByIdAndUsuario_Instituicao_Id(30L, 1L)).thenReturn(Optional.of(ori));
+
+        servico.atribuirOrientador(1L, new OrientadorRequest(30L), coord);
+
+        assertThat(estagio.getOrientador()).isSameAs(ori);
+        verify(historico).registar(estagio, EventoEstagio.ORIENTADOR_ATRIBUIDO, OrigemEstagio.COORDENACAO,
+                autorRh, "Utilizador 30");
+    }
+
+    @Test
+    void orientadorEmEstadoFinalRecusado() {
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
+        falha(() -> servico.atribuirOrientador(1L, new OrientadorRequest(30L), coord),
+                "Esta alteração não é possível no estado atual do estágio.");
+    }
+}
