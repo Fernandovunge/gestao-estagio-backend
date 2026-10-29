@@ -7,6 +7,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -16,6 +19,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -76,5 +81,23 @@ class RegistoAcessosServiceTest {
         servico.registar(EventoAcesso.LOGIN_IDENTIFICADOR_DESCONHECIDO, null, "a".repeat(300));
 
         assertThat(guardado().getIdentificador()).hasSize(254);
+    }
+
+    @Test
+    void pesquisaLimitaTamanhoA100EOrdenaPorDataDesc() {
+        servico.pesquisar(null, "coord", null, null, null, null, PageRequest.of(0, 500));
+
+        ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
+        verify(repositorio).pesquisar(eq(null), eq("coord"), eq(null), eq(""), any(), any(), pagina.capture());
+        assertThat(pagina.getValue().getPageSize()).isEqualTo(100);
+        assertThat(pagina.getValue().getSort()).isEqualTo(Sort.by(Sort.Direction.DESC, "criadoEm"));
+    }
+
+    @Test
+    void pesquisaSemIdentificadorPassaVazio() {
+        servico.pesquisar(4L, null, EventoAcesso.LIMITE_IP, null, null, null, PageRequest.of(1, 20));
+
+        verify(repositorio).pesquisar(eq(4L), eq(""), eq(EventoAcesso.LIMITE_IP), eq(""),
+                eq(Instant.EPOCH), eq(Instant.parse("2999-01-01T00:00:00Z")), any());
     }
 }

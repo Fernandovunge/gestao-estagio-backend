@@ -1,6 +1,10 @@
 package com.insutec.gestao_estagios.seguranca.acessos;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +20,11 @@ import java.time.Instant;
  */
 @Service
 public class RegistoAcessosService {
+
+    private static final int TAMANHO_MAXIMO = 100;
+    // Datas de "sem filtro": evitam parâmetros null de tipo incerto no PostgreSQL.
+    private static final Instant SEM_INICIO = Instant.EPOCH;
+    private static final Instant SEM_FIM = Instant.parse("2999-01-01T00:00:00Z");
 
     private final RegistoAcessoRepository repositorio;
     private final Clock relogio;
@@ -50,6 +59,21 @@ public class RegistoAcessosService {
     @Transactional
     public int apagarAnteriores(Instant limite) {
         return repositorio.apagarAnteriores(limite);
+    }
+
+    /** Mais recentes primeiro; no máximo 100 por página. */
+    @Transactional(readOnly = true)
+    public Page<RegistoAcessoResponse> pesquisar(Long usuarioId, String identificador, EventoAcesso evento,
+                                                 String ip, Instant desde, Instant ate, Pageable pageable) {
+        Pageable pagina = PageRequest.of(pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), TAMANHO_MAXIMO),
+                Sort.by(Sort.Direction.DESC, "criadoEm"));
+        return repositorio.pesquisar(usuarioId, vazioSeNull(identificador), evento, vazioSeNull(ip),
+                desde == null ? SEM_INICIO : desde, ate == null ? SEM_FIM : ate, pagina);
+    }
+
+    private static String vazioSeNull(String texto) {
+        return texto == null ? "" : texto.trim();
     }
 
     private static HttpServletRequest pedidoAtual() {
