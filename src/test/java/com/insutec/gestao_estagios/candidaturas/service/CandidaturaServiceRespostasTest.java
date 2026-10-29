@@ -13,6 +13,8 @@ import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.estagios.service.CriacaoEstagio;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +47,8 @@ class CandidaturaServiceRespostasTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
     @Mock private EncerramentoCandidaturas encerramento;
+    @Mock private EstagioRepository estagios;
+    @Mock private CriacaoEstagio criacaoEstagio;
 
     private CandidaturaService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -58,13 +62,24 @@ class CandidaturaServiceRespostasTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, null, null,
-                new CandidaturasProperties(), new CandidaturaMapper(), acesso, encerramento, null);
+                new CandidaturasProperties(), new CandidaturaMapper(), acesso, encerramento, null,
+                estagios, criacaoEstagio);
         vaga = vaga(5, empresa(3), 2);
         candidatura = candidatura(1, vaga, estudante(10), EstadoCandidatura.APROVADA);
         candidatura.setPrazoResposta(Instant.now().plusSeconds(3600));
         lenient().when(candidaturaRepository.findById(1L)).thenReturn(Optional.of(candidatura));
         lenient().when(vagaRepository.findByIdParaAtualizar(5L)).thenReturn(Optional.of(vaga));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void confirmarCriaEstagio() {
+        when(candidaturaRepository.countByVaga_IdAndEstadoIn(5L, CONFIRMADAS)).thenReturn(0L, 1L);
+
+        servico.confirmar(1L, aluno);
+
+        verify(criacaoEstagio).criar(candidatura);
+        assertThat(candidatura.getEstado()).isEqualTo(EstadoCandidatura.CONFIRMADA);
     }
 
     @Test

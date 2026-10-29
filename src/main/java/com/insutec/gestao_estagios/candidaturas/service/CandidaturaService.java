@@ -11,6 +11,9 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.estagios.service.CriacaoEstagio;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteAtual;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
@@ -47,6 +50,8 @@ public class CandidaturaService {
     private final AcessoCandidatura acesso;
     private final EncerramentoCandidaturas encerramento;
     private final ServicoCompatibilidade compatibilidade;
+    private final EstagioRepository estagios;
+    private final CriacaoEstagio criacaoEstagio;
 
     static final String VAGA_PREENCHIDA = "Encerrada automaticamente: a vaga foi preenchida.";
 
@@ -58,7 +63,9 @@ public class CandidaturaService {
                               CandidaturaMapper mapper,
                               AcessoCandidatura acesso,
                               EncerramentoCandidaturas encerramento,
-                              ServicoCompatibilidade compatibilidade) {
+                              ServicoCompatibilidade compatibilidade,
+                              EstagioRepository estagios,
+                              CriacaoEstagio criacaoEstagio) {
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
         this.estudanteAtual = estudanteAtual;
@@ -68,6 +75,8 @@ public class CandidaturaService {
         this.acesso = acesso;
         this.encerramento = encerramento;
         this.compatibilidade = compatibilidade;
+        this.estagios = estagios;
+        this.criacaoEstagio = criacaoEstagio;
     }
 
     /**
@@ -93,6 +102,8 @@ public class CandidaturaService {
         Usuario estudante = c.getEstudante().getUsuario();
         c.mudarPara(EstadoCandidatura.CONFIRMADA, "confirmar", OrigemTransicao.ESTUDANTE, estudante, null);
         candidaturaRepository.save(c);
+        // Fase 4: o estágio nasce aqui; se falhar, a confirmação desfaz-se.
+        criacaoEstagio.criar(c);
         encerramento.retirarOutras(c);
 
         if (confirmadas(vaga) >= vaga.getNumeroVagas()) {
@@ -132,7 +143,8 @@ public class CandidaturaService {
         if (!aberta(vaga)) {
             throw new RegraNegocioException("A vaga não está aberta a candidaturas.");
         }
-        if (candidaturaRepository.existsByEstudante_IdAndEstado(estudante.getId(), EstadoCandidatura.CONFIRMADA)) {
+        // Só um estágio interrompido liberta o estudante para novas candidaturas.
+        if (estagios.existsByEstudante_IdAndEstadoNot(estudante.getId(), EstadoEstagio.INTERROMPIDO)) {
             throw new RegraNegocioException("Já confirmou um estágio e não pode candidatar-se a outras vagas.");
         }
         if (candidaturaRepository.existsByVaga_IdAndEstudante_Id(vagaId, estudante.getId())) {

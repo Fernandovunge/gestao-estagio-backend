@@ -1,0 +1,48 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** O que falta para o estágio começar (spec da Fase 4, §1). Sem acesso à base. */
+public final class Pendencias {
+
+    private Pendencias() {
+    }
+
+    public static List<String> de(Estagio e, SituacaoDocumental docs) {
+        List<String> falta = new ArrayList<>();
+        if (e.getSupervisor() == null) {
+            falta.add("Falta o supervisor.");
+        }
+        if (e.getOrientador() == null) {
+            falta.add("Falta o orientador.");
+        }
+        if (e.getDataInicio() == null || e.getDataFim() == null) {
+            falta.add("Faltam as datas de início e fim.");
+        }
+        if (e.getHorasSemanais() == null || e.getDiasTrabalho() == null || e.getDiasTrabalho().isEmpty()) {
+            falta.add("Faltam as horas semanais e os dias de trabalho.");
+        }
+        if (!docs.documentosValidados()) {
+            List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())
+                    .flatMap(List::stream)
+                    .toList();
+            falta.add("Documentos por validar: " + String.join(", ", nomes));
+        }
+        return falta;
+    }
+
+    /** Em preparação, com a data de início já passada e ainda com pendências. */
+    public static boolean atrasado(Estagio e, List<String> pendencias, LocalDate hoje) {
+        return e.getEstado() == EstadoEstagio.EM_PREPARACAO
+                && e.getDataInicio() != null
+                && hoje.isAfter(e.getDataInicio())
+                && !pendencias.isEmpty();
+    }
+}

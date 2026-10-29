@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.ia.recomendacoes;
 
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
@@ -45,12 +47,14 @@ public class RecomendacaoService {
     private final ServicoCompatibilidade compatibilidade;
     private final VagaService vagaService;
     private final AcessoCandidatura acesso;
+    private final EstagioRepository estagios;
     private final IaProperties propriedades;
 
     public RecomendacaoService(EstudanteAtual estudanteAtual, CandidaturaRepository candidaturas,
                                VagaRepository vagaRepository, RepositorioVetores vetores,
                                ServicoCompatibilidade compatibilidade, VagaService vagaService,
-                               AcessoCandidatura acesso, IaProperties propriedades) {
+                               AcessoCandidatura acesso, IaProperties propriedades,
+                               EstagioRepository estagios) {
         this.estudanteAtual = estudanteAtual;
         this.candidaturas = candidaturas;
         this.vagaRepository = vagaRepository;
@@ -59,6 +63,7 @@ public class RecomendacaoService {
         this.vagaService = vagaService;
         this.acesso = acesso;
         this.propriedades = propriedades;
+        this.estagios = estagios;
     }
 
     @Transactional(readOnly = true)
@@ -70,7 +75,7 @@ public class RecomendacaoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A página não pode ser negativa.");
         }
         Estudante estudante = estudanteAtual.obter(autor);
-        if (candidaturas.existsByEstudante_IdAndEstado(estudante.getId(), EstadoCandidatura.CONFIRMADA)) {
+        if (estagios.existsByEstudante_IdAndEstadoNot(estudante.getId(), EstadoEstagio.INTERROMPIDO)) {
             return vazio(EstadoRecomendacoes.JA_CONFIRMOU, pagina, tamanho);
         }
 

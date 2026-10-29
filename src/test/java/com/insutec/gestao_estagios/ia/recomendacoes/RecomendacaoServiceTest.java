@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.ia.recomendacoes;
 
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
@@ -61,8 +63,9 @@ class RecomendacaoServiceTest {
     private final ServicoCompatibilidade compatibilidade = mock(ServicoCompatibilidade.class);
     private final VagaService vagaService = mock(VagaService.class);
     private final AcessoCandidatura acesso = mock(AcessoCandidatura.class);
+    private final EstagioRepository estagios = mock(EstagioRepository.class);
     private final RecomendacaoService servico = new RecomendacaoService(estudanteAtual, candidaturas, vagaRepository,
-            vetores, compatibilidade, vagaService, acesso, new IaProperties());
+            vetores, compatibilidade, vagaService, acesso, new IaProperties(), estagios);
 
     private final Authentication aluno = autenticacao(5, "ESTUDANTE");
     private Estudante estudante;
@@ -116,11 +119,19 @@ class RecomendacaoServiceTest {
 
     @Test
     void jaConfirmou() {
-        when(candidaturas.existsByEstudante_IdAndEstado(5L, EstadoCandidatura.CONFIRMADA)).thenReturn(true);
+        when(estagios.existsByEstudante_IdAndEstadoNot(5L, EstadoEstagio.INTERROMPIDO)).thenReturn(true);
         RecomendacoesResponse r = servico.recomendadas(aluno, 0, 10);
         assertThat(r.estado()).isEqualTo(EstadoRecomendacoes.JA_CONFIRMOU);
         assertThat(r.itens()).isEmpty();
         assertThat(r.total()).isZero();
+    }
+
+    @Test
+    void estagioInterrompidoVoltaATerRecomendacoes() {
+        when(candidaturas.existsByEstudante_IdAndEstado(5L, EstadoCandidatura.CONFIRMADA)).thenReturn(true);
+        when(estagios.existsByEstudante_IdAndEstadoNot(5L, EstadoEstagio.INTERROMPIDO)).thenReturn(false);
+
+        assertThat(servico.recomendadas(aluno, 0, 10).estado()).isNotEqualTo(EstadoRecomendacoes.JA_CONFIRMOU);
     }
 
     @Test

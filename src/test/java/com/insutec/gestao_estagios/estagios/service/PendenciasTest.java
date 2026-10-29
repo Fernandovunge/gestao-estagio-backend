@@ -1,0 +1,50 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagio;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioPronto;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class PendenciasTest {
+
+    private static final SituacaoDocumental VALIDADOS =
+            new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
+    private static final SituacaoDocumental POR_VALIDAR =
+            new SituacaoDocumental(true, false, List.of("BI"), List.of("Declaração com notas"), List.of("Frequência"));
+
+    @Test
+    void estagioNovoTemQuatroPendenciasMaisDocumentos() {
+        assertThat(Pendencias.de(estagio(1), POR_VALIDAR)).containsExactly(
+                "Falta o supervisor.",
+                "Falta o orientador.",
+                "Faltam as datas de início e fim.",
+                "Faltam as horas semanais e os dias de trabalho.",
+                "Documentos por validar: BI, Declaração com notas, Frequência");
+    }
+
+    @Test
+    void completoEValidadoSemPendencias() {
+        Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        assertThat(Pendencias.de(e, VALIDADOS)).isEmpty();
+    }
+
+    @Test
+    void atrasadoSoEmPreparacaoDepoisDoInicioComPendencias() {
+        Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        List<String> pendentes = List.of("Falta o orientador.");
+
+        assertThat(Pendencias.atrasado(e, pendentes, LocalDate.of(2026, 11, 3))).isTrue();
+        assertThat(Pendencias.atrasado(e, pendentes, LocalDate.of(2026, 11, 2))).isFalse();
+        assertThat(Pendencias.atrasado(e, List.of(), LocalDate.of(2026, 11, 3))).isFalse();
+
+        e.setEstado(EstadoEstagio.EM_CURSO);
+        assertThat(Pendencias.atrasado(e, pendentes, LocalDate.of(2026, 11, 3))).isFalse();
+    }
+}

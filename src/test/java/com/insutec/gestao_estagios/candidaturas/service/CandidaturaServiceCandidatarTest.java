@@ -22,6 +22,8 @@ import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +53,7 @@ class CandidaturaServiceCandidatarTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private DocumentacaoService documentacaoService;
     @Mock private ServicoCompatibilidade compatibilidade;
+    @Mock private EstagioRepository estagios;
 
     private CandidaturaService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -60,7 +63,8 @@ class CandidaturaServiceCandidatarTest {
     @BeforeEach
     void preparar() {
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, estudanteAtual,
-                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null, compatibilidade);
+                documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null, compatibilidade,
+                estagios, null);
         estudante = estudante(10);
         vaga = vaga(5, empresa(3), 2);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
@@ -118,10 +122,19 @@ class CandidaturaServiceCandidatarTest {
 
     @Test
     void quemJaConfirmouNaoSeCandidata() {
-        when(candidaturaRepository.existsByEstudante_IdAndEstado(10L, EstadoCandidatura.CONFIRMADA)).thenReturn(true);
+        when(estagios.existsByEstudante_IdAndEstadoNot(10L, EstadoEstagio.INTERROMPIDO)).thenReturn(true);
 
         assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Já confirmou um estágio e não pode candidatar-se a outras vagas.");
+    }
+
+    @Test
+    void estagioInterrompidoPermiteCandidatar() {
+        lenient().when(candidaturaRepository.existsByEstudante_IdAndEstado(10L, EstadoCandidatura.CONFIRMADA))
+                .thenReturn(true);
+        when(estagios.existsByEstudante_IdAndEstadoNot(10L, EstadoEstagio.INTERROMPIDO)).thenReturn(false);
+
+        assertThat(candidatar().estado()).isEqualTo(EstadoCandidatura.SUBMETIDA);
     }
 
     @Test
