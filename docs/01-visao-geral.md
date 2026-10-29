@@ -4,7 +4,7 @@
 
 O **Gestão de Estágios INSUTEC** é um sistema para organizar todo o ciclo de um estágio curricular:
 desde a criação das contas e do perfil do estudante, passando pelas vagas publicadas pelas empresas,
-até (nas próximas fases) às candidaturas, ao acompanhamento diário, à avaliação e às métricas.
+às candidaturas e à compatibilidade calculada por IA, e (nas próximas fases) ao acompanhamento diário, à avaliação e às métricas.
 
 Este repositório é o **backend**: o "motor" que guarda os dados, aplica as regras e responde aos pedidos.
 Não tem ecrãs. Os ecrãs ficam no **frontend** (projeto Angular em `../gestao-estagios-fd`), que fala com
@@ -16,7 +16,7 @@ flowchart LR
     F -- pedidos HTTP + JSON --> B[Backend Spring Boot<br/>este repositório]
     B --> D[(PostgreSQL<br/>dados)]
     B --> S[[Pasta storage/<br/>PDFs enviados]]
-    B -. Fase 3 .-> IA[Serviço de IA em Python<br/>compatibilidade e recomendações]
+    B --> IA[Serviço de IA em Python<br/>gestao-estagios-ia: vetores para a compatibilidade]
 ```
 
 ## Quem usa o sistema (papéis)
@@ -25,12 +25,12 @@ Cada conta tem um **papel**, que define o que pode fazer.
 
 | Papel | Quem é na vida real | O que pode fazer hoje | Como a conta é criada |
 |---|---|---|---|
-| `ADMIN` | Administrador do sistema | Tudo o que a coordenação faz, mais: aprovar empresas, gerir todas as contas, criar contas da coordenação | Automaticamente no primeiro arranque (dados do `.env`) |
-| `INSTITUICAO` | Coordenação de estágios do INSUTEC | Gerir cursos, orientadores, estudantes, tipos de documento; validar documentos; consultar empresas | Pelo ADMIN |
-| `ORIENTADOR` | Docente que acompanha o estágio pela escola | Consultar o perfil, o CV e os documentos dos estudantes | Pela coordenação ou ADMIN |
-| `ESTUDANTE` | Estudante finalista | Preencher o perfil, competências, idiomas, CV; enviar documentos; ver vagas | Pela coordenação ou ADMIN |
-| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas; criar supervisores | Regista-se sozinha → ADMIN aprova → ativa a conta por convite |
-| `SUPERVISOR` | Funcionário da empresa que acompanha o estagiário no local | Por agora só entra e vê o seu perfil (as funções chegam na Fase 4) | Pela própria empresa |
+| `ADMIN` | Administrador do sistema | Tudo o que a coordenação faz, mais: aprovar empresas, gerir todas as contas, criar contas da coordenação, consultar o registo de acessos, ver o estado da IA | Automaticamente no primeiro arranque (dados do `.env`) |
+| `INSTITUICAO` | Coordenação de estágios do INSUTEC | Gerir cursos, orientadores, estudantes, tipos de documento; validar documentos; consultar empresas e candidaturas | Pelo ADMIN |
+| `ORIENTADOR` | Docente que acompanha o estágio pela escola | Consultar o perfil, o CV e os documentos dos estudantes; acompanhar os estágios atribuídos e deixar observações | Pela coordenação ou ADMIN |
+| `ESTUDANTE` | Estudante finalista | Preencher o perfil, competências, idiomas, CV; enviar documentos; ver vagas e recomendações; candidatar-se e responder a ofertas | Pela coordenação ou ADMIN |
+| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas (com competências e cursos-alvo); criar supervisores; analisar candidaturas, marcar entrevistas e fazer ofertas | Regista-se sozinha → ADMIN aprova → ativa a conta por convite |
+| `SUPERVISOR` | Funcionário da empresa que acompanha o estagiário no local | Validar ou devolver os registos diários do estagiário, dar tarefas, marcar feriados e faltas justificadas | Pela própria empresa |
 
 > **Porquê dois acompanhantes (supervisor + orientador)?** Foi uma decisão de domínio: o supervisor valida as
 > atividades diárias no local de trabalho; o orientador acompanha pela escola e valida a avaliação. Na Fase 5 o
@@ -45,6 +45,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - **Repor senha** (gera nova senha temporária) por quem gere a conta.
 - Ativar / desativar contas. Uma conta desativada fica bloqueada **no pedido seguinte**, mesmo com sessão aberta.
 - Gestão central de todas as contas pelo ADMIN (listar, filtrar, ativar, desativar).
+- **Proteção do login:** bloqueio de 15 minutos após 5 falhas, limite de 20 pedidos por minuto por IP, senha de 12+ caracteres para ADMIN e coordenação, e registo de acessos consultável pelo ADMIN.
 
 ### Estrutura académica
 - **Cursos** da instituição (criar, editar, ativar, desativar).
@@ -67,6 +68,27 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - Registo público de empresas (com validação do NIF) → aprovação pelo ADMIN → **link de convite** (48 h) para definir a senha.
 - A empresa cria **supervisores** e **vagas** (rascunho → publicada → encerrada).
 - Estudantes, coordenação e ADMIN veem as vagas publicadas por empresas aprovadas e ativas.
+- A vaga pode indicar **competências** (obrigatórias ou desejáveis, com nível mínimo) e **cursos-alvo**.
+
+### Candidaturas (Fase 2)
+- O estudante candidata-se a vagas abertas (máx. **5 candidaturas ativas**, desde que tenha os documentos obrigatórios entregues e nenhum rejeitado).
+- A empresa faz a triagem: marca **entrevista**, não seleciona, reprova ou **faz a oferta** com prazo de resposta.
+- O estudante **confirma** ou recusa a oferta; ao confirmar, as outras candidaturas são retiradas automaticamente.
+- Ofertas fora de prazo expiram sozinhas; vagas cheias ou encerradas fecham as candidaturas pendentes.
+- Histórico de cada candidatura; a empresa vê os documentos dos tipos marcados como visíveis.
+
+### Compatibilidade e recomendações (Fase 3)
+- Percentagem de **compatibilidade** estudante ↔ vaga em 4 componentes explicados: semelhança semântica do perfil/CV com a vaga (peso 50), competências (30), alinhamento académico (10) e preferências de trabalho (10).
+- **Vagas recomendadas** para o estudante e ordenação dos candidatos por compatibilidade para a empresa.
+- Os vetores são calculados em segundo plano por um serviço Python; se estiver desligado, o resto do sistema continua a funcionar.
+
+### Estágio e acompanhamento (Fase 4)
+- O estágio nasce **sozinho** quando o estudante confirma a oferta; a empresa indica o supervisor, as datas e o horário; a coordenação atribui o orientador.
+- **Começa sozinho** na data de início, quando não falta nada (incluindo os documentos validados), e **termina sozinho** no dia seguinte à data de fim.
+- O estudante faz um **registo diário** (até 3 dias depois); o supervisor valida ou devolve, um a um ou em lote.
+- **Tarefas** com conclusão por silêncio: o estudante conclui e o supervisor só intervém (reabre) se algo estiver errado.
+- O orientador deixa **observações**; a coordenação pode **interromper** o estágio ou responder a pedidos de interrupção.
+- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 vai usar para a nota base.
 
 ## Roteiro por fases
 
@@ -74,9 +96,10 @@ Cada conta tem um **papel**, que define o que pode fazer.
 |---|---|---|
 | 0 | Estabilizar o projeto inicial (fluxo de empresas/vagas, configuração) | ✅ Concluída |
 | 1 | Contas e perfis (orientadores, supervisores, cursos, perfil do estudante, documentos) | ✅ Concluída |
-| 2 | Candidaturas às vagas | ⏳ Próxima |
-| 3 | IA em Python: compatibilidade estudante ↔ vaga e recomendações | Planeada |
-| 4 | Estágio: supervisor + orientador, atividades diárias | Planeada |
+| 2 | Candidaturas às vagas | ✅ Concluída |
+| 3 | IA em Python: compatibilidade estudante ↔ vaga e recomendações | ✅ Concluída |
+| — | Segurança do login (bloqueio, limite por IP, registo de acessos) | ✅ Concluída |
+| 4 | Estágio: supervisor + orientador, atividades diárias | ✅ Concluída |
 | 5 | Avaliações e documentos do estágio | Planeada |
 | 6 | Notificações (na aplicação e por email) | Planeada |
 | 7 | Métricas e dashboards | Planeada |

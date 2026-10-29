@@ -67,6 +67,7 @@ gestao-estagios/
     │   │   │   └── armazenamento/ Guardar/ler/apagar PDFs, validador de PDF, entidade Ficheiro
     │   │   ├── identity/         Utilizadores, papéis, login, troca/reposição de senha, gestão de contas
     │   │   ├── seguranca/        Bloqueio por falhas, limite por IP (429), registo de acessos (ADMIN)
+    │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, tarefas, observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
     │   │   ├── orientadores/     Docentes orientadores
@@ -79,8 +80,8 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V12 (esquema da base, Flyway)
-    └── test/java/…               Testes unitários (111) com JUnit 5 + Mockito
+    │       └── db/migration/     V1 … V15 (esquema da base, Flyway)
+    └── test/java/…               Testes unitários (477) com JUnit 5 + Mockito
 ```
 
 Cada módulo de negócio segue o mesmo padrão:
@@ -111,13 +112,16 @@ flowchart LR
     vagas --> candidaturas
     ia --> estudantes & vagas & cursos & candidaturas & shared
     estudantes & vagas & cursos & candidaturas --> ia
+    estagios --> candidaturas & estudantes & empresas & supervisores & orientadores & documentos & identity
+    candidaturas & ia --> estagios
 ```
 
 - **`identity/ContaService`** é o ponto único de criação de contas com senha temporária. É usado pelos estudantes, orientadores, supervisores e pelas contas da coordenação.
 - **`ContaService.instituicaoDoAutor`** decide em nome de que instituição se cria um registo: a do utilizador (se for da coordenação) ou o INSUTEC (se for ADMIN).
-- **`documentos/DocumentacaoService.situacao()`** é a regra documental: a Fase 2 usa `podeCandidatar`; a Fase 4 vai usar `documentosValidados`.
+- **`documentos/DocumentacaoService.situacao()`** é a regra documental: a Fase 2 usa `podeCandidatar`; a Fase 4 usa `documentosValidados` para o início do estágio.
 - **`candidaturas/Candidatura.mudarPara()`** é o único sítio onde o estado de uma candidatura muda: valida a transição e grava o histórico.
 - **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
+- **`estagios/`** (Fase 4): `CriacaoEstagio` é chamada por `CandidaturaService.confirmar`; a regra "estágio não interrompido" (`EstagioRepository.existsByEstudante_IdAndEstadoNot`) é usada pelas candidaturas e pelas recomendações (daí `candidaturas & ia --> estagios`). `AcessoEstagio` decide quem vê o quê (404 fora do alcance); `Pendencias` e `ResumoEstagio` são classes puras; `TransicoesEstagioJob` inicia e conclui os estágios.
 - **`seguranca/`**: usado pelo `identity/` (login, troca e reposição de senha) e pelo `SecurityConfig` (filtro do limite por IP). Não depende de outros módulos de negócio.
 - **`ia/`** (Fase 3): `vetores/MarcadorVetores` é chamado pelos serviços de estudantes, vagas e cursos para marcar vetores pendentes (daí as setas para `ia`); `vetores/ProcessadorVetores` trata-os em segundo plano; `compatibilidade/CalculadoraCompatibilidade` compõe a pontuação sem aceder à base; `recomendacoes/RecomendacaoService` serve as rotas. As candidaturas usam `ServicoCompatibilidade` ao candidatar-se.
 
@@ -207,6 +211,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V15__estagios` | Fase 4: `estagio` (um por candidatura confirmada; supervisor, orientador, datas, início efetivo, horas e dias de trabalho, estado), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por data), `registo_tarefa`, `dia_especial`, `tarefa`, `tarefa_historico`, `observacao` |
 | `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |
 | `V13__compatibilidade_ia` | Fase 3: `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo`, `estudante.aceita_deslocar` e `cv_texto*`, `vetor_ia` (um vetor `vector(384)` por estudante, vaga, área da vaga e curso, com estado, modelo, hash do texto e tentativas; índice HNSW para as vagas) |
 | `V12__candidaturas` | Fase 2: `candidatura` (um por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura`, `tipo_documento.visivel_para_empresa` |

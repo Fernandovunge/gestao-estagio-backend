@@ -23,6 +23,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |
 | Candidaturas | [candidaturas.md](candidaturas.md) | `/api/vagas/{id}/candidaturas`, `/api/candidaturas` |
 | Compatibilidade, recomendações e IA | [ia.md](ia.md) | `/api/vagas/recomendadas`, `/api/vagas/{id}/compatibilidade`, `/api/candidaturas/{id}/compatibilidade`, `/api/ia` |
+| Estágio e acompanhamento | [estagios.md](estagios.md) | `/api/estagios`, `/api/registos`, `/api/tarefas`, `/api/dias-especiais`, `/api/observacoes`, `/api/pedidos-interrupcao` |
 | Segurança: registo de acessos (admin) | [seguranca.md](seguranca.md) | `/api/seguranca/acessos` |
 | Saúde da aplicação | — | `GET /actuator/health` (público) → `{"status":"UP"}` |
 

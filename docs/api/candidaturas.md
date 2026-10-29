@@ -96,7 +96,7 @@ As regras são verificadas por esta ordem:
 |---|---|---|
 | 404 | `Vaga não encontrada.` | ID inexistente |
 | 422 | `A vaga não está aberta a candidaturas.` | Não publicada, empresa não aprovada/ativa, ou data-limite ultrapassada (a data-limite conta até ao fim do dia) |
-| 422 | `Já confirmou um estágio e não pode candidatar-se a outras vagas.` | Tem uma candidatura CONFIRMADA |
+| 422 | `Já confirmou um estágio e não pode candidatar-se a outras vagas.` | Tem um estágio que **não** foi interrompido (desde a Fase 4, um estágio interrompido liberta o estudante) |
 | 409 | `Já se candidatou a esta vaga.` | Já existe candidatura (qualquer estado) |
 | 422 | `Atingiu o limite de 5 candidaturas ativas.` | 5 ativas (configurável em `app.candidaturas.max-ativas`) |
 | 422 | `A sua documentação não permite candidatar-se: em falta: …; rejeitados: ….` | Documentos obrigatórios em falta ou rejeitados |
@@ -106,7 +106,8 @@ As regras são verificadas por esta ordem:
 Só para candidaturas `APROVADA`. Ao confirmar:
 
 1. as **outras candidaturas ativas** do estudante passam a `RETIRADA` (as empresas deixam de as ter em curso);
-2. se a vaga ficou cheia, a vaga passa a `ENCERRADA` e as candidaturas ativas restantes passam a `ENCERRADA`.
+2. se a vaga ficou cheia, a vaga passa a `ENCERRADA` e as candidaturas ativas restantes passam a `ENCERRADA`;
+3. **(Fase 4)** nasce o **estágio**, em `EM_PREPARACAO` (ver [estagios.md](estagios.md)).
 
 | Código | Mensagem | Quando |
 |---|---|---|

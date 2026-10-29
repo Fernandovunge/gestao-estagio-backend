@@ -103,6 +103,20 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Chave partilhada (`X-Chave-Servico`) e Python só em `127.0.0.1`** | O serviço de IA não fica exposto na rede e só o Spring o pode usar. |
 | **Coluna `vetor` sem mapeamento JPA (SQL direto)** | O suporte do Hibernate a pgvector exigiria uma biblioteca extra; com SQL direto (`?::vector`) não é preciso. |
 
+### Estágio (Fase 4)
+
+| Decisão | Porquê |
+|---|---|
+| **O estágio nasce na confirmação da oferta, na mesma transação** | Ninguém tem de se lembrar de "criar o estágio"; se a criação falhar, a confirmação desfaz-se. |
+| **Início e conclusão automáticos (tarefa de hora a hora)** | O estado acompanha as datas sem trabalho manual. O início exige não haver pendências, incluindo os documentos validados. Cada estágio é tratado na sua transação: um erro não trava os outros. |
+| **Início efetivo guardado à parte da data de início** | Se o estágio arrancar tarde (por pendências), os dias antes do arranque não contam como faltas. |
+| **Prazo de 3 dias para registar e para corrigir** | Dá margem para fins de semana e esquecimentos, mas obriga a registar enquanto a memória está fresca. Configurável em `app.estagios`. |
+| **Tarefas com conclusão por silêncio** | O supervisor não tem de aprovar cada tarefa (seria burocrático): a conclusão do estudante vale logo, e o supervisor tem 3 dias para a reabrir se estiver errada. As reaberturas contam nos indicadores. |
+| **Validação em lote "tudo ou nada"** | O supervisor sabe sempre o que aconteceu: ou ficaram todos validados, ou nenhum e a resposta diz quais falharam. |
+| **Indicadores calculados no momento, numa classe pura (`ResumoEstagio`)** | Estão sempre atualizados, não há dados duplicados, e as contas testam-se sem base de dados. |
+| **Um estágio interrompido liberta o estudante para novas candidaturas** | A candidatura fica `CONFIRMADA` no histórico, mas o estudante não fica preso a um estágio que acabou. O lugar na vaga continua ocupado. |
+| **ADMIN só lê os estágios** | As decisões ficam com quem acompanha (empresa, supervisor, orientador, coordenação). |
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

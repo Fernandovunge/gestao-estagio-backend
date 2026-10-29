@@ -6,7 +6,7 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **367 testes, 0 falhas**.
+Resultado esperado (estado atual): **477 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|
@@ -114,6 +114,23 @@ de 180 dias e as tentativas sem efeito (mantém os bloqueios em curso); o caminh
 
 Os e2e das fases 1 a 3 arrancam com `--app.seguranca.limite-ip-por-minuto=1000`, porque fazem muitos logins
 seguidos.
+
+## 6.3.3 Percurso completo da Fase 4 (estágio)
+
+```bash
+bash scripts/e2e-fase4.sh
+```
+
+Usa a base `gestao_estagios_e2e_f4` e a tarefa automática de 5 em 5 segundos. Os dias de trabalho são os 7 da
+semana, para o resultado não depender do dia em que corre; para haver dias passados, o início é recuado 14 dias
+por SQL. Verifica: confirmação → estágio com 5 pendências; preparação (404 de outra empresa, 12 meses);
+início automático só depois de validar os documentos; registos (409, prazo, futuro), devolução, correção, lote
+tudo-ou-nada; feriado; tarefas concluídas pelo estudante e reabertas; observações; resumo com números
+exatos; pedido de interrupção recusado; conclusão automática (último dia ainda registável); interrupção que
+liberta novas candidaturas; quem vê o quê.
+
+**Todos os e2e esperam pela linha "Conta inicial de administrador criada"** antes do primeiro pedido: o
+admin é criado logo **depois** de "Started", e um login demasiado cedo dava 401 de vez em quando.
 
 ## 6.4 Testes manuais
 

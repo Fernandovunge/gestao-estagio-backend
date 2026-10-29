@@ -1,6 +1,6 @@
 # 7. Estado, limitações e próximas fases
 
-## 7.1 Estado atual (2026-10-27)
+## 7.1 Estado atual (2026-10-29)
 
 | Fase | Estado | Entregue |
 |---|---|---|
@@ -8,8 +8,8 @@
 | 1 — Contas e perfis | ✅ | Migrations V9 e V10; orientadores, supervisores, cursos, perfil do estudante, competências, CV, documentos com validação, `/api/me`, gestão central de contas; 111 testes unitários; e2e `scripts/e2e-fase1.sh` |
 | 2 — Candidaturas | ✅ | Migration V12; candidatura com triagem, entrevista, oferta com prazo, confirmação; retiradas, vaga preenchida e expiração automáticas; histórico; documentos visíveis para a empresa; 210 testes unitários; e2e `scripts/e2e-fase2.sh` |
 | 3 — Compatibilidade (IA) | ✅ | Serviço Python `gestao-estagios-ia` (vetores com sentence-transformers, texto do CV com pypdf); migration V13 (pgvector `vetor_ia`, competências e cursos-alvo da vaga, `aceitaDeslocar`); vetores em segundo plano; compatibilidade em 4 componentes explicada; recomendações; ordenação dos candidatos; 325 testes unitários + 24 em Python; e2e `scripts/e2e-fase3.sh` |
-
 | Segurança do login | ✅ | Migration V14; bloqueio de 15 min após 5 falhas (por identificador, também inexistente); limite de 20 pedidos/min por IP (429); senha de 12+ para ADMIN e coordenação; registo de acessos para o ADMIN (`/api/seguranca/acessos`, 180 dias); e2e `scripts/e2e-seguranca.sh` |
+| 4 — Estágio | ✅ | Migration V15; estágio criado na confirmação; preparação (empresa) e orientador (coordenação); início e conclusão automáticos; registo diário com prazos, devolução e validação em lote; dias especiais; tarefas com conclusão por silêncio; observações do orientador; interrupção e pedidos; resumo com indicadores; 477 testes unitários; e2e `scripts/e2e-fase4.sh` |
 
 ## 7.2 Limitações conhecidas
 
@@ -30,6 +30,9 @@ inconsistências a corrigir numa fase próxima.
 | Notificações das candidaturas | Entrevista marcada, oferta aprovada, prazo e expiração aparecem só na candidatura (`GET /api/candidaturas/minhas`); o histórico já guarda os acontecimentos | Fase 6 |
 | Desativar uma empresa ou um estudante | As candidaturas em curso não mudam automaticamente | A decidir |
 | Estado `CANCELADA` da vaga | Existe na base, mas não há rota para cancelar | A decidir |
+| Notificações do estágio | Início, conclusão, devoluções, tarefas e pedidos de interrupção aparecem só na API e no histórico | Fase 6 |
+| Lugar da vaga depois de uma interrupção | Continua ocupado; a vaga não reabre sozinha | A decidir |
+| Mudar a data de início depois de começar | Só a data de fim muda durante o estágio | A decidir |
 | Segundo fator (TOTP) para ADMIN e coordenação | Só senha. Desenho já pensado: código de uma aplicação (Google/Microsoft Authenticator), obrigatório, ativado por QR no primeiro acesso, 10 códigos de recuperação, outro ADMIN repõe | Melhoria posterior |
 | Login do ADMIN só a partir da rede do INSUTEC | O ADMIN pode entrar de qualquer rede | Melhoria posterior (produção) |
 | Desbloquear antes dos 15 minutos | Não há botão "desbloquear"; repor a senha tem o mesmo efeito | A decidir |
@@ -61,8 +64,7 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
-| 4 — Estágio | Associação estudante + vaga + supervisor + orientador a partir de uma candidatura **CONFIRMADA**; registo de atividades diárias validadas pelo supervisor. Início exige `documentosValidados`. | — |
-| 5 — Avaliações | Nota base calculada automaticamente a partir das atividades e relatórios; o orientador valida e dá parecer | — |
+| 5 — Avaliações | Nota base calculada automaticamente a partir do resumo do estágio (`GET /api/estagios/{id}/resumo`) e dos relatórios; o orientador valida e dá parecer | Pesos dos indicadores na nota base |
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
 

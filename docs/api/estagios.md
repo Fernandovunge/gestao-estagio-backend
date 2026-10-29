@@ -1,0 +1,280 @@
+# Estágio e acompanhamento — `/api/estagios` (Fase 4)
+
+[← Guia da API](README.md)
+
+O estágio nasce **automaticamente** quando o estudante confirma uma oferta (`POST /api/candidaturas/{id}/confirmar`).
+
+| Quem | O que faz |
+|---|---|
+| Empresa | Prepara o estágio |
+| Coordenação | Atribui o orientador |
+| Estudante | Regista o dia a dia |
+| Supervisor | Valida os registos e dá tarefas |
+| Orientador | Deixa observações |
+
+O estágio começa e termina sozinho.
+
+## Estados
+
+| Estado | Como se chega |
+|---|---|
+| `EM_PREPARACAO` | Criado com a confirmação |
+| `EM_CURSO` | Automático, quando chega a data de início **e** não há pendências |
+| `CONCLUIDO` | Automático, no dia seguinte à data de fim |
+| `INTERROMPIDO` | Pela coordenação, com motivo (por iniciativa própria ou ao aceitar um pedido) |
+
+A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). O início pode, por isso, acontecer até uma hora depois de tudo ficar pronto.
+
+**Pendências** (lista `pendencias` no detalhe, só em preparação):
+- `Falta o supervisor.`
+- `Falta o orientador.`
+- `Faltam as datas de início e fim.`
+- `Faltam as horas semanais e os dias de trabalho.`
+- `Documentos por validar: …`
+
+**Atrasado** (`atrasado: true`): ainda em preparação, a data de início já passou e há pendências.
+
+## Quem vê o quê
+
+| Perfil | Estágios que vê | Pode fazer |
+|---|---|---|
+| ESTUDANTE | O seu | Registos, concluir tarefas, pedir interrupção |
+| EMPRESA | Os da sua empresa | Preparação, trocar supervisor, data de fim, pedir interrupção |
+| SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar e devolver registos, dias especiais, tarefas |
+| ORIENTADOR | Aqueles em que é o orientador atual | Observações |
+| INSTITUICAO | Os dos estudantes da sua instituição | Orientador, interromper, responder a pedidos |
+| ADMIN | Todos | Só leitura |
+
+Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede dá **404**.
+
+## Rotas
+
+| Verbo | Rota | Acesso |
+|---|---|---|
+| GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
+| GET | `/api/estagios/meu` | ESTUDANTE |
+| GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
+| PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
+| PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso) |
+| PATCH | `/api/estagios/{id}/orientador` | INSTITUICAO |
+| POST | `/api/estagios/{id}/interromper` | INSTITUICAO |
+| POST · GET | `/api/estagios/{id}/pedidos-interrupcao` | ESTUDANTE, EMPRESA · todos |
+| POST | `/api/pedidos-interrupcao/{id}/aceitar` · `/recusar` | INSTITUICAO |
+| POST · GET | `/api/estagios/{id}/registos` | ESTUDANTE · todos (`?de=&ate=&estado=`) |
+| PUT | `/api/registos/{id}` | ESTUDANTE |
+| POST | `/api/registos/{id}/validar` · `/devolver` | SUPERVISOR |
+| POST | `/api/estagios/{id}/registos/validar-lote` | SUPERVISOR |
+| GET · POST | `/api/estagios/{id}/dias-especiais` | Todos · SUPERVISOR |
+| DELETE | `/api/dias-especiais/{id}` | SUPERVISOR |
+| GET · POST | `/api/estagios/{id}/tarefas` | Todos (`?estado=`) · SUPERVISOR |
+| GET · PUT | `/api/tarefas/{id}` | Todos · SUPERVISOR |
+| POST | `/api/tarefas/{id}/concluir` | ESTUDANTE, SUPERVISOR |
+| POST | `/api/tarefas/{id}/reabrir` · `/cancelar` | SUPERVISOR |
+| GET · POST | `/api/estagios/{id}/observacoes` | Todos (`?registoId=`) · ORIENTADOR |
+| PUT · DELETE | `/api/observacoes/{id}` | O autor, nas primeiras 24 h |
+
+---
+
+## Estágio
+
+### `GET /api/estagios/{id}` — Detalhe
+
+```json
+{
+  "id": 3, "estado": "EM_PREPARACAO",
+  "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
+  "vaga": { "id": 5, "nome": "Backend Java" }, "empresa": { "id": 2, "nome": "Tech Angola" },
+  "supervisor": { "id": 12, "nome": "Carlos Supervisor" }, "orientador": null,
+  "dataInicio": "2026-11-02", "dataFim": "2027-01-29", "inicioEfetivo": null,
+  "horasSemanais": 40, "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"],
+  "atrasado": false, "pendencias": ["Falta o orientador."],
+  "pedidoInterrupcaoAberto": false, "motivoInterrupcao": null
+}
+```
+
+`inicioEfetivo` é o dia em que passou a `EM_CURSO`. Os dias anteriores nunca contam como faltas.
+
+### `PUT /api/estagios/{id}/preparacao` — Preparar (empresa)
+
+Só em `EM_PREPARACAO`; pode repetir-se.
+
+```json
+{ "supervisorId": 12, "dataInicio": "2026-11-02", "dataFim": "2027-01-29",
+  "horasSemanais": 40, "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"] }
+```
+
+| Código | Mensagem |
+|---|---|
+| 400 | Campo em falta; `As horas semanais devem estar entre 4 e 40.`; `Indique pelo menos um dia de trabalho.` |
+| 422 | `Só é possível preparar um estágio em preparação.` |
+| 422 | `O supervisor tem de ser um supervisor ativo da sua empresa.` |
+| 422 | `A data de fim tem de ser depois da data de início.` |
+| 422 | `O estágio não pode durar mais de 12 meses.` |
+| 422 | `A data de início não pode ser anterior à confirmação da candidatura.` |
+| 422 | `Os dias de trabalho não podem repetir-se.` |
+
+### Alterações
+
+| Rota | Corpo | Regras |
+|---|---|---|
+| `PATCH /{id}/supervisor` (empresa) | `{ "supervisorId": 13 }` | Só em curso; o supervisor anterior deixa de ver o estágio |
+| `PATCH /{id}/data-fim` (empresa) | `{ "dataFim": "2027-02-28" }` | Só em curso; não antes de hoje (`A data de fim não pode ser anterior a hoje.`) |
+| `PATCH /{id}/orientador` (coordenação) | `{ "orientadorId": 5 }` | Em preparação ou em curso; orientador ativo da instituição do estudante |
+
+Fora do estado certo a resposta é 422 `Esta alteração não é possível no estado atual do estágio.` Cada alteração fica no histórico (`GET /{id}/historico`), com evento, origem, autor e detalhe (por exemplo `"Ana → Carlos"`).
+
+### Interrupção
+
+- **`POST /{id}/interromper`** (coordenação), com `{ "motivo": "…10 a 1000 caracteres…" }`.
+  - O estágio passa a `INTERROMPIDO`.
+  - Se houver um pedido aberto, fica aceite.
+- **`POST /{id}/pedidos-interrupcao`** (estudante ou empresa), com o mesmo corpo. Responde **201**.
+  - Só um pedido aberto de cada vez; um segundo dá 409 `Já existe um pedido de interrupção aberto para este estágio.`
+- **`POST /api/pedidos-interrupcao/{id}/aceitar`**: corpo opcional `{ "resposta": "…" }`. O estágio é interrompido com o motivo do pedido.
+- **`POST /api/pedidos-interrupcao/{id}/recusar`**: `{ "resposta": "…5 a 1000…" }` obrigatória.
+- **Erros comuns:**
+  - 422 `O estágio já terminou.`
+  - 422 `Este pedido já foi respondido.`
+  - 404 `Pedido não encontrado.`
+
+**Depois de uma interrupção o estudante pode voltar a candidatar-se** a outras vagas. A candidatura de origem continua `CONFIRMADA` e o lugar na vaga continua ocupado.
+
+---
+
+## Registo diário
+
+### `POST /api/estagios/{id}/registos` — Registar um dia (estudante)
+
+```json
+{ "data": "2026-11-10", "atividades": "Implementei o ecrã de login.", "horas": 7.5, "tarefaIds": [7] }
+```
+
+- `atividades`: de 10 a 2000 caracteres.
+- `horas`: de 0,5 a 12, em meias horas.
+- `tarefaIds`: opcional; só tarefas `ABERTA` deste estágio.
+- Responde **201** com o registo:
+
+```json
+{ "id": 21, "data": "2026-11-10", "atividades": "…", "horas": 7.5, "estado": "SUBMETIDO",
+  "noPrazo": true, "diaDeTrabalho": true, "comentarioDevolucao": null,
+  "submetidoEm": "…", "devolvidoEm": null, "validadoEm": null, "prazoCorrecao": null,
+  "tarefas": [ { "id": 7, "nome": "Ecrã de login" } ] }
+```
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 422 | `O estágio não está em curso.` | Em preparação ou interrompido. **Concluído aceita** os últimos dias, dentro do prazo |
+| 422 | `A data está fora do período do estágio.` | Antes do início efetivo ou depois do fim |
+| 422 | `Não é possível registar dias futuros.` | |
+| 422 | `O prazo para registar este dia terminou.` | Mais de **3 dias** depois da data (hora de Luanda): o dia 10 regista-se até ao fim do dia 13 |
+| 422 | `Este dia está marcado como dia especial.` | Feriado ou falta justificada |
+| 409 | `Já existe um registo para este dia.` | Um registo por data |
+| 422 | `As horas devem ser em meias horas.` | Ex.: 7,3 |
+| 422 | `Só pode ligar tarefas abertas deste estágio.` | |
+
+Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta como horas extra (`diaDeTrabalho: false`).
+
+### `PUT /api/registos/{id}` — Corrigir (estudante)
+
+- **Quando se pode:** enquanto `SUBMETIDO`, ou `DEVOLVIDO` dentro de **3 dias** a contar da devolução (o fim vem em `prazoCorrecao`). Um devolvido corrigido volta a `SUBMETIDO`.
+- **A data não muda.**
+- **Erros:**
+  - 422 `Um registo validado não pode ser alterado.`
+  - 422 `O prazo para corrigir este registo terminou.`
+
+### Decisão do supervisor
+
+- **Validar:** `POST /api/registos/{id}/validar`.
+- **Devolver:** `POST /api/registos/{id}/devolver`, com `{ "comentario": "…5 a 1000…" }`.
+  - Os dois só se aplicam a registos `SUBMETIDO`; caso contrário dá 422 `Só é possível decidir registos submetidos.`
+  - Continuam possíveis depois de o estágio terminar.
+- **Validar em lote:** `POST /api/estagios/{id}/registos/validar-lote`, com `{ "ids": [21, 22] }` (até 100).
+  - É **tudo ou nada**: se algum id não for um registo submetido deste estágio, nenhum é validado.
+  - O erro é 422 `Alguns registos não podem ser validados: 22, 99.`
+
+---
+
+## Dias especiais (supervisor)
+
+`POST /api/estagios/{id}/dias-especiais`, com `{ "data": "2026-12-25", "tipo": "FERIADO_DISPENSA", "nota": "Natal" }`.
+
+- **Tipos:**
+  - `FERIADO_DISPENSA`: o dia não é esperado.
+  - `FALTA_JUSTIFICADA`: não penaliza.
+- **Datas:** dentro do período do estágio; podem ser futuras.
+
+**Erros:**
+- 409 `Este dia já está marcado.`
+- 422 `Este dia já tem um registo.` (o supervisor decide primeiro o registo)
+- 422 `A data está fora do período do estágio.`
+- 422 `O estágio já terminou.` (também ao apagar)
+
+---
+
+## Tarefas — conclusão por silêncio
+
+O supervisor cria a tarefa com `{ "titulo": "…3 a 150…", "descricao": "…", "dataPrevista": "2026-11-13" }`. A data prevista não pode ser anterior a hoje.
+
+| Ação | Quem | Efeito |
+|---|---|---|
+| `concluir` | Estudante | Passa logo a `CONCLUIDA`. `noPrazo` = concluída até ao fim do dia previsto (hora de Luanda). O supervisor pode **reabrir durante 3 dias** (`podeReabrirAte`) |
+| `concluir` | Supervisor | `CONCLUIDA` definitiva (`podeReabrirAte: null`) |
+| `reabrir` | Supervisor | `{ "motivo": "…" }`. Volta a `ABERTA`, `reaberturas + 1`; possível mesmo com o estágio terminado |
+| `cancelar` | Supervisor | `{ "motivo": "…" }`. Só tarefas abertas |
+
+Assim o supervisor **não precisa de aprovar todas as tarefas**: só intervém quando há algo errado.
+
+`GET /api/tarefas/{id}` mostra a tarefa, os registos ligados e o histórico (`CRIADA`, `CONCLUIDA`, `REABERTA`, `CANCELADA`).
+
+**Erros:**
+- 422 `A tarefa não está aberta.`
+- 422 `Só é possível alterar tarefas abertas.`
+- 422 `Só é possível reabrir tarefas concluídas pelo estudante há menos de 3 dias.`
+- 422 `A data prevista não pode ser anterior a hoje.`
+- 422 `O estágio já terminou.`
+
+---
+
+## Observações (orientador)
+
+`POST /api/estagios/{id}/observacoes`, com `{ "texto": "…3 a 2000…", "registoId": 21 }` (o `registoId` é opcional). É possível em qualquer estado, incluindo depois de o estágio terminar.
+
+O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois disso dá 422 `Só pode alterar as suas observações nas primeiras 24 horas.`
+
+---
+
+## Resumo — `GET /api/estagios/{id}/resumo`
+
+É calculado no momento e alimenta a nota base da Fase 5.
+
+```json
+{
+  "diasPrevistos": 14, "diasComRegisto": 12, "faltasJustificadas": 1, "diasEmFalta": 1,
+  "assiduidade": 92.3, "pontualidade": 100.0,
+  "horasValidadas": 88.0, "horasSubmetidas": 96.0, "horasPrevistas": 85.7, "horasExtra": 4.0,
+  "registos": { "submetidos": 1, "validados": 11, "devolvidos": 0, "devolvidosNaoCorrigidos": 0 },
+  "tarefas": { "atribuidas": 5, "concluidas": 3, "concluidasNoPrazo": 2, "canceladas": 0, "abertasAtrasadas": 1, "reaberturas": 1 },
+  "observacoes": 4
+}
+```
+
+| Indicador | Cálculo |
+|---|---|
+| `diasPrevistos` | Dias de trabalho de `inicioEfetivo` até hoje (ou até ao fim), sem os dias especiais |
+| `diasComRegisto` | Dias previstos com registo submetido, validado ou devolvido ainda no prazo de correção |
+| `diasEmFalta` | Dias previstos sem registo e com o prazo de 3 dias já passado. Os dias ainda no prazo **não** contam |
+| `assiduidade` | `diasComRegisto ÷ (diasComRegisto + diasEmFalta)`, em %; `null` se não houver dias |
+| `pontualidade` | Registos feitos no prazo ÷ total de registos, em % |
+| `horasPrevistas` | `horasSemanais × dias decorridos ÷ 7` |
+| `horasExtra` | Horas validadas em dias fora dos dias de trabalho |
+
+## Como testar (resumo)
+
+1. **Confirmação:** confirmar uma oferta → `GET /api/estagios/meu` → `EM_PREPARACAO` com pendências.
+2. **Preparação:** a empresa prepara, a coordenação atribui o orientador e valida os documentos.
+3. **Início:** até 1 h depois (ou 5 s no e2e) o estágio fica `EM_CURSO`.
+4. **Dia a dia:** registar o dia → o supervisor devolve → o estudante corrige → o supervisor valida.
+5. **Tarefas:** o supervisor cria uma tarefa → o estudante conclui → o supervisor reabre.
+6. **Resumo:** `GET /resumo`.
+
+O percurso completo está em `scripts/e2e-fase4.sh`.

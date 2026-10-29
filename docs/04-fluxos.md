@@ -282,6 +282,45 @@ sequenceDiagram
 - **CV ilegível** (digitalizado ou danificado): o perfil é calculado sem o CV.
 - **Modelo diferente** do configurado: nada é gravado (os vetores de modelos diferentes não se comparam).
 
+## 4.6.3 Estágio: do nascimento à conclusão (Fase 4)
+
+```mermaid
+stateDiagram-v2
+    [*] --> EM_PREPARACAO: estudante confirma a oferta
+    EM_PREPARACAO --> EM_CURSO: tarefa automática — data de início chegou e não há pendências
+    EM_CURSO --> CONCLUIDO: tarefa automática — dia seguinte à data de fim
+    EM_PREPARACAO --> INTERROMPIDO: coordenação (direto ou ao aceitar um pedido)
+    EM_CURSO --> INTERROMPIDO: coordenação
+    CONCLUIDO --> [*]
+    INTERROMPIDO --> [*]
+```
+
+**Preparação:** a empresa indica supervisor, datas, horas semanais e dias de trabalho; a coordenação atribui o orientador; a coordenação valida os documentos obrigatórios. Enquanto faltar alguma coisa, o detalhe mostra as `pendencias`; se a data de início passar, o estágio aparece como **atrasado**.
+
+**Dia a dia:**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Es as Estudante
+    actor Su as Supervisor
+    actor Or as Orientador
+    participant API as Backend
+
+    Es->>API: POST /estagios/{id}/registos (até 3 dias depois)
+    Su->>API: POST /registos/{id}/devolver (comentário)
+    Es->>API: PUT /registos/{id} (até 3 dias depois da devolução) → SUBMETIDO
+    Su->>API: POST /estagios/{id}/registos/validar-lote
+    Su->>API: POST /estagios/{id}/tarefas
+    Es->>API: POST /tarefas/{id}/concluir → CONCLUIDA logo
+    Su-->>API: (opcional, 3 dias) POST /tarefas/{id}/reabrir
+    Or->>API: POST /estagios/{id}/observacoes
+```
+
+- Um registo devolvido e não corrigido em 3 dias fica fixo e esse dia conta como falta.
+- Um dia marcado como feriado ou falta justificada não se regista e não conta como esperado.
+- O `GET /estagios/{id}/resumo` junta tudo em indicadores (assiduidade, pontualidade, horas, tarefas) para a nota base da Fase 5.
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

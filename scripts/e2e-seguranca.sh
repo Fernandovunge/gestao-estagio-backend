@@ -71,9 +71,10 @@ STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
   "--app.seguranca.limpeza-acessos-cron=*/5 * * * * *" >"$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 1 60); do
-  grep -qE "Started GestaoEstagios|APPLICATION FAILED" "$LOG" && break; sleep 1
+  grep -qE "Conta inicial de administrador criada|APPLICATION FAILED" "$LOG" && break; sleep 1
 done
-grep -q "Started GestaoEstagios" "$LOG" || { echo "A aplicação não arrancou"; tail -30 "$LOG"; exit 1; }
+# O admin inicial é criado logo depois de "Started": esperar por ele evita um 401 no primeiro login.
+grep -q "Conta inicial de administrador criada" "$LOG" || { echo "A aplicação não arrancou"; tail -30 "$LOG"; exit 1; }
 
 SENHA="SenhaForte#2026"
 

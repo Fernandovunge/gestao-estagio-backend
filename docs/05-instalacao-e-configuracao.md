@@ -131,6 +131,12 @@ sem proxy qualquer pessoa o poderia falsificar.
 O limite por IP fica só em memória (recomeça ao reiniciar a aplicação); o bloqueio por falhas fica na base de
 dados (sobrevive a reinícios).
 
+### Estágio (Fase 4)
+
+Em `app.estagios`: `prazo-registo-dias` (3), `prazo-correcao-dias` (3), `prazo-reabrir-tarefa-dias` (3),
+`prazo-editar-observacao-horas` (24), `duracao-maxima-meses` (12) e `transicoes-cron` (`0 5 * * * *`, de hora a
+hora, hora de Luanda: início e conclusão automáticos).
+
 ## 5.7 Gerar o pacote para instalar noutro servidor
 
 ```bash
