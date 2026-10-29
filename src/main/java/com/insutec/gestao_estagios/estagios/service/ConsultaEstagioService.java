@@ -1,0 +1,117 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
+import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.HistoricoEstagioResponse;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.estagios.repository.HistoricoEstagioRepository;
+import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
+import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+
+/** Leitura do estágio: lista por perfil, detalhe com pendências e histórico. */
+@Service
+public class ConsultaEstagioService {
+
+    private final EstagioRepository estagioRepository;
+    private final HistoricoEstagioRepository historicoRepository;
+    private final PedidoInterrupcaoRepository pedidoRepository;
+    private final DocumentacaoService documentacaoService;
+    private final AcessoEstagio acesso;
+    private final UsuarioAtual usuarioAtual;
+    private final EmpresaAtual empresaAtual;
+    private final ContaService contaService;
+    private final Clock relogio;
+
+    public ConsultaEstagioService(EstagioRepository estagioRepository,
+                                  HistoricoEstagioRepository historicoRepository,
+                                  PedidoInterrupcaoRepository pedidoRepository,
+                                  DocumentacaoService documentacaoService,
+                                  AcessoEstagio acesso,
+                                  UsuarioAtual usuarioAtual,
+                                  EmpresaAtual empresaAtual,
+                                  ContaService contaService,
+                                  Clock relogio) {
+        this.estagioRepository = estagioRepository;
+        this.historicoRepository = historicoRepository;
+        this.pedidoRepository = pedidoRepository;
+        this.documentacaoService = documentacaoService;
+        this.acesso = acesso;
+        this.usuarioAtual = usuarioAtual;
+        this.empresaAtual = empresaAtual;
+        this.contaService = contaService;
+        this.relogio = relogio;
+    }
+
+    /** O âmbito vem do papel de quem pede. */
+    @Transactional(readOnly = true)
+    public Page<EstagioResponse> listar(Authentication autor, EstadoEstagio estado, boolean atrasado,
+                                        Pageable pageable) {
+        Long estudante = null, empresa = null, supervisor = null, orientador = null, instituicao = null;
+        if (UsuarioAtual.temPapel(autor, "ADMIN")) {
+            // todos
+        } else if (UsuarioAtual.temPapel(autor, "INSTITUICAO")) {
+            instituicao = contaService.instituicaoDoAutor(autor).getId();
+        } else if (UsuarioAtual.temPapel(autor, "EMPRESA")) {
+            empresa = empresaAtual.obter(autor).getId();
+        } else if (UsuarioAtual.temPapel(autor, "SUPERVISOR")) {
+            supervisor = usuarioAtual.id(autor);
+        } else if (UsuarioAtual.temPapel(autor, "ORIENTADOR")) {
+            orientador = usuarioAtual.id(autor);
+        } else {
+            estudante = usuarioAtual.id(autor);
+        }
+        return estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
+                        estado, atrasado, hoje(), pageable)
+                .map(this::paraResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public EstagioResponse meu(Authentication autor) {
+        return estagioRepository.findFirstByEstudante_IdOrderByIdDesc(usuarioAtual.id(autor))
+                .map(this::paraResponse)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Ainda não tem um estágio."));
+    }
+
+    @Transactional(readOnly = true)
+    public EstagioResponse detalhe(Long id, Authentication autor) {
+        return paraResponse(acesso.paraLeitura(id, autor));
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoricoEstagioResponse> historico(Long id, Authentication autor) {
+        Estagio e = acesso.paraLeitura(id, autor);
+        return historicoRepository.findByEstagio_IdOrderByCriadoEmAscIdAsc(e.getId()).stream()
+                .map(EstagioMapper::paraResponse)
+                .toList();
+    }
+
+    /** Resposta completa; as pendências só se calculam em preparação. */
+    public EstagioResponse paraResponse(Estagio e) {
+        List<String> pendencias = e.getEstado() == EstadoEstagio.EM_PREPARACAO
+                ? Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()))
+                : List.of();
+        boolean pedidoAberto = !e.getEstado().finalizado()
+                && pedidoRepository.findByEstagio_IdAndEstado(e.getId(), EstadoPedido.ABERTO).isPresent();
+        return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto);
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
+    }
+}

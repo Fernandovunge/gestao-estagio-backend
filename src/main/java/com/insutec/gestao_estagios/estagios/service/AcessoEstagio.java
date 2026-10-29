@@ -1,0 +1,112 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * Obtém o estágio verificando quem pede (spec da Fase 4, §9). Fora do
+ * alcance responde 404, para não revelar que o estágio existe. As variantes
+ * de escrita bloqueiam a linha.
+ */
+@Component
+public class AcessoEstagio {
+
+    private final EstagioRepository estagioRepository;
+    private final UsuarioAtual usuarioAtual;
+    private final EmpresaAtual empresaAtual;
+    private final ContaService contaService;
+
+    public AcessoEstagio(EstagioRepository estagioRepository, UsuarioAtual usuarioAtual,
+                         EmpresaAtual empresaAtual, ContaService contaService) {
+        this.estagioRepository = estagioRepository;
+        this.usuarioAtual = usuarioAtual;
+        this.empresaAtual = empresaAtual;
+        this.contaService = contaService;
+    }
+
+    /** Qualquer perfil envolvido no estágio, a coordenação da instituição ou o ADMIN. */
+    public Estagio paraLeitura(Long id, Authentication autor) {
+        return obter(id, estagioRepository::findById, e -> podeLer(e, autor));
+    }
+
+    public Estagio doEstudante(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehEstudante(e, autor));
+    }
+
+    public Estagio daEmpresa(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehEmpresa(e, autor));
+    }
+
+    public Estagio doSupervisor(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehSupervisor(e, autor));
+    }
+
+    public Estagio doOrientador(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehOrientador(e, autor));
+    }
+
+    public Estagio daCoordenacao(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehCoordenacao(e, autor));
+    }
+
+    /** Estudante ou empresa do estágio (ex.: pedido de interrupção). */
+    public Estagio doEstudanteOuEmpresa(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehEstudante(e, autor) || ehEmpresa(e, autor));
+    }
+
+    /** Usado também por quem decide entre estudante e supervisor (ex.: concluir uma tarefa). */
+    public boolean ehEstudante(Estagio e, Authentication autor) {
+        return UsuarioAtual.temPapel(autor, "ESTUDANTE")
+                && e.getEstudante().getId().equals(usuarioAtual.id(autor));
+    }
+
+    public boolean ehSupervisor(Estagio e, Authentication autor) {
+        return UsuarioAtual.temPapel(autor, "SUPERVISOR") && e.getSupervisor() != null
+                && e.getSupervisor().getId().equals(usuarioAtual.id(autor));
+    }
+
+    private boolean ehEmpresa(Estagio e, Authentication autor) {
+        return UsuarioAtual.temPapel(autor, "EMPRESA")
+                && e.getEmpresa().getId().equals(empresaAtual.obter(autor).getId());
+    }
+
+    private boolean ehOrientador(Estagio e, Authentication autor) {
+        return UsuarioAtual.temPapel(autor, "ORIENTADOR") && e.getOrientador() != null
+                && e.getOrientador().getId().equals(usuarioAtual.id(autor));
+    }
+
+    private boolean ehCoordenacao(Estagio e, Authentication autor) {
+        if (!UsuarioAtual.temPapel(autor, "INSTITUICAO") || e.getEstudante().getInstituicao() == null) {
+            return false;
+        }
+        return Objects.equals(e.getEstudante().getInstituicao().getId(),
+                contaService.instituicaoDoAutor(autor).getId());
+    }
+
+    private boolean podeLer(Estagio e, Authentication autor) {
+        return UsuarioAtual.temPapel(autor, "ADMIN")
+                || ehEstudante(e, autor) || ehEmpresa(e, autor) || ehSupervisor(e, autor)
+                || ehOrientador(e, autor) || ehCoordenacao(e, autor);
+    }
+
+    private Estagio paraEscrita(Long id, Predicate<Estagio> permitido) {
+        return obter(id, estagioRepository::findByIdParaAtualizar, permitido);
+    }
+
+    private static Estagio obter(Long id, Function<Long, Optional<Estagio>> leitura, Predicate<Estagio> permitido) {
+        return leitura.apply(id)
+                .filter(permitido)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Estágio não encontrado."));
+    }
+}
