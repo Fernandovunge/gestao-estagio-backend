@@ -1,0 +1,104 @@
+package com.insutec.gestao_estagios.estagios.entity;
+
+import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
+import com.insutec.gestao_estagios.empresas.entity.Empresa;
+import com.insutec.gestao_estagios.estudantes.entity.Estudante;
+import com.insutec.gestao_estagios.orientadores.entity.Orientador;
+import com.insutec.gestao_estagios.supervisores.entity.Supervisor;
+import com.insutec.gestao_estagios.vagas.entity.Vaga;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.Set;
+
+/** Estágio nascido de uma candidatura confirmada (spec da Fase 4). */
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "estagio")
+public class Estagio {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "candidatura_id", nullable = false, unique = true)
+    private Candidatura candidatura;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "estudante_id", nullable = false)
+    private Estudante estudante;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "vaga_id", nullable = false)
+    private Vaga vaga;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id", nullable = false)
+    private Empresa empresa;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supervisor_id")
+    private Supervisor supervisor;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "orientador_id")
+    private Orientador orientador;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private EstadoEstagio estado;
+
+    @Column(name = "data_inicio")
+    private LocalDate dataInicio;
+
+    @Column(name = "data_fim")
+    private LocalDate dataFim;
+
+    /** Dia em que passou a EM_CURSO; os dias antes não contam como faltas. */
+    @Column(name = "inicio_efetivo")
+    private LocalDate inicioEfetivo;
+
+    @Column(name = "horas_semanais")
+    private Integer horasSemanais;
+
+    @Convert(converter = DiasTrabalhoConverter.class)
+    @Column(name = "dias_trabalho", length = 80)
+    private Set<DayOfWeek> diasTrabalho = EnumSet.noneOf(DayOfWeek.class);
+
+    @Column(name = "motivo_interrupcao", length = 1000)
+    private String motivoInterrupcao;
+
+    /** Quando a candidatura foi confirmada: a data de início não pode ser anterior. */
+    @Column(name = "confirmado_em", nullable = false)
+    private Instant confirmadoEm;
+
+    @Column(name = "criado_em", nullable = false, updatable = false)
+    private Instant criadoEm;
+
+    @Column(name = "atualizado_em", nullable = false)
+    private Instant atualizadoEm;
+
+    @Version
+    private Long versao;
+
+    @PrePersist
+    void aoCriar() {
+        Instant agora = Instant.now();
+        criadoEm = agora;
+        atualizadoEm = agora;
+    }
+
+    @PreUpdate
+    void aoAtualizar() {
+        atualizadoEm = Instant.now();
+    }
+}

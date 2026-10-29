@@ -1,0 +1,35 @@
+package com.insutec.gestao_estagios.estagios.repository;
+
+import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
+import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Long> {
+
+    Optional<RegistoDiario> findByEstagio_IdAndData(Long estagioId, LocalDate data);
+
+    List<RegistoDiario> findByEstagio_Id(Long estagioId);
+
+    List<RegistoDiario> findByTarefas_IdOrderByDataDesc(Long tarefaId);
+
+    /** de/ate nunca null (quem chama usa 1900-01-01 / 2999-12-31); estado null não filtra. */
+    @Query("""
+            select r from RegistoDiario r
+            where r.estagio.id = :estagioId
+              and r.data >= :de and r.data <= :ate
+              and (:estado is null or r.estado = :estado)
+            """)
+    Page<RegistoDiario> pesquisar(@Param("estagioId") Long estagioId,
+                                  @Param("de") LocalDate de,
+                                  @Param("ate") LocalDate ate,
+                                  @Param("estado") EstadoRegisto estado,
+                                  Pageable pageable);
+}
