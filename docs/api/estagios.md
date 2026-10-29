@@ -23,7 +23,7 @@ O estágio começa e termina sozinho.
 | `CONCLUIDO` | Automático, no dia seguinte à data de fim |
 | `INTERROMPIDO` | Pela coordenação, com motivo (por iniciativa própria ou ao aceitar um pedido) |
 
-A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). O início pode, por isso, acontecer até uma hora depois de tudo ficar pronto.
+A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). O início pode, por isso, acontecer até uma hora depois de tudo ficar pronto. Se a data de fim já tiver passado, o estágio **não** arranca: fica atrasado até a empresa preparar de novo ou a coordenação o interromper.
 
 **Pendências** (lista `pendencias` no detalhe, só em preparação):
 - `Falta o supervisor.`
@@ -219,7 +219,7 @@ O supervisor cria a tarefa com `{ "titulo": "…3 a 150…", "descricao": "…",
 |---|---|---|
 | `concluir` | Estudante | Passa logo a `CONCLUIDA`. `noPrazo` = concluída até ao fim do dia previsto (hora de Luanda). O supervisor pode **reabrir durante 3 dias** (`podeReabrirAte`) |
 | `concluir` | Supervisor | `CONCLUIDA` definitiva (`podeReabrirAte: null`) |
-| `reabrir` | Supervisor | `{ "motivo": "…" }`. Volta a `ABERTA`, `reaberturas + 1`; possível mesmo com o estágio terminado |
+| `reabrir` | Supervisor | `{ "motivo": "…" }`. Volta a `ABERTA`, `reaberturas + 1`; possível mesmo com o estágio terminado — nesse caso a tarefa reaberta ainda pode ser concluída ou cancelada |
 | `cancelar` | Supervisor | `{ "motivo": "…" }`. Só tarefas abertas |
 
 Assim o supervisor **não precisa de aprovar todas as tarefas**: só intervém quando há algo errado.
@@ -260,7 +260,7 @@ O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois di
 
 | Indicador | Cálculo |
 |---|---|
-| `diasPrevistos` | Dias de trabalho de `inicioEfetivo` até hoje (ou até ao fim), sem os dias especiais |
+| `diasPrevistos` | Dias de trabalho de `inicioEfetivo` até hoje (ou até ao fim, ou até à véspera da interrupção), sem os dias especiais |
 | `diasComRegisto` | Dias previstos com registo submetido, validado ou devolvido ainda no prazo de correção |
 | `diasEmFalta` | Dias previstos sem registo e com o prazo de 3 dias já passado. Os dias ainda no prazo **não** contam |
 | `assiduidade` | `diasComRegisto ÷ (diasComRegisto + diasEmFalta)`, em %; `null` se não houver dias |

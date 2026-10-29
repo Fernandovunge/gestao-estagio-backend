@@ -205,10 +205,16 @@ public class RegistoService {
         registo.setTarefas(tarefas(r.tarefaIds(), e, registo));
     }
 
-    /** Só tarefas abertas deste estágio, ou as que já estavam ligadas a este registo. */
+    /**
+     * Só tarefas abertas deste estágio, ou as que já estavam ligadas a este registo.
+     * As ligações a tarefas já fechadas (concluídas ou canceladas) mantêm-se sempre.
+     */
     private Set<Tarefa> tarefas(List<Long> ids, Estagio e, RegistoDiario registo) {
+        Set<Tarefa> fechadas = registo.getTarefas().stream()
+                .filter(t -> t.getEstado() != EstadoTarefa.ABERTA)
+                .collect(Collectors.toCollection(HashSet::new));
         if (ids == null || ids.isEmpty()) {
-            return new HashSet<>();
+            return fechadas;
         }
         List<Long> distintos = ids.stream().distinct().toList();
         List<Tarefa> tarefas = tarefaRepository.findAllById(distintos);
@@ -218,7 +224,8 @@ public class RegistoService {
         if (!validas) {
             throw new RegraNegocioException("Só pode ligar tarefas abertas deste estágio.");
         }
-        return new HashSet<>(tarefas);
+        fechadas.addAll(tarefas);
+        return fechadas;
     }
 
     private void validar(RegistoDiario registo, Authentication autor) {

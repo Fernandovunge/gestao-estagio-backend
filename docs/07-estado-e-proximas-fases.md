@@ -9,7 +9,7 @@
 | 2 — Candidaturas | ✅ | Migration V12; candidatura com triagem, entrevista, oferta com prazo, confirmação; retiradas, vaga preenchida e expiração automáticas; histórico; documentos visíveis para a empresa; 210 testes unitários; e2e `scripts/e2e-fase2.sh` |
 | 3 — Compatibilidade (IA) | ✅ | Serviço Python `gestao-estagios-ia` (vetores com sentence-transformers, texto do CV com pypdf); migration V13 (pgvector `vetor_ia`, competências e cursos-alvo da vaga, `aceitaDeslocar`); vetores em segundo plano; compatibilidade em 4 componentes explicada; recomendações; ordenação dos candidatos; 325 testes unitários + 24 em Python; e2e `scripts/e2e-fase3.sh` |
 | Segurança do login | ✅ | Migration V14; bloqueio de 15 min após 5 falhas (por identificador, também inexistente); limite de 20 pedidos/min por IP (429); senha de 12+ para ADMIN e coordenação; registo de acessos para o ADMIN (`/api/seguranca/acessos`, 180 dias); e2e `scripts/e2e-seguranca.sh` |
-| 4 — Estágio | ✅ | Migration V15; estágio criado na confirmação; preparação (empresa) e orientador (coordenação); início e conclusão automáticos; registo diário com prazos, devolução e validação em lote; dias especiais; tarefas com conclusão por silêncio; observações do orientador; interrupção e pedidos; resumo com indicadores; 477 testes unitários; e2e `scripts/e2e-fase4.sh` |
+| 4 — Estágio | ✅ | Migrations V15 e V16; estágio criado na confirmação; preparação (empresa) e orientador (coordenação); início e conclusão automáticos; registo diário com prazos, devolução e validação em lote; dias especiais; tarefas com conclusão por silêncio; observações do orientador; interrupção e pedidos; resumo com indicadores; 482 testes unitários; e2e `scripts/e2e-fase4.sh` |
 
 ## 7.2 Limitações conhecidas
 

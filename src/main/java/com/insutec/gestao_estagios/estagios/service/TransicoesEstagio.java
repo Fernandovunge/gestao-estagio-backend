@@ -40,6 +40,11 @@ public class TransicoesEstagio {
                 || e.getDataInicio() == null || e.getDataInicio().isAfter(hoje)) {
             return false;
         }
+        // Período já todo passado: não arranca (concluiria logo, sem nada registado);
+        // fica atrasado até a empresa preparar de novo ou a coordenação interromper.
+        if (e.getDataFim() != null && e.getDataFim().isBefore(hoje)) {
+            return false;
+        }
         if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId())).isEmpty()) {
             return false;
         }

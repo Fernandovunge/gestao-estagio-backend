@@ -74,6 +74,14 @@ class TransicoesEstagioTest {
     }
 
     @Test
+    void naoIniciaDepoisDoFim() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 10));
+
+        assertThat(em("2026-11-12").iniciarSePronto(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
+    }
+
+    @Test
     void iniciaDepoisDaDataComInicioEfetivoHoje() {
         Estagio e = pronto(LocalDate.of(2026, 11, 1), LocalDate.of(2027, 1, 29));
 

@@ -123,7 +123,7 @@ public class TarefaService {
         if (!estudante && !acesso.ehSupervisor(e, autor)) {
             throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
         }
-        exigirAtivo(e);
+        exigirAtivoOuReaberta(t);
         exigirAberta(t);
 
         Instant agora = Instant.now(relogio);
@@ -160,7 +160,7 @@ public class TarefaService {
     @Transactional
     public TarefaResponse cancelar(Long tarefaId, MotivoCurtoRequest r, Authentication autor) {
         Tarefa t = tarefa(tarefaId, autor, acesso::doSupervisor);
-        exigirAtivo(t.getEstagio());
+        exigirAtivoOuReaberta(t);
         exigirAberta(t);
         t.setEstado(EstadoTarefa.CANCELADA);
         t.setMotivoCancelamento(r.motivo().trim());
@@ -218,6 +218,16 @@ public class TarefaService {
     private static void exigirAberta(Tarefa t) {
         if (t.getEstado() != EstadoTarefa.ABERTA) {
             throw new RegraNegocioException("A tarefa não está aberta.");
+        }
+    }
+
+    /**
+     * Com o estágio terminado só se fecha (conclui ou cancela) uma tarefa que
+     * o supervisor reabriu; senão ficaria aberta para sempre.
+     */
+    private static void exigirAtivoOuReaberta(Tarefa t) {
+        if (t.getReaberturas() == 0) {
+            exigirAtivo(t.getEstagio());
         }
     }
 

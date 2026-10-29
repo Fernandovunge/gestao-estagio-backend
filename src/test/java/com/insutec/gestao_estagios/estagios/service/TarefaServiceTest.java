@@ -184,6 +184,25 @@ class TarefaServiceTest {
                 "O estágio já terminou.");
         em("2026-11-12T11:00:00Z").reabrir(7L, MOTIVO, sup);
         assertThat(tarefa.getEstado()).isEqualTo(EstadoTarefa.ABERTA);
+
+        // Reaberta depois do fim: ainda se pode fechar (senão ficava aberta para sempre).
+        em("2026-11-12T12:00:00Z").concluir(7L, aluno);
+        assertThat(tarefa.getEstado()).isEqualTo(EstadoTarefa.CONCLUIDA);
+    }
+
+    @Test
+    void reabertaDepoisDoFimPodeSerCancelada() {
+        em("2026-11-12T10:00:00Z").concluir(7L, aluno);
+        estagio.setEstado(EstadoEstagio.INTERROMPIDO);
+        em("2026-11-12T11:00:00Z").reabrir(7L, MOTIVO, sup);
+
+        em("2026-11-12T12:00:00Z").cancelar(7L, MOTIVO, sup);
+        assertThat(tarefa.getEstado()).isEqualTo(EstadoTarefa.CANCELADA);
+    }
+
+    @Test
+    void tarefaNuncaReabertaNaoSeConcluiDepoisDoFim() {
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
         falha(() -> em("2026-11-12T12:00:00Z").concluir(7L, aluno), "O estágio já terminou.");
     }
 

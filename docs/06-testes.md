@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **477 testes, 0 falhas**.
+Resultado esperado (estado atual): **482 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|

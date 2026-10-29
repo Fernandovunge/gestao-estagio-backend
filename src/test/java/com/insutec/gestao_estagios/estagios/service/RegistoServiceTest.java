@@ -227,6 +227,21 @@ class RegistoServiceTest {
     }
 
     @Test
+    void editarMantemTarefaConcluidaLigada() {
+        RegistoDiario r = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        Tarefa concluida = new Tarefa();
+        concluida.setId(9L);
+        concluida.setTitulo("Login");
+        concluida.setEstagio(estagio);
+        concluida.setEstado(EstadoTarefa.CONCLUIDA);
+        r.getTarefas().add(concluida);
+
+        em("2026-11-11T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno);
+
+        assertThat(r.getTarefas()).containsExactly(concluida);
+    }
+
+    @Test
     void validadoNaoSeEdita() {
         registo(5, DIA_10, EstadoRegisto.VALIDADO);
         falha(() -> em("2026-11-11T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno),
