@@ -1,0 +1,61 @@
+package com.insutec.gestao_estagios.seguranca.bloqueio;
+
+import com.insutec.gestao_estagios.seguranca.SegurancaProperties;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+
+/**
+ * Bloqueio por falhas seguidas no mesmo identificador (email ou nº de
+ * estudante em minúsculas). As escritas têm transação própria: ficam
+ * gravadas mesmo quando o login responde com erro.
+ */
+@Service
+public class ProtecaoLogin {
+
+    private final RepositorioTentativas repositorio;
+    private final SegurancaProperties propriedades;
+    private final Clock relogio;
+
+    public ProtecaoLogin(RepositorioTentativas repositorio, SegurancaProperties propriedades, Clock relogio) {
+        this.repositorio = repositorio;
+        this.propriedades = propriedades;
+        this.relogio = relogio;
+    }
+
+    @Transactional(readOnly = true)
+    public boolean bloqueado(String identificador) {
+        Instant agora = Instant.now(relogio);
+        return repositorio.bloqueadoAte(identificador)
+                .map(fim -> fim.isAfter(agora))
+                .orElse(false);
+    }
+
+    /** @return true se esta falha ativou o bloqueio. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public boolean registarFalha(String identificador) {
+        Instant agora = Instant.now(relogio);
+        Duration janela = Duration.ofMinutes(propriedades.getBloqueioMinutos());
+
+        int falhas = repositorio.registarFalha(identificador, agora, agora.minus(janela));
+        if (falhas < propriedades.getMaxFalhasLogin()) {
+            return false;
+        }
+        repositorio.bloquear(identificador, agora.plus(janela));
+        return true;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void limpar(String identificador) {
+        repositorio.apagar(identificador);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void limparConta(Long usuarioId) {
+        repositorio.apagarDaConta(usuarioId);
+    }
+}
