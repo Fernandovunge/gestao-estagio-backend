@@ -1,6 +1,10 @@
 package com.insutec.gestao_estagios.config;
 
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
+import com.insutec.gestao_estagios.seguranca.SegurancaProperties;
+import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
+import com.insutec.gestao_estagios.seguranca.limite.FiltroLimitePedidos;
+import com.insutec.gestao_estagios.seguranca.limite.LimitadorPorIp;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.servlet.HandlerMapping;
@@ -18,7 +22,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.ObjectMapper;
+
+import java.time.Clock;
 
 @Configuration
 @EnableMethodSecurity
@@ -33,13 +41,22 @@ public class SecurityConfig {
     public SecurityFilterChain filtroDeSeguranca(
             HttpSecurity http,
             UsuarioRepository usuarioRepository,
-            ObjectProvider<RequestMappingInfoHandlerMapping> mapeamentosDeControllers) {
+            ObjectProvider<RequestMappingInfoHandlerMapping> mapeamentosDeControllers,
+            SegurancaProperties seguranca,
+            Clock relogio,
+            RegistoAcessosService registoAcessos,
+            ObjectMapper json) {
 
         // Rotas sem controller respondem 404 em vez de 401.
         RotaInexistente rotaInexistente = new RotaInexistente(() ->
                 mapeamentosDeControllers.orderedStream().map(m -> (HandlerMapping) m).toList());
 
+        // Limite de pedidos por IP ao login e à troca de senha (429).
+        FiltroLimitePedidos limitePedidos = new FiltroLimitePedidos(
+                new LimitadorPorIp(relogio, seguranca.getLimiteIpPorMinuto()), registoAcessos, json);
+
         http
+                .addFilterBefore(limitePedidos, BearerTokenAuthenticationFilter.class)
                 .csrf( csrf -> csrf.disable())
 
                 .sessionManagement( sessao -> sessao
