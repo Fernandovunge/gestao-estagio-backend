@@ -7,12 +7,16 @@ import com.insutec.gestao_estagios.identity.repository.PapelRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.instituicao.repository.InstituicaoRepository;
+import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
+import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
+import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.seguranca.GeradorSenhaTemporaria;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +57,8 @@ public class ContaService {
     private final PasswordEncoder passwordEncoder;
     private final GeradorSenhaTemporaria geradorSenha;
     private final UsuarioAtual usuarioAtual;
+    private final ProtecaoLogin protecaoLogin;
+    private final RegistoAcessosService registoAcessos;
 
     public ContaService(
             UsuarioRepository usuarioRepository,
@@ -61,7 +67,9 @@ public class ContaService {
             InstituicaoRepository instituicaoRepository,
             PasswordEncoder passwordEncoder,
             GeradorSenhaTemporaria geradorSenha,
-            UsuarioAtual usuarioAtual) {
+            UsuarioAtual usuarioAtual,
+            ProtecaoLogin protecaoLogin,
+            RegistoAcessosService registoAcessos) {
         this.usuarioRepository = usuarioRepository;
         this.papelRepository = papelRepository;
         this.estudanteRepository = estudanteRepository;
@@ -69,6 +77,8 @@ public class ContaService {
         this.passwordEncoder = passwordEncoder;
         this.geradorSenha = geradorSenha;
         this.usuarioAtual = usuarioAtual;
+        this.protecaoLogin = protecaoLogin;
+        this.registoAcessos = registoAcessos;
     }
 
     @Transactional
@@ -143,7 +153,26 @@ public class ContaService {
         alvo.setHashSenha(passwordEncoder.encode(senha));
         alvo.setAlteracaoSenhaObrigatoria(true);
         usuarioRepository.save(alvo);
+
+        // A pessoa pode entrar logo, mesmo que estivesse bloqueada por falhas.
+        protecaoLogin.limparConta(alvo.getId());
+        registoAcessos.registar(EventoAcesso.SENHA_REPOSTA, alvo.getId(), emailDoAutor());
         return senha;
+    }
+
+    /** Email de quem está autenticado; "sistema" se ninguém estiver. */
+    private String emailDoAutor() {
+        Authentication autor = SecurityContextHolder.getContext().getAuthentication();
+        if (autor == null || autor.getName() == null) {
+            return "sistema";
+        }
+        try {
+            return usuarioRepository.findById(Long.valueOf(autor.getName().trim()))
+                    .map(Usuario::getEmail)
+                    .orElse("sistema");
+        } catch (NumberFormatException ex) {
+            return "sistema";
+        }
     }
 
     private boolean podeReporSenha(Usuario autor, Usuario alvo) {

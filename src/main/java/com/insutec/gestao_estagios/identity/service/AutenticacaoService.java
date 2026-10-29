@@ -7,6 +7,10 @@ import com.insutec.gestao_estagios.identity.dto.LoginResponse;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
+import com.insutec.gestao_estagios.seguranca.SegurancaProperties;
+import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
+import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
+import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
 import com.insutec.gestao_estagios.shared.exception.CredenciasIncorretas;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -14,85 +18,114 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class AutenticacaoService {
+
+    private static final String CREDENCIAIS_INVALIDAS = "Credencias inválidas ou conta indisponivel";
+
+    /** Papéis com senha de pelo menos senhaMinimaGestao caracteres. */
+    private static final Set<String> PAPEIS_GESTAO = Set.of("ADMIN", "INSTITUICAO");
 
     private final UsuarioRepository usuarioRepository;
     private final EstudanteRepository estudanteRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final JwtProperties propriedades;
+    private final ProtecaoLogin protecaoLogin;
+    private final RegistoAcessosService registoAcessos;
+    private final SegurancaProperties seguranca;
+
+    /**
+     * Hash de uma senha que ninguém conhece. Quando o identificador não
+     * existe, a senha é verificada contra ele: a resposta demora o mesmo e
+     * não revela que contas existem.
+     */
+    private final String hashFalso;
 
     public AutenticacaoService(
             UsuarioRepository usuarioRepository,
             EstudanteRepository estudanteRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            JwtProperties propriedades
+            JwtProperties propriedades,
+            ProtecaoLogin protecaoLogin,
+            RegistoAcessosService registoAcessos,
+            SegurancaProperties seguranca
     ){
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.propriedades = propriedades;
+        this.protecaoLogin = protecaoLogin;
+        this.registoAcessos = registoAcessos;
+        this.seguranca = seguranca;
+        this.hashFalso = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
-     *
-     * @param request
-     * @return  LoginResponse(
-     *                         token,
-     *                         "Bearer",
-     *                         propriedades.getExpiracao(),
-     *                         Boolean.TRUE.equals(usuario.getAlteracaoSenhaObrigatoria()),
-     *                         papeis
-     *                 )
+     * Login por número de estudante ou email. Falhas seguidas no mesmo
+     * identificador bloqueiam-no (ver ProtecaoLogin); todas as tentativas
+     * ficam no registo de acessos.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse autenticar(LoginRequest request){
-        // O identificador pode ser o número de estudante ou o email.
         String identificador = request.identificador().trim();
+        String chave = identificador.toLowerCase(Locale.ROOT);
 
-        Usuario usuario;
-        Optional<Estudante> resultado =
-                estudanteRepository.findByNumeroEstudanteIgnoreCase(identificador);
-
-        if(resultado.isPresent()){
-            usuario = resultado.get().getUsuario();
-        }else {
-            usuario = usuarioRepository
-                    .findByEmail(identificador.toLowerCase(Locale.ROOT))
-                    .orElseThrow(this::credenciaisInvalidas);
+        if (protecaoLogin.bloqueado(chave)) {
+            registoAcessos.registar(EventoAcesso.LOGIN_BLOQUEADO, null, chave);
+            throw credenciaisInvalidas();
         }
 
-        if(!Boolean.TRUE.equals(usuario.getContaAtiva()) || !Boolean.TRUE.equals(usuario.getContaNaoBloqueada())){
-            throw new CredenciasIncorretas(HttpStatus.UNAUTHORIZED,"Credencias inválidas ou conta indisponivel");
+        Optional<Usuario> encontrado = estudanteRepository
+                .findByNumeroEstudanteIgnoreCase(identificador)
+                .map(Estudante::getUsuario)
+                .or(() -> usuarioRepository.findByEmail(chave));
+
+        if (encontrado.isEmpty()) {
+            passwordEncoder.matches(request.senha(), hashFalso);
+            throw falha(EventoAcesso.LOGIN_IDENTIFICADOR_DESCONHECIDO, null, chave);
         }
-        if(!passwordEncoder.matches(request.senha(),usuario.getHashSenha())){
-            throw new CredenciasIncorretas(HttpStatus.UNAUTHORIZED,"Credencias inválidas ou conta indisponivel");
+
+        Usuario usuario = encontrado.get();
+
+        // A senha é verificada antes do estado da conta, para uma conta
+        // inativa não responder mais depressa.
+        if (!passwordEncoder.matches(request.senha(), usuario.getHashSenha())) {
+            throw falha(EventoAcesso.LOGIN_SENHA_ERRADA, usuario.getId(), chave);
         }
 
-        Set<String> papeis = usuario.getPapeis()
-                .stream()
-                .map( papel -> papel.getNome())
-                .collect(Collectors.toSet());;
+        if (!Boolean.TRUE.equals(usuario.getContaAtiva()) || !Boolean.TRUE.equals(usuario.getContaNaoBloqueada())) {
+            registoAcessos.registar(EventoAcesso.LOGIN_CONTA_INDISPONIVEL, usuario.getId(), chave);
+            throw credenciaisInvalidas();
+        }
 
-                String token = jwtService.gerarToken(usuario);
+        protecaoLogin.limpar(chave);
 
-                return new LoginResponse(
-                        token,
-                        "Bearer",
-                        propriedades.getExpiracao(),
-                        Boolean.TRUE.equals(usuario.getAlteracaoSenhaObrigatoria()),
-                        papeis
-                );
+        // Senhas antigas de contas de gestão, mais curtas que a regra atual.
+        if (ehGestao(usuario) && tamanho(request.senha()) < seguranca.getSenhaMinimaGestao()
+                && !Boolean.TRUE.equals(usuario.getAlteracaoSenhaObrigatoria())) {
+            usuario.setAlteracaoSenhaObrigatoria(true);
+            usuarioRepository.save(usuario);
+        }
+
+        registoAcessos.registar(EventoAcesso.LOGIN_SUCESSO, usuario.getId(), chave);
+
+        return new LoginResponse(
+                jwtService.gerarToken(usuario),
+                "Bearer",
+                propriedades.getExpiracao(),
+                Boolean.TRUE.equals(usuario.getAlteracaoSenhaObrigatoria()),
+                papeis(usuario)
+        );
     }
 
     @Transactional
@@ -105,7 +138,12 @@ public class AutenticacaoService {
         }
 
         if(!passwordEncoder.matches(senhaAtual, usuario.getHashSenha())){
+            registoAcessos.registar(EventoAcesso.SENHA_ALTERACAO_FALHADA, usuario.getId(), usuario.getEmail());
             throw  new RegraNegocioException("A senha atual está incorreta.");
+        }
+        if (ehGestao(usuario) && tamanho(novaSenha) < seguranca.getSenhaMinimaGestao()) {
+            throw new RegraNegocioException("A senha deve ter pelo menos " + seguranca.getSenhaMinimaGestao()
+                    + " caracteres para contas de administração e coordenação.");
         }
         if (passwordEncoder.matches(novaSenha, usuario.getHashSenha())){
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
@@ -115,25 +153,41 @@ public class AutenticacaoService {
         usuario.setAlteracaoSenhaObrigatoria(false);
 
         usuarioRepository.save(usuario);
-
-        String token = jwtService.gerarToken(usuario);
-
-        Set<String> papeis = usuario.getPapeis().stream()
-                .map(papel -> papel.getNome())
-                .collect(Collectors.toSet());
+        registoAcessos.registar(EventoAcesso.SENHA_ALTERADA, usuario.getId(), usuario.getEmail());
 
         return new LoginResponse(
-                token,
+                jwtService.gerarToken(usuario),
                 "Bearer",
                 propriedades.getExpiracao(),
                 false,
-                papeis);
+                papeis(usuario));
     }
 
-    private ResponseStatusException credenciaisInvalidas() {
-        return  new ResponseStatusException(
-                HttpStatus.UNAUTHORIZED,
-                "Credencias inválidas ou conta indisponivel"
-        );
+    /** Conta a falha e regista-a; se esta falha bloquear, regista também o bloqueio. */
+    private CredenciasIncorretas falha(EventoAcesso evento, Long usuarioId, String chave) {
+        boolean bloqueou = protecaoLogin.registarFalha(chave);
+        registoAcessos.registar(evento, usuarioId, chave);
+        if (bloqueou) {
+            registoAcessos.registar(EventoAcesso.BLOQUEIO_ATIVADO, usuarioId, chave);
+        }
+        return credenciaisInvalidas();
+    }
+
+    private static boolean ehGestao(Usuario usuario) {
+        return usuario.getPapeis().stream().anyMatch(p -> PAPEIS_GESTAO.contains(p.getNome()));
+    }
+
+    private static int tamanho(String senha) {
+        return senha.codePointCount(0, senha.length());
+    }
+
+    private static Set<String> papeis(Usuario usuario) {
+        return usuario.getPapeis().stream()
+                .map(papel -> papel.getNome())
+                .collect(Collectors.toSet());
+    }
+
+    private static CredenciasIncorretas credenciaisInvalidas() {
+        return new CredenciasIncorretas(HttpStatus.UNAUTHORIZED, CREDENCIAIS_INVALIDAS);
     }
 }

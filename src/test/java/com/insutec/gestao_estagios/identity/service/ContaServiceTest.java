@@ -6,17 +6,22 @@ import com.insutec.gestao_estagios.identity.repository.PapelRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.instituicao.repository.InstituicaoRepository;
+import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
+import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
+import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
 import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.seguranca.GeradorSenhaTemporaria;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -38,6 +43,8 @@ class ContaServiceTest {
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private InstituicaoRepository instituicaoRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private ProtecaoLogin protecaoLogin;
+    @Mock private RegistoAcessosService registoAcessos;
 
     private ContaService contaService;
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -48,12 +55,39 @@ class ContaServiceTest {
         contaService = new ContaService(
                 usuarioRepository, papelRepository, estudanteRepository,
                 instituicaoRepository, passwordEncoder,
-                new GeradorSenhaTemporaria(), new UsuarioAtual(usuarioRepository));
+                new GeradorSenhaTemporaria(), new UsuarioAtual(usuarioRepository),
+                protecaoLogin, registoAcessos);
 
         lenient().when(passwordEncoder.encode(anyString()))
                 .thenAnswer(inv -> "hash:" + inv.getArgument(0));
         lenient().when(usuarioRepository.save(any(Usuario.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @AfterEach
+    void limparContexto() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void reporSenhaLimpaBloqueioERegista() {
+        guardarNoRepositorio(usuario(1, "admin@x.ao", "ADMIN"));
+        guardarNoRepositorio(usuario(5, "aluno@x.ao", "ESTUDANTE"));
+        SecurityContextHolder.getContext().setAuthentication(autenticacao(1, "ADMIN"));
+
+        contaService.reporSenha(5L, autenticacao(1, "ADMIN"));
+
+        verify(protecaoLogin).limparConta(5L);
+        verify(registoAcessos).registar(EventoAcesso.SENHA_REPOSTA, 5L, "admin@x.ao");
+    }
+
+    @Test
+    void reporSenhaSemAutorRegistaSistema() {
+        Usuario alvo = usuario(5, "aluno@x.ao", "ESTUDANTE");
+
+        contaService.gerarNovaSenha(alvo);
+
+        verify(registoAcessos).registar(EventoAcesso.SENHA_REPOSTA, 5L, "sistema");
     }
 
     private Usuario guardarNoRepositorio(Usuario usuario) {
