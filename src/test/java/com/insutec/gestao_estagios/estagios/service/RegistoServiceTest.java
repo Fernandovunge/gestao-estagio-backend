@@ -1,0 +1,284 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.estagios.EstagiosProperties;
+import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
+import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
+import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
+import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
+import com.insutec.gestao_estagios.estagios.entity.Tarefa;
+import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
+import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class RegistoServiceTest {
+
+    @Mock private AcessoEstagio acesso;
+    @Mock private RegistoDiarioRepository registoRepository;
+    @Mock private DiaEspecialRepository diaEspecialRepository;
+    @Mock private TarefaRepository tarefaRepository;
+    @Mock private UsuarioAtual usuarioAtual;
+
+    private final Authentication aluno = autenticacao(10, "ESTUDANTE");
+    private final Authentication sup = autenticacao(20, "SUPERVISOR");
+    private Estagio estagio;
+
+    private static final LocalDate DIA_10 = LocalDate.of(2026, 11, 10); // terça
+
+    @BeforeEach
+    void preparar() {
+        estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        lenient().when(acesso.doEstudante(1L, aluno)).thenReturn(estagio);
+        lenient().when(acesso.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acesso.paraLeitura(1L, aluno)).thenReturn(estagio);
+        lenient().when(registoRepository.saveAndFlush(any(RegistoDiario.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(registoRepository.save(any(RegistoDiario.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(diaEspecialRepository.findByEstagio_IdAndData(anyLong(), any())).thenReturn(Optional.empty());
+        lenient().when(registoRepository.findByEstagio_IdAndData(anyLong(), any())).thenReturn(Optional.empty());
+        lenient().when(usuarioAtual.usuario(any())).thenReturn(usuario(20, "sup@x.ao", "SUPERVISOR"));
+    }
+
+    private RegistoService em(String instante) {
+        return new RegistoService(acesso, registoRepository, diaEspecialRepository, tarefaRepository, usuarioAtual,
+                new EstagiosProperties(), relogio(instante));
+    }
+
+    private static RegistoRequest pedido(LocalDate data, String horas, List<Long> tarefas) {
+        return new RegistoRequest(data, "Implementei o serviço de login.", new BigDecimal(horas), tarefas);
+    }
+
+    private static void falha(Runnable r, Class<? extends RuntimeException> tipo, String mensagem) {
+        assertThatThrownBy(r::run).isInstanceOf(tipo).hasMessage(mensagem);
+    }
+
+    private RegistoDiario registo(long id, LocalDate data, EstadoRegisto estado) {
+        RegistoDiario r = new RegistoDiario();
+        r.setId(id);
+        r.setEstagio(estagio);
+        r.setData(data);
+        r.setAtividades("Trabalho feito no dia.");
+        r.setHoras(new BigDecimal("8"));
+        r.setEstado(estado);
+        r.setNoPrazo(true);
+        r.setSubmetidoEm(Instant.parse("2026-11-10T17:00:00Z"));
+        lenient().when(registoRepository.findById(id)).thenReturn(Optional.of(r));
+        return r;
+    }
+
+    @Test
+    void registaDiaDeTrabalhoDentroDoPrazo() {
+        RegistoResponse r = em("2026-11-10T17:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno);
+
+        assertThat(r.estado()).isEqualTo(EstadoRegisto.SUBMETIDO);
+        assertThat(r.noPrazo()).isTrue();
+        assertThat(r.diaDeTrabalho()).isTrue();
+        assertThat(r.submetidoEm()).isEqualTo(Instant.parse("2026-11-10T17:00:00Z"));
+    }
+
+    @Test
+    void limiteDoPrazoAMeiaNoiteDeLuanda() {
+        em("2026-11-13T22:59:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno);
+        falha(() -> em("2026-11-13T23:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno),
+                RegraNegocioException.class, "O prazo para registar este dia terminou.");
+    }
+
+    @Test
+    void diaFuturoRecusado() {
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10.plusDays(1), "8", List.of()), aluno),
+                RegraNegocioException.class, "Não é possível registar dias futuros.");
+    }
+
+    @Test
+    void antesDoInicioEfetivoRecusado() {
+        estagio.setInicioEfetivo(LocalDate.of(2026, 11, 5));
+        falha(() -> em("2026-11-06T10:00:00Z").criar(1L, pedido(LocalDate.of(2026, 11, 4), "8", List.of()), aluno),
+                RegraNegocioException.class, "A data está fora do período do estágio.");
+    }
+
+    @Test
+    void depoisDoFimRecusado() {
+        estagio.setDataFim(LocalDate.of(2026, 11, 9));
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno),
+                RegraNegocioException.class, "A data está fora do período do estágio.");
+    }
+
+    @Test
+    void sabadoAceiteComoExtra() {
+        RegistoResponse r = em("2026-11-08T10:00:00Z").criar(1L, pedido(LocalDate.of(2026, 11, 7), "4", List.of()), aluno);
+        assertThat(r.diaDeTrabalho()).isFalse();
+    }
+
+    @Test
+    void diaEspecialRecusado() {
+        DiaEspecial d = new DiaEspecial();
+        d.setTipo(TipoDiaEspecial.FERIADO_DISPENSA);
+        when(diaEspecialRepository.findByEstagio_IdAndData(1L, DIA_10)).thenReturn(Optional.of(d));
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno),
+                RegraNegocioException.class, "Este dia está marcado como dia especial.");
+    }
+
+    @Test
+    void dataRepetida409() {
+        RegistoDiario existente = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        when(registoRepository.findByEstagio_IdAndData(1L, DIA_10)).thenReturn(Optional.of(existente));
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno),
+                RecursoDuplicadoException.class, "Já existe um registo para este dia.");
+    }
+
+    @Test
+    void horasNaoMultiplasDeMeiaHora() {
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "7.3", List.of()), aluno),
+                RegraNegocioException.class, "As horas devem ser em meias horas.");
+        em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "7.5", List.of()), aluno);
+    }
+
+    @Test
+    void tarefaDeOutroEstagioRecusada() {
+        Tarefa outra = new Tarefa();
+        outra.setId(9L);
+        outra.setEstagio(estagioEmCurso(2, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29)));
+        outra.setEstado(EstadoTarefa.ABERTA);
+        when(tarefaRepository.findAllById(List.of(9L))).thenReturn(List.of(outra));
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of(9L)), aluno),
+                RegraNegocioException.class, "Só pode ligar tarefas abertas deste estágio.");
+    }
+
+    @Test
+    void tarefaAbertaLigada() {
+        Tarefa t = new Tarefa();
+        t.setId(9L);
+        t.setTitulo("Login");
+        t.setEstagio(estagio);
+        t.setEstado(EstadoTarefa.ABERTA);
+        when(tarefaRepository.findAllById(List.of(9L))).thenReturn(List.of(t));
+
+        RegistoResponse r = em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of(9L)), aluno);
+
+        assertThat(r.tarefas()).extracting("id").containsExactly(9L);
+    }
+
+    @Test
+    void estagioConcluidoAceitaUltimosDiasNoPrazo() {
+        estagio.setDataFim(DIA_10);
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
+        em("2026-11-12T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno);
+    }
+
+    @Test
+    void interrompidoRecusa() {
+        estagio.setEstado(EstadoEstagio.INTERROMPIDO);
+        falha(() -> em("2026-11-10T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno),
+                RegraNegocioException.class, "O estágio não está em curso.");
+    }
+
+    @Test
+    void editarDevolvidoVoltaASubmetido() {
+        RegistoDiario r = registo(5, DIA_10, EstadoRegisto.DEVOLVIDO);
+        r.setDevolvidoEm(Instant.parse("2026-11-11T10:00:00Z"));
+
+        em("2026-11-14T09:59:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno);
+
+        assertThat(r.getEstado()).isEqualTo(EstadoRegisto.SUBMETIDO);
+        assertThat(r.getHoras()).isEqualByComparingTo("6");
+    }
+
+    @Test
+    void editarDevolvidoForaDoPrazoRecusado() {
+        RegistoDiario r = registo(5, DIA_10, EstadoRegisto.DEVOLVIDO);
+        r.setDevolvidoEm(Instant.parse("2026-11-11T10:00:00Z"));
+        falha(() -> em("2026-11-14T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno),
+                RegraNegocioException.class, "O prazo para corrigir este registo terminou.");
+    }
+
+    @Test
+    void validadoNaoSeEdita() {
+        registo(5, DIA_10, EstadoRegisto.VALIDADO);
+        falha(() -> em("2026-11-11T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno),
+                RegraNegocioException.class, "Um registo validado não pode ser alterado.");
+    }
+
+    @Test
+    void validarEDevolver() {
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario b = registo(6, DIA_10.plusDays(1), EstadoRegisto.SUBMETIDO);
+
+        em("2026-11-12T10:00:00Z").validar(5L, sup);
+        em("2026-11-12T10:00:00Z").devolver(6L, new DevolucaoRequest("Falta detalhe."), sup);
+
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.VALIDADO);
+        assertThat(a.getValidadoEm()).isEqualTo(Instant.parse("2026-11-12T10:00:00Z"));
+        assertThat(b.getEstado()).isEqualTo(EstadoRegisto.DEVOLVIDO);
+        assertThat(b.getComentarioDevolucao()).isEqualTo("Falta detalhe.");
+        falha(() -> em("2026-11-12T10:00:00Z").validar(5L, sup),
+                RegraNegocioException.class, "Só é possível decidir registos submetidos.");
+    }
+
+    @Test
+    void loteTudoOuNada() {
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario b = registo(6, DIA_10.plusDays(1), EstadoRegisto.VALIDADO);
+        when(registoRepository.findAllById(List.of(5L, 6L, 7L))).thenReturn(List.of(a, b));
+
+        falha(() -> em("2026-11-12T10:00:00Z").validarLote(1L, new LoteRequest(List.of(5L, 6L, 7L)), sup),
+                RegraNegocioException.class, "Alguns registos não podem ser validados: 6, 7.");
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.SUBMETIDO);
+
+        when(registoRepository.findAllById(List.of(5L))).thenReturn(List.of(a));
+        em("2026-11-12T10:00:00Z").validarLote(1L, new LoteRequest(List.of(5L)), sup);
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.VALIDADO);
+    }
+
+    @Test
+    void supervisorValidaDepoisDeConcluido() {
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        em("2026-12-12T10:00:00Z").validar(5L, sup);
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.VALIDADO);
+    }
+
+    @Test
+    void outroSupervisorRecebe404() {
+        registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        Authentication outro = autenticacao(21, "SUPERVISOR");
+        when(acesso.doSupervisor(1L, outro)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
+        falha(() -> em("2026-11-12T10:00:00Z").validar(5L, outro),
+                RecursoNaoEncontradoException.class, "Registo não encontrado.");
+        verify(registoRepository, never()).save(any());
+    }
+}

@@ -1,0 +1,256 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.estagios.EstagiosProperties;
+import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.Ref;
+import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
+import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
+import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
+import com.insutec.gestao_estagios.estagios.entity.Tarefa;
+import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Registo diário do estudante e decisão do supervisor (spec da Fase 4, §3). */
+@Service
+public class RegistoService {
+
+    private static final LocalDate SEM_INICIO = LocalDate.of(1900, 1, 1);
+    private static final LocalDate SEM_FIM = LocalDate.of(2999, 12, 31);
+
+    private final AcessoEstagio acesso;
+    private final RegistoDiarioRepository registoRepository;
+    private final DiaEspecialRepository diaEspecialRepository;
+    private final TarefaRepository tarefaRepository;
+    private final UsuarioAtual usuarioAtual;
+    private final EstagiosProperties propriedades;
+    private final Clock relogio;
+
+    public RegistoService(AcessoEstagio acesso, RegistoDiarioRepository registoRepository,
+                          DiaEspecialRepository diaEspecialRepository, TarefaRepository tarefaRepository,
+                          UsuarioAtual usuarioAtual, EstagiosProperties propriedades, Clock relogio) {
+        this.acesso = acesso;
+        this.registoRepository = registoRepository;
+        this.diaEspecialRepository = diaEspecialRepository;
+        this.tarefaRepository = tarefaRepository;
+        this.usuarioAtual = usuarioAtual;
+        this.propriedades = propriedades;
+        this.relogio = relogio;
+    }
+
+    @Transactional
+    public RegistoResponse criar(Long estagioId, RegistoRequest r, Authentication autor) {
+        Estagio e = acesso.doEstudante(estagioId, autor);
+        LocalDate hoje = hoje();
+        LocalDate data = r.data();
+
+        if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
+            throw new RegraNegocioException("O estágio não está em curso.");
+        }
+        if (e.getInicioEfetivo() == null || data.isBefore(e.getInicioEfetivo()) || data.isAfter(e.getDataFim())) {
+            throw new RegraNegocioException("A data está fora do período do estágio.");
+        }
+        if (data.isAfter(hoje)) {
+            throw new RegraNegocioException("Não é possível registar dias futuros.");
+        }
+        if (hoje.isAfter(data.plusDays(propriedades.getPrazoRegistoDias()))) {
+            throw new RegraNegocioException("O prazo para registar este dia terminou.");
+        }
+        if (diaEspecialRepository.findByEstagio_IdAndData(e.getId(), data).isPresent()) {
+            throw new RegraNegocioException("Este dia está marcado como dia especial.");
+        }
+        if (registoRepository.findByEstagio_IdAndData(e.getId(), data).isPresent()) {
+            throw new RecursoDuplicadoException("Já existe um registo para este dia.");
+        }
+
+        RegistoDiario registo = new RegistoDiario();
+        registo.setEstagio(e);
+        registo.setData(data);
+        preencher(registo, r, e);
+        registo.setEstado(EstadoRegisto.SUBMETIDO);
+        // Só se aceita dentro do prazo; o campo fica para quando os prazos mudarem.
+        registo.setNoPrazo(true);
+        registo.setSubmetidoEm(Instant.now(relogio));
+        try {
+            registo = registoRepository.saveAndFlush(registo);
+        } catch (DataIntegrityViolationException ex) {
+            throw new RecursoDuplicadoException("Já existe um registo para este dia.");
+        }
+        return paraResponse(registo);
+    }
+
+    /** Estudante: enquanto submetido, ou devolvido dentro do prazo de correção. */
+    @Transactional
+    public RegistoResponse editar(Long registoId, RegistoRequest r, Authentication autor) {
+        RegistoDiario registo = registo(registoId, autor, acesso::doEstudante);
+        if (registo.getEstado() == EstadoRegisto.VALIDADO) {
+            throw new RegraNegocioException("Um registo validado não pode ser alterado.");
+        }
+        if (registo.getEstado() == EstadoRegisto.DEVOLVIDO && !Instant.now(relogio).isBefore(prazoCorrecao(registo))) {
+            throw new RegraNegocioException("O prazo para corrigir este registo terminou.");
+        }
+        preencher(registo, r, registo.getEstagio());
+        registo.setEstado(EstadoRegisto.SUBMETIDO);
+        registo.setDevolvidoEm(null);
+        return paraResponse(registoRepository.save(registo));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<RegistoResponse> listar(Long estagioId, LocalDate de, LocalDate ate, EstadoRegisto estado,
+                                        Pageable pageable, Authentication autor) {
+        Estagio e = acesso.paraLeitura(estagioId, autor);
+        Pageable pagina = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 100),
+                Sort.by(Sort.Direction.DESC, "data"));
+        return registoRepository.pesquisar(e.getId(), de == null ? SEM_INICIO : de, ate == null ? SEM_FIM : ate,
+                estado, pagina).map(this::paraResponse);
+    }
+
+    @Transactional
+    public RegistoResponse validar(Long registoId, Authentication autor) {
+        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        exigirSubmetido(registo);
+        validar(registo, autor);
+        return paraResponse(registoRepository.save(registo));
+    }
+
+    @Transactional
+    public RegistoResponse devolver(Long registoId, DevolucaoRequest r, Authentication autor) {
+        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        exigirSubmetido(registo);
+        registo.setEstado(EstadoRegisto.DEVOLVIDO);
+        registo.setComentarioDevolucao(r.comentario().trim());
+        registo.setDevolvidoEm(Instant.now(relogio));
+        registo.setDecididoPor(usuarioAtual.usuario(autor));
+        return paraResponse(registoRepository.save(registo));
+    }
+
+    /** Tudo ou nada: se algum id não for um registo submetido deste estágio, nenhum é validado. */
+    @Transactional
+    public List<RegistoResponse> validarLote(Long estagioId, LoteRequest r, Authentication autor) {
+        Estagio e = acesso.doSupervisor(estagioId, autor);
+        Map<Long, RegistoDiario> encontrados = registoRepository.findAllById(r.ids()).stream()
+                .collect(Collectors.toMap(RegistoDiario::getId, Function.identity()));
+        List<Long> invalidos = r.ids().stream().distinct()
+                .filter(id -> {
+                    RegistoDiario x = encontrados.get(id);
+                    return x == null || !x.getEstagio().getId().equals(e.getId())
+                            || x.getEstado() != EstadoRegisto.SUBMETIDO;
+                })
+                .sorted()
+                .toList();
+        if (!invalidos.isEmpty()) {
+            throw new RegraNegocioException("Alguns registos não podem ser validados: "
+                    + invalidos.stream().map(String::valueOf).collect(Collectors.joining(", ")) + ".");
+        }
+        return r.ids().stream().distinct()
+                .map(encontrados::get)
+                .peek(x -> validar(x, autor))
+                .map(registoRepository::save)
+                .sorted(Comparator.comparing(RegistoDiario::getData))
+                .map(this::paraResponse)
+                .toList();
+    }
+
+    public RegistoResponse paraResponse(RegistoDiario r) {
+        Estagio e = r.getEstagio();
+        boolean diaDeTrabalho = e.getDiasTrabalho() != null && e.getDiasTrabalho().contains(r.getData().getDayOfWeek());
+        return new RegistoResponse(r.getId(), r.getData(), r.getAtividades(), r.getHoras(), r.getEstado(),
+                r.isNoPrazo(), diaDeTrabalho, r.getComentarioDevolucao(), r.getSubmetidoEm(), r.getDevolvidoEm(),
+                r.getValidadoEm(), r.getEstado() == EstadoRegisto.DEVOLVIDO ? prazoCorrecao(r) : null,
+                r.getTarefas().stream()
+                        .sorted(Comparator.comparing(Tarefa::getId))
+                        .map(t -> new Ref(t.getId(), t.getTitulo()))
+                        .toList());
+    }
+
+    private void preencher(RegistoDiario registo, RegistoRequest r, Estagio e) {
+        BigDecimal dobro = r.horas().multiply(BigDecimal.valueOf(2));
+        if (dobro.stripTrailingZeros().scale() > 0) {
+            throw new RegraNegocioException("As horas devem ser em meias horas.");
+        }
+        registo.setAtividades(r.atividades().trim());
+        registo.setHoras(r.horas());
+        registo.setTarefas(tarefas(r.tarefaIds(), e, registo));
+    }
+
+    /** Só tarefas abertas deste estágio, ou as que já estavam ligadas a este registo. */
+    private Set<Tarefa> tarefas(List<Long> ids, Estagio e, RegistoDiario registo) {
+        if (ids == null || ids.isEmpty()) {
+            return new HashSet<>();
+        }
+        List<Long> distintos = ids.stream().distinct().toList();
+        List<Tarefa> tarefas = tarefaRepository.findAllById(distintos);
+        boolean validas = tarefas.size() == distintos.size() && tarefas.stream().allMatch(t ->
+                t.getEstagio().getId().equals(e.getId())
+                        && (t.getEstado() == EstadoTarefa.ABERTA || registo.getTarefas().contains(t)));
+        if (!validas) {
+            throw new RegraNegocioException("Só pode ligar tarefas abertas deste estágio.");
+        }
+        return new HashSet<>(tarefas);
+    }
+
+    private void validar(RegistoDiario registo, Authentication autor) {
+        registo.setEstado(EstadoRegisto.VALIDADO);
+        registo.setValidadoEm(Instant.now(relogio));
+        registo.setDecididoPor(usuarioAtual.usuario(autor));
+    }
+
+    private static void exigirSubmetido(RegistoDiario registo) {
+        if (registo.getEstado() != EstadoRegisto.SUBMETIDO) {
+            throw new RegraNegocioException("Só é possível decidir registos submetidos.");
+        }
+    }
+
+    /** O registo, verificando o acesso ao seu estágio; fora do alcance dá 404 do registo. */
+    private RegistoDiario registo(Long registoId, Authentication autor,
+                                  BiFunction<Long, Authentication, Estagio> acessoAoEstagio) {
+        RegistoDiario registo = registoRepository.findById(registoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Registo não encontrado."));
+        try {
+            acessoAoEstagio.apply(registo.getEstagio().getId(), autor);
+        } catch (RecursoNaoEncontradoException ex) {
+            throw new RecursoNaoEncontradoException("Registo não encontrado.");
+        }
+        return registo;
+    }
+
+    private Instant prazoCorrecao(RegistoDiario r) {
+        return r.getDevolvidoEm().plus(Duration.ofDays(propriedades.getPrazoCorrecaoDias()));
+    }
+
+    private LocalDate hoje() {
+        return LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
+    }
+}
