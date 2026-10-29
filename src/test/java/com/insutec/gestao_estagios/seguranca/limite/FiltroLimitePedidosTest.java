@@ -73,6 +73,16 @@ class FiltroLimitePedidosTest {
     }
 
     @Test
+    void caminhoCodificadoContaComoOMesmo() throws Exception {
+        FiltroLimitePedidos f = filtro();
+        executar(f, pedido("POST", "/api/auth/login"), new MockFilterChain());
+
+        MockHttpServletResponse resposta = executar(f, pedido("POST", "/api/auth/%6Cogin"), new MockFilterChain());
+
+        assertThat(resposta.getStatus()).isEqualTo(429);
+    }
+
+    @Test
     void registaLimiteIpSoNaPrimeiraRecusa() throws Exception {
         FiltroLimitePedidos f = filtro();
         for (int i = 0; i < 3; i++) {

@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -27,6 +28,12 @@ public class FiltroLimitePedidos extends OncePerRequestFilter {
 
     private static final Set<String> ROTAS = Set.of("/api/auth/login", "/api/auth/alterar-senha");
 
+    /**
+     * Caminho já descodificado e sem ";...", como o Spring MVC o compara.
+     * Com o URI em bruto, "/api/auth/%6Cogin" chegava ao login sem contar.
+     */
+    private static final UrlPathHelper CAMINHOS = new UrlPathHelper();
+
     private final LimitadorPorIp limitador;
     private final RegistoAcessosService registoAcessos;
     private final ObjectMapper json;
@@ -39,14 +46,14 @@ public class FiltroLimitePedidos extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest pedido) {
-        return !"POST".equals(pedido.getMethod()) || !ROTAS.contains(pedido.getRequestURI());
+        return !"POST".equals(pedido.getMethod()) || !ROTAS.contains(caminho(pedido));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest pedido, HttpServletResponse resposta, FilterChain cadeia)
             throws ServletException, IOException {
         String ip = pedido.getRemoteAddr();
-        LimitadorPorIp.Resultado resultado = limitador.tentar(ip + "|" + pedido.getRequestURI());
+        LimitadorPorIp.Resultado resultado = limitador.tentar(ip + "|" + caminho(pedido));
 
         if (resultado.permitido()) {
             cadeia.doFilter(pedido, resposta);
@@ -62,5 +69,9 @@ public class FiltroLimitePedidos extends OncePerRequestFilter {
         resposta.setContentType(MediaType.APPLICATION_JSON_VALUE);
         resposta.setCharacterEncoding(StandardCharsets.UTF_8.name());
         resposta.getWriter().write(json.writeValueAsString(new MensagemErro(MENSAGEM)));
+    }
+
+    private static String caminho(HttpServletRequest pedido) {
+        return CAMINHOS.getPathWithinApplication(pedido);
     }
 }

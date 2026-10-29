@@ -142,6 +142,9 @@ while [ "$C" != 429 ] && [ $N -lt 41 ]; do
 done
 passo "excesso de logins do mesmo IP dá 429" 429 \
   "d['mensagem'] == 'Demasiadas tentativas. Tente novamente dentro de instantes.'"
+C=$(curl -s -o "$R" -w "%{http_code}" -X POST -H "Content-Type: application/json" \
+    -d '{"identificador":"ip-x@x.ao","senha":"x"}' "$API/auth/%6Cogin")
+passo "caminho codificado (/auth/%6Cogin) também dá 429" 429
 grep -qi "^Retry-After: [0-9]" "$TMP/cab" && echo "OK      429 traz Retry-After" \
   || { echo "FALHOU  429 sem Retry-After"; FALHAS=$((FALHAS+1)); }
 pedido GET "/seguranca/acessos?evento=LIMITE_IP" "$ADMIN"
