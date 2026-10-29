@@ -28,7 +28,9 @@ import java.util.stream.Collectors;
  */
 public final class ResumoEstagio {
 
-    public record Dados(LocalDate inicioEfetivo, LocalDate dataFim, Set<DayOfWeek> diasTrabalho, int horasSemanais,
+    /** interrompidoEm: null se não foi interrompido; os dias contam só até à véspera. */
+    public record Dados(LocalDate inicioEfetivo, LocalDate dataFim, LocalDate interrompidoEm,
+                        Set<DayOfWeek> diasTrabalho, int horasSemanais,
                         List<RegistoDiario> registos, List<DiaEspecial> especiais, List<Tarefa> tarefas,
                         long observacoes) {
     }
@@ -49,6 +51,9 @@ public final class ResumoEstagio {
         long diasPeriodo = 0;
         if (d.inicioEfetivo() != null) {
             LocalDate fim = d.dataFim().isBefore(hoje) ? d.dataFim() : hoje;
+            if (d.interrompidoEm() != null && d.interrompidoEm().minusDays(1).isBefore(fim)) {
+                fim = d.interrompidoEm().minusDays(1);
+            }
             for (LocalDate dia = d.inicioEfetivo(); !dia.isAfter(fim); dia = dia.plusDays(1)) {
                 diasPeriodo++;
                 TipoDiaEspecial especial = especiais.get(dia);

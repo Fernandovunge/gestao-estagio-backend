@@ -46,6 +46,7 @@ public class ResumoService {
         ResumoEstagio.Dados dados = new ResumoEstagio.Dados(
                 e.getInicioEfetivo(),
                 e.getDataFim(),
+                e.getInterrompidoEm(),
                 e.getDiasTrabalho(),
                 e.getHorasSemanais() == null ? 0 : e.getHorasSemanais(),
                 registoRepository.findByEstagio_Id(e.getId()),

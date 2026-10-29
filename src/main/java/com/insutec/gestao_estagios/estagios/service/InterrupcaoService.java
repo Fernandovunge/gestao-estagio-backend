@@ -16,6 +16,7 @@ import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** Interrupção pela coordenação e pedidos do estudante ou da empresa (spec da Fase 4, §2). */
@@ -144,6 +146,7 @@ public class InterrupcaoService {
 
     private void interromper(Estagio e, String motivo, Usuario coordenacao) {
         e.setEstado(EstadoEstagio.INTERROMPIDO);
+        e.setInterrompidoEm(LocalDate.now(relogio.withZone(RegrasVaga.LUANDA)));
         e.setMotivoInterrupcao(motivo.trim());
         historico.registar(e, EventoEstagio.INTERROMPIDO, OrigemEstagio.COORDENACAO, coordenacao, e.getMotivoInterrupcao());
     }

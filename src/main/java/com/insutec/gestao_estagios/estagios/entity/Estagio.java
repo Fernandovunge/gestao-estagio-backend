@@ -74,6 +74,10 @@ public class Estagio {
     @Column(name = "dias_trabalho", length = 80)
     private Set<DayOfWeek> diasTrabalho = EnumSet.noneOf(DayOfWeek.class);
 
+    /** Dia da interrupção; os indicadores contam só até à véspera. */
+    @Column(name = "interrompido_em")
+    private LocalDate interrompidoEm;
+
     @Column(name = "motivo_interrupcao", length = 1000)
     private String motivoInterrupcao;
 

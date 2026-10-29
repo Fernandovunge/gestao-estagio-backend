@@ -50,8 +50,24 @@ class ResumoEstagioTest {
 
     private ResumoResponse calcular(LocalDate inicio, LocalDate fim, List<RegistoDiario> registos,
                                     List<DiaEspecial> especiais, List<Tarefa> tarefas) {
-        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, SEG_SEX, 40, registos, especiais, tarefas, 2),
-                HOJE, AGORA, props);
+        return calcularInterrompido(inicio, fim, null, registos, especiais, tarefas);
+    }
+
+    private ResumoResponse calcularInterrompido(LocalDate inicio, LocalDate fim, LocalDate interrompidoEm,
+                                                List<RegistoDiario> registos, List<DiaEspecial> especiais,
+                                                List<Tarefa> tarefas) {
+        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, 40, registos,
+                especiais, tarefas, 2), HOJE, AGORA, props);
+    }
+
+    @Test
+    void interrompidoParaNaVesperaDaInterrupcao() {
+        // interrompido na sexta 6: contam os dias 2 a 5
+        ResumoResponse r = calcularInterrompido(INICIO, LocalDate.of(2027, 1, 29), nov(6), List.of(), List.of(), List.of());
+
+        assertThat(r.diasPrevistos()).isEqualTo(4);
+        assertThat(r.diasEmFalta()).isEqualTo(4);
+        assertThat(r.horasPrevistas()).isEqualByComparingTo("22.9"); // 40 × 4 / 7
     }
 
     @Test

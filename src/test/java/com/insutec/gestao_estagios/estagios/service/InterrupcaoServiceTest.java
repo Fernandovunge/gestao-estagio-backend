@@ -83,6 +83,7 @@ class InterrupcaoServiceTest {
 
         assertThat(estagio.getEstado()).isEqualTo(EstadoEstagio.INTERROMPIDO);
         assertThat(estagio.getMotivoInterrupcao()).isEqualTo(MOTIVO.motivo());
+        assertThat(estagio.getInterrompidoEm()).isEqualTo(LocalDate.of(2026, 11, 10));
         verify(historico).registar(estagio, EventoEstagio.INTERROMPIDO, OrigemEstagio.COORDENACAO, autor,
                 MOTIVO.motivo());
     }
