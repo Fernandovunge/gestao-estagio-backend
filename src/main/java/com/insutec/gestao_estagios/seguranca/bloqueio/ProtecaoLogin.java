@@ -54,6 +54,13 @@ public class ProtecaoLogin {
         repositorio.apagar(identificador);
     }
 
+    /** Limpeza diária: sem isto, cada identificador errado ficava para sempre. */
+    @Transactional
+    public int apagarSemEfeito() {
+        Instant agora = Instant.now(relogio);
+        return repositorio.apagarSemEfeito(agora.minus(Duration.ofMinutes(propriedades.getBloqueioMinutos())), agora);
+    }
+
     /** Corre na transação de quem chama (reposição de senha): só limpa se a reposição gravar. */
     @Transactional
     public void limparConta(Long usuarioId) {

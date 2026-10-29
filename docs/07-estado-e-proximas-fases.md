@@ -36,6 +36,15 @@ inconsistências a corrigir numa fase próxima.
 
 ### Pequenas inconsistências observadas
 
+Da revisão final da segurança do login (efeito pequeno):
+
+| Observação | Efeito hoje |
+|---|---|
+| Logins simultâneos ao mesmo identificador | Pedidos em paralelo passam todos a verificação do bloqueio antes de a 5.ª falha o ativar: o limite efetivo é "5 + os que chegam ao mesmo tempo" (travado pelo limite de 20/min por IP) |
+| Estudante com duas chaves | O email e o nº de estudante têm contadores separados: 10 tentativas por 15 min em vez de 5 |
+| Identificador que cresce ao passar a minúsculas (ex.: `İ`) | Um identificador de 254 caracteres assim pode dar 500 em vez de 401 |
+| Pesquisa no registo por identificador | `%` e `_` funcionam como curingas (rota só do ADMIN) |
+
 Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem):
 
 | Observação | Efeito hoje |

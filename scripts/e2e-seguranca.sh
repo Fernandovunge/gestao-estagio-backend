@@ -125,7 +125,14 @@ pedido GET "/seguranca/acessos" "$NOVO_COORD"; passo "coordenação não vê o r
 
 # ---------- limpeza dos antigos ----------
 sql "insert into registo_acesso (evento, identificador, criado_em) values ('LOGIN_SUCESSO', 'antigo@x.ao', now() - interval '181 days')"
+sql "insert into tentativa_login (identificador, falhas, ultima_falha) values ('velho@x.ao', 2, now() - interval '1 hour')"
 sleep 7
+[ "$(sql "select count(*) from tentativa_login where identificador = 'velho@x.ao'")" = 0 ] \
+  && echo "OK      tentativa com 1 hora apagada pela limpeza" \
+  || { echo "FALHOU  tentativa antiga continua lá"; FALHAS=$((FALHAS+1)); }
+[ "$(sql "select count(*) from tentativa_login where identificador = 'ninguem@insutec.ao'")" = 1 ] \
+  && echo "OK      bloqueio em curso fica" \
+  || { echo "FALHOU  a limpeza apagou um bloqueio em curso"; FALHAS=$((FALHAS+1)); }
 [ "$(sql "select count(*) from registo_acesso where identificador = 'antigo@x.ao'")" = 0 ] \
   && echo "OK      registo com 181 dias apagado pela limpeza" \
   || { echo "FALHOU  registo antigo continua lá"; FALHAS=$((FALHAS+1)); }

@@ -53,6 +53,17 @@ public class RepositorioTentativas {
         jdbc.update("delete from tentativa_login where identificador = ?", identificador);
     }
 
+    /**
+     * Apaga as linhas que já não têm efeito: última falha anterior a
+     * falhasAntesDe (a contagem recomeçaria) e sem bloqueio em curso.
+     */
+    public int apagarSemEfeito(Instant falhasAntesDe, Instant agora) {
+        return jdbc.update("""
+                delete from tentativa_login
+                where ultima_falha < ? and (bloqueado_ate is null or bloqueado_ate <= ?)
+                """, Timestamp.from(falhasAntesDe), Timestamp.from(agora));
+    }
+
     /** Apaga as chaves do email e do nº de estudante desta conta. */
     public void apagarDaConta(Long usuarioId) {
         jdbc.update("""

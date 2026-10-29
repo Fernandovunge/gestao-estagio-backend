@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **363 testes, 0 falhas**.
+Resultado esperado (estado atual): **367 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|
@@ -110,7 +110,7 @@ Usa a base `gestao_estagios_e2e_seg` e arranca com `limite-ip-por-minuto=40` e a
 segundos. Verifica: senha de 10 caracteres recusada à coordenação; 5 falhas bloqueiam (até a senha certa dá 401);
 um email inexistente também bloqueia; repor a senha tira o bloqueio; consulta do registo pelo ADMIN (filtros,
 máximo 100 por página, 400 para evento desconhecido, 403 para a coordenação); a limpeza apaga só o que tem mais
-de 180 dias; e, no fim, o 429 com `Retry-After` registado uma vez.
+de 180 dias e as tentativas sem efeito (mantém os bloqueios em curso); o caminho codificado `/auth/%6Cogin` também conta para o limite; e, no fim, o 429 com `Retry-After` registado uma vez.
 
 Os e2e das fases 1 a 3 arrancam com `--app.seguranca.limite-ip-por-minuto=1000`, porque fazem muitos logins
 seguidos.

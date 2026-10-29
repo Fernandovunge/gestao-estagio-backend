@@ -6,7 +6,7 @@
 |---|---|---|---|
 | GET | `/api/seguranca/acessos` | ADMIN | Consultar o registo de logins, falhas, bloqueios e trocas de senha |
 
-O registo é escrito automaticamente pelo login, pela troca de senha e pela reposição de senha (ver [autenticacao.md](autenticacao.md)). Os registos com mais de **180 dias** são apagados todas as noites às 03:00.
+O registo é escrito automaticamente pelo login, pela troca de senha e pela reposição de senha (ver [autenticacao.md](autenticacao.md)). Os registos com mais de **180 dias** são apagados todas as noites às 03:00; na mesma altura saem as tentativas de login que já não contam (última falha com mais de 15 minutos e sem bloqueio em curso).
 
 ---
 

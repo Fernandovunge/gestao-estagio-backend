@@ -62,6 +62,14 @@ class ProtecaoLoginTest {
     }
 
     @Test
+    void apagaTentativasJaSemEfeito() {
+        protecao.apagarSemEfeito();
+
+        // Falhas com mais de 15 min já não contam; bloqueios acabados também não.
+        verify(repositorio).apagarSemEfeito(Instant.parse("2026-10-29T09:45:00Z"), AGORA);
+    }
+
+    @Test
     void bloqueadoSoAntesDoFim() {
         when(repositorio.bloqueadoAte(ID))
                 .thenReturn(Optional.of(Instant.parse("2026-10-29T10:05:00Z")))
