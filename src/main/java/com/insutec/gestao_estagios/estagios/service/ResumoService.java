@@ -1,0 +1,58 @@
+package com.insutec.gestao_estagios.estagios.service;
+
+import com.insutec.gestao_estagios.estagios.EstagiosProperties;
+import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
+import com.insutec.gestao_estagios.estagios.repository.ObservacaoRepository;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+
+/** Junta os dados do estágio e calcula o resumo (spec da Fase 4, §7). */
+@Service
+public class ResumoService {
+
+    private final AcessoEstagio acesso;
+    private final RegistoDiarioRepository registoRepository;
+    private final DiaEspecialRepository diaRepository;
+    private final TarefaRepository tarefaRepository;
+    private final ObservacaoRepository observacaoRepository;
+    private final EstagiosProperties propriedades;
+    private final Clock relogio;
+
+    public ResumoService(AcessoEstagio acesso, RegistoDiarioRepository registoRepository,
+                         DiaEspecialRepository diaRepository, TarefaRepository tarefaRepository,
+                         ObservacaoRepository observacaoRepository, EstagiosProperties propriedades, Clock relogio) {
+        this.acesso = acesso;
+        this.registoRepository = registoRepository;
+        this.diaRepository = diaRepository;
+        this.tarefaRepository = tarefaRepository;
+        this.observacaoRepository = observacaoRepository;
+        this.propriedades = propriedades;
+        this.relogio = relogio;
+    }
+
+    @Transactional(readOnly = true)
+    public ResumoResponse resumo(Long estagioId, Authentication autor) {
+        Estagio e = acesso.paraLeitura(estagioId, autor);
+        ResumoEstagio.Dados dados = new ResumoEstagio.Dados(
+                e.getInicioEfetivo(),
+                e.getDataFim(),
+                e.getDiasTrabalho(),
+                e.getHorasSemanais() == null ? 0 : e.getHorasSemanais(),
+                registoRepository.findByEstagio_Id(e.getId()),
+                diaRepository.findByEstagio_IdOrderByData(e.getId()),
+                tarefaRepository.findByEstagio_IdOrderByDataPrevista(e.getId()),
+                observacaoRepository.countByEstagio_Id(e.getId()));
+        Instant agora = Instant.now(relogio);
+        return ResumoEstagio.calcular(dados, LocalDate.ofInstant(agora, RegrasVaga.LUANDA), agora, propriedades);
+    }
+}

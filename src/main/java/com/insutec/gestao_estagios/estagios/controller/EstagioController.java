@@ -6,6 +6,8 @@ import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
 import com.insutec.gestao_estagios.estagios.service.EstagioService;
+import com.insutec.gestao_estagios.estagios.service.ResumoService;
+import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
 import com.insutec.gestao_estagios.estagios.service.InterrupcaoService;
 import com.insutec.gestao_estagios.estagios.dto.MotivoRequest;
 import com.insutec.gestao_estagios.estagios.dto.PedidoInterrupcaoResponse;
@@ -34,12 +36,20 @@ public class EstagioController {
     private final ConsultaEstagioService consulta;
     private final EstagioService estagioService;
     private final InterrupcaoService interrupcao;
+    private final ResumoService resumoService;
 
     public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService,
-                             InterrupcaoService interrupcao) {
+                             InterrupcaoService interrupcao, ResumoService resumoService) {
         this.consulta = consulta;
         this.estagioService = estagioService;
         this.interrupcao = interrupcao;
+        this.resumoService = resumoService;
+    }
+
+    @GetMapping("/{id}/resumo")
+    @PreAuthorize(TODOS)
+    public ResumoResponse resumo(@PathVariable Long id, Authentication autor) {
+        return resumoService.resumo(id, autor);
     }
 
     @PostMapping("/{id}/interromper")
