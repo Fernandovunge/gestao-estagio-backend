@@ -6,6 +6,10 @@ import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
 import com.insutec.gestao_estagios.estagios.service.EstagioService;
+import com.insutec.gestao_estagios.estagios.service.InterrupcaoService;
+import com.insutec.gestao_estagios.estagios.dto.MotivoRequest;
+import com.insutec.gestao_estagios.estagios.dto.PedidoInterrupcaoResponse;
+import org.springframework.http.HttpStatus;
 import jakarta.validation.Valid;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
@@ -29,10 +33,34 @@ public class EstagioController {
 
     private final ConsultaEstagioService consulta;
     private final EstagioService estagioService;
+    private final InterrupcaoService interrupcao;
 
-    public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService) {
+    public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService,
+                             InterrupcaoService interrupcao) {
         this.consulta = consulta;
         this.estagioService = estagioService;
+        this.interrupcao = interrupcao;
+    }
+
+    @PostMapping("/{id}/interromper")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public EstagioResponse interromper(@PathVariable Long id, @Valid @RequestBody MotivoRequest pedido,
+                                       Authentication autor) {
+        return interrupcao.interromper(id, pedido, autor);
+    }
+
+    @PostMapping("/{id}/pedidos-interrupcao")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ESTUDANTE','EMPRESA')")
+    public PedidoInterrupcaoResponse pedirInterrupcao(@PathVariable Long id, @Valid @RequestBody MotivoRequest pedido,
+                                                      Authentication autor) {
+        return interrupcao.pedir(id, pedido, autor);
+    }
+
+    @GetMapping("/{id}/pedidos-interrupcao")
+    @PreAuthorize(TODOS)
+    public List<PedidoInterrupcaoResponse> pedidosInterrupcao(@PathVariable Long id, Authentication autor) {
+        return interrupcao.pedidos(id, autor);
     }
 
     @PutMapping("/{id}/preparacao")
