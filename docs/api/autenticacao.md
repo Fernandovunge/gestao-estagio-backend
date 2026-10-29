@@ -26,6 +26,18 @@
 
 **Como o sistema procura a conta:** primeiro tenta o identificador como nº de estudante; se não encontrar, procura-o como email.
 
+**Proteção contra tentativas repetidas**
+
+- **5 falhas seguidas** no mesmo identificador (email ou nº, sem distinguir maiúsculas) **bloqueiam-no durante 15 minutos**. Durante o bloqueio, até a senha certa dá 401 com a mesma mensagem.
+- Conta como falha: identificador que não existe ou senha errada. Uma senha certa numa conta desativada não conta.
+- As falhas recomeçam do zero se passarem 15 minutos sem novas falhas, depois de um login certo, ou quando o ADMIN (ou a coordenação) **repõe a senha** da conta.
+- Um identificador que não existe também fica "bloqueado": assim não se descobre que emails têm conta. Pela mesma razão o login demora o mesmo tempo quer a conta exista quer não.
+- **No máximo 20 pedidos por minuto por IP** a esta rota (e outros 20 a `alterar-senha`). Os pedidos a mais recebem **429**.
+- Todas as tentativas ficam no [registo de acessos](seguranca.md).
+- Os valores são configuráveis em `app.seguranca` (ver [05 — Instalação](../05-instalacao-e-configuracao.md)).
+
+**Contas de gestão (ADMIN e coordenação) com senha antiga curta:** se a senha tiver menos de 12 caracteres, o login responde 200 mas com `alteracaoSenhaObrigatoria: true`, e a conta só volta a funcionar depois de trocar a senha.
+
 **Resposta `200 OK`**
 
 ```json
@@ -52,7 +64,8 @@
 |---|---|---|
 | 400 | `O identificador é obrigatório.` / `A senha é obrigatória.` | Campo vazio |
 | 400 | `A senha não pode exceder 72 caracteres.` | Senha longa |
-| 401 | `Credencias inválidas ou conta indisponivel` | Identificador não existe, senha errada, conta desativada ou bloqueada, ou empresa que ainda não ativou a conta. A mensagem é sempre a mesma, de propósito, para não revelar qual destes casos é. |
+| 401 | `Credencias inválidas ou conta indisponivel` | Identificador não existe, senha errada, conta desativada ou bloqueada, identificador bloqueado por 5 falhas, ou empresa que ainda não ativou a conta. A mensagem é sempre a mesma, de propósito, para não revelar qual destes casos é. |
+| 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos no mesmo minuto vindos do mesmo IP. O cabeçalho `Retry-After` diz quantos segundos esperar. |
 
 **Como testar**
 
@@ -60,6 +73,8 @@
 2. Mesma senha com uma letra trocada → 401.
 3. Estudante: login com o nº de estudante **em minúsculas** → 200 (não distingue maiúsculas).
 4. Estudante: login com o nº de estudante como senha → 401 (a senha inicial é a temporária).
+5. Errar a senha 5 vezes seguidas → a 6.ª tentativa, mesmo com a senha certa, dá 401. Esperar 15 minutos (ou pedir ao ADMIN para repor a senha) → volta a entrar.
+6. Fazer 21 pedidos de login em menos de um minuto → o 21.º dá 429.
 
 ---
 
@@ -74,7 +89,7 @@
 | Campo | Tipo | Obrigatório | Regras |
 |---|---|---|---|
 | `senhaAtual` | texto | sim | Até 72 caracteres (sem mínimo, porque é comparada com a guardada). A senha temporária ou a senha atual. |
-| `novaSenha` | texto | sim | 8 a 72 caracteres. Diferente da atual. |
+| `novaSenha` | texto | sim | 8 a 72 caracteres; **12 a 72 para ADMIN e coordenação (INSTITUICAO)**. Diferente da atual. |
 
 ```json
 { "senhaAtual": "k7Pq2xRmZt9a", "novaSenha": "MinhaSenhaNova#2026" }
@@ -104,6 +119,8 @@
 | 401 | (sem corpo) | Sem token ou token inválido/expirado |
 | 404 | `A conta de utilizador não foi encontrada` | A conta do token já não existe |
 | 422 | `A senha atual está incorreta.` | `senhaAtual` errada |
+| 422 | `A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.` | Conta ADMIN ou INSTITUICAO com `novaSenha` de 8 a 11 caracteres |
+| 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos por minuto do mesmo IP |
 | 422 | `A nova senha deve ser diferente da senha atual.` | Nova igual à atual |
 | 422 | `A conta não está disponivel para está operação.` | Conta desativada ou bloqueada |
 
@@ -114,3 +131,4 @@
 3. `alterar-senha` → 200 → copiar o **novo** token.
 4. `GET /api/me` com o novo token → 200.
 5. Repetir `alterar-senha` com `novaSenha` igual à atual → 422.
+6. Com uma conta da coordenação, `novaSenha` = `Curta#2026` (10 caracteres) → 422; com um estudante → 200.

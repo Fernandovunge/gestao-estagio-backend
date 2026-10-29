@@ -49,6 +49,30 @@ sequenceDiagram
 - Cada método de serviço que grava corre numa **transação**: ou grava tudo, ou não grava nada.
 - Os DTOs de resposta são montados **dentro** da transação (`open-in-view: false`).
 
+## 4.1.1 Login (com proteção contra tentativas)
+
+```mermaid
+flowchart TD
+    A[POST /api/auth/login] --> B{Mais de 20 pedidos<br/>deste IP neste minuto?}
+    B -- sim --> B1[429 + Retry-After<br/>regista LIMITE_IP uma vez]
+    B -- não --> C{Identificador bloqueado?<br/>5 falhas há menos de 15 min}
+    C -- sim --> C1[401 · regista LOGIN_BLOQUEADO]
+    C -- não --> D{Conta existe?<br/>nº de estudante, depois email}
+    D -- não --> D1[verifica a senha contra hash falso] --> F
+    D -- sim --> E{Senha certa?}
+    E -- não --> F[conta 1 falha · regista o motivo<br/>5.ª falha: regista BLOQUEIO_ATIVADO] --> F1[401]
+    E -- sim --> G{Conta ativa?}
+    G -- não --> G1[401 · regista LOGIN_CONTA_INDISPONIVEL<br/>não conta como falha]
+    G -- sim --> H[apaga as falhas do identificador]
+    H --> I{ADMIN/coordenação<br/>com senha < 12?}
+    I -- sim --> I1[marca troca obrigatória]
+    I -- não --> J
+    I1 --> J[regista LOGIN_SUCESSO · 200 + token]
+```
+
+- A mensagem do 401 é sempre a mesma (`Credencias inválidas ou conta indisponivel`).
+- Repor a senha (ADMIN ou coordenação) apaga as falhas do email e do nº de estudante da conta, e regista `SENHA_REPOSTA` com quem a repôs.
+
 ## 4.2 Ciclo de vida de uma conta criada por outra pessoa
 
 Aplica-se a coordenação (INSTITUICAO), orientadores, estudantes e supervisores.

@@ -1,7 +1,7 @@
 # Documentação técnica — Gestão de Estágios INSUTEC (backend)
 
-> **Estado do projeto:** Fases 0 a 3 concluídas (contas, perfis, documentos, candidaturas, compatibilidade e recomendações).
-> **Última atualização desta documentação:** 2026-10-27 · commit de referência `089d272`.
+> **Estado do projeto:** Fases 0 a 3 concluídas (contas, perfis, documentos, candidaturas, compatibilidade e recomendações), mais a segurança do login.
+> **Última atualização desta documentação:** 2026-10-29 · commit de referência `089d272`.
 
 Esta pasta descreve o que já está feito no backend: como está organizado, porque se escolheu cada peça,
 como os pedidos são processados e como testar cada rota, passo a passo.
@@ -42,6 +42,7 @@ Cada página indica, para cada rota: **verbo HTTP**, **endereço**, **quem pode 
 | Vagas | [api/vagas.md](api/vagas.md) |
 | Candidaturas | [api/candidaturas.md](api/candidaturas.md) |
 | Compatibilidade, recomendações e IA | [api/ia.md](api/ia.md) |
+| Segurança: registo de acessos (ADMIN) | [api/seguranca.md](api/seguranca.md) |
 
 ## Outros documentos do projeto
 
@@ -73,4 +74,5 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-10-27 | 1 | Rota inexistente dá 404 também sem token; `senhaAtual` sem mínimo e mensagens corrigidas; `PUT` de estudantes e cursos mantém os campos opcionais omitidos (sigla `""` retira-a). 07 fica sem inconsistências pendentes. |
 | 2026-10-27 | 2 | Fase 2 (candidaturas): nova página [api/candidaturas.md](api/candidaturas.md); `visivelParaEmpresa` nos tipos de documento; V12 no modelo de dados; fluxo da candidatura em 04; decisões em 02; estado em 07. Depois da revisão: ofertas vencidas libertam o lugar ao aprovar; conflito de bloqueio dá 409; e2e com confirmações simultâneas. |
 | 2026-10-27 | 3 | Fase 3 (compatibilidade e recomendações): nova página [api/ia.md](api/ia.md); competências e cursos-alvo em [vagas](api/vagas.md); `aceitaDeslocar` no perfil; `ordenar=compatibilidade` nas candidaturas; V13 no modelo de dados; serviço Python em 02, 03 e 05; fluxo dos vetores em 04; estado em 07. |
+| 2026-10-29 | Segurança | Segurança do login: nova página [api/seguranca.md](api/seguranca.md); bloqueio, 429 e regra dos 12 caracteres em [autenticacao](api/autenticacao.md); V14 e proteção do login em 03; decisões em 02; fluxo do login em 04; `app.seguranca` e proxy em 05; TOTP e rede INSUTEC como melhorias em 07. |
 | 2026-10-28 | Frontend 1 | Estado do frontend (autenticação e fundações) em [07](07-estado-e-proximas-fases.md#74-frontend-gestao-estagios-fd). Sem alterações à API. |

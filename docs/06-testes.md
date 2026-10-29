@@ -6,7 +6,7 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **111 testes, 0 falhas**.
+Resultado esperado (estado atual): **363 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|
@@ -99,6 +99,21 @@ Arranca também o serviço Python (porta 8098, a partir de `../gestao-estagios-i
 competências e cursos-alvo da vaga, vetores em segundo plano, texto do CV, recomendações (vaga certa em
 primeiro), detalhe com 4 componentes, ordenação dos candidatos, acessos (403/404), recálculo e, com o Python
 desligado, que o perfil continua a gravar, que tudo fica `A_CALCULAR` e que nenhuma tentativa é contada.
+
+## 6.3.2 Percurso da segurança do login
+
+```bash
+bash scripts/e2e-seguranca.sh
+```
+
+Usa a base `gestao_estagios_e2e_seg` e arranca com `limite-ip-por-minuto=40` e a limpeza do registo de 5 em 5
+segundos. Verifica: senha de 10 caracteres recusada à coordenação; 5 falhas bloqueiam (até a senha certa dá 401);
+um email inexistente também bloqueia; repor a senha tira o bloqueio; consulta do registo pelo ADMIN (filtros,
+máximo 100 por página, 400 para evento desconhecido, 403 para a coordenação); a limpeza apaga só o que tem mais
+de 180 dias; e, no fim, o 429 com `Retry-After` registado uma vez.
+
+Os e2e das fases 1 a 3 arrancam com `--app.seguranca.limite-ip-por-minuto=1000`, porque fazem muitos logins
+seguidos.
 
 ## 6.4 Testes manuais
 

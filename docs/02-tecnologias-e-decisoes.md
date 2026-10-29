@@ -53,6 +53,12 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Empresas ativam a conta por um link com token de 48 h** | A empresa regista-se sozinha e é o ADMIN que a aprova. O link prova que quem define a senha recebeu o convite. O token é aleatório (32 bytes) e é apagado depois de usado. |
 | **ADMIN inicial criado a partir do `.env`, só se ainda não existir nenhum ADMIN** | Resolve o "ovo e galinha" (é preciso um admin para criar os outros) sem deixar senhas no código. Exige senha com 12+ caracteres. |
 | **O ADMIN não se pode desativar, e o último ADMIN ativo não pode ser desativado** | Evita que o sistema fique sem ninguém para o administrar. |
+| **5 falhas seguidas bloqueiam o identificador 15 min, mesmo que a conta não exista** | Trava quem tenta adivinhar senhas. Contar por identificador escrito (e não por conta) faz com que um email inexistente se comporte como um real: não se descobre que emails têm conta. Pelo mesmo motivo, o login verifica a senha contra um hash falso quando a conta não existe, para demorar o mesmo. |
+| **Contador de falhas na base de dados; limite por IP em memória** | O bloqueio tem de sobreviver a um reinício (senão bastava reiniciar para desbloquear). O limite por IP é só um travão de volume: perder a contagem ao reiniciar não tem importância, e assim não é preciso Redis nem biblioteca nova. |
+| **Limite de 20 pedidos/minuto por IP ao login e à troca de senha (429)** | Trava ataques automáticos que mudam de identificador a cada tentativa, que o bloqueio por identificador não apanharia. 20 chega para uma sala de aula atrás do mesmo router. |
+| **Senha de 12+ caracteres para ADMIN e coordenação; 8 para os restantes** | São as contas que veem e decidem sobre todos os estudantes. Quem tem uma senha antiga curta é obrigado a trocá-la no login seguinte (o sistema só vê o tamanho da senha nesse momento). |
+| **Registo de acessos (logins, falhas, bloqueios, senhas) visível ao ADMIN, guardado 180 dias** | Permite perceber um ataque ou um acesso suspeito. Cada registo é gravado numa transação própria, para ficar mesmo quando o pedido acaba em erro. 180 dias limita os dados pessoais guardados. |
+| **Sem segundo fator (TOTP) por agora** | Decisão do utilizador: fica como melhoria posterior (ver [07](07-estado-e-proximas-fases.md)). |
 | **Recurso de outra empresa/instituição → 404 (e não 403)** | Não revela que o recurso existe. Ex.: uma empresa que tenta mexer no supervisor de outra recebe "não encontrado". |
 
 ### Dados e regras de negócio

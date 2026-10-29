@@ -60,7 +60,8 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
 ./mvnw -o -q package -DskipTests || { echo "A compilação falhou"; exit 1; }
 
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
-  --server.port=$PORTA --app.candidaturas.max-ativas=2 --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" >"$LOG" 2>&1 &
+  --server.port=$PORTA --app.candidaturas.max-ativas=2 --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
+  --app.seguranca.limite-ip-por-minuto=1000 >"$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 1 60); do
   grep -qE "Started GestaoEstagios|APPLICATION FAILED" "$LOG" && break; sleep 1

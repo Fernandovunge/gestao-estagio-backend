@@ -9,6 +9,8 @@
 | 2 — Candidaturas | ✅ | Migration V12; candidatura com triagem, entrevista, oferta com prazo, confirmação; retiradas, vaga preenchida e expiração automáticas; histórico; documentos visíveis para a empresa; 210 testes unitários; e2e `scripts/e2e-fase2.sh` |
 | 3 — Compatibilidade (IA) | ✅ | Serviço Python `gestao-estagios-ia` (vetores com sentence-transformers, texto do CV com pypdf); migration V13 (pgvector `vetor_ia`, competências e cursos-alvo da vaga, `aceitaDeslocar`); vetores em segundo plano; compatibilidade em 4 componentes explicada; recomendações; ordenação dos candidatos; 325 testes unitários + 24 em Python; e2e `scripts/e2e-fase3.sh` |
 
+| Segurança do login | ✅ | Migration V14; bloqueio de 15 min após 5 falhas (por identificador, também inexistente); limite de 20 pedidos/min por IP (429); senha de 12+ para ADMIN e coordenação; registo de acessos para o ADMIN (`/api/seguranca/acessos`, 180 dias); e2e `scripts/e2e-seguranca.sh` |
+
 ## 7.2 Limitações conhecidas
 
 Comportamentos atuais que convém conhecer ao testar. Alguns foram adiados de propósito; outros são pequenas
@@ -28,6 +30,9 @@ inconsistências a corrigir numa fase próxima.
 | Notificações das candidaturas | Entrevista marcada, oferta aprovada, prazo e expiração aparecem só na candidatura (`GET /api/candidaturas/minhas`); o histórico já guarda os acontecimentos | Fase 6 |
 | Desativar uma empresa ou um estudante | As candidaturas em curso não mudam automaticamente | A decidir |
 | Estado `CANCELADA` da vaga | Existe na base, mas não há rota para cancelar | A decidir |
+| Segundo fator (TOTP) para ADMIN e coordenação | Só senha. Desenho já pensado: código de uma aplicação (Google/Microsoft Authenticator), obrigatório, ativado por QR no primeiro acesso, 10 códigos de recuperação, outro ADMIN repõe | Melhoria posterior |
+| Login do ADMIN só a partir da rede do INSUTEC | O ADMIN pode entrar de qualquer rede | Melhoria posterior (produção) |
+| Desbloquear antes dos 15 minutos | Não há botão "desbloquear"; repor a senha tem o mesmo efeito | A decidir |
 
 ### Pequenas inconsistências observadas
 

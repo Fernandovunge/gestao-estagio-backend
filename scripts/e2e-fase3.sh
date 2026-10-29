@@ -83,6 +83,7 @@ PID_IA=$!
 
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
+  --app.seguranca.limite-ip-por-minuto=1000 \
   --app.ia.url=http://127.0.0.1:$PORTA_IA --app.ia.chave=$CHAVE_IA --app.ia.intervalo-ms=1000 >"$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 1 60); do

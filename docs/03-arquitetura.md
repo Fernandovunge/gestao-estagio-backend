@@ -66,6 +66,7 @@ gestao-estagios/
     │   │   │   ├── seguranca/    UsuarioAtual (quem está autenticado), GeradorSenhaTemporaria
     │   │   │   └── armazenamento/ Guardar/ler/apagar PDFs, validador de PDF, entidade Ficheiro
     │   │   ├── identity/         Utilizadores, papéis, login, troca/reposição de senha, gestão de contas
+    │   │   ├── seguranca/        Bloqueio por falhas, limite por IP (429), registo de acessos (ADMIN)
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
     │   │   ├── orientadores/     Docentes orientadores
@@ -117,6 +118,7 @@ flowchart LR
 - **`documentos/DocumentacaoService.situacao()`** é a regra documental: a Fase 2 usa `podeCandidatar`; a Fase 4 vai usar `documentosValidados`.
 - **`candidaturas/Candidatura.mudarPara()`** é o único sítio onde o estado de uma candidatura muda: valida a transição e grava o histórico.
 - **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
+- **`seguranca/`**: usado pelo `identity/` (login, troca e reposição de senha) e pelo `SecurityConfig` (filtro do limite por IP). Não depende de outros módulos de negócio.
 - **`ia/`** (Fase 3): `vetores/MarcadorVetores` é chamado pelos serviços de estudantes, vagas e cursos para marcar vetores pendentes (daí as setas para `ia`); `vetores/ProcessadorVetores` trata-os em segundo plano; `compatibilidade/CalculadoraCompatibilidade` compõe a pontuação sem aceder à base; `recomendacoes/RecomendacaoService` serve as rotas. As candidaturas usam `ServicoCompatibilidade` ao candidatar-se.
 
 ## 3.4 Segurança em detalhe
@@ -135,6 +137,12 @@ flowchart LR
 | Verbo | Rota |
 |---|---|
 | POST | `/api/auth/alterar-senha` |
+
+### Proteção do login e da troca de senha
+
+- **Limite por IP:** o `FiltroLimitePedidos` corre antes da validação do token e conta os `POST` a `/api/auth/login` e `/api/auth/alterar-senha` por IP (20/min cada, em memória). Acima disso responde **429** com `Retry-After`.
+- **Bloqueio por falhas:** `ProtecaoLogin` guarda as falhas por identificador escrito na tabela `tentativa_login` (5 falhas → 15 min). Um identificador bloqueado dá sempre 401, sem verificar a senha.
+- **Registo:** `RegistoAcessosService` grava cada tentativa em `registo_acesso` (com IP e navegador), numa transação própria. O ADMIN consulta em `GET /api/seguranca/acessos`; a `LimpezaAcessosJob` apaga o que tem mais de 180 dias.
 
 ### Todas as outras rotas exigem, por esta ordem
 
@@ -197,6 +205,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |
 | `V13__compatibilidade_ia` | Fase 3: `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo`, `estudante.aceita_deslocar` e `cv_texto*`, `vetor_ia` (um vetor `vector(384)` por estudante, vaga, área da vaga e curso, com estado, modelo, hash do texto e tentativas; índice HNSW para as vagas) |
 | `V12__candidaturas` | Fase 2: `candidatura` (um por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura`, `tipo_documento.visivel_para_empresa` |
 

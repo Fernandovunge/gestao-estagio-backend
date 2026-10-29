@@ -102,7 +102,36 @@ Afinações em `application.yaml` (`app.ia`): `intervalo-ms` (10 000), `lote` (2
 `candidatos-recomendacao` (100), `semelhanca-minima`/`maxima` (0,30/0,85), `pesos` (50/30/10/10),
 `localizacao-ignorar` ([angola]). Depois de trocar o modelo: `POST /api/ia/recalcular`.
 
-## 5.6 Gerar o pacote para instalar noutro servidor
+## 5.6 Segurança do login
+
+Valores em `application.yaml` (`app.seguranca`), que se podem mudar sem tocar no código:
+
+| Chave | Padrão | Para quê |
+|---|---|---|
+| `max-falhas-login` | 5 | Falhas seguidas no mesmo identificador até bloquear |
+| `bloqueio-minutos` | 15 | Duração do bloqueio (e janela em que as falhas se somam) |
+| `limite-ip-por-minuto` | 20 | Pedidos por minuto e por IP ao login e à troca de senha (429 a mais) |
+| `senha-minima-gestao` | 12 | Tamanho mínimo da senha para ADMIN e coordenação |
+| `retencao-acessos-dias` | 180 | Quantos dias se guarda o registo de acessos |
+| `limpeza-acessos-cron` | `0 0 3 * * *` | Quando corre a limpeza do registo (hora de Luanda) |
+
+**Atrás de um proxy (nginx, Apache, balanceador):** o limite por IP e o registo de acessos usam o IP de quem
+liga à aplicação. Atrás de um proxy esse IP é sempre o do proxy — todos os utilizadores partilhariam o mesmo
+limite de 20 por minuto. Nesse caso, acrescentar ao `application.yaml` (ou como argumento
+`--server.forward-headers-strategy=native`):
+
+```yaml
+server:
+  forward-headers-strategy: native
+```
+
+e configurar o proxy para enviar `X-Forwarded-For`. A aplicação **não** lê este cabeçalho sem esta opção, porque
+sem proxy qualquer pessoa o poderia falsificar.
+
+O limite por IP fica só em memória (recomeça ao reiniciar a aplicação); o bloqueio por falhas fica na base de
+dados (sobrevive a reinícios).
+
+## 5.7 Gerar o pacote para instalar noutro servidor
 
 ```bash
 ./mvnw clean package
@@ -111,7 +140,7 @@ java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar
 
 Qualquer valor do `.env` pode ser substituído na linha de comando, por exemplo `--server.port=9090`.
 
-## 5.7 Problemas comuns no arranque
+## 5.8 Problemas comuns no arranque
 
 | Mensagem | Causa | Solução |
 |---|---|---|
