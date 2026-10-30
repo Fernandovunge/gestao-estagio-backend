@@ -5,6 +5,13 @@ import com.insutec.gestao_estagios.documentos.dto.DocumentoSituacaoResponse;
 import com.insutec.gestao_estagios.documentos.entity.DocumentoEstudante;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.DocumentoOcorrencia;
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
+import com.insutec.gestao_estagios.documentos.entity.OrigemValidacao;
+import com.insutec.gestao_estagios.documentos.entity.TipoOcorrencia;
+import com.insutec.gestao_estagios.documentos.repository.DocumentoOcorrenciaRepository;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.documentos.repository.DocumentoEstudanteRepository;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
@@ -39,17 +46,23 @@ public class DocumentoEstudanteService {
     private final EstudanteAtual estudanteAtual;
     private final EstudanteRepository estudanteRepository;
     private final ArmazenamentoFicheiros armazenamento;
+    private final EstagioRepository estagioRepository;
+    private final DocumentoOcorrenciaRepository ocorrenciaRepository;
 
     public DocumentoEstudanteService(DocumentoEstudanteRepository documentoRepository,
                                      TipoDocumentoRepository tipoRepository,
                                      EstudanteAtual estudanteAtual,
                                      EstudanteRepository estudanteRepository,
-                                     ArmazenamentoFicheiros armazenamento) {
+                                     ArmazenamentoFicheiros armazenamento,
+                                     EstagioRepository estagioRepository,
+                                     DocumentoOcorrenciaRepository ocorrenciaRepository) {
         this.documentoRepository = documentoRepository;
         this.tipoRepository = tipoRepository;
         this.estudanteAtual = estudanteAtual;
         this.estudanteRepository = estudanteRepository;
         this.armazenamento = armazenamento;
+        this.estagioRepository = estagioRepository;
+        this.ocorrenciaRepository = ocorrenciaRepository;
     }
 
     @Transactional(readOnly = true)
@@ -66,18 +79,21 @@ public class DocumentoEstudanteService {
 
     /**
      * Envia ou substitui o documento de um tipo. Substituir volta a
-     * PENDENTE e limpa a validação. Um documento VALIDADO não muda.
+     * PENDENTE e limpa a validação. Um documento VALIDADO pela coordenação não muda.
+     * Num tipo sem validação o documento fica logo VALIDADO (dispensado) e pode ser trocado
+     * até o estudante ter um estágio. Os tipos do INSUTEC só a coordenação os carrega.
      */
     @Transactional
     public DocumentoResponse enviar(Authentication autenticacao, Long tipoId, MultipartFile ficheiro) {
         Estudante estudante = estudanteAtual.obter(autenticacao);
         TipoDocumento tipo = tipoAtivo(tipoId, estudante);
+        garantirQueNaoEInstitucional(tipo);
 
         DocumentoEstudante documento = documentoRepository
                 .findByEstudante_IdAndTipoDocumento_Id(estudante.getId(), tipoId)
                 .orElse(null);
         if (documento != null) {
-            garantirQueNaoEstaValidado(documento);
+            garantirQuePodeAlterar(documento, estudante);
         }
 
         Ficheiro novo = armazenamento.guardarPdf(ficheiro, PASTA, estudante.getUsuario());
@@ -95,6 +111,11 @@ public class DocumentoEstudanteService {
         documento.setEstado(EstadoDocumento.PENDENTE);
         documento.setSubmetidoEm(Instant.now());
         limparValidacao(documento);
+        if (!Boolean.TRUE.equals(tipo.getExigeValidacao())) {
+            documento.setEstado(EstadoDocumento.VALIDADO);
+            documento.setOrigemValidacao(OrigemValidacao.DISPENSADA);
+            documento.setValidadoEm(documento.getSubmetidoEm());
+        }
 
         DocumentoEstudante guardado = documentoRepository.save(documento);
         if (anterior != null) {
@@ -106,11 +127,47 @@ public class DocumentoEstudanteService {
     @Transactional
     public void apagar(Authentication autenticacao, Long tipoId) {
         DocumentoEstudante documento = meuDocumento(autenticacao, tipoId);
-        garantirQueNaoEstaValidado(documento);
+        garantirQueNaoEInstitucional(documento.getTipoDocumento());
+        garantirQuePodeAlterar(documento, documento.getEstudante());
 
         Ficheiro ficheiro = documento.getFicheiro();
         documentoRepository.delete(documento);
         armazenamento.apagar(ficheiro);
+    }
+
+    /** O estudante confirma e submete um documento do INSUTEC que a coordenação carregou. */
+    @Transactional
+    public DocumentoResponse confirmar(Authentication autenticacao, Long tipoId) {
+        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId);
+        documento.setEstado(EstadoDocumento.VALIDADO);
+        documento.setOrigemValidacao(OrigemValidacao.ESTUDANTE);
+        documento.setValidadoPor(documento.getEstudante().getUsuario());
+        documento.setValidadoEm(Instant.now());
+        ocorrenciaRepository.save(new DocumentoOcorrencia(documento, TipoOcorrencia.CONFIRMADO, null,
+                documento.getEstudante().getUsuario()));
+        return DocumentoResponse.de(documentoRepository.save(documento));
+    }
+
+    /** O estudante diz o que está errado num documento do INSUTEC; a coordenação terá de o substituir. */
+    @Transactional
+    public DocumentoResponse relatar(Authentication autenticacao, Long tipoId, String mensagem) {
+        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId);
+        String texto = mensagem.trim();
+        documento.setEstado(EstadoDocumento.CONTESTADO);
+        documento.setMensagemEstudante(texto);
+        documento.setContestadoEm(Instant.now());
+        ocorrenciaRepository.save(new DocumentoOcorrencia(documento, TipoOcorrencia.CONTESTADO, texto,
+                documento.getEstudante().getUsuario()));
+        return DocumentoResponse.de(documentoRepository.save(documento));
+    }
+
+    private DocumentoEstudante aEsperaDeConfirmacao(Authentication autenticacao, Long tipoId) {
+        DocumentoEstudante documento = meuDocumento(autenticacao, tipoId);
+        if (documento.getTipoDocumento().getOrigem() != OrigemDocumento.INSTITUICAO
+                || documento.getEstado() != EstadoDocumento.POR_CONFIRMAR) {
+            throw new RegraNegocioException("Este documento não está à espera da sua confirmação.");
+        }
+        return documento;
     }
 
     @Transactional(readOnly = true)
@@ -129,7 +186,9 @@ public class DocumentoEstudanteService {
                 .map(tipo -> new DocumentoSituacaoResponse(
                         tipo.getId(), tipo.getNome(), tipo.getDescricao(),
                         Boolean.TRUE.equals(tipo.getObrigatorio()),
-                        DocumentoResponse.de(porTipo.get(tipo.getId()))))
+                        DocumentoResponse.de(porTipo.get(tipo.getId())),
+                        tipo.getOrigem(),
+                        Boolean.TRUE.equals(tipo.getExigeValidacao())))
                 .toList();
     }
 
@@ -146,7 +205,24 @@ public class DocumentoEstudanteService {
                         "O tipo de documento não existe ou está inativo."));
     }
 
-    private static void garantirQueNaoEstaValidado(DocumentoEstudante documento) {
+    private static void garantirQueNaoEInstitucional(TipoDocumento tipo) {
+        if (tipo.getOrigem() == OrigemDocumento.INSTITUICAO) {
+            throw new RegraNegocioException(
+                    "Este documento é emitido pelo INSUTEC e só a coordenação o pode alterar.");
+        }
+    }
+
+    /**
+     * Validado pela coordenação: não muda. Num tipo sem validação o estudante pode trocar o documento,
+     * mas não depois de ter um estágio (que não tenha sido interrompido).
+     */
+    private void garantirQuePodeAlterar(DocumentoEstudante documento, Estudante estudante) {
+        if (!Boolean.TRUE.equals(documento.getTipoDocumento().getExigeValidacao())) {
+            if (estagioRepository.existsByEstudante_IdAndEstadoNot(estudante.getId(), EstadoEstagio.INTERROMPIDO)) {
+                throw new RegraNegocioException("Já tem um estágio; contacte a coordenação para alterar este documento.");
+            }
+            return;
+        }
         if (documento.getEstado() == EstadoDocumento.VALIDADO) {
             throw new RegraNegocioException(
                     "Este documento já foi validado e não pode ser alterado. Contacte a coordenação.");

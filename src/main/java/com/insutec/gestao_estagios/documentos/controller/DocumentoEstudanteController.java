@@ -2,7 +2,9 @@ package com.insutec.gestao_estagios.documentos.controller;
 
 import com.insutec.gestao_estagios.documentos.dto.DocumentoResponse;
 import com.insutec.gestao_estagios.documentos.dto.DocumentoSituacaoResponse;
+import com.insutec.gestao_estagios.documentos.dto.RelatarRequest;
 import com.insutec.gestao_estagios.documentos.service.DocumentoEstudanteService;
+import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -38,6 +40,19 @@ public class DocumentoEstudanteController {
                                     @RequestParam("ficheiro") MultipartFile ficheiro,
                                     Authentication autenticacao) {
         return documentoService.enviar(autenticacao, tipoId, ficheiro);
+    }
+
+    @PostMapping("/me/documentos/{tipoId}/confirmar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public DocumentoResponse confirmar(@PathVariable Long tipoId, Authentication autenticacao) {
+        return documentoService.confirmar(autenticacao, tipoId);
+    }
+
+    @PostMapping("/me/documentos/{tipoId}/relatar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public DocumentoResponse relatar(@PathVariable Long tipoId, @Valid @RequestBody RelatarRequest request,
+                                     Authentication autenticacao) {
+        return documentoService.relatar(autenticacao, tipoId, request.mensagem());
     }
 
     @DeleteMapping("/me/documentos/{tipoId}")

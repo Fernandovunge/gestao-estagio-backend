@@ -47,6 +47,8 @@ class DocumentoEstudanteServiceTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
+    @Mock private com.insutec.gestao_estagios.documentos.repository.DocumentoOcorrenciaRepository ocorrenciaRepository;
     @InjectMocks private DocumentoEstudanteService servico;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -180,5 +182,137 @@ class DocumentoEstudanteServiceTest {
         assertThat(lista.get(0).documento().estado()).isEqualTo(EstadoDocumento.PENDENTE);
         assertThat(lista.get(1).documento()).isNull();
         assertThat(lista.get(1).obrigatorio()).isFalse();
+    }
+
+    // ---- Fase 3: tipos sem validação e documentos do INSUTEC ----
+
+    private static final String MSG_INSTITUCIONAL = "Este documento é emitido pelo INSUTEC e só a coordenação o pode alterar.";
+    private static final String MSG_NAO_ESPERA = "Este documento não está à espera da sua confirmação.";
+
+    private void semValidacao() {
+        frequencia.setExigeValidacao(false);
+    }
+
+    private void institucional() {
+        frequencia.setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        frequencia.setExigeValidacao(false);
+    }
+
+    @Test
+    void enviarTipoSemValidacaoFicaValidadoDispensado() {
+        semValidacao();
+        when(armazenamento.guardarPdf(pdf, "documentos", estudante.getUsuario())).thenReturn(ficheiro(1));
+
+        servico.enviar(aluno, 5L, pdf);
+
+        org.mockito.ArgumentCaptor<DocumentoEstudante> c = org.mockito.ArgumentCaptor.forClass(DocumentoEstudante.class);
+        verify(documentoRepository).save(c.capture());
+        assertThat(c.getValue().getEstado()).isEqualTo(EstadoDocumento.VALIDADO);
+        assertThat(c.getValue().getOrigemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.DISPENSADA);
+        assertThat(c.getValue().getValidadoEm()).isNotNull();
+        assertThat(c.getValue().getValidadoPor()).isNull();
+    }
+
+    @Test
+    void substituirTipoSemValidacaoJaValidadoPermite() {
+        semValidacao();
+        documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+        when(armazenamento.guardarPdf(pdf, "documentos", estudante.getUsuario())).thenReturn(ficheiro(2));
+
+        servico.enviar(aluno, 5L, pdf);
+
+        verify(armazenamento).apagar(org.mockito.ArgumentMatchers.argThat(f -> f.getId() == 1L));
+    }
+
+    @Test
+    void apagarTipoSemValidacaoPermite() {
+        semValidacao();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+
+        servico.apagar(aluno, 5L);
+
+        verify(documentoRepository).delete(doc);
+    }
+
+    @Test
+    void substituirTipoSemValidacaoComEstagioDa422() {
+        semValidacao();
+        documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+        when(estagioRepository.existsByEstudante_IdAndEstadoNot(10L,
+                com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)).thenReturn(true);
+
+        assertThatThrownBy(() -> servico.enviar(aluno, 5L, pdf))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Já tem um estágio; contacte a coordenação para alterar este documento.");
+        verify(armazenamento, never()).guardarPdf(any(), any(), any());
+    }
+
+    @Test
+    void enviarTipoInstitucionalDa422() {
+        institucional();
+        assertThatThrownBy(() -> servico.enviar(aluno, 5L, pdf))
+                .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_INSTITUCIONAL);
+        verify(armazenamento, never()).guardarPdf(any(), any(), any());
+    }
+
+    @Test
+    void apagarTipoInstitucionalDa422() {
+        institucional();
+        documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(1));
+        assertThatThrownBy(() -> servico.apagar(aluno, 5L))
+                .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_INSTITUCIONAL);
+    }
+
+    @Test
+    void confirmarPorConfirmarFicaValidadoPeloEstudante() {
+        institucional();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(1));
+
+        servico.confirmar(aluno, 5L);
+
+        assertThat(doc.getEstado()).isEqualTo(EstadoDocumento.VALIDADO);
+        assertThat(doc.getOrigemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.ESTUDANTE);
+        assertThat(doc.getValidadoEm()).isNotNull();
+        assertThat(doc.getValidadoPor()).isEqualTo(estudante.getUsuario());
+        verify(ocorrenciaRepository).save(org.mockito.ArgumentMatchers.argThat(o ->
+                o.getTipo() == com.insutec.gestao_estagios.documentos.entity.TipoOcorrencia.CONFIRMADO));
+    }
+
+    @Test
+    void relatarPorConfirmarFicaContestadoComMensagem() {
+        institucional();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(1));
+
+        servico.relatar(aluno, 5L, "  A média está errada.  ");
+
+        assertThat(doc.getEstado()).isEqualTo(EstadoDocumento.CONTESTADO);
+        assertThat(doc.getMensagemEstudante()).isEqualTo("A média está errada.");
+        assertThat(doc.getContestadoEm()).isNotNull();
+        verify(ocorrenciaRepository).save(org.mockito.ArgumentMatchers.argThat(o ->
+                o.getTipo() == com.insutec.gestao_estagios.documentos.entity.TipoOcorrencia.CONTESTADO
+                        && "A média está errada.".equals(o.getMensagem())));
+    }
+
+    @Test
+    void confirmarForaDePorConfirmarDa422() {
+        institucional();
+        documentoExistente(EstadoDocumento.CONTESTADO, ficheiro(1));
+        assertThatThrownBy(() -> servico.confirmar(aluno, 5L))
+                .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
+    }
+
+    @Test
+    void relatarForaDePorConfirmarDa422() {
+        institucional();
+        documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+        assertThatThrownBy(() -> servico.relatar(aluno, 5L, "Erro"))
+                .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
+    }
+
+    @Test
+    void confirmarTipoQueNaoEInstitucionalDa422() {
+        documentoExistente(EstadoDocumento.PENDENTE, ficheiro(1));
+        assertThatThrownBy(() -> servico.confirmar(aluno, 5L))
+                .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
     }
 }
