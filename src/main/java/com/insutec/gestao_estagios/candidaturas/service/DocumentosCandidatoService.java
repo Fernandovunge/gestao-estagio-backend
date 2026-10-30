@@ -40,7 +40,7 @@ public class DocumentosCandidatoService {
         return documentoRepository.findByEstudante_Id(c.getEstudante().getId()).stream()
                 .filter(DocumentosCandidatoService::visivelParaEmpresa)
                 .map(d -> new DocumentoVisivelResponse(d.getId(), d.getTipoDocumento().getNome(),
-                        d.getEstado(), d.getSubmetidoEm()))
+                        d.getEstado(), d.getSubmetidoEm(), d.getTipoDocumento().getOrigem()))
                 .toList();
     }
 
@@ -56,6 +56,7 @@ public class DocumentosCandidatoService {
     private static boolean visivelParaEmpresa(DocumentoEstudante d) {
         return Boolean.TRUE.equals(d.getTipoDocumento().getAtivo())
                 && Boolean.TRUE.equals(d.getTipoDocumento().getVisivelParaEmpresa())
-                && d.getEstado() != EstadoDocumento.REJEITADO;
+                // Só o que o estudante submeteu: nem rejeitados, nem declarações do INSUTEC por confirmar/contestadas.
+                && (d.getEstado() == EstadoDocumento.PENDENTE || d.getEstado() == EstadoDocumento.VALIDADO);
     }
 }
