@@ -40,9 +40,21 @@ Estados e regras completas em [4. Fluxos](../04-fluxos.md#45-documentos-envio-va
   "obrigatorio": true,
   "permiteValidacaoAutomatica": false,
   "visivelParaEmpresa": true,
-  "ativo": true
+  "ativo": true,
+  "origem": "INSTITUICAO",
+  "exigeValidacao": false
 }
 ```
+
+**Origem e validação** (Fase 3, entrega A — ver a Parte 4):
+
+| Campo | Valores | Significado |
+|---|---|---|
+| `origem` | `ESTUDANTE` (por omissão) · `INSTITUICAO` | `INSTITUICAO` = emitido pelo INSUTEC: a coordenação carrega o PDF e o estudante só confirma |
+| `exigeValidacao` | `true` (por omissão) · `false` | Só para `ESTUDANTE`. `false`: o documento conta como validado assim que o estudante o envia (ex.: BI). Para `INSTITUICAO` é sempre `false` |
+
+No `POST`/`PUT`, os dois campos são opcionais (omitidos: valores por omissão ao criar; mantém-se o atual ao editar).
+Mudar a `origem` de um tipo que já tem documentos: **422** `Não é possível mudar a origem de um tipo que já tem documentos.`
 
 `permiteValidacaoAutomatica` existe para a futura verificação por IA e está sempre `false` por agora.
 
@@ -283,6 +295,72 @@ Cada decisão (validar ou rejeitar) regista quem decidiu, quando, e a origem `MA
 
 ---
 
+## Parte 4 — Declarações emitidas pelo INSUTEC (Fase 3)
+
+Para os tipos com `origem = INSTITUICAO` o estudante **não envia nada**: a coordenação carrega o PDF que a secretaria emitiu e o estudante confere-o e confirma (ou relata o que está errado). Fluxo em [4. Fluxos](../04-fluxos.md#451-declarações-emitidas-pelo-insutec-fase-3).
+
+**Estados**
+
+| Estado | Como se chega |
+|---|---|
+| `POR_CONFIRMAR` | A coordenação carregou (ou substituiu) o PDF |
+| `VALIDADO` | O estudante confirmou (`origemValidacao = ESTUDANTE`) |
+| `CONTESTADO` | O estudante relatou uma inconsistência (`mensagemEstudante`) |
+
+- Um obrigatório em `POR_CONFIRMAR` ou `CONTESTADO` **não conta como entregue**: aparece em `documentacao.porConfirmar` e impede a candidatura (`… por confirmar: Declaração com notas.`).
+- O estudante não envia, substitui nem apaga estes documentos: **422** `Este documento é emitido pelo INSUTEC e só a coordenação o pode alterar.`
+- Substituir (coordenação) volta sempre a `POR_CONFIRMAR` e limpa a validação e a mensagem (que fica no histórico).
+- Não passam pela fila de validação.
+
+**Tipos sem validação** (`origem = ESTUDANTE`, `exigeValidacao = false`): o envio fica logo `VALIDADO` (`origemValidacao = DISPENSADA`). O estudante pode substituir ou apagar enquanto não tiver um estágio (que não tenha sido interrompido): **422** `Já tem um estágio; contacte a coordenação para alterar este documento.`
+
+### Estudante
+
+| Verbo | Rota | Para quê |
+|---|---|---|
+| POST | `/api/estudantes/me/documentos/{tipoId}/confirmar` | Confirmar e submeter → `VALIDADO` |
+| POST | `/api/estudantes/me/documentos/{tipoId}/relatar` | `{ "mensagem": "A média está errada." }` (1–1000) → `CONTESTADO` |
+
+Fora de `POR_CONFIRMAR` (ou num tipo que não é do INSUTEC): **422** `Este documento não está à espera da sua confirmação.` · mensagem vazia: **400** `Descreva a inconsistência.`
+
+`GET /api/estudantes/me/documentos` passa a devolver em cada tipo `origem` e `exigeValidacao`; o documento traz `origemValidacao` e `mensagemEstudante`.
+
+### Coordenação (ADMIN, INSTITUICAO)
+
+| Verbo | Rota | Para quê |
+|---|---|---|
+| POST | `/api/estudantes/{id}/documentos/{tipoId}` | Carregar (ou substituir) o PDF de um estudante. Multipart `ficheiro`. **201** `DocumentoResponse` |
+| POST | `/api/tipos-documento/{tipoId}/carregamento/simular` | `{ "nomes": ["INF2026A01.pdf", …] }` (até 200): confere a correspondência **sem gravar** |
+| POST | `/api/tipos-documento/{tipoId}/carregamento` | Grava até **10** PDFs de cada vez. Multipart `ficheiros` (repetido) |
+| GET | `/api/tipos-documento/{tipoId}/em-falta` | Estudantes com conta ativa sem documento deste tipo (paginado, por nº) |
+| GET | `/api/documentos/contestados` | Documentos `CONTESTADO`, com a mensagem do estudante (paginado, relato mais antigo primeiro) |
+| GET | `/api/documentos/{id}/ocorrencias` | Histórico: `CARREGADO`, `CONFIRMADO`, `CONTESTADO`, `SUBSTITUIDO` (com mensagem e autor) |
+
+**Correspondência ficheiro → estudante:** o nome do ficheiro, sem pasta, sem `.pdf` (qualquer caixa) e sem espaços, tem de ser igual ao `numeroEstudante` de um estudante da instituição (sem distinguir maiúsculas): `" inf2026a01 .PDF"` → `INF2026A01`.
+
+**Resposta** da simulação e da gravação:
+
+```json
+{
+  "associados": [ { "ficheiro": "INF2026A14.pdf", "estudanteId": 11, "nome": "Bruno Lopes", "numero": "INF2026A14", "substitui": true } ],
+  "semEstudante": ["X1.pdf"],
+  "repetidos": ["INF2026A01.pdf", "INF2026A01 .pdf"],
+  "invalidos": [ { "ficheiro": "notas.docx", "motivo": "Só são aceites ficheiros PDF." } ]
+}
+```
+
+- Na gravação, cada ficheiro grava-se na sua transação: um ficheiro rejeitado (vazio, não-PDF) vai para `invalidos` e os outros gravam-se.
+- O frontend simula primeiro todos os nomes e depois envia os associados em grupos de 10 (o pedido aceita até 51 MB; cada ficheiro até 5 MB).
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 400 | `Pode carregar no máximo 200 ficheiros de cada vez.` / `Envie no máximo 10 ficheiros de cada vez.` | Demasiados nomes / ficheiros |
+| 404 | `Estudante não encontrado.` | Carregar um para estudante de outra instituição |
+| 422 | `Só se carregam documentos de tipos emitidos pelo INSUTEC.` | Tipo com origem `ESTUDANTE` |
+| 422 | `O tipo de documento não existe ou está inativo.` | |
+
+---
+
 ## Como testar (percurso completo)
 
 1. **Coordenação:** criar dois tipos obrigatórios ("Declaração de frequência", "Declaração com notas").
@@ -296,3 +374,5 @@ Cada decisão (validar ou rejeitar) regista quem decidiu, quando, e a origem `MA
 9. **Estudante:** reenviar o rejeitado → volta a PENDENTE.
 10. **Coordenação:** validar com o `ficheiroId` **antigo** → ignorado ("substituído entretanto"); com o novo → validado.
 11. **Estudante:** `GET /me/perfil` → `documentosValidados: true`.
+
+Percurso das declarações do INSUTEC: `bash scripts/e2e-fase3a.sh`.

@@ -211,6 +211,22 @@ Só contam os tipos **ativos**.
 - **Fase 2** (candidaturas) vai exigir `podeCandidatar = true`.
 - **Fase 4** (início do estágio) vai exigir `documentosValidados = true`.
 
+## 4.5.1 Declarações emitidas pelo INSUTEC (Fase 3)
+
+```mermaid
+stateDiagram-v2
+    [*] --> POR_CONFIRMAR: coordenação carrega (um ou em lote)
+    POR_CONFIRMAR --> VALIDADO: estudante confirma
+    POR_CONFIRMAR --> CONTESTADO: estudante relata inconsistência
+    CONTESTADO --> POR_CONFIRMAR: coordenação substitui
+    VALIDADO --> POR_CONFIRMAR: coordenação substitui
+```
+
+1. A secretaria emite as declarações (PDF). A coordenação escolhe o tipo, **simula** com os nomes dos ficheiros (`INF2026A01.pdf` → estudante INF2026A01) e confere: associados, sem estudante, repetidos, inválidos.
+2. Grava os associados (grupos de 10). Cada documento fica `POR_CONFIRMAR` e conta como **não entregue** até o estudante o confirmar.
+3. O estudante abre o PDF e **confirma** (fica `VALIDADO`, conta para a candidatura e para o início do estágio) ou **relata** o que está errado (`CONTESTADO`).
+4. A coordenação vê os contestados com a mensagem, carrega o PDF corrigido (volta a `POR_CONFIRMAR`) e a mensagem fica no histórico (`documento_ocorrencia`).
+
 ## 4.6 Vaga: ciclo de vida
 
 ```mermaid
