@@ -87,9 +87,26 @@ class CursoServiceTest {
         when(cursoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(1L))
                 .thenReturn(List.of(curso(7, insutec, true)));
 
-        List<CursoResponse> cursos = cursoService.listar(coordenacao);
+        List<CursoResponse> cursos = cursoService.listar(coordenacao, false);
 
         assertThat(cursos).extracting(CursoResponse::id).containsExactly(7L);
+    }
+
+    @Test
+    void coordenacaoPedeTodosIncluindoInativos() {
+        when(cursoRepository.findByInstituicao_IdOrderByNome(1L))
+                .thenReturn(List.of(curso(7, insutec, true), curso(8, insutec, false)));
+
+        assertThat(cursoService.listar(coordenacao, true)).extracting(CursoResponse::id).containsExactly(7L, 8L);
+    }
+
+    @Test
+    void estudanteQuePedeTodosSoVeAtivos() {
+        org.springframework.security.core.Authentication aluno = com.insutec.gestao_estagios.apoio.Fabrica.autenticacao(10, "ESTUDANTE");
+        when(contaService.instituicaoDoAutor(aluno)).thenReturn(insutec);
+        when(cursoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(1L)).thenReturn(List.of(curso(7, insutec, true)));
+
+        assertThat(cursoService.listar(aluno, true)).extracting(CursoResponse::id).containsExactly(7L);
     }
 
     @Test
