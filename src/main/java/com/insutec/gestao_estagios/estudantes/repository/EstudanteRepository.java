@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
@@ -12,6 +13,9 @@ public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
     Optional<Estudante> findByNumeroEstudante(String numeroEstudante);
 
     Optional<Estudante> findByNumeroEstudanteIgnoreCase(String numeroEstudante);
+
+    /** Pode haver mais de um se dois números só diferirem nas maiúsculas (a base distingue-os). */
+    List<Estudante> findAllByNumeroEstudanteIgnoreCase(String numeroEstudante);
 
     boolean existsByNumeroEstudante(String numeroEstudante);
     /*

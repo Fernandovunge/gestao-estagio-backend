@@ -135,7 +135,7 @@ public class CarregamentoDocumentoService {
                         tipoRepository.findByIdAndInstituicao_Id(tipoId, instituicaoId).orElseThrow(), ficheiro,
                         usuarioAtual.usuario(autor)));
                 gravados.add(a);
-            } catch (RegraNegocioException | org.springframework.dao.DataAccessException e) {
+            } catch (RuntimeException e) {
                 falhados.add(new Invalido(a.ficheiro(), e instanceof RegraNegocioException
                         ? e.getMessage() : "Não foi possível gravar este ficheiro. Tente novamente."));
             }
@@ -236,8 +236,10 @@ public class CarregamentoDocumentoService {
                 continue;
             }
             String ficheiro = ficheiros.get(0);
-            Optional<Estudante> estudante = estudanteRepository.findByNumeroEstudanteIgnoreCase(numero)
-                    .filter(e -> e.getInstituicao().getId().equals(instituicaoId));
+            List<Estudante> encontrados = estudanteRepository.findAllByNumeroEstudanteIgnoreCase(numero).stream()
+                    .filter(e -> e.getInstituicao().getId().equals(instituicaoId)).toList();
+            // Nenhum, ou dois números que só diferem nas maiúsculas: não se adivinha de quem é.
+            Optional<Estudante> estudante = encontrados.size() == 1 ? Optional.of(encontrados.get(0)) : Optional.empty();
             if (estudante.isEmpty()) {
                 c.semEstudante.add(ficheiro);
                 continue;

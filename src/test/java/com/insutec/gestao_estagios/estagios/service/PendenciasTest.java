@@ -30,6 +30,14 @@ class PendenciasTest {
     }
 
     @Test
+    void declaracaoPorConfirmarApareceNasPendencias() {
+        SituacaoDocumental porConfirmar = new SituacaoDocumental(false, false, List.of(), List.of(), List.of(),
+                List.of("Declaração com notas"));
+        assertThat(Pendencias.de(estagio(1), porConfirmar))
+                .contains("Documentos por validar: Declaração com notas");
+    }
+
+    @Test
     void completoEValidadoSemPendencias() {
         Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         assertThat(Pendencias.de(e, VALIDADOS)).isEmpty();

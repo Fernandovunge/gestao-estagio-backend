@@ -268,7 +268,7 @@ class DocumentoEstudanteServiceTest {
         institucional();
         DocumentoEstudante doc = documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(1));
 
-        servico.confirmar(aluno, 5L);
+        servico.confirmar(aluno, 5L, 1L);
 
         assertThat(doc.getEstado()).isEqualTo(EstadoDocumento.VALIDADO);
         assertThat(doc.getOrigemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.ESTUDANTE);
@@ -283,7 +283,7 @@ class DocumentoEstudanteServiceTest {
         institucional();
         DocumentoEstudante doc = documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(1));
 
-        servico.relatar(aluno, 5L, "  A média está errada.  ");
+        servico.relatar(aluno, 5L, 1L, "  A média está errada.  ");
 
         assertThat(doc.getEstado()).isEqualTo(EstadoDocumento.CONTESTADO);
         assertThat(doc.getMensagemEstudante()).isEqualTo("A média está errada.");
@@ -297,7 +297,7 @@ class DocumentoEstudanteServiceTest {
     void confirmarForaDePorConfirmarDa422() {
         institucional();
         documentoExistente(EstadoDocumento.CONTESTADO, ficheiro(1));
-        assertThatThrownBy(() -> servico.confirmar(aluno, 5L))
+        assertThatThrownBy(() -> servico.confirmar(aluno, 5L, 1L))
                 .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
     }
 
@@ -305,14 +305,25 @@ class DocumentoEstudanteServiceTest {
     void relatarForaDePorConfirmarDa422() {
         institucional();
         documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
-        assertThatThrownBy(() -> servico.relatar(aluno, 5L, "Erro"))
+        assertThatThrownBy(() -> servico.relatar(aluno, 5L, 1L, "Erro"))
                 .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
     }
 
     @Test
     void confirmarTipoQueNaoEInstitucionalDa422() {
         documentoExistente(EstadoDocumento.PENDENTE, ficheiro(1));
-        assertThatThrownBy(() -> servico.confirmar(aluno, 5L))
+        assertThatThrownBy(() -> servico.confirmar(aluno, 5L, 1L))
                 .isInstanceOf(RegraNegocioException.class).hasMessage(MSG_NAO_ESPERA);
+    }
+
+    @Test
+    void confirmarFicheiroQueJaFoiSubstituidoDa422() {
+        institucional();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.POR_CONFIRMAR, ficheiro(2));
+        assertThatThrownBy(() -> servico.confirmar(aluno, 5L, 1L))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O documento foi substituído entretanto. Abra-o novamente.");
+        assertThatThrownBy(() -> servico.relatar(aluno, 5L, 1L, "Erro"))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O documento foi substituído entretanto. Abra-o novamente.");
+        assertThat(doc.getEstado()).isEqualTo(EstadoDocumento.POR_CONFIRMAR);
     }
 }

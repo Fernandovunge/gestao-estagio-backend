@@ -88,16 +88,13 @@ class CarregamentoDocumentoServiceTest {
         lenient().when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(Optional.of(notas));
         lenient().when(estudanteRepository.findById(10L)).thenReturn(Optional.of(ana));
         lenient().when(estudanteRepository.findById(11L)).thenReturn(Optional.of(bruno));
-        lenient().when(estudanteRepository.findByNumeroEstudanteIgnoreCase("INF2026A01")).thenReturn(Optional.of(ana));
-        lenient().when(estudanteRepository.findByNumeroEstudanteIgnoreCase("INF2026A14")).thenReturn(Optional.of(bruno));
-        lenient().when(estudanteRepository.findByNumeroEstudanteIgnoreCase("OUT2026A01"))
-                .thenReturn(Optional.of(estudante(20, "OUT2026A01", outra)));
-        lenient().when(estudanteRepository.findByNumeroEstudanteIgnoreCase(anyString()))
+        lenient().when(estudanteRepository.findAllByNumeroEstudanteIgnoreCase(anyString()))
                 .thenAnswer(inv -> switch (inv.<String>getArgument(0).toUpperCase()) {
-                    case "INF2026A01" -> Optional.of(ana);
-                    case "INF2026A14" -> Optional.of(bruno);
-                    case "OUT2026A01" -> Optional.of(estudante(20, "OUT2026A01", outra));
-                    default -> Optional.empty();
+                    case "INF2026A01" -> List.of(ana);
+                    case "INF2026A14" -> List.of(bruno);
+                    case "OUT2026A01" -> List.of(estudante(20, "OUT2026A01", outra));
+                    case "DUP01" -> List.of(estudante(30, "dup01", insutec), estudante(31, "DUP01", insutec));
+                    default -> List.of();
                 });
         lenient().when(documentoRepository.save(any(DocumentoEstudante.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(armazenamento.guardarPdf(any(), eq("documentos"), any())).thenAnswer(inv -> ficheiro(99));
@@ -294,5 +291,25 @@ class CarregamentoDocumentoServiceTest {
         assertThatThrownBy(() -> servico.ocorrencias(coordenacao, 60L))
                 .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
                 .hasMessage("Documento não encontrado.");
+    }
+
+    @Test
+    void numeroRepetidoComMaiusculasDiferentesFicaSemEstudante() {
+        ResultadoCarregamentoResponse r = servico.simular(coordenacao, 7L, List.of("DUP01.pdf", "INF2026A01.pdf"));
+        assertThat(r.semEstudante()).containsExactly("DUP01.pdf");
+        assertThat(r.associados()).hasSize(1);
+    }
+
+    @Test
+    void erroInesperadoNumFicheiroNaoInterrompeOLote() {
+        MockMultipartFile mau = pdf("INF2026A01.pdf");
+        when(armazenamento.guardarPdf(eq(mau), eq("documentos"), any()))
+                .thenThrow(new java.io.UncheckedIOException("disco cheio", new java.io.IOException()));
+
+        ResultadoCarregamentoResponse r = servico.carregarLote(coordenacao, 7L, List.of(mau, pdf("INF2026A14.pdf")));
+
+        assertThat(r.invalidos()).extracting(ResultadoCarregamentoResponse.Invalido::motivo)
+                .containsExactly("Não foi possível gravar este ficheiro. Tente novamente.");
+        assertThat(r.associados()).extracting(ResultadoCarregamentoResponse.Associado::numero).containsExactly("INF2026A14");
     }
 }

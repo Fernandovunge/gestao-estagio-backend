@@ -310,7 +310,7 @@ Para os tipos com `origem = INSTITUICAO` o estudante **não envia nada**: a coor
 - Um obrigatório em `POR_CONFIRMAR` ou `CONTESTADO` **não conta como entregue**: aparece em `documentacao.porConfirmar` e impede a candidatura (`… por confirmar: Declaração com notas.`).
 - O estudante não envia, substitui nem apaga estes documentos: **422** `Este documento é emitido pelo INSUTEC e só a coordenação o pode alterar.`
 - Substituir (coordenação) volta sempre a `POR_CONFIRMAR` e limpa a validação e a mensagem (que fica no histórico).
-- Não passam pela fila de validação.
+- Não passam pela fila de validação, nem se rejeitam: `POST /api/documentos/{id}/rejeitar` dá **422** `As declarações do INSUTEC não se rejeitam: carregue o PDF corrigido.`; na validação em lote aparecem em `ignorados` com `O documento é emitido pelo INSUTEC e é confirmado pelo estudante.`
 
 **Tipos sem validação** (`origem = ESTUDANTE`, `exigeValidacao = false`): o envio fica logo `VALIDADO` (`origemValidacao = DISPENSADA`). O estudante pode substituir ou apagar enquanto não tiver um estágio (que não tenha sido interrompido): **422** `Já tem um estágio; contacte a coordenação para alterar este documento.`
 
@@ -318,8 +318,10 @@ Para os tipos com `origem = INSTITUICAO` o estudante **não envia nada**: a coor
 
 | Verbo | Rota | Para quê |
 |---|---|---|
-| POST | `/api/estudantes/me/documentos/{tipoId}/confirmar` | Confirmar e submeter → `VALIDADO` |
-| POST | `/api/estudantes/me/documentos/{tipoId}/relatar` | `{ "mensagem": "A média está errada." }` (1–1000) → `CONTESTADO` |
+| POST | `/api/estudantes/me/documentos/{tipoId}/confirmar` | `{ "ficheiroId": 12 }` — confirmar e submeter → `VALIDADO` |
+| POST | `/api/estudantes/me/documentos/{tipoId}/relatar` | `{ "ficheiroId": 12, "mensagem": "A média está errada." }` (1–1000) → `CONTESTADO` |
+
+`ficheiroId` é o PDF que o estudante abriu (`documento.ficheiro.id`). Se a coordenação o substituiu entretanto: **422** `O documento foi substituído entretanto. Abra-o novamente.`
 
 Fora de `POR_CONFIRMAR` (ou num tipo que não é do INSUTEC): **422** `Este documento não está à espera da sua confirmação.` · mensagem vazia: **400** `Descreva a inconsistência.`
 
@@ -336,7 +338,7 @@ Fora de `POR_CONFIRMAR` (ou num tipo que não é do INSUTEC): **422** `Este docu
 | GET | `/api/documentos/contestados` | Documentos `CONTESTADO`, com a mensagem do estudante (paginado, relato mais antigo primeiro) |
 | GET | `/api/documentos/{id}/ocorrencias` | Histórico: `CARREGADO`, `CONFIRMADO`, `CONTESTADO`, `SUBSTITUIDO` (com mensagem e autor) |
 
-**Correspondência ficheiro → estudante:** o nome do ficheiro, sem pasta, sem `.pdf` (qualquer caixa) e sem espaços, tem de ser igual ao `numeroEstudante` de um estudante da instituição (sem distinguir maiúsculas): `" inf2026a01 .PDF"` → `INF2026A01`.
+**Correspondência ficheiro → estudante:** o nome do ficheiro, sem pasta, sem `.pdf` (qualquer caixa) e sem espaços, tem de ser igual ao `numeroEstudante` de um estudante da instituição (sem distinguir maiúsculas): `" inf2026a01 .PDF"` → `INF2026A01`. Se dois estudantes tiverem números que só diferem nas maiúsculas, o ficheiro vai para `semEstudante` (carrega-se um a um).
 
 **Resposta** da simulação e da gravação:
 

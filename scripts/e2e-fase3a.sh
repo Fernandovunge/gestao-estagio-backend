@@ -143,17 +143,22 @@ VAGA=$(campo "d['id']"); pedido PATCH "/vagas/$VAGA/publicar" "$EMP"
 
 json POST "/vagas/$VAGA/candidaturas" "$EA" '{}'
 passo "por confirmar impede a candidatura" 422 "'por confirmar: Declaração com notas, Declaração de frequência' in d['mensagem']"
-pedido POST "/estudantes/me/documentos/$T_FREQ/confirmar" "$EA"; passo "estudante confirma a frequência" 200 "d['estado'] == 'VALIDADO' and d['origemValidacao'] == 'ESTUDANTE'"
-json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" '{"mensagem":"A média está errada."}'
+ficheiro_de() {  # ficheiro_de TOKEN TIPO -> id do PDF atual (o que o estudante abre)
+  pedido GET /estudantes/me/documentos "$1"; campo "[t['documento']['ficheiro']['id'] for t in d if t['tipoDocumentoId'] == $2][0]"
+}
+json POST "/estudantes/me/documentos/$T_FREQ/confirmar" "$EA" '{"ficheiroId":999999}'; passo "confirmar um PDF que não é o atual dá 422" 422
+json POST "/estudantes/me/documentos/$T_FREQ/confirmar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_FREQ")}"; passo "estudante confirma a frequência" 200 "d['estado'] == 'VALIDADO' and d['origemValidacao'] == 'ESTUDANTE'"
+json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"mensagem\":\"A média está errada.\"}"
 passo "estudante relata inconsistência" 200 "d['estado'] == 'CONTESTADO' and d['mensagemEstudante'] == 'A média está errada.'"
-json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" '{"mensagem":"Outra vez"}'; passo "relatar fora de por confirmar dá 422" 422
+json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"mensagem\":\"Outra vez\"}"; passo "relatar fora de por confirmar dá 422" 422
 pedido GET /documentos/contestados "$COORD"; passo "coordenação vê a inconsistência" 200 "d['totalElements'] == 1 and d['content'][0]['mensagem'] == 'A média está errada.'"
 DOC_NOTAS=$(campo "d['content'][0]['id']")
 pedido GET /painel/coordenacao "$COORD"; passo "painel conta a inconsistência" 200 "d['pendentes']['inconsistencias'] == 1 and d['pendentes']['declaracoesPorCarregar'] == 0"
 pedido POST "/estudantes/$EA_ID/documentos/$T_NOTAS" "$COORD" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "coordenação substitui a declaração" 201 "d['estado'] == 'POR_CONFIRMAR' and d['mensagemEstudante'] is None"
+json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"motivo\":\"A média não está certa.\"}"; passo "declaração do INSUTEC não se rejeita" 422
 pedido GET "/documentos/$DOC_NOTAS/ocorrencias" "$COORD"
 passo "histórico: carregado, contestado, substituído" 200 "[o['tipo'] for o in d] == ['CARREGADO','CONTESTADO','SUBSTITUIDO'] and d[2]['mensagem'] == 'A média está errada.'"
-pedido POST "/estudantes/me/documentos/$T_NOTAS/confirmar" "$EA"; passo "estudante confirma a corrigida" 200
+json POST "/estudantes/me/documentos/$T_NOTAS/confirmar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS")}"; passo "estudante confirma a corrigida" 200
 
 json POST "/vagas/$VAGA/candidaturas" "$EA" '{}'; passo "com tudo confirmado candidata-se" 201; CAND=$(campo "d['id']")
 pedido GET "/candidaturas/$CAND/candidato/documentos" "$EMP"

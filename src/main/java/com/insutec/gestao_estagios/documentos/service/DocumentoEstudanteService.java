@@ -137,8 +137,8 @@ public class DocumentoEstudanteService {
 
     /** O estudante confirma e submete um documento do INSUTEC que a coordenação carregou. */
     @Transactional
-    public DocumentoResponse confirmar(Authentication autenticacao, Long tipoId) {
-        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId);
+    public DocumentoResponse confirmar(Authentication autenticacao, Long tipoId, Long ficheiroId) {
+        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId, ficheiroId);
         documento.setEstado(EstadoDocumento.VALIDADO);
         documento.setOrigemValidacao(OrigemValidacao.ESTUDANTE);
         documento.setValidadoPor(documento.getEstudante().getUsuario());
@@ -150,8 +150,8 @@ public class DocumentoEstudanteService {
 
     /** O estudante diz o que está errado num documento do INSUTEC; a coordenação terá de o substituir. */
     @Transactional
-    public DocumentoResponse relatar(Authentication autenticacao, Long tipoId, String mensagem) {
-        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId);
+    public DocumentoResponse relatar(Authentication autenticacao, Long tipoId, Long ficheiroId, String mensagem) {
+        DocumentoEstudante documento = aEsperaDeConfirmacao(autenticacao, tipoId, ficheiroId);
         String texto = mensagem.trim();
         documento.setEstado(EstadoDocumento.CONTESTADO);
         documento.setMensagemEstudante(texto);
@@ -161,11 +161,15 @@ public class DocumentoEstudanteService {
         return DocumentoResponse.de(documentoRepository.save(documento));
     }
 
-    private DocumentoEstudante aEsperaDeConfirmacao(Authentication autenticacao, Long tipoId) {
+    /** ficheiroId = o PDF que o estudante abriu: se a coordenação o substituiu entretanto, não se aplica. */
+    private DocumentoEstudante aEsperaDeConfirmacao(Authentication autenticacao, Long tipoId, Long ficheiroId) {
         DocumentoEstudante documento = meuDocumento(autenticacao, tipoId);
         if (documento.getTipoDocumento().getOrigem() != OrigemDocumento.INSTITUICAO
                 || documento.getEstado() != EstadoDocumento.POR_CONFIRMAR) {
             throw new RegraNegocioException("Este documento não está à espera da sua confirmação.");
+        }
+        if (!documento.getFicheiro().getId().equals(ficheiroId)) {
+            throw new RegraNegocioException("O documento foi substituído entretanto. Abra-o novamente.");
         }
         return documento;
     }
