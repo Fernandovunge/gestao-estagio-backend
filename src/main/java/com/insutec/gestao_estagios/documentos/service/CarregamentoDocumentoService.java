@@ -121,9 +121,9 @@ public class CarregamentoDocumentoService {
                     "Envie no máximo " + MAX_FICHEIROS_POR_PEDIDO + " ficheiros de cada vez.");
         }
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
-        Usuario autorUsuario = usuarioAtual.usuario(autor);
-        Classificacao c = classificar(ficheiros.stream().map(MultipartFile::getOriginalFilename).toList(),
-                transacao.execute(s -> tipoInstitucional(tipoId, instituicaoId)), instituicaoId);
+        List<String> nomes = ficheiros.stream().map(MultipartFile::getOriginalFilename).toList();
+        // Sem transação à volta do lote (cada ficheiro tem a sua): a leitura precisa de uma sessão própria.
+        Classificacao c = transacao.execute(s -> classificar(nomes, tipoInstitucional(tipoId, instituicaoId), instituicaoId));
 
         List<Associado> gravados = new ArrayList<>();
         List<Invalido> falhados = new ArrayList<>();
@@ -132,7 +132,8 @@ public class CarregamentoDocumentoService {
                     .filter(f -> a.ficheiro().equals(f.getOriginalFilename())).findFirst().orElseThrow();
             try {
                 transacao.executeWithoutResult(s -> gravar(estudanteRepository.findById(a.estudanteId()).orElseThrow(),
-                        tipoRepository.findByIdAndInstituicao_Id(tipoId, instituicaoId).orElseThrow(), ficheiro, autorUsuario));
+                        tipoRepository.findByIdAndInstituicao_Id(tipoId, instituicaoId).orElseThrow(), ficheiro,
+                        usuarioAtual.usuario(autor)));
                 gravados.add(a);
             } catch (RegraNegocioException | org.springframework.dao.DataAccessException e) {
                 falhados.add(new Invalido(a.ficheiro(), e instanceof RegraNegocioException
