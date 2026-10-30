@@ -180,6 +180,9 @@ public class CandidaturaService {
         if (!s.rejeitados().isEmpty()) {
             partes.add("rejeitados: " + String.join(", ", s.rejeitados()));
         }
+        if (!s.porConfirmar().isEmpty()) {
+            partes.add("por confirmar: " + String.join(", ", s.porConfirmar()));
+        }
         return String.join("; ", partes);
     }
 }

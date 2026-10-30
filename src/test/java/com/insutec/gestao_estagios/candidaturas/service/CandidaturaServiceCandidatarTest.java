@@ -175,6 +175,15 @@ class CandidaturaServiceCandidatarTest {
     }
 
     @Test
+    void documentacaoPorConfirmarApareceNaMensagem() {
+        when(documentacaoService.situacao(10L)).thenReturn(new SituacaoDocumental(false, false,
+                List.of(), List.of(), List.of(), List.of("Declaração com notas")));
+
+        assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A sua documentação não permite candidatar-se: por confirmar: Declaração com notas.");
+    }
+
+    @Test
     void candidatarGravaCompatibilidade() {
         when(compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)).thenReturn(new CompatibilidadeResponse(
                 EstadoCompatibilidade.CALCULADA, 86, List.of(), null, 85.5));
