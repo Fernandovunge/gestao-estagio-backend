@@ -34,5 +34,17 @@ public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
             String nomeCompleto,
             Pageable pageable
     );
-}
 
+    /** Estudantes com conta ativa da instituição que ainda não têm documento deste tipo (pelo nº de estudante). */
+    @org.springframework.data.jpa.repository.Query("""
+            select e from Estudante e
+            where e.instituicao.id = :instituicaoId
+              and e.usuario.contaAtiva = true
+              and not exists (select 1 from DocumentoEstudante d
+                              where d.estudante.id = e.id and d.tipoDocumento.id = :tipoId)
+            order by e.numeroEstudante
+            """)
+    Page<Estudante> semDocumentoDoTipo(@org.springframework.data.repository.query.Param("instituicaoId") Long instituicaoId,
+                                       @org.springframework.data.repository.query.Param("tipoId") Long tipoId,
+                                       Pageable pageable);
+}
