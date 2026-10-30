@@ -1,0 +1,34 @@
+package com.insutec.gestao_estagios.anoletivo.dto;
+
+import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.entity.EtapaAnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.entity.TipoEtapa;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/** etapaAtual e diasAteFimEtapa são null quando hoje não cai em nenhuma etapa. */
+public record AnoLetivoResponse(
+        Long id,
+        String designacao,
+        LocalDate inicio,
+        LocalDate fim,
+        boolean ativo,
+        List<Etapa> etapas,
+        TipoEtapa etapaAtual,
+        Integer diasAteFimEtapa
+) {
+    public record Etapa(TipoEtapa tipo, String nome, LocalDate inicio, LocalDate fim) {
+        static Etapa de(EtapaAnoLetivo e) {
+            return new Etapa(e.getTipo(), e.getTipo().nome(), e.getInicio(), e.getFim());
+        }
+    }
+
+    public static AnoLetivoResponse de(AnoLetivo a, EtapaAnoLetivo atual, LocalDate hoje) {
+        return new AnoLetivoResponse(a.getId(), a.getDesignacao(), a.getInicio(), a.getFim(),
+                Boolean.TRUE.equals(a.getAtivo()),
+                a.getEtapas().stream().map(Etapa::de).toList(),
+                atual == null ? null : atual.getTipo(),
+                atual == null ? null : (int) java.time.temporal.ChronoUnit.DAYS.between(hoje, atual.getFim()));
+    }
+}
