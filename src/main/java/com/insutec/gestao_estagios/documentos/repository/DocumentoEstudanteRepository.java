@@ -17,6 +17,8 @@ public interface DocumentoEstudanteRepository extends JpaRepository<DocumentoEst
 
     List<DocumentoEstudante> findByEstudante_Id(Long estudanteId);
 
+    boolean existsByTipoDocumento_Id(Long tipoId);
+
     /**
      * Fila da coordenação: primeiro os estudantes com oferta aprovada ou
      * confirmada (são os que vão começar o estágio), depois os mais antigos.
