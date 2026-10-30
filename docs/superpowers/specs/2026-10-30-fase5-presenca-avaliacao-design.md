@@ -310,7 +310,7 @@ Escala: 5 Excelente · 4 Muito bom · 3 Bom · 2 Regular · 1 Insuficiente.
 
 ## 9. Modelo de dados
 
-**V17 (5A):**
+**V19 (5A):**
 - **`estagio`:**
   - `modalidade`, `dias_presenciais`;
   - `local_latitude`, `local_longitude`, `local_raio_metros`;
@@ -325,7 +325,7 @@ Escala: 5 Excelente · 4 Muito bom · 3 Bom · 2 Regular · 1 Insuficiente.
   - `horas` passa a poder ser nulo enquanto `ABERTO`;
   - os estados `ABERTO` e `FALTA` passam a ser válidos.
 
-**V18 (5B):**
+**V20 (5B):**
 - **`empresa`:** `tipo` (`PUBLICA` ou `PRIVADA`) e `localidade`.
 - **`avaliacao`:**
   - `estagio_id` (único), `estado`;
