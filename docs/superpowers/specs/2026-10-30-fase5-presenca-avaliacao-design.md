@@ -185,7 +185,10 @@ Um registo que fica `ABERTO` para lá do prazo continua `ABERTO`:
 
 ## 4. Nascimento e estados
 
-A `avaliacao` é criada na mesma transação em que `TransicoesEstagio.concluirSeTerminado` passa o estágio a `CONCLUIDO`. Há uma por estágio, e os estágios `INTERROMPIDO` não têm avaliação.
+A `avaliacao` é criada na mesma transação em que `TransicoesEstagio.iniciarSePronto` passa o estágio a `EM_CURSO` (ajustado no plano da 5B, 2026-10-31, porque o relatório intercalar opcional é entregue a meio do estágio). A V20 cria-a também para os estágios já em curso ou concluídos.
+- Há uma por estágio.
+- A ficha, o relatório final, a classificação e o fecho só são possíveis depois de o estágio estar `CONCLUIDO`.
+- Os estágios `INTERROMPIDO` não são avaliados: as rotas dão 404.
 
 | Estado | Significado |
 |---|---|
@@ -193,7 +196,7 @@ A `avaliacao` é criada na mesma transação em que `TransicoesEstagio.concluirS
 | `FECHADA` | Nota final, resultado e parecer gravados; imutável |
 | `REABERTA` | Reaberta pela coordenação; volta a ser editável e fecha-se outra vez com `fechar` |
 
-**Datas** (calculadas a partir de `estagio.dataFim`):
+**Datas** (calculadas na hora a partir de `estagio.dataFim`, que pode mudar durante o estágio; não ficam guardadas):
 - `prazoFicha` = fim + 7 dias;
 - `prazoRelatorio` = fim + 15 dias;
 - `prazoIntercalar` = data do meio do estágio + 7 dias, se o relatório intercalar estiver ligado.
