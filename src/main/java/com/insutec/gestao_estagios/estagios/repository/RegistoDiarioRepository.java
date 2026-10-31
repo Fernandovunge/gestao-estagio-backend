@@ -20,6 +20,12 @@ public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Lo
 
     List<RegistoDiario> findByTarefas_IdOrderByDataDesc(Long tarefaId);
 
+    /** Fase 5B: soma das horas dos registos validados. */
+    @Query("select coalesce(sum(r.horas), 0) from RegistoDiario r where r.estagio.id = :estagioId and r.estado = com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.VALIDADO")
+    java.math.BigDecimal horasValidadas(@Param("estagioId") Long estagioId);
+
+    long countByEstagio_IdAndEstadoIn(Long estagioId, java.util.Collection<EstadoRegisto> estados);
+
     /** de/ate nunca null (quem chama usa 1900-01-01 / 2999-12-31); estado null não filtra. */
     @Query("""
             select r from RegistoDiario r

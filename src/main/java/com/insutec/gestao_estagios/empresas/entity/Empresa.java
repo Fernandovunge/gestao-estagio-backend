@@ -37,6 +37,14 @@ public class Empresa {
     @Column(name = "setor_atividade", length = 100)
     private String setorAtividade;
 
+    /** Fase 5: pedido no cabeçalho da ficha oficial de avaliação. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private TipoEmpresa tipo;
+
+    @Column(length = 120)
+    private String localidade;
+
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
