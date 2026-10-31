@@ -79,7 +79,7 @@ public final class Avisos {
     }
 
     /** Dia presencial com local definido (estágios da Fase 4, sem modalidade, não são verificados). */
-    private static boolean verificaLocal(Estagio e, RegistoDiario r) {
+    static boolean verificaLocal(Estagio e, RegistoDiario r) {
         if (e.getModalidade() == null || e.getLocal() == null) {
             return false;
         }

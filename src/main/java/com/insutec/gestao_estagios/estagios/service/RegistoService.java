@@ -136,7 +136,12 @@ public class RegistoService {
         if (registo.getEstado() == EstadoRegisto.DEVOLVIDO && !Instant.now(relogio).isBefore(prazoCorrecao(registo))) {
             throw new RegraNegocioException("O prazo para corrigir este registo terminou.");
         }
+        BigDecimal horasMarcadas = registo.getHoras();
         preencher(registo, r, registo.getEstagio());
+        // Dia marcado com "Cheguei"/"Saí": as horas vêm do servidor e não se mudam à mão (D4).
+        if (registo.getEntradaEm() != null) {
+            registo.setHoras(horasMarcadas);
+        }
         registo.setEstado(EstadoRegisto.SUBMETIDO);
         registo.setDevolvidoEm(null);
         return paraResponse(registoRepository.save(registo));

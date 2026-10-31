@@ -275,4 +275,22 @@ class ResumoEstagioTest {
         assertThat(r.registos().faltas()).isEqualTo(1);
         assertThat(r.registos().abertos()).isEqualTo(1);
     }
+
+    @Test
+    void faltaContaLogoMesmoDentroDoPrazo() {
+        // falta no dia 10 (hoje é 11): ainda dentro dos 3 dias, mas é falta já
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(10), EstadoRegisto.FALTA, "8")), List.of(), List.of());
+
+        assertThat(r.diasEmFalta()).isEqualTo(6); // 2–6 (prazo passado) + 10 (falta)
+    }
+
+    @Test
+    void faltaNaoSomaHorasSubmetidas() {
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(10), EstadoRegisto.FALTA, "8"), registo(nov(9), EstadoRegisto.VALIDADO, "8")),
+                List.of(), List.of());
+
+        assertThat(r.horasSubmetidas()).isEqualByComparingTo("8");
+    }
 }

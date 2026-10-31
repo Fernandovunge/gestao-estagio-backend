@@ -186,7 +186,7 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 | **Não marcou nada** | `POST /{id}/registos` (registo tardio, abaixo) | Só para dias passados. Fica com o aviso `SEM_MARCACAO` |
 
 **Localização** (só no momento dos botões; não há seguimento):
-- **O que fica guardado:** as coordenadas e a distância ao local.
+- **O que fica guardado:** as coordenadas e a distância ao local, **só nos dias presenciais**. Num dia remoto (ou num dia não presencial de um estágio híbrido), as coordenadas enviadas são descartadas.
 - **Quem as vê:** **só** o supervisor do estágio, a coordenação e o ADMIN. O estudante, a empresa e o orientador veem só os avisos (`entrada`/`saida` vêm `null`).
 
 **Avisos** (`avisos`) — **não bloqueiam nada**; quem decide é o supervisor:
@@ -213,6 +213,9 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 - 422 `Esteve menos de meia hora; não é possível fechar o dia.`
 - 422 `Só é possível registar a saída de um dia em aberto.`
 - 422 `A hora de saída tem de ser depois da entrada.`
+- 422 `A hora de saída não pode ser no futuro.` (saída esquecida)
+
+**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Cheguei" muda só as atividades e as tarefas; o campo `horas` é ignorado.
 
 **Limitação:** a localização do telemóvel pode ser falsificada por quem souber. A garantia final é o supervisor, que está no local.
 
@@ -271,7 +274,7 @@ Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta com
   - É **tudo ou nada**: se algum id não for um registo submetido deste estágio, nenhum é validado.
   - O erro é 422 `Alguns registos não podem ser validados: 22, 99.`
 - **Marcar falta** (Fase 5A): `POST /api/registos/{id}/falta`, com `{ "motivo": "…5 a 1000…" }`.
-  - Num registo `ABERTO` ou `SUBMETIDO`, passa a **`FALTA`**: é definitivo, o estudante já não o altera, e o dia conta como falta.
+  - Num registo `ABERTO` ou `SUBMETIDO`, passa a **`FALTA`**: é definitivo, o estudante já não o altera, e o dia conta como falta **logo**, no resumo, sem esperar pelo prazo de 3 dias. As horas desse registo deixam de contar.
   - Serve para quando o estudante registou um dia em que não esteve; antes, o supervisor só o podia devolver.
   - **Erros:** num `VALIDADO` dá 422 `Um registo validado não pode ser marcado como falta.`; noutros estados, 422 `Só é possível marcar falta em registos em aberto ou submetidos.`
 - **Editar com `PUT /api/registos/{id}`** (estudante): um registo `ABERTO` dá 422 `Feche o dia com a saída.`; um `FALTA` dá 422 `Um registo marcado como falta não pode ser alterado.`

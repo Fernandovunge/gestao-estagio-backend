@@ -74,7 +74,9 @@ public final class ResumoEstagio {
                 RegistoDiario r = porData.get(dia);
                 if (r != null && valido.test(r)) {
                     comRegisto++;
-                } else if (hoje.isAfter(dia.plusDays(p.getPrazoRegistoDias()))) {
+                } else if ((r != null && r.getEstado() == EstadoRegisto.FALTA)
+                        || hoje.isAfter(dia.plusDays(p.getPrazoRegistoDias()))) {
+                    // Uma FALTA marcada pelo supervisor conta logo, sem esperar pelo prazo.
                     emFalta++;
                 }
             }
@@ -96,7 +98,7 @@ public final class ResumoEstagio {
                 percentagem(contar(registos, r -> r.getEntradaEm() != null && !temAviso(r, Aviso.ATRASO)),
                         contar(registos, r -> r.getEntradaEm() != null)),
                 soma(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
-                soma(registos, r -> true),
+                soma(registos, r -> r.getEstado() != EstadoRegisto.FALTA),
                 horasPrevistas,
                 soma(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO
                         && !d.diasTrabalho().contains(r.getData().getDayOfWeek())),

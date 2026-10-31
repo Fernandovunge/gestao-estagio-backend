@@ -82,14 +82,17 @@ public class PresencaService {
         r.setNoPrazo(true);
         r.setSubmetidoEm(agora);
         r.setEntradaEm(agora);
-        r.setEntradaLatitude(m == null ? null : m.latitude());
-        r.setEntradaLongitude(m == null ? null : m.longitude());
-        r.setEntradaDistanciaMetros(m == null ? null : Avisos.distancia(e, m.latitude(), m.longitude()));
         r.setHoraEntradaPrevista(e.getHoraEntrada());
         r.setHoraSaidaPrevista(e.getHoraSaida());
         r.setPausaMinutos(e.getPausaMinutos());
         r.setAvisos(Avisos.daEntrada(e, r, agora, m == null ? null : m.latitude(), m == null ? null : m.longitude(),
                 m == null ? null : m.precisaoMetros(), propriedades.getToleranciaMinutos()));
+        // Privacidade: as coordenadas só ficam guardadas nos dias em que o local é verificado.
+        if (m != null && Avisos.verificaLocal(e, r)) {
+            r.setEntradaLatitude(m.latitude());
+            r.setEntradaLongitude(m.longitude());
+            r.setEntradaDistanciaMetros(Avisos.distancia(e, m.latitude(), m.longitude()));
+        }
         try {
             r = registoRepository.saveAndFlush(r);
         } catch (DataIntegrityViolationException ex) {
@@ -109,9 +112,11 @@ public class PresencaService {
                 .orElseThrow(() -> new RegraNegocioException("Ainda não marcou a entrada hoje."));
 
         fechar(r, agora, s.atividades(), s.tarefaIds());
-        r.setSaidaLatitude(s.latitude());
-        r.setSaidaLongitude(s.longitude());
-        r.setSaidaDistanciaMetros(Avisos.distancia(e, s.latitude(), s.longitude()));
+        if (Avisos.verificaLocal(e, r)) {
+            r.setSaidaLatitude(s.latitude());
+            r.setSaidaLongitude(s.longitude());
+            r.setSaidaDistanciaMetros(Avisos.distancia(e, s.latitude(), s.longitude()));
+        }
         r.getAvisos().addAll(Avisos.daSaida(e, r, agora, s.latitude(), s.longitude(), s.precisaoMetros(),
                 propriedades.getToleranciaMinutos()));
         return registoService.paraResponse(registoRepository.save(r));
@@ -137,6 +142,9 @@ public class PresencaService {
         Instant saida = r.getData().atTime(s.horaSaida()).atZone(RegrasVaga.LUANDA).toInstant();
         if (!saida.isAfter(r.getEntradaEm())) {
             throw new RegraNegocioException("A hora de saída tem de ser depois da entrada.");
+        }
+        if (saida.isAfter(Instant.now(relogio))) {
+            throw new RegraNegocioException("A hora de saída não pode ser no futuro.");
         }
         fechar(r, saida, s.atividades(), s.tarefaIds());
         r.getAvisos().add(Aviso.SAIDA_MANUAL);

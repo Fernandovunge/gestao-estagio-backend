@@ -398,4 +398,16 @@ class RegistoServiceTest {
         falha(() -> em("2026-11-12T10:00:00Z").validarLote(1L, new LoteRequest(List.of(5L, 6L)), sup),
                 RegraNegocioException.class, "Alguns registos não podem ser validados: 6.");
     }
+
+    @Test
+    void editarRegistoMarcadoNaoMudaHoras() {
+        RegistoDiario r = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        r.setEntradaEm(Instant.parse("2026-11-10T07:00:00Z"));
+        r.setHoras(new BigDecimal("1.0"));
+
+        em("2026-11-11T10:00:00Z").editar(5L, pedido(DIA_10, "12", List.of()), aluno);
+
+        assertThat(r.getHoras()).isEqualByComparingTo("1.0");
+        assertThat(r.getAtividades()).isEqualTo("Implementei o serviço de login.");
+    }
 }

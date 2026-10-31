@@ -218,4 +218,38 @@ class PresencaServiceTest {
         assertThat(h.diaEspecial()).isFalse();
         assertThat(h.registo().estado()).isEqualTo(EstadoRegisto.ABERTO);
     }
+
+    @Test
+    void saidaManualNoFuturo422() {
+        RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T08:00:00Z")); // 09:00 Luanda
+        when(registoRepository.findById(5L)).thenReturn(Optional.of(r));
+        falha(() -> em("2026-11-10T08:05:00Z") // 09:05 Luanda
+                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Saída declarada antes.", List.of()), aluno),
+                "A hora de saída não pode ser no futuro.");
+    }
+
+    @Test
+    void remotoNaoGuardaCoordenadas() {
+        estagio.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO);
+        org.mockito.ArgumentCaptor<RegistoDiario> captor = org.mockito.ArgumentCaptor.forClass(RegistoDiario.class);
+
+        em("2026-11-10T07:02:00Z").entrada(1L, NO_LOCAL, aluno);
+
+        org.mockito.Mockito.verify(registoRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getEntradaLatitude()).isNull();
+        assertThat(captor.getValue().getEntradaDistanciaMetros()).isNull();
+    }
+
+    @Test
+    void hibridoDiaNaoPresencialNaoGuardaCoordenadasNaSaida() {
+        estagio.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.HIBRIDO);
+        estagio.setDiasPresenciais(java.util.EnumSet.of(java.time.DayOfWeek.MONDAY));
+        RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z"));
+        when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));
+
+        em("2026-11-10T16:00:00Z").saida(1L, new SaidaRequest("Trabalho remoto do dia.", List.of(), -8.8, 13.2, 10.0), aluno);
+
+        assertThat(r.getSaidaLatitude()).isNull();
+        assertThat(r.getSaidaDistanciaMetros()).isNull();
+    }
 }
