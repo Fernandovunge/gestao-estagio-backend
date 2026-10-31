@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.PresencaLocal;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
 import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
@@ -184,6 +185,11 @@ public class RegistoService {
     }
 
     public RegistoResponse paraResponse(RegistoDiario r) {
+        return paraResponse(r, false);
+    }
+
+    /** verLocalizacao: só o supervisor do estágio, a coordenação e o ADMIN veem as coordenadas. */
+    public RegistoResponse paraResponse(RegistoDiario r, boolean verLocalizacao) {
         Estagio e = r.getEstagio();
         boolean diaDeTrabalho = e.getDiasTrabalho() != null && e.getDiasTrabalho().contains(r.getData().getDayOfWeek());
         return new RegistoResponse(r.getId(), r.getData(), r.getAtividades(), r.getHoras(), r.getEstado(),
@@ -192,7 +198,16 @@ public class RegistoService {
                 r.getTarefas().stream()
                         .sorted(Comparator.comparing(Tarefa::getId))
                         .map(t -> new Ref(t.getId(), t.getTitulo()))
-                        .toList());
+                        .toList(),
+                r.getEntradaEm(), r.getSaidaEm(), r.getHoraEntradaPrevista(), r.getHoraSaidaPrevista(),
+                r.getAvisos() == null ? List.of() : List.copyOf(r.getAvisos()),
+                r.getMotivoFalta(),
+                verLocalizacao && r.getEntradaEm() != null
+                        ? new PresencaLocal(r.getEntradaLatitude(), r.getEntradaLongitude(), r.getEntradaDistanciaMetros())
+                        : null,
+                verLocalizacao && r.getSaidaEm() != null
+                        ? new PresencaLocal(r.getSaidaLatitude(), r.getSaidaLongitude(), r.getSaidaDistanciaMetros())
+                        : null);
     }
 
     private void preencher(RegistoDiario registo, RegistoRequest r, Estagio e) {
@@ -209,7 +224,7 @@ public class RegistoService {
      * Só tarefas abertas deste estágio, ou as que já estavam ligadas a este registo.
      * As ligações a tarefas já fechadas (concluídas ou canceladas) mantêm-se sempre.
      */
-    private Set<Tarefa> tarefas(List<Long> ids, Estagio e, RegistoDiario registo) {
+    Set<Tarefa> tarefas(List<Long> ids, Estagio e, RegistoDiario registo) {
         Set<Tarefa> fechadas = registo.getTarefas().stream()
                 .filter(t -> t.getEstado() != EstadoTarefa.ABERTA)
                 .collect(Collectors.toCollection(HashSet::new));
