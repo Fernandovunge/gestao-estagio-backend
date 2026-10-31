@@ -1,0 +1,204 @@
+package com.insutec.gestao_estagios.avaliacao.service;
+
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
+import com.insutec.gestao_estagios.avaliacao.dto.DadosEmpresaRequest;
+import com.insutec.gestao_estagios.avaliacao.dto.FichaRequest;
+import com.insutec.gestao_estagios.avaliacao.dto.FichaResponse;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.CriterioFicha;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
+import com.insutec.gestao_estagios.empresas.entity.TipoEmpresa;
+import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.estagios.service.AcessoEstagio;
+import com.insutec.gestao_estagios.estagios.service.ResumoService;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FichaServiceTest {
+
+    @Mock private AcessoEstagio acessoEstagio;
+    @Mock private AvaliacaoRepository avaliacaoRepository;
+    @Mock private FichaEmpresaRepository fichaRepository;
+    @Mock private HistoricoAvaliacoes historico;
+    @Mock private ResumoService resumoService;
+    @Mock private RegistoDiarioRepository registoRepository;
+    @Mock private UsuarioAtual usuarioAtual;
+
+    private final Authentication sup = autenticacao(20, "SUPERVISOR");
+    private final Authentication aluno = autenticacao(10, "ESTUDANTE");
+    private Estagio estagio;
+    private Avaliacao avaliacao;
+    private FichaEmpresa guardada;
+
+    @BeforeEach
+    void preparar() {
+        estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 31));
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
+        avaliacao = new Avaliacao();
+        avaliacao.setId(9L);
+        avaliacao.setEstagio(estagio);
+        avaliacao.setEstado(EstadoAvaliacao.EM_CURSO);
+        lenient().when(acessoEstagio.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acessoEstagio.paraLeitura(1L, sup)).thenReturn(estagio);
+        lenient().when(acessoEstagio.paraLeitura(1L, aluno)).thenReturn(estagio);
+        lenient().when(acessoEstagio.ehSupervisor(estagio, sup)).thenReturn(true);
+        lenient().when(avaliacaoRepository.findByEstagio_Id(1L)).thenReturn(Optional.of(avaliacao));
+        lenient().when(avaliacaoRepository.findByEstagioIdParaAtualizar(1L)).thenReturn(Optional.of(avaliacao));
+        lenient().when(fichaRepository.findByAvaliacao_Id(9L)).thenAnswer(inv -> Optional.ofNullable(guardada));
+        lenient().when(fichaRepository.save(any(FichaEmpresa.class))).thenAnswer(inv -> guardada = inv.getArgument(0));
+        lenient().when(resumoService.calcular(estagio)).thenReturn(resumo(96.0, 80.0));
+        lenient().when(registoRepository.horasValidadas(1L)).thenReturn(new BigDecimal("320.0"));
+        lenient().when(usuarioAtual.usuario(any())).thenReturn(usuario(20, "sup@x.ao", "SUPERVISOR"));
+    }
+
+    private FichaService em(String instante) {
+        AcessoAvaliacao acesso = new AcessoAvaliacao(acessoEstagio, avaliacaoRepository);
+        return new FichaService(acesso, acessoEstagio, fichaRepository, historico, resumoService, registoRepository,
+                usuarioAtual, new AvaliacaoProperties(), relogio(instante));
+    }
+
+    private static ResumoResponse resumo(Double assiduidade, Double pontualidadeChegada) {
+        Map<Aviso, Integer> avisos = new EnumMap<>(Aviso.class);
+        for (Aviso a : Aviso.values()) {
+            avisos.put(a, a == Aviso.ATRASO ? 3 : 0);
+        }
+        return new ResumoResponse(40, 38, 1, 2, assiduidade, 100.0, pontualidadeChegada,
+                new BigDecimal("320.0"), new BigDecimal("330.0"), new BigDecimal("320.0"), BigDecimal.ZERO,
+                new ResumoResponse.Registos(0, 38, 0, 0, 2, 0), new ResumoResponse.Tarefas(0, 0, 0, 0, 0, 0), 0, avisos);
+    }
+
+    private static Map<CriterioFicha, Integer> notas(int... v) {
+        Map<CriterioFicha, Integer> m = new EnumMap<>(CriterioFicha.class);
+        CriterioFicha[] cs = CriterioFicha.values();
+        for (int i = 0; i < v.length; i++) {
+            m.put(cs[i], v[i]);
+        }
+        return m;
+    }
+
+    private static final DadosEmpresaRequest DADOS = new DadosEmpresaRequest(TipoEmpresa.PRIVADA, "Tecnologia", "Luanda");
+
+    private static void falha(Runnable r, String mensagem) {
+        assertThatThrownBy(r::run).isInstanceOf(RegraNegocioException.class).hasMessage(mensagem);
+    }
+
+    @Test
+    void sugestoesDaPresenca() {
+        FichaResponse f = em("2027-01-03T10:00:00Z").obter(1L, sup);
+        assertThat(f.sugestaoAssiduidade()).isEqualTo(5);
+        assertThat(f.sugestaoPontualidade()).isEqualTo(3);
+        assertThat(f.prova().atrasos()).isEqualTo(3);
+        assertThat(f.horasTotal()).isEqualByComparingTo("320.0");
+        assertThat(f.prazo()).isEqualTo(LocalDate.of(2027, 1, 7));
+    }
+
+    @Test
+    void semDadosSemSugestao() {
+        when(resumoService.calcular(estagio)).thenReturn(resumo(null, null));
+        FichaResponse f = em("2027-01-03T10:00:00Z").obter(1L, sup);
+        assertThat(f.sugestaoAssiduidade()).isNull();
+        assertThat(f.sugestaoPontualidade()).isNull();
+    }
+
+    @Test
+    void valorForaDe1a5() {
+        falha(() -> em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(6), null, null), sup),
+                "Cada critério tem de estar entre 1 e 5.");
+    }
+
+    @Test
+    void submeterSemTodosOsCriterios() {
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3), null, DADOS), sup);
+        falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Faltam critérios na ficha: RESPONSABILIDADE.");
+    }
+
+    @Test
+    void submeterSemDadosDaEmpresa() {
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, null), sup);
+        falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Faltam dados da empresa: tipo, setor ou localidade.");
+    }
+
+    @Test
+    void submeterCalculaResultado() {
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), "Bom estagiário.", DADOS), sup);
+        FichaResponse f = em("2027-01-03T10:00:00Z").submeter(1L, sup);
+        assertThat(f.resultado()).isEqualByComparingTo("4.1"); // 33 / 8 = 4,125
+        assertThat(f.submetidaEm()).isNotNull();
+        assertThat(f.foraDoPrazo()).isFalse();
+        verify(historico).registar(eq(avaliacao), eq("FICHA_SUBMETIDA"), any(), any());
+    }
+
+    @Test
+    void dadosEmpresaSoPreenchemVazios() {
+        estagio.getEmpresa().setSetorAtividade("Banca");
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, DADOS), sup);
+        assertThat(estagio.getEmpresa().getSetorAtividade()).isEqualTo("Banca");
+        assertThat(estagio.getEmpresa().getLocalidade()).isEqualTo("Luanda");
+        assertThat(estagio.getEmpresa().getTipo()).isEqualTo(TipoEmpresa.PRIVADA);
+    }
+
+    @Test
+    void foraDoPrazoMarcado() {
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
+        FichaResponse f = em("2027-01-08T10:00:00Z").submeter(1L, sup); // prazo 2027-01-07
+        assertThat(f.foraDoPrazo()).isTrue();
+    }
+
+    @Test
+    void estudanteSoVeDepoisDeSubmetida() {
+        assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").obter(1L, aluno))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("A ficha ainda não foi submetida.");
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
+        em("2027-01-03T10:00:00Z").submeter(1L, sup);
+        assertThat(em("2027-01-03T10:00:00Z").obter(1L, aluno).resultado()).isEqualByComparingTo("4.1");
+    }
+
+    @Test
+    void alterarDepoisDeSubmetidaFicaNoHistorico() {
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
+        em("2027-01-03T10:00:00Z").submeter(1L, sup);
+        em("2027-01-04T10:00:00Z").guardar(1L, new FichaRequest(notas(5), null, null), sup);
+        verify(historico).registar(eq(avaliacao), eq("FICHA_ALTERADA"), any(), any());
+        assertThat(guardada.getResultado()).isEqualByComparingTo("4.3"); // 34 / 8 = 4,25 → 4,3
+    }
+
+    @Test
+    void antesDoFimDoEstagio422() {
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        falha(() -> em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, null), sup),
+                "A avaliação só começa quando o estágio terminar.");
+    }
+}

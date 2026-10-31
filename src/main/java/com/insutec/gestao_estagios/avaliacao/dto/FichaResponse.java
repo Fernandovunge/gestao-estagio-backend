@@ -1,0 +1,31 @@
+package com.insutec.gestao_estagios.avaliacao.dto;
+
+import com.insutec.gestao_estagios.avaliacao.entity.CriterioFicha;
+import com.insutec.gestao_estagios.empresas.entity.TipoEmpresa;
+import com.insutec.gestao_estagios.estagios.dto.Ref;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+
+/** Ficha oficial: cabeçalho, critérios, sugestões e prova. */
+public record FichaResponse(
+        String nomeEstudante,
+        String numeroEstudante,
+        Ref empresa,
+        TipoEmpresa tipo,
+        String setorAtividade,
+        String localidade,
+        Ref supervisor,
+        BigDecimal horasTotal,
+        Map<CriterioFicha, Integer> criterios,
+        Integer sugestaoAssiduidade,
+        Integer sugestaoPontualidade,
+        ProvaPresenca prova,
+        String comentario,
+        BigDecimal resultado,
+        Instant submetidaEm,
+        boolean foraDoPrazo,
+        LocalDate prazo) {
+}
