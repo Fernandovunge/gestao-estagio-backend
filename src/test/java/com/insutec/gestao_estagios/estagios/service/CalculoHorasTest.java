@@ -20,6 +20,13 @@ class CalculoHorasTest {
     }
 
     @Test
+    void horarioDe4hNaoDescontaPausa() {
+        // mesma regra do dia marcado: a pausa só se desconta acima de 6 h
+        assertThat(CalculoHoras.horasDiarias(LocalTime.of(9, 0), LocalTime.of(13, 0), 60)).isEqualByComparingTo("4.0");
+        assertThat(CalculoHoras.horasDiarias(LocalTime.of(8, 0), LocalTime.of(14, 0), 60)).isEqualByComparingTo("6.0");
+    }
+
+    @Test
     void diaDe5hNaoDescontaPausa() {
         assertThat(CalculoHoras.horasDoDia(as("08:00"), as("13:00"), 60)).isEqualByComparingTo("5.0");
     }

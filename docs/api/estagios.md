@@ -126,7 +126,7 @@ Só em `EM_PREPARACAO`; pode repetir-se.
 | `local` | Obrigatório se não for `REMOTO`. O frontend escolhe o ponto num mapa. `raioMetros` de 100 a 2000 (por omissão 300) |
 
 **Horas** (Fase 5A):
-- **Horas semanais:** (saída − entrada − pausa) × dias de trabalho, entre 4 e 60.
+- **Horas semanais:** horas diárias × dias de trabalho, entre 4 e 60. As horas diárias são saída − entrada, menos a pausa **só se passar de 6 h**, que é a mesma regra do dia marcado. Por exemplo, 09:00–13:00 dá 4 h.
 - **Horas previstas do estágio** (horas diárias × dias de trabalho do período): têm de ser **pelo menos 80**, como manda o regulamento do INSUTEC.
 
 | Código | Mensagem |

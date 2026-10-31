@@ -72,7 +72,7 @@ Ambos foram partilhados pelo utilizador.
 **Deixa de existir:** o campo `horasSemanais` sai do pedido.
 
 **Horas semanais**, calculadas e devolvidas na resposta:
-- fórmula: `(horaSaida − horaEntrada − pausa) × nº de dias de trabalho`, arredondada a 0,5;
+- fórmula: horas diárias × nº de dias de trabalho, sendo as horas diárias `horaSaida − horaEntrada`, menos a pausa só se passar de 6 h (decisão do utilizador, 2026-10-31), arredondadas a 0,5;
 - **limites:** têm de estar entre 4 e 60; fora disso dá 422 `"O horário dá X horas semanais; deve estar entre 4 e 60."`
 
 **Horas previstas do estágio:**

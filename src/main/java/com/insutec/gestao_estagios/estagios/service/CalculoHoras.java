@@ -15,10 +15,16 @@ public final class CalculoHoras {
     private CalculoHoras() {
     }
 
-    /** (saída − entrada − pausa) do horário, arredondado à meia hora para baixo. */
+    /**
+     * Horas diárias do horário: saída − entrada, menos a pausa se passar de 6 h
+     * (a mesma regra do dia marcado), arredondado à meia hora para baixo.
+     */
     public static BigDecimal horasDiarias(LocalTime entrada, LocalTime saida, int pausaMinutos) {
-        long minutos = Duration.between(entrada, saida).toMinutes() - pausaMinutos;
-        return meiasHoras(Math.max(minutos, 0));
+        Duration d = Duration.between(entrada, saida);
+        if (d.compareTo(DESCONTA_PAUSA_ACIMA) > 0) {
+            d = d.minusMinutes(pausaMinutos);
+        }
+        return meiasHoras(Math.max(d.toMinutes(), 0));
     }
 
     /** Horas de um dia: saída − entrada, menos a pausa se passar de 6 h; meia hora para baixo; máximo 12. */

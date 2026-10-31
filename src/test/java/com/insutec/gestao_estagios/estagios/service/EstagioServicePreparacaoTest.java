@@ -224,7 +224,7 @@ class EstagioServicePreparacaoTest {
 
     @Test
     void horasSemanaisForaDos4a60() {
-        falha(() -> servico.preparar(1L, comHorario(LocalTime.of(8, 0), LocalTime.of(9, 30), FIM), rh),
+        falha(() -> servico.preparar(1L, comHorario(LocalTime.of(8, 0), LocalTime.of(8, 30), FIM), rh),
                 "O horário dá 2,5 horas semanais; deve estar entre 4 e 60.");
     }
 
