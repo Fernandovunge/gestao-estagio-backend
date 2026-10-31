@@ -9,7 +9,9 @@ alter table estagio
     add column local_raio_metros int,
     add column hora_entrada      time,
     add column hora_saida        time,
-    add column pausa_minutos     int;
+    add column pausa_minutos     int,
+    -- calculadas a partir do horário: podem ter meia hora (ex.: 37,5)
+    alter column horas_semanais type numeric(4,1);
 
 -- Um registo ABERTO (entrada marcada, saída ainda não) ainda não tem horas nem atividades.
 alter table registo_diario

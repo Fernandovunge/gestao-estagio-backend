@@ -1,5 +1,12 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
+import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
+import com.insutec.gestao_estagios.estagios.entity.LocalEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.Set;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
@@ -32,6 +39,8 @@ import java.util.HashSet;
 public class EstagioService {
 
     static final String ESTADO_INVALIDO = "Esta alteração não é possível no estado atual do estágio.";
+    static final int PAUSA_POR_OMISSAO = 60;
+    static final int RAIO_POR_OMISSAO = 300;
 
     private final AcessoEstagio acesso;
     private final SupervisorRepository supervisorRepository;
@@ -40,12 +49,13 @@ public class EstagioService {
     private final ConsultaEstagioService consulta;
     private final UsuarioAtual usuarioAtual;
     private final EstagiosProperties propriedades;
+    private final AvaliacaoProperties avaliacao;
     private final Clock relogio;
 
     public EstagioService(AcessoEstagio acesso, SupervisorRepository supervisorRepository,
                           OrientadorRepository orientadorRepository, HistoricoEstagios historico,
                           ConsultaEstagioService consulta, UsuarioAtual usuarioAtual,
-                          EstagiosProperties propriedades, Clock relogio) {
+                          EstagiosProperties propriedades, AvaliacaoProperties avaliacao, Clock relogio) {
         this.acesso = acesso;
         this.supervisorRepository = supervisorRepository;
         this.orientadorRepository = orientadorRepository;
@@ -53,6 +63,7 @@ public class EstagioService {
         this.consulta = consulta;
         this.usuarioAtual = usuarioAtual;
         this.propriedades = propriedades;
+        this.avaliacao = avaliacao;
         this.relogio = relogio;
     }
 
@@ -72,14 +83,44 @@ public class EstagioService {
         if (new HashSet<>(r.diasTrabalho()).size() != r.diasTrabalho().size()) {
             throw new RegraNegocioException("Os dias de trabalho não podem repetir-se.");
         }
+        EnumSet<DayOfWeek> dias = EnumSet.copyOf(r.diasTrabalho());
+        int pausa = r.pausaMinutos() == null ? PAUSA_POR_OMISSAO : r.pausaMinutos();
+        BigDecimal horasSemanais = horasSemanais(r.horaEntrada(), r.horaSaida(), pausa, dias);
+        EnumSet<DayOfWeek> presenciais = diasPresenciais(r, dias);
+        LocalEstagio local = local(r);
+        exigirHorasMinimas(r, pausa, dias);
 
         e.setSupervisor(supervisor);
         e.setDataInicio(r.dataInicio());
         e.setDataFim(r.dataFim());
-        e.setHorasSemanais(r.horasSemanais());
-        e.setDiasTrabalho(EnumSet.copyOf(r.diasTrabalho()));
+        e.setDiasTrabalho(dias);
+        e.setHoraEntrada(r.horaEntrada());
+        e.setHoraSaida(r.horaSaida());
+        e.setPausaMinutos(pausa);
+        e.setHorasSemanais(horasSemanais);
+        e.setModalidade(r.modalidade());
+        e.setDiasPresenciais(presenciais);
+        e.setLocal(local);
         historico.registar(e, EventoEstagio.PREPARADO, OrigemEstagio.EMPRESA, usuarioAtual.usuario(autor), null);
-        return consulta.paraResponse(e);
+        return consulta.paraResponse(e, autor);
+    }
+
+    /** Empresa ou supervisor, durante o estágio. Vale para os dias seguintes (o dia em curso já copiou o horário). */
+    @Transactional
+    public EstagioResponse alterarHorario(Long id, HorarioRequest r, Authentication autor) {
+        Estagio e = acesso.daEmpresaOuSupervisor(id, autor);
+        exigirEmCurso(e);
+        int pausa = r.pausaMinutos() == null ? PAUSA_POR_OMISSAO : r.pausaMinutos();
+        BigDecimal semanais = horasSemanais(r.horaEntrada(), r.horaSaida(), pausa, e.getDiasTrabalho());
+        String antes = horario(e.getHoraEntrada(), e.getHoraSaida());
+        e.setHoraEntrada(r.horaEntrada());
+        e.setHoraSaida(r.horaSaida());
+        e.setPausaMinutos(pausa);
+        e.setHorasSemanais(semanais);
+        OrigemEstagio origem = acesso.ehSupervisor(e, autor) ? OrigemEstagio.SUPERVISOR : OrigemEstagio.EMPRESA;
+        historico.registar(e, EventoEstagio.HORARIO_ALTERADO, origem, usuarioAtual.usuario(autor),
+                antes + " → " + horario(r.horaEntrada(), r.horaSaida()));
+        return consulta.paraResponse(e, autor);
     }
 
     /** Empresa, durante o estágio. O supervisor anterior deixa de ver o estágio. */
@@ -92,7 +133,7 @@ public class EstagioService {
         e.setSupervisor(novo);
         historico.registar(e, EventoEstagio.SUPERVISOR_TROCADO, OrigemEstagio.EMPRESA, usuarioAtual.usuario(autor),
                 antes + " → " + novo.getUsuario().getNomeCompleto());
-        return consulta.paraResponse(e);
+        return consulta.paraResponse(e, autor);
     }
 
     @Transactional
@@ -107,7 +148,7 @@ public class EstagioService {
         e.setDataFim(r.dataFim());
         historico.registar(e, EventoEstagio.DATA_FIM_ALTERADA, OrigemEstagio.EMPRESA, usuarioAtual.usuario(autor),
                 antes + " → " + r.dataFim());
-        return consulta.paraResponse(e);
+        return consulta.paraResponse(e, autor);
     }
 
     /** Coordenação: orientador ativo da instituição do estudante. */
@@ -126,7 +167,62 @@ public class EstagioService {
         e.setOrientador(orientador);
         historico.registar(e, EventoEstagio.ORIENTADOR_ATRIBUIDO, OrigemEstagio.COORDENACAO,
                 usuarioAtual.usuario(autor), orientador.getUsuario().getNomeCompleto());
-        return consulta.paraResponse(e);
+        return consulta.paraResponse(e, autor);
+    }
+
+    /** (saída − entrada − pausa) × dias; tem de dar entre 4 e 60 horas semanais. */
+    private static BigDecimal horasSemanais(LocalTime entrada, LocalTime saida, int pausa, Set<DayOfWeek> dias) {
+        if (!saida.isAfter(entrada)) {
+            throw new RegraNegocioException("A hora de saída tem de ser depois da hora de entrada.");
+        }
+        BigDecimal semanais = CalculoHoras.horasDiarias(entrada, saida, pausa)
+                .multiply(BigDecimal.valueOf(dias.size()));
+        if (semanais.compareTo(BigDecimal.valueOf(4)) < 0 || semanais.compareTo(BigDecimal.valueOf(60)) > 0) {
+            throw new RegraNegocioException("O horário dá " + semanais.setScale(1).toPlainString().replace('.', ',')
+                    + " horas semanais; deve estar entre 4 e 60.");
+        }
+        return semanais;
+    }
+
+    private static EnumSet<DayOfWeek> diasPresenciais(PreparacaoRequest r, Set<DayOfWeek> dias) {
+        if (r.modalidade() != Modalidade.HIBRIDO) {
+            return EnumSet.noneOf(DayOfWeek.class);
+        }
+        if (r.diasPresenciais() == null || r.diasPresenciais().isEmpty()) {
+            throw new RegraNegocioException("Indique os dias presenciais do estágio híbrido.");
+        }
+        if (!dias.containsAll(r.diasPresenciais())) {
+            throw new RegraNegocioException("Os dias presenciais têm de ser dias de trabalho.");
+        }
+        return EnumSet.copyOf(r.diasPresenciais());
+    }
+
+    private static LocalEstagio local(PreparacaoRequest r) {
+        if (r.modalidade() == Modalidade.REMOTO) {
+            return null;
+        }
+        if (r.local() == null) {
+            throw new RegraNegocioException("O local do estágio é obrigatório para estágios presenciais ou híbridos.");
+        }
+        return new LocalEstagio(r.local().latitude(), r.local().longitude(),
+                r.local().raioMetros() == null ? RAIO_POR_OMISSAO : r.local().raioMetros());
+    }
+
+    /** Regulamento do INSUTEC: pelo menos 80 h de estágio (verificado já na preparação). */
+    private void exigirHorasMinimas(PreparacaoRequest r, int pausa, Set<DayOfWeek> dias) {
+        long diasNoPeriodo = r.dataInicio().datesUntil(r.dataFim().plusDays(1))
+                .filter(d -> dias.contains(d.getDayOfWeek()))
+                .count();
+        BigDecimal previstas = CalculoHoras.horasDiarias(r.horaEntrada(), r.horaSaida(), pausa)
+                .multiply(BigDecimal.valueOf(diasNoPeriodo));
+        if (previstas.compareTo(BigDecimal.valueOf(avaliacao.getHorasMinimas())) < 0) {
+            throw new RegraNegocioException("O estágio prevê " + previstas.intValue() + " horas; o mínimo é "
+                    + avaliacao.getHorasMinimas() + ".");
+        }
+    }
+
+    private static String horario(LocalTime entrada, LocalTime saida) {
+        return (entrada == null ? "—" : entrada) + "–" + (saida == null ? "—" : saida);
     }
 
     private Supervisor supervisorDaEmpresa(Estagio e, Long supervisorId) {

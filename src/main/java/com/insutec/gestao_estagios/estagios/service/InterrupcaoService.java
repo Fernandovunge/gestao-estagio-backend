@@ -61,7 +61,7 @@ public class InterrupcaoService {
         pedidoRepository.findByEstagio_IdAndEstado(e.getId(), EstadoPedido.ABERTO)
                 .ifPresent(p -> responder(p, EstadoPedido.ACEITE, "Interrompido pela coordenação.", coordenacao));
         interromper(e, r.motivo(), coordenacao);
-        return consulta.paraResponse(e);
+        return consulta.paraResponse(e, autor);
     }
 
     @Transactional

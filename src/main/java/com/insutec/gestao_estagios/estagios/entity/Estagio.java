@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -68,8 +69,9 @@ public class Estagio {
     @Column(name = "inicio_efetivo")
     private LocalDate inicioEfetivo;
 
-    @Column(name = "horas_semanais")
-    private Integer horasSemanais;
+    /** Calculadas a partir do horário (Fase 5); na Fase 4 eram escritas pela empresa. */
+    @Column(name = "horas_semanais", precision = 4, scale = 1)
+    private BigDecimal horasSemanais;
 
     @Convert(converter = DiasTrabalhoConverter.class)
     @Column(name = "dias_trabalho", length = 80)

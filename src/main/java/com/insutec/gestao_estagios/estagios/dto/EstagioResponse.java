@@ -1,6 +1,11 @@
 package com.insutec.gestao_estagios.estagios.dto;
 
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.LocalEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
+
+import java.math.BigDecimal;
+import java.time.LocalTime;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -18,8 +23,15 @@ public record EstagioResponse(
         LocalDate dataInicio,
         LocalDate dataFim,
         LocalDate inicioEfetivo,
-        Integer horasSemanais,
+        BigDecimal horasSemanais,
         List<DayOfWeek> diasTrabalho,
+        LocalTime horaEntrada,
+        LocalTime horaSaida,
+        Integer pausaMinutos,
+        Modalidade modalidade,
+        List<DayOfWeek> diasPresenciais,
+        /** Só para supervisor, empresa, coordenação e ADMIN. */
+        LocalEstagio local,
         boolean atrasado,
         List<String> pendencias,
         boolean pedidoInterrupcaoAberto,

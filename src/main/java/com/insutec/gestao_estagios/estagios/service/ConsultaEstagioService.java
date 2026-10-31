@@ -78,19 +78,19 @@ public class ConsultaEstagioService {
         }
         return estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
                         estado, atrasado, hoje(), pageable)
-                .map(this::paraResponse);
+                .map(e -> paraResponse(e, autor));
     }
 
     @Transactional(readOnly = true)
     public EstagioResponse meu(Authentication autor) {
         return estagioRepository.findFirstByEstudante_IdOrderByIdDesc(usuarioAtual.id(autor))
-                .map(this::paraResponse)
+                .map(e -> paraResponse(e, autor))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Ainda não tem um estágio."));
     }
 
     @Transactional(readOnly = true)
     public EstagioResponse detalhe(Long id, Authentication autor) {
-        return paraResponse(acesso.paraLeitura(id, autor));
+        return paraResponse(acesso.paraLeitura(id, autor), autor);
     }
 
     @Transactional(readOnly = true)
@@ -101,14 +101,20 @@ public class ConsultaEstagioService {
                 .toList();
     }
 
-    /** Resposta completa; as pendências só se calculam em preparação. */
-    public EstagioResponse paraResponse(Estagio e) {
+    /**
+     * Resposta completa; as pendências só se calculam em preparação. O local
+     * do estágio só vai para a empresa, o supervisor, a coordenação e o ADMIN.
+     */
+    public EstagioResponse paraResponse(Estagio e, Authentication autor) {
         List<String> pendencias = e.getEstado() == EstadoEstagio.EM_PREPARACAO
                 ? Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()))
                 : List.of();
         boolean pedidoAberto = !e.getEstado().finalizado()
                 && pedidoRepository.findByEstagio_IdAndEstado(e.getId(), EstadoPedido.ABERTO).isPresent();
-        return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto);
+        boolean verLocal = autor == null || UsuarioAtual.temPapel(autor, "EMPRESA") || UsuarioAtual.temPapel(autor, "SUPERVISOR")
+                || UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN");
+        return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto,
+                verLocal);
     }
 
     private LocalDate hoje() {

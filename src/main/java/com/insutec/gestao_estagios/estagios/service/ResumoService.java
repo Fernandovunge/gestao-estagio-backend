@@ -48,7 +48,7 @@ public class ResumoService {
                 e.getDataFim(),
                 e.getInterrompidoEm(),
                 e.getDiasTrabalho(),
-                e.getHorasSemanais() == null ? 0 : e.getHorasSemanais(),
+                e.getHorasSemanais() == null ? java.math.BigDecimal.ZERO : e.getHorasSemanais(),
                 registoRepository.findByEstagio_Id(e.getId()),
                 diaRepository.findByEstagio_IdOrderByData(e.getId()),
                 tarefaRepository.findByEstagio_IdOrderByDataPrevista(e.getId()),

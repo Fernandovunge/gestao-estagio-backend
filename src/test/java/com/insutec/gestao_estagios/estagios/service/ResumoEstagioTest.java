@@ -56,7 +56,7 @@ class ResumoEstagioTest {
     private ResumoResponse calcularInterrompido(LocalDate inicio, LocalDate fim, LocalDate interrompidoEm,
                                                 List<RegistoDiario> registos, List<DiaEspecial> especiais,
                                                 List<Tarefa> tarefas) {
-        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, 40, registos,
+        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, new BigDecimal("40"), registos,
                 especiais, tarefas, 2), HOJE, AGORA, props);
     }
 

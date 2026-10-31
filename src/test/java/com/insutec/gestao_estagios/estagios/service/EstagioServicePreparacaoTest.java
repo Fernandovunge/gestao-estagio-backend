@@ -1,6 +1,10 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
+import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
+import com.insutec.gestao_estagios.estagios.dto.LocalRequest;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
@@ -24,6 +28,7 @@ import org.springframework.security.core.Authentication;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -63,7 +68,7 @@ class EstagioServicePreparacaoTest {
     void preparar() {
         // hoje = 2026-10-29 em Luanda; confirmado em 2026-10-20
         servico = new EstagioService(acesso, supervisorRepository, orientadorRepository, historico, consulta,
-                usuarioAtual, new EstagiosProperties(), relogio("2026-10-29T10:00:00Z"));
+                usuarioAtual, new EstagiosProperties(), new AvaliacaoProperties(), relogio("2026-10-29T10:00:00Z"));
         estagio = estagio(1);
         sup = supervisor(20, estagio.getEmpresa());
         lenient().when(acesso.daEmpresa(1L, rh)).thenReturn(estagio);
@@ -72,9 +77,23 @@ class EstagioServicePreparacaoTest {
         lenient().when(supervisorRepository.findByIdAndEmpresa_Id(20L, 3L)).thenReturn(Optional.of(sup));
     }
 
+    private static final LocalRequest LOCAL = new LocalRequest(-8.8147, 13.2302, null);
+
     private PreparacaoRequest pedido(Long supervisorId, LocalDate inicio, LocalDate fim, List<DayOfWeek> dias) {
-        return new PreparacaoRequest(supervisorId, inicio, fim, 40, dias);
+        return new PreparacaoRequest(supervisorId, inicio, fim, dias, LocalTime.of(8, 0), LocalTime.of(17, 0), null,
+                Modalidade.PRESENCIAL, null, LOCAL);
     }
+
+    private PreparacaoRequest comHorario(LocalTime entrada, LocalTime saida, LocalDate fim) {
+        return new PreparacaoRequest(20L, INICIO, fim, SEG_SEX, entrada, saida, 60, Modalidade.PRESENCIAL, null, LOCAL);
+    }
+
+    private PreparacaoRequest comModalidade(Modalidade m, List<DayOfWeek> presenciais, LocalRequest local) {
+        return new PreparacaoRequest(20L, INICIO, FIM, SEG_SEX, LocalTime.of(8, 0), LocalTime.of(17, 0), 60, m,
+                presenciais, local);
+    }
+
+    private static final List<DayOfWeek> SEG_SEX = List.of(MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY);
 
     private void falha(Runnable r, String mensagem) {
         assertThatThrownBy(r::run).isInstanceOf(RegraNegocioException.class).hasMessage(mensagem);
@@ -87,7 +106,11 @@ class EstagioServicePreparacaoTest {
         assertThat(estagio.getSupervisor()).isSameAs(sup);
         assertThat(estagio.getDataInicio()).isEqualTo(INICIO);
         assertThat(estagio.getDataFim()).isEqualTo(FIM);
-        assertThat(estagio.getHorasSemanais()).isEqualTo(40);
+        assertThat(estagio.getHorasSemanais()).isEqualByComparingTo("40");
+        assertThat(estagio.getHoraEntrada()).isEqualTo(LocalTime.of(8, 0));
+        assertThat(estagio.getPausaMinutos()).isEqualTo(60);
+        assertThat(estagio.getModalidade()).isEqualTo(Modalidade.PRESENCIAL);
+        assertThat(estagio.getLocal().raioMetros()).isEqualTo(300);
         assertThat(estagio.getDiasTrabalho()).isEqualTo(EnumSet.range(MONDAY, FRIDAY));
         verify(historico).registar(estagio, EventoEstagio.PREPARADO, OrigemEstagio.EMPRESA, autorRh, null);
     }
@@ -190,6 +213,74 @@ class EstagioServicePreparacaoTest {
     void orientadorEmEstadoFinalRecusado() {
         estagio.setEstado(EstadoEstagio.CONCLUIDO);
         falha(() -> servico.atribuirOrientador(1L, new OrientadorRequest(30L), coord),
+                "Esta alteração não é possível no estado atual do estágio.");
+    }
+
+    @Test
+    void saidaAntesDaEntrada() {
+        falha(() -> servico.preparar(1L, comHorario(LocalTime.of(17, 0), LocalTime.of(8, 0), FIM), rh),
+                "A hora de saída tem de ser depois da hora de entrada.");
+    }
+
+    @Test
+    void horasSemanaisForaDos4a60() {
+        falha(() -> servico.preparar(1L, comHorario(LocalTime.of(8, 0), LocalTime.of(9, 30), FIM), rh),
+                "O horário dá 2,5 horas semanais; deve estar entre 4 e 60.");
+    }
+
+    @Test
+    void menosDe80HorasPrevistas() {
+        // segunda 2 a sexta 6 de novembro, 8 h por dia → 40 h
+        falha(() -> servico.preparar(1L, comHorario(LocalTime.of(8, 0), LocalTime.of(17, 0), LocalDate.of(2026, 11, 6)), rh),
+                "O estágio prevê 40 horas; o mínimo é 80.");
+    }
+
+    @Test
+    void presencialSemLocal422() {
+        falha(() -> servico.preparar(1L, comModalidade(Modalidade.PRESENCIAL, null, null), rh),
+                "O local do estágio é obrigatório para estágios presenciais ou híbridos.");
+    }
+
+    @Test
+    void remotoSemLocalAceite() {
+        servico.preparar(1L, comModalidade(Modalidade.REMOTO, null, null), rh);
+        assertThat(estagio.getModalidade()).isEqualTo(Modalidade.REMOTO);
+        assertThat(estagio.getLocal()).isNull();
+    }
+
+    @Test
+    void hibridoSemDiasPresenciais() {
+        falha(() -> servico.preparar(1L, comModalidade(Modalidade.HIBRIDO, List.of(), LOCAL), rh),
+                "Indique os dias presenciais do estágio híbrido.");
+    }
+
+    @Test
+    void diasPresenciaisForaDosDeTrabalho() {
+        falha(() -> servico.preparar(1L, comModalidade(Modalidade.HIBRIDO, List.of(MONDAY, SATURDAY), LOCAL), rh),
+                "Os dias presenciais têm de ser dias de trabalho.");
+        servico.preparar(1L, comModalidade(Modalidade.HIBRIDO, List.of(MONDAY, WEDNESDAY), LOCAL), rh);
+        assertThat(estagio.getDiasPresenciais()).containsExactlyInAnyOrder(MONDAY, WEDNESDAY);
+    }
+
+    @Test
+    void alterarHorarioEmCursoPeloSupervisorFicaNoHistorico() {
+        Estagio emCurso = estagioEmCurso(1, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 31));
+        Authentication sup20 = autenticacao(20, "SUPERVISOR");
+        when(acesso.daEmpresaOuSupervisor(1L, sup20)).thenReturn(emCurso);
+        when(acesso.ehSupervisor(emCurso, sup20)).thenReturn(true);
+
+        servico.alterarHorario(1L, new HorarioRequest(LocalTime.of(7, 30), LocalTime.of(16, 30), 60), sup20);
+
+        assertThat(emCurso.getHoraEntrada()).isEqualTo(LocalTime.of(7, 30));
+        assertThat(emCurso.getHorasSemanais()).isEqualByComparingTo("40");
+        verify(historico).registar(emCurso, EventoEstagio.HORARIO_ALTERADO, OrigemEstagio.SUPERVISOR, autorRh,
+                "08:00–17:00 → 07:30–16:30");
+    }
+
+    @Test
+    void alterarHorarioEmPreparacao422() {
+        when(acesso.daEmpresaOuSupervisor(1L, rh)).thenReturn(estagio);
+        falha(() -> servico.alterarHorario(1L, new HorarioRequest(LocalTime.of(7, 30), LocalTime.of(16, 30), 60), rh),
                 "Esta alteração não é possível no estado atual do estágio.");
     }
 }

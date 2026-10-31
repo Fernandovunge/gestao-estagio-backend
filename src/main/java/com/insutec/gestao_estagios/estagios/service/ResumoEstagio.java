@@ -30,7 +30,7 @@ public final class ResumoEstagio {
 
     /** interrompidoEm: null se não foi interrompido; os dias contam só até à véspera. */
     public record Dados(LocalDate inicioEfetivo, LocalDate dataFim, LocalDate interrompidoEm,
-                        Set<DayOfWeek> diasTrabalho, int horasSemanais,
+                        Set<DayOfWeek> diasTrabalho, BigDecimal horasSemanais,
                         List<RegistoDiario> registos, List<DiaEspecial> especiais, List<Tarefa> tarefas,
                         long observacoes) {
     }
@@ -80,7 +80,7 @@ public final class ResumoEstagio {
 
         List<RegistoDiario> registos = d.registos();
         long noPrazo = registos.stream().filter(RegistoDiario::isNoPrazo).count();
-        BigDecimal horasPrevistas = BigDecimal.valueOf(d.horasSemanais())
+        BigDecimal horasPrevistas = d.horasSemanais()
                 .multiply(BigDecimal.valueOf(diasPeriodo))
                 .divide(BigDecimal.valueOf(7), 1, RoundingMode.HALF_UP);
 

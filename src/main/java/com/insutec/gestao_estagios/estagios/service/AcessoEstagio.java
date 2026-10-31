@@ -60,6 +60,11 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehCoordenacao(e, autor));
     }
 
+    /** Empresa ou supervisor atual do estágio (ex.: mudar o horário). */
+    public Estagio daEmpresaOuSupervisor(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehEmpresa(e, autor) || ehSupervisor(e, autor));
+    }
+
     /** Estudante ou empresa do estágio (ex.: pedido de interrupção). */
     public Estagio doEstudanteOuEmpresa(Long id, Authentication autor) {
         return paraEscrita(id, e -> ehEstudante(e, autor) || ehEmpresa(e, autor));
@@ -86,7 +91,7 @@ public class AcessoEstagio {
                 && e.getOrientador().getId().equals(usuarioAtual.id(autor));
     }
 
-    private boolean ehCoordenacao(Estagio e, Authentication autor) {
+    public boolean ehCoordenacao(Estagio e, Authentication autor) {
         if (!UsuarioAtual.temPapel(autor, "INSTITUICAO") || e.getEstudante().getInstituicao() == null) {
             return false;
         }
