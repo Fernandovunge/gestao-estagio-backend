@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.shared.armazenamento;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -48,8 +50,21 @@ public class ArmazenamentoFicheiros {
         this.ficheiroRepository = ficheiroRepository;
     }
 
+    /** CV e documentos: até 5 MB. */
+    public static final long LIMITE_PADRAO_BYTES = 5L * 1024 * 1024;
+    /** Relatório de estágio (Fase 5B): até 10 MB, que é também o limite do pedido HTTP. */
+    public static final long LIMITE_RELATORIO_BYTES = 10L * 1024 * 1024;
+
     public Ficheiro guardarPdf(MultipartFile ficheiro, String pasta, Usuario dono) {
+        return guardarPdf(ficheiro, pasta, dono, LIMITE_PADRAO_BYTES);
+    }
+
+    public Ficheiro guardarPdf(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes) {
         ValidadorPdf.validar(ficheiro);
+        if (ficheiro.getSize() > limiteBytes) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
+                    "O ficheiro excede o limite de " + (limiteBytes / (1024 * 1024)) + " MB.");
+        }
 
         if (!PASTA_VALIDA.matcher(pasta).matches()) {
             throw new RegraNegocioException("Pasta de armazenamento inválida.");

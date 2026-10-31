@@ -141,8 +141,9 @@ hora, hora de Luanda: início e conclusão automáticos).
 `app.avaliacao.horas-minimas` (80, regulamento do INSUTEC), verificado na preparação.
 
 **Fase 5B** (`app.avaliacao`): `prazo-ficha-dias` (7), `prazo-relatorio-dias` (15), `relatorio-intercalar` (false),
-`nota-aprovacao` (10), `escaloes-sugestao` ([95, 85, 75, 60]) e `pesos` (A–H, todos 1). O limite de envio de PDFs
-passou a **10 MB** (`spring.servlet.multipart.max-file-size`).
+`nota-aprovacao` (10), `escaloes-sugestao` ([95, 85, 75, 60]) e `pesos` (A–H, todos 1). O pedido HTTP passou a
+aceitar **10 MB** (`spring.servlet.multipart.max-file-size`), para o relatório final; o CV e os documentos continuam
+limitados a 5 MB no código (`ArmazenamentoFicheiros`).
 
 ## 5.7 Gerar o pacote para instalar noutro servidor
 

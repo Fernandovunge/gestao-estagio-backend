@@ -137,7 +137,10 @@ Exige os 8 critérios e o tipo, o setor e a localidade da empresa. **A ficha sub
 | **H** | **Critério avaliativo da entidade estagiária = resultado da ficha × 4** (automático) |
 
 - **Notas:** de 0 a 20, em meios valores; aceita valores parciais e pode guardar várias vezes.
-- **Erro:** 422 `Cada critério tem de ser de 0 a 20, em meios valores.`
+- **Só com o relatório entregue:** as notas só se dão **depois de o estudante entregar o relatório final**. O parecer pode ir sendo escrito antes.
+- **Erros:**
+  - 422 `Cada critério tem de ser de 0 a 20, em meios valores.`
+  - 422 `O relatório final ainda não foi entregue.`
 
 ### `POST …/avaliacao/fechar`
 

@@ -78,7 +78,7 @@ class RelatorioServiceTest {
         lenient().when(avaliacaoRepository.findByEstagioIdParaAtualizar(1L)).thenReturn(Optional.of(avaliacao));
         lenient().when(relatorioRepository.findByAvaliacao_IdAndTipo(any(), any())).thenAnswer(inv -> Optional.ofNullable(guardado));
         lenient().when(relatorioRepository.save(any(RelatorioEstagio.class))).thenAnswer(inv -> guardado = inv.getArgument(0));
-        lenient().when(armazenamento.guardarPdf(any(), anyString(), any())).thenAnswer(inv -> {
+        lenient().when(armazenamento.guardarPdf(any(), anyString(), any(), org.mockito.ArgumentMatchers.anyLong())).thenAnswer(inv -> {
             Ficheiro f = new Ficheiro();
             f.setNomeOriginal("relatorio.pdf");
             f.setTamanhoBytes(17L);

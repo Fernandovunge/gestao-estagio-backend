@@ -136,7 +136,8 @@ public class RelatorioService {
                                        Authentication autor) {
         ValidadorPdf.validar(ficheiro);
         Instant agora = Instant.now(relogio);
-        Ficheiro novo = armazenamento.guardarPdf(ficheiro, PASTA, a.getEstagio().getEstudante().getUsuario());
+        Ficheiro novo = armazenamento.guardarPdf(ficheiro, PASTA, a.getEstagio().getEstudante().getUsuario(),
+                ArmazenamentoFicheiros.LIMITE_RELATORIO_BYTES);
         RelatorioEstagio r = relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), tipo).orElse(null);
         Ficheiro anterior = null;
         if (r == null) {

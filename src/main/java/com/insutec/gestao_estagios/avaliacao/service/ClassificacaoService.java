@@ -81,6 +81,11 @@ public class ClassificacaoService {
         if (notas.values().stream().anyMatch(n -> !valida(n))) {
             throw new RegraNegocioException("Cada critério tem de ser de 0 a 20, em meios valores.");
         }
+        // Classificar antes da entrega bloquearia o relatório (já não se substitui depois da 1.ª classificação).
+        if (!notas.isEmpty()
+                && relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL).isEmpty()) {
+            throw new RegraNegocioException("O relatório final ainda não foi entregue.");
+        }
         boolean primeira = !classificacaoRepository.existsByAvaliacao_Id(a.getId());
 
         Map<CriterioRelatorio, ClassificacaoCriterio> existentes = new EnumMap<>(CriterioRelatorio.class);

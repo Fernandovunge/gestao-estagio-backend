@@ -155,7 +155,8 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | — | **Prazos calculados, não guardados** (fim + 7 dias para a ficha, fim + 15 para o relatório) | Guardar datas | A data de fim pode mudar durante o estágio |
 | — | **O supervisor e a empresa nunca veem a nota nem o relatório**; o estudante vê a nota só depois do fecho | Todos veem tudo | O relatório e a nota são académicos. Mostrar a nota antes do fecho criaria pressão sobre uma classificação ainda em curso |
 | — | **O relatório só se substitui até começar a classificação** | Substituir até ao fecho | O orientador não deve classificar um ficheiro que muda entretanto |
-| — | **Limite de envio de PDF: 10 MB** (era 5 MB) | Limite próprio só para o relatório | Um relatório com imagens passa facilmente dos 5 MB; um limite único é mais simples |
+| — | **Relatório até 10 MB; CV e documentos continuam até 5 MB** | Um limite único de 10 MB para tudo | Um relatório com imagens passa facilmente dos 5 MB, mas não havia razão para aceitar CV e documentos maiores. O pedido HTTP aceita até 10 MB, e cada uso tem o seu limite em `ArmazenamentoFicheiros` (413 com a mensagem do limite certo) |
+| — | **Só se classifica com o relatório final entregue** | Classificar a qualquer momento | Depois da 1.ª classificação o relatório já não se substitui; classificar antes da entrega bloquearia o estudante |
 
 ### Documentos e ficheiros
 

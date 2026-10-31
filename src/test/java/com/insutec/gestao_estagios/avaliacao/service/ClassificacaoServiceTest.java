@@ -244,4 +244,18 @@ class ClassificacaoServiceTest {
         ordem.verify(historico).registar(eq(avaliacao), eq("REABERTA"), any(), eq("Erro na nota do critério A."));
         ordem.verify(historico).registar(eq(avaliacao), eq("FECHADA"), any(), anyString());
     }
+
+    @Test
+    void naoClassificaSemRelatorio() {
+        relatorio = null;
+        falha(() -> classificar(todos("14"), PARECER), "O relatório final ainda não foi entregue.");
+        assertThat(criterios).isEmpty();
+    }
+
+    @Test
+    void parecerSemNotasNaoExigeRelatorio() {
+        relatorio = null;
+        em(DENTRO).guardar(1L, new ClassificacaoRequest(Map.of(), Map.of(), PARECER), ori);
+        assertThat(avaliacao.getParecer()).isEqualTo(PARECER);
+    }
 }
