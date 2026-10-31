@@ -142,7 +142,10 @@ pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/falso.pdf;type=applicati
 passo "PNG com nome .pdf dá 422" 422
 { printf '%%PDF-1.4\n'; head -c $((30*1024*1024)) /dev/zero; } > "$TMP/grande.pdf"
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/grande.pdf;type=application/pdf"
-passo "PDF de 30 MB dá 413 com mensagem" 413 "d['mensagem'] == 'O ficheiro excede o limite de 5 MB.'"
+passo "PDF de 30 MB dá 413 (limite do pedido)" 413 "d['mensagem'] == 'O ficheiro excede o limite de 10 MB.'"
+{ printf '%%PDF-1.4\n'; head -c $((6*1024*1024)) /dev/zero; } > "$TMP/medio.pdf"
+pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/medio.pdf;type=application/pdf"
+passo "CV de 6 MB dá 413 (limite do CV)" 413 "d['mensagem'] == 'O ficheiro excede o limite de 5 MB.'"
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "envia o CV" 201
 pedido POST /estudantes/me/cv "$EST" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "substitui o CV" 201
 [ "$(find "$TMP/storage/cv" -name '*.pdf' | wc -l)" = "1" ] && echo "OK      só o CV novo fica no disco" || { echo "FALHOU  CV antigo continua no disco"; FALHAS=$((FALHAS+1)); }
