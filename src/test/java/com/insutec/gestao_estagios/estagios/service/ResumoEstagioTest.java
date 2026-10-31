@@ -170,6 +170,33 @@ class ResumoEstagioTest {
     }
 
     @Test
+    void abertoNaoContaComoPresenca() {
+        RegistoDiario aberto = registo(nov(10), EstadoRegisto.ABERTO, "8");
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29), List.of(aberto), List.of(), List.of());
+
+        assertThat(r.diasComRegisto()).isZero();
+    }
+
+    @Test
+    void faltaContaComoFalta() {
+        RegistoDiario falta = registo(nov(3), EstadoRegisto.FALTA, "8");
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29), List.of(falta), List.of(), List.of());
+
+        assertThat(r.diasComRegisto()).isZero();
+        assertThat(r.diasEmFalta()).isEqualTo(5); // 2 a 6, incluindo o dia 3 marcado como falta
+    }
+
+    @Test
+    void abertoComHorasNullNaoRebentaAsSomas() {
+        RegistoDiario aberto = registo(nov(11), EstadoRegisto.ABERTO, "1");
+        aberto.setHoras(null);
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(aberto, registo(nov(10), EstadoRegisto.VALIDADO, "8")), List.of(), List.of());
+
+        assertThat(r.horasSubmetidas()).isEqualByComparingTo("8");
+    }
+
+    @Test
     void tarefasContagens() {
         Tarefa atrasada = tarefa(EstadoTarefa.ABERTA, nov(10), null, 0);
         Tarefa emDia = tarefa(EstadoTarefa.ABERTA, nov(12), null, 0);

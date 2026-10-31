@@ -40,8 +40,13 @@ public final class ResumoEstagio {
 
     public static ResumoResponse calcular(Dados d, LocalDate hoje, Instant agora, EstagiosProperties p) {
         Duration correcao = Duration.ofDays(p.getPrazoCorrecaoDias());
-        Predicate<RegistoDiario> valido = r -> r.getEstado() != EstadoRegisto.DEVOLVIDO
-                || agora.isBefore(r.getDevolvidoEm().plus(correcao));
+        // Presença: submetido, validado, ou devolvido ainda no prazo de correção.
+        // ABERTO (dia não fechado) e FALTA nunca contam.
+        Predicate<RegistoDiario> valido = r -> switch (r.getEstado()) {
+            case SUBMETIDO, VALIDADO -> true;
+            case DEVOLVIDO -> agora.isBefore(r.getDevolvidoEm().plus(correcao));
+            case ABERTO, FALTA -> false;
+        };
         Map<LocalDate, RegistoDiario> porData = d.registos().stream()
                 .collect(Collectors.toMap(RegistoDiario::getData, r -> r, (a, b) -> a));
         Map<LocalDate, TipoDiaEspecial> especiais = d.especiais().stream()
@@ -95,7 +100,7 @@ public final class ResumoEstagio {
                         contar(registos, r -> r.getEstado() == EstadoRegisto.SUBMETIDO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO),
-                        contar(registos, valido.negate())),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO && !valido.test(r))),
                 tarefas(d.tarefas(), hoje),
                 d.observacoes());
     }
@@ -115,7 +120,9 @@ public final class ResumoEstagio {
     }
 
     private static BigDecimal soma(List<RegistoDiario> registos, Predicate<RegistoDiario> filtro) {
-        return registos.stream().filter(filtro).map(RegistoDiario::getHoras).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return registos.stream().filter(filtro).map(RegistoDiario::getHoras)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** null quando não há base (evita divisão por zero). */

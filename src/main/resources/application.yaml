@@ -77,7 +77,12 @@ app:
     prazo-reabrir-tarefa-dias: 3
     prazo-editar-observacao-horas: 24
     duracao-maxima-meses: 12
+    tolerancia-minutos: 15   # Fase 5: atraso / saída antecipada
     transicoes-cron: "0 5 * * * *"   # de hora a hora (início e conclusão automáticos)
+
+  # Fase 5: avaliação (regulamento do INSUTEC).
+  avaliacao:
+    horas-minimas: 80
 
   # Segurança do login (bloqueio, limite por IP, registo de acessos).
   seguranca:

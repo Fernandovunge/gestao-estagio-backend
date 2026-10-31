@@ -9,6 +9,8 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -31,10 +33,12 @@ public class RegistoDiario {
     @Column(nullable = false)
     private LocalDate data;
 
-    @Column(nullable = false, length = 2000)
+    /** Vazio enquanto ABERTO. */
+    @Column(length = 2000)
     private String atividades;
 
-    @Column(nullable = false, precision = 3, scale = 1)
+    /** Vazio enquanto ABERTO. */
+    @Column(precision = 3, scale = 1)
     private BigDecimal horas;
 
     @Enumerated(EnumType.STRING)
@@ -60,6 +64,41 @@ public class RegistoDiario {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "decidido_por_id")
     private Usuario decididoPor;
+
+    // ---- Presença (Fase 5) ----
+
+    @Column(name = "entrada_em")
+    private Instant entradaEm;
+    @Column(name = "entrada_latitude")
+    private Double entradaLatitude;
+    @Column(name = "entrada_longitude")
+    private Double entradaLongitude;
+    @Column(name = "entrada_distancia_metros")
+    private Integer entradaDistanciaMetros;
+
+    @Column(name = "saida_em")
+    private Instant saidaEm;
+    @Column(name = "saida_latitude")
+    private Double saidaLatitude;
+    @Column(name = "saida_longitude")
+    private Double saidaLongitude;
+    @Column(name = "saida_distancia_metros")
+    private Integer saidaDistanciaMetros;
+
+    /** Cópia do horário em vigor na entrada: os avisos não mudam se o horário mudar depois. */
+    @Column(name = "hora_entrada_prevista")
+    private LocalTime horaEntradaPrevista;
+    @Column(name = "hora_saida_prevista")
+    private LocalTime horaSaidaPrevista;
+    @Column(name = "pausa_minutos")
+    private Integer pausaMinutos;
+
+    @Convert(converter = AvisosConverter.class)
+    @Column(length = 200)
+    private Set<Aviso> avisos = EnumSet.noneOf(Aviso.class);
+
+    @Column(name = "motivo_falta", length = 1000)
+    private String motivoFalta;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "registo_tarefa",

@@ -24,7 +24,10 @@ import static org.mockito.Mockito.when;
  * aberta: cada pedido seguraria uma ligação da base e pediria outra para
  * gravar a falha, e uns 10 logins simultâneos esgotariam o pool.
  */
-@SpringBootTest
+// Sem admin inicial: o PasswordEncoder é falso, e numa base vazia o
+// inicializador tentaria criar o admin com um hash nulo.
+@SpringBootTest(properties = {
+        "app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 class LoginSemTransacaoAbertaTest {
 
     private static final String DESCONHECIDO = "teste-sem-transacao@x.ao";

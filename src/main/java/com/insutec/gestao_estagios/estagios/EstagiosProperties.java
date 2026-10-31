@@ -19,4 +19,6 @@ public class EstagiosProperties {
     private int prazoReabrirTarefaDias = 3;
     private int prazoEditarObservacaoHoras = 24;
     private int duracaoMaximaMeses = 12;
+    /** Minutos de tolerância antes de ATRASO / SAIDA_ANTECIPADA (Fase 5). */
+    private int toleranciaMinutos = 15;
 }
