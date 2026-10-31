@@ -137,6 +137,9 @@ Em `app.estagios`: `prazo-registo-dias` (3), `prazo-correcao-dias` (3), `prazo-r
 `prazo-editar-observacao-horas` (24), `duracao-maxima-meses` (12) e `transicoes-cron` (`0 5 * * * *`, de hora a
 hora, hora de Luanda: início e conclusão automáticos).
 
+**Fase 5A:** `app.estagios.tolerancia-minutos` (15) para os avisos de atraso e de saída antecipada, e
+`app.avaliacao.horas-minimas` (80, regulamento do INSUTEC), verificado na preparação.
+
 ## 5.7 Gerar o pacote para instalar noutro servidor
 
 ```bash

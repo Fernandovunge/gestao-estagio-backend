@@ -117,6 +117,23 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Um estágio interrompido liberta o estudante para novas candidaturas** | A candidatura fica `CONFIRMADA` no histórico, mas o estudante não fica preso a um estágio que acabou. O lugar na vaga continua ocupado. |
 | **ADMIN só lê os estágios** | As decisões ficam com quem acompanha (empresa, supervisor, orientador, coordenação). |
 
+### Presença (Fase 5A)
+
+Estas decisões foram tomadas em conversa com o utilizador. A especificação completa é `docs/superpowers/specs/2026-10-30-fase5-presenca-avaliacao-design.md` (D4–D9).
+
+| # | Decisão | Alternativas consideradas | Porquê |
+|---|---|---|---|
+| D4 | **Entrada e saída com a hora do servidor**: o estudante carrega em "Cheguei" e "Saí" e as horas são calculadas | Horas escritas pelo estudante (como na Fase 4); entrada e saída escritas à mão | Ideia do utilizador. A hora do servidor não se manipula (mudar o relógio do telemóvel não serve de nada) e o estudante deixa de ter um campo para preencher |
+| D5 | **Localização no momento dos botões**, comparada com um local e um raio definidos pela empresa | **B)** um código diário no local (QR) que o estudante tem de ler; **C)** só a validação do supervisor | Escolha do utilizador (opção A). Dificulta "confirmar a partir de casa" sem trabalho diário extra para a empresa. A opção B obrigava o supervisor a mostrar um código todos os dias e não servia para dias remotos; a C era a mais fácil de enganar |
+| D6 | **Horário definido pela empresa** (entrada, saída, pausa), que a empresa ou o supervisor podem mudar; avisos `ATRASO` e `SAIDA_ANTECIPADA` com 15 min de tolerância | Só horas semanais (Fase 4) | Pedido do utilizador: é a empresa que define quando começa o dia. As horas semanais passam a ser calculadas. A mudança de horário vale para os dias seguintes, porque cada registo guarda o horário que estava em vigor na entrada |
+| D7 | **Os avisos não bloqueiam nada**; quem decide é o supervisor | Recusar a entrada fora do raio | O GPS falha dentro de edifícios e há situações legítimas (uma reunião noutro local). Bloquear ia criar faltas injustas. A precisão do GPS dá uma margem ao raio (no máximo 100 m) para não acusar erros de leitura |
+| D8 | **"Marcar falta"**: um registo passa a `FALTA`, definitivo | Só devolver (Fase 4) | Antes, um estudante que registasse um dia em que não esteve só podia ser devolvido, e corrigia e reenviava. Agora o supervisor fecha a questão |
+| D9 | **Mínimo de 80 h**: as horas previstas são verificadas logo na preparação | Verificar só no fim | O regulamento do INSUTEC exige pelo menos 80 h. Apanhar o problema na preparação evita descobri-lo no fim do estágio |
+| — | **Coordenadas só para o supervisor, a coordenação e o ADMIN**; os outros veem só os avisos | Todos veem | A localização é um dado pessoal. Quem decide a presença precisa dela; os outros só precisam de saber que houve um aviso |
+| — | **Estágios da Fase 4 já em curso não são afetados** (sem horário nem local: sem avisos de horário nem verificação de local) | Obrigar a preparar de novo | Não interromper estágios que já estão a decorrer |
+
+**Limitação conhecida:** quem souber pode falsificar a localização do telemóvel. A garantia final é o supervisor, que está no local.
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

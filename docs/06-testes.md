@@ -6,7 +6,7 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **482 testes, 0 falhas**.
+Resultado esperado (estado atual): **542 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|
@@ -131,6 +131,29 @@ liberta novas candidaturas; quem vê o quê.
 
 **Todos os e2e esperam pela linha "Conta inicial de administrador criada"** antes do primeiro pedido: o
 admin é criado logo **depois** de "Started", e um login demasiado cedo dava 401 de vez em quando.
+
+## 6.3.4 Percurso da Fase 5A (presença)
+
+```bash
+bash scripts/e2e-fase5a.sh
+```
+
+Usa a base `gestao_estagios_e2e_f5a`. Verifica:
+- **Preparação:** com local e horário (menos de 80 h → 422; presencial sem local → 422; horas semanais calculadas).
+- **Privacidade do local:** o estudante não vê o local do estágio.
+- **"Cheguei":** dentro do raio; uma segunda entrada → 409.
+- **"Saí":** longe do local → `FORA_DO_LOCAL`. O supervisor vê as coordenadas e a distância; o estudante só os avisos.
+- **Registo tardio:** para hoje → 422; para ontem → `SEM_MARCACAO`.
+- **Faltas:** "Marcar falta"; a falta não se altera; num registo validado → 422.
+- **Horário:** mudança de horário pelo supervisor, com histórico.
+- **Resumo:** pontualidade de chegada e avisos.
+
+**Testes unitários com a base de dados à parte:** enquanto a branch da coordenação (V17/V18) não estiver na
+`main`, os testes que arrancam a aplicação correm numa base própria, para a V19 não chegar à base de desenvolvimento antes delas:
+
+```bash
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/gestao_estagios_fase5 ./mvnw -o test
+```
 
 ## 6.4 Testes manuais
 

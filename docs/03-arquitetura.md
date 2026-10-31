@@ -80,8 +80,8 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V16 (esquema da base, Flyway)
-    └── test/java/…               Testes unitários (482) com JUnit 5 + Mockito
+    │       └── db/migration/     V1 … V19 (esquema da base, Flyway; V17/V18 vêm da fase 3 da coordenação)
+    └── test/java/…               Testes unitários (542) com JUnit 5 + Mockito
 ```
 
 Cada módulo de negócio segue o mesmo padrão:
@@ -211,6 +211,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V19__presenca` | Fase 5A. Em `estagio`: `modalidade`, `dias_presenciais`, `local_*` (latitude, longitude, raio), `hora_entrada`, `hora_saida`, `pausa_minutos`; `horas_semanais` passa a decimal (calculado). Em `registo_diario`: `entrada_*`/`saida_*` (hora, coordenadas, distância), horário previsto copiado, `avisos`, `motivo_falta`; `horas` e `atividades` podem ser vazios enquanto o registo está `ABERTO` |
 | `V16__estagio_interrompido_em` | `estagio.interrompido_em`: os indicadores de um estágio interrompido param na véspera da interrupção |
 | `V15__estagios` | Fase 4: `estagio` (um por candidatura confirmada; supervisor, orientador, datas, início efetivo, horas e dias de trabalho, estado), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por data), `registo_tarefa`, `dia_especial`, `tarefa`, `tarefa_historico`, `observacao` |
 | `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |

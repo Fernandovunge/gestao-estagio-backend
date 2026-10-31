@@ -142,15 +142,17 @@ CB=$(oferta "$EB" "$V1")
 pedido GET /estagios/meu "$EA"; passo "antes de confirmar não há estágio" 404 "d['mensagem'] == 'Ainda não tem um estágio.'"
 pedido POST "/candidaturas/$CA/confirmar" "$EA"; passo "estudante confirma a oferta" 200
 pedido GET /estagios/meu "$EA"
-passo "estágio em preparação com 5 pendências" 200 \
-  "d['estado'] == 'EM_PREPARACAO' and len(d['pendencias']) == 5 and d['pendencias'][4].startswith('Documentos por validar')"
+passo "estágio em preparação com 6 pendências" 200 \
+  "d['estado'] == 'EM_PREPARACAO' and len(d['pendencias']) == 6 and d['pendencias'][5].startswith('Documentos por validar')"
 ESTA=$(campo "d['id']")
 pedido GET "/estagios/$ESTA/historico" "$EA"; passo "histórico começa em CRIADO" 200 "d[0]['evento'] == 'CRIADO'"
 
 # ---------- 2. preparação ----------
-PREP="{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +60)\",\"horasSemanais\":40,\"diasTrabalho\":$TODOS_DIAS}"
+# Fase 5: o horário substitui as horas semanais; REMOTO dispensa o local.
+HORARIO='"horaEntrada":"08:00","horaSaida":"17:00","pausaMinutos":60,"modalidade":"REMOTO"'
+PREP="{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +60)\",\"diasTrabalho\":$TODOS_DIAS,$HORARIO}"
 json PUT "/estagios/$ESTA/preparacao" "$EY" "$PREP"; passo "outra empresa não prepara (404)" 404
-json PUT "/estagios/$ESTA/preparacao" "$EX" "{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +500)\",\"horasSemanais\":40,\"diasTrabalho\":$TODOS_DIAS}"
+json PUT "/estagios/$ESTA/preparacao" "$EX" "{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +500)\",\"diasTrabalho\":$TODOS_DIAS,$HORARIO}"
 passo "mais de 12 meses dá 422" 422 "d['mensagem'] == 'O estágio não pode durar mais de 12 meses.'"
 json PUT "/estagios/$ESTA/preparacao" "$EX" "$PREP"; passo "empresa prepara" 200 "d['supervisor']['id'] == $S_ID and len(d['diasTrabalho']) == 7"
 json PATCH "/estagios/$ESTA/orientador" "$COORD" "{\"orientadorId\":$O_ID}"; passo "coordenação atribui o orientador" 200 "d['orientador']['id'] == $O_ID"
@@ -194,7 +196,7 @@ passo "validado não se edita" 422 "d['mensagem'] == 'Um registo validado não p
 # ---------- 5. dia especial ----------
 json POST "/estagios/$ESTA/dias-especiais" "$SUP" "{\"data\":\"$T\",\"tipo\":\"FERIADO_DISPENSA\",\"nota\":\"Feriado\"}"
 passo "supervisor marca hoje como feriado" 201
-registo "$ESTA" "$EA" "$T"; passo "registar no feriado dá 422" 422 "d['mensagem'] == 'Este dia está marcado como dia especial.'"
+pedido POST "/estagios/$ESTA/presenca/entrada" "$EA"; passo "marcar entrada no feriado dá 422" 422 "d['mensagem'] == 'Hoje está marcado como dia especial.'"
 json POST "/estagios/$ESTA/dias-especiais" "$SUP" "{\"data\":\"$(DIA -2)\",\"tipo\":\"FALTA_JUSTIFICADA\"}"
 passo "dia com registo não se marca" 422 "d['mensagem'] == 'Este dia já tem um registo.'"
 

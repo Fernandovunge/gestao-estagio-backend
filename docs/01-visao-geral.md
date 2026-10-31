@@ -88,7 +88,12 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O estudante faz um **registo diário** (até 3 dias depois); o supervisor valida ou devolve, um a um ou em lote.
 - **Tarefas** com conclusão por silêncio: o estudante conclui e o supervisor só intervém (reabre) se algo estiver errado.
 - O orientador deixa **observações**; a coordenação pode **interromper** o estágio ou responder a pedidos de interrupção.
-- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 vai usar para a nota base.
+- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 usa na avaliação.
+
+### Presença (Fase 5A)
+- A empresa define o **horário**, a **modalidade** (presencial, híbrido, remoto) e o **local** do estágio; o estágio tem de prever pelo menos **80 horas** (regulamento do INSUTEC).
+- O estudante carrega em **"Cheguei"** e **"Saí"**: a hora vem do servidor e a localização é registada nesse momento.
+- O supervisor vê **avisos** (atraso, saída antecipada, fora do local, sem localização…) e decide: valida ou **marca falta**.
 
 ## Roteiro por fases
 
