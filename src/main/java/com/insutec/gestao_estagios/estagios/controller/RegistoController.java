@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.estagios.controller;
 
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
@@ -63,6 +64,13 @@ public class RegistoController {
     public RegistoResponse devolver(@PathVariable Long id, @Valid @RequestBody DevolucaoRequest pedido,
                                     Authentication autor) {
         return registos.devolver(id, pedido, autor);
+    }
+
+    @PostMapping("/registos/{id}/falta")
+    @PreAuthorize("hasRole('SUPERVISOR')")
+    public RegistoResponse marcarFalta(@PathVariable Long id, @Valid @RequestBody FaltaRequest pedido,
+                                       Authentication autor) {
+        return registos.marcarFalta(id, pedido, autor);
     }
 
     @PostMapping("/estagios/{id}/registos/validar-lote")

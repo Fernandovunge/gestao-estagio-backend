@@ -2,6 +2,8 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import com.insutec.gestao_estagios.estagios.dto.PresencaLocal;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
@@ -36,6 +38,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +89,10 @@ public class RegistoService {
         if (data.isAfter(hoje)) {
             throw new RegraNegocioException("Não é possível registar dias futuros.");
         }
+        // Fase 5: hoje marca-se com "Cheguei"/"Saí"; o registo à mão é só para dias passados.
+        if (data.isEqual(hoje)) {
+            throw new RegraNegocioException("Para hoje use a marcação de entrada e saída.");
+        }
         if (hoje.isAfter(data.plusDays(propriedades.getPrazoRegistoDias()))) {
             throw new RegraNegocioException("O prazo para registar este dia terminou.");
         }
@@ -101,6 +108,7 @@ public class RegistoService {
         registo.setData(data);
         preencher(registo, r, e);
         registo.setEstado(EstadoRegisto.SUBMETIDO);
+        registo.setAvisos(EnumSet.of(Aviso.SEM_MARCACAO));
         // Só se aceita dentro do prazo; o campo fica para quando os prazos mudarem.
         registo.setNoPrazo(true);
         registo.setSubmetidoEm(Instant.now(relogio));
@@ -119,6 +127,12 @@ public class RegistoService {
         if (registo.getEstado() == EstadoRegisto.VALIDADO) {
             throw new RegraNegocioException("Um registo validado não pode ser alterado.");
         }
+        if (registo.getEstado() == EstadoRegisto.FALTA) {
+            throw new RegraNegocioException("Um registo marcado como falta não pode ser alterado.");
+        }
+        if (registo.getEstado() == EstadoRegisto.ABERTO) {
+            throw new RegraNegocioException("Feche o dia com a saída.");
+        }
         if (registo.getEstado() == EstadoRegisto.DEVOLVIDO && !Instant.now(relogio).isBefore(prazoCorrecao(registo))) {
             throw new RegraNegocioException("O prazo para corrigir este registo terminou.");
         }
@@ -134,8 +148,9 @@ public class RegistoService {
         Estagio e = acesso.paraLeitura(estagioId, autor);
         Pageable pagina = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 100),
                 Sort.by(Sort.Direction.DESC, "data"));
+        boolean verLocalizacao = verLocalizacao(e, autor);
         return registoRepository.pesquisar(e.getId(), de == null ? SEM_INICIO : de, ate == null ? SEM_FIM : ate,
-                estado, pagina).map(this::paraResponse);
+                estado, pagina).map(r -> paraResponse(r, verLocalizacao));
     }
 
     @Transactional
@@ -143,7 +158,30 @@ public class RegistoService {
         RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
         exigirSubmetido(registo);
         validar(registo, autor);
-        return paraResponse(registoRepository.save(registo));
+        return paraResponse(registoRepository.save(registo), true);
+    }
+
+    /** Supervisor: o estudante não esteve. Definitivo; o dia conta como falta (spec Fase 5, D8). */
+    @Transactional
+    public RegistoResponse marcarFalta(Long registoId, FaltaRequest f, Authentication autor) {
+        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        if (registo.getEstado() == EstadoRegisto.VALIDADO) {
+            throw new RegraNegocioException("Um registo validado não pode ser marcado como falta.");
+        }
+        if (registo.getEstado() != EstadoRegisto.ABERTO && registo.getEstado() != EstadoRegisto.SUBMETIDO) {
+            throw new RegraNegocioException("Só é possível marcar falta em registos em aberto ou submetidos.");
+        }
+        registo.setEstado(EstadoRegisto.FALTA);
+        registo.setMotivoFalta(f.motivo().trim());
+        registo.setDecididoPor(usuarioAtual.usuario(autor));
+        registo.setValidadoEm(null);
+        return paraResponse(registoRepository.save(registo), true);
+    }
+
+    /** Coordenadas só para o supervisor do estágio, a coordenação e o ADMIN. */
+    private boolean verLocalizacao(Estagio e, Authentication autor) {
+        return acesso.ehSupervisor(e, autor) || acesso.ehCoordenacao(e, autor)
+                || UsuarioAtual.temPapel(autor, "ADMIN");
     }
 
     @Transactional
@@ -154,7 +192,7 @@ public class RegistoService {
         registo.setComentarioDevolucao(r.comentario().trim());
         registo.setDevolvidoEm(Instant.now(relogio));
         registo.setDecididoPor(usuarioAtual.usuario(autor));
-        return paraResponse(registoRepository.save(registo));
+        return paraResponse(registoRepository.save(registo), true);
     }
 
     /** Tudo ou nada: se algum id não for um registo submetido deste estágio, nenhum é validado. */
@@ -180,7 +218,7 @@ public class RegistoService {
                 .peek(x -> validar(x, autor))
                 .map(registoRepository::save)
                 .sorted(Comparator.comparing(RegistoDiario::getData))
-                .map(this::paraResponse)
+                .map(x -> paraResponse(x, true))
                 .toList();
     }
 
