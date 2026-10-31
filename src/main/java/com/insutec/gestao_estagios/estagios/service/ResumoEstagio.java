@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
 import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -91,6 +93,8 @@ public final class ResumoEstagio {
                 emFalta,
                 percentagem(comRegisto, comRegisto + emFalta),
                 percentagem(noPrazo, registos.size()),
+                percentagem(contar(registos, r -> r.getEntradaEm() != null && !temAviso(r, Aviso.ATRASO)),
+                        contar(registos, r -> r.getEntradaEm() != null)),
                 soma(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
                 soma(registos, r -> true),
                 horasPrevistas,
@@ -100,9 +104,24 @@ public final class ResumoEstagio {
                         contar(registos, r -> r.getEstado() == EstadoRegisto.SUBMETIDO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO),
-                        contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO && !valido.test(r))),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO && !valido.test(r)),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.FALTA),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.ABERTO)),
                 tarefas(d.tarefas(), hoje),
-                d.observacoes());
+                d.observacoes(),
+                avisos(registos));
+    }
+
+    private static boolean temAviso(RegistoDiario r, Aviso aviso) {
+        return r.getAvisos() != null && r.getAvisos().contains(aviso);
+    }
+
+    private static Map<Aviso, Integer> avisos(List<RegistoDiario> registos) {
+        Map<Aviso, Integer> contagem = new EnumMap<>(Aviso.class);
+        for (Aviso a : Aviso.values()) {
+            contagem.put(a, contar(registos, r -> temAviso(r, a)));
+        }
+        return contagem;
     }
 
     private static ResumoResponse.Tarefas tarefas(List<Tarefa> tarefas, LocalDate hoje) {
