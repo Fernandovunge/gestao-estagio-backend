@@ -95,6 +95,12 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O estudante carrega em **"Cheguei"** e **"Saí"**: a hora vem do servidor e a localização é registada nesse momento.
 - O supervisor vê **avisos** (atraso, saída antecipada, fora do local, sem localização…) e decide: valida ou **marca falta**.
 
+### Avaliação (Fase 5B), segundo o regulamento do INSUTEC
+- O supervisor preenche a **ficha oficial da empresa** (8 critérios de 1 a 5). O sistema sugere a assiduidade e a pontualidade a partir da presença.
+- O estudante entrega o **relatório final** (PDF).
+- O orientador classifica os critérios **a) a g)** do art. 5.º. O critério **h)** é a ficha da empresa. A nota final é a média, e o estudante é aprovado com 10 ou mais.
+- É preciso ter pelo menos **80 horas** validadas. A coordenação pode **reabrir** uma avaliação fechada.
+
 ## Roteiro por fases
 
 | Fase | Conteúdo | Estado |
@@ -105,7 +111,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 | 3 | IA em Python: compatibilidade estudante ↔ vaga e recomendações | ✅ Concluída |
 | — | Segurança do login (bloqueio, limite por IP, registo de acessos) | ✅ Concluída |
 | 4 | Estágio: supervisor + orientador, atividades diárias | ✅ Concluída |
-| 5 | Avaliações e documentos do estágio | Planeada |
+| 5 | Presença (5A) e avaliação segundo o regulamento (5B) | ✅ Concluída (à espera da junção) |
 | 6 | Notificações (na aplicação e por email) | Planeada |
 | 7 | Métricas e dashboards | Planeada |
 

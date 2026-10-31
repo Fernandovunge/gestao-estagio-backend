@@ -42,6 +42,7 @@ Cada página indica, para cada rota: **verbo HTTP**, **endereço**, **quem pode 
 | Vagas | [api/vagas.md](api/vagas.md) |
 | Candidaturas | [api/candidaturas.md](api/candidaturas.md) |
 | Compatibilidade, recomendações e IA | [api/ia.md](api/ia.md) |
+| Avaliação do estágio | [api/avaliacoes.md](api/avaliacoes.md) |
 | Estágio e acompanhamento | [api/estagios.md](api/estagios.md) |
 | Segurança: registo de acessos (ADMIN) | [api/seguranca.md](api/seguranca.md) |
 
@@ -79,4 +80,5 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-10-29 | Segurança | Segurança do login: nova página [api/seguranca.md](api/seguranca.md); bloqueio, 429 e regra dos 12 caracteres em [autenticacao](api/autenticacao.md); V14 e proteção do login em 03; decisões em 02; fluxo do login em 04; `app.seguranca` e proxy em 05; TOTP e rede INSUTEC como melhorias em 07. |
 | 2026-10-29 | 4 | Fase 4 (estágio e acompanhamento): nova página [api/estagios.md](api/estagios.md); criação do estágio e regra nova em [candidaturas](api/candidaturas.md); V15 e módulo `estagios/` em 03; decisões em 02; ciclo do estágio em 04; `app.estagios` em 05; e2e-fase4 e espera pelo admin inicial em 06; estado em 07; papéis e roteiro em 01. |
 | 2026-10-31 | 5A | Presença: "Cheguei"/"Saí", horário, modalidade e local, avisos e "Marcar falta" em [api/estagios.md](api/estagios.md); decisões D4–D9 com as alternativas em 02; V19 em 03; fluxo da presença em 04; tolerância e 80 h em 05; e2e-fase5a e base de testes à parte em 06; estado em 07; visão geral em 01. |
+| 2026-10-31 | 5B | Avaliação: nova página [api/avaliacoes.md](api/avaliacoes.md); decisões D1–D3 e D10–D14 com as alternativas em 02; V20 e módulo `avaliacao/` em 03; fluxo da avaliação em 04; `app.avaliacao` e 10 MB em 05; e2e-fase5b em 06; estado em 07; visão geral e roteiro em 01. |
 | 2026-10-29 | Revisão | Visão geral (01) atualizada com as Fases 2, 3 e a segurança do login; roteiro com a Fase 4 em curso; migrations V1–V14 na estrutura de pastas (03); tabela de estado em 07 corrigida. |

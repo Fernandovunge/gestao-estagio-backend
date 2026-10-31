@@ -11,6 +11,7 @@
 | Segurança do login | ✅ | Migration V14; bloqueio de 15 min após 5 falhas (por identificador, também inexistente); limite de 20 pedidos/min por IP (429); senha de 12+ para ADMIN e coordenação; registo de acessos para o ADMIN (`/api/seguranca/acessos`, 180 dias); e2e `scripts/e2e-seguranca.sh` |
 | 4 — Estágio | ✅ | Migrations V15 e V16; estágio criado na confirmação; preparação (empresa) e orientador (coordenação); início e conclusão automáticos; registo diário com prazos, devolução e validação em lote; dias especiais; tarefas com conclusão por silêncio; observações do orientador; interrupção e pedidos; resumo com indicadores; 482 testes unitários; e2e `scripts/e2e-fase4.sh` |
 | 5A — Presença | ✅ | Migration V19; horário, modalidade e local definidos pela empresa (mínimo 80 h previstas); "Cheguei"/"Saí" com a hora do servidor e a localização; avisos (atraso, saída antecipada, fora do local, sem localização, saída manual, sem marcação); "Marcar falta"; pontualidade de chegada no resumo; 542 testes unitários; e2e `scripts/e2e-fase5a.sh` |
+| 5B — Avaliação | ✅ | Migration V20; avaliação segundo o regulamento do INSUTEC: ficha oficial da empresa (8 critérios 1–5, sugestões de assiduidade e pontualidade com prova), relatório final em PDF (intercalar opcional), critérios a)–g) pelo orientador + h) = ficha × 4, fecho por regras (80 h, prazos, sem ficha, sem relatório), reabertura pela coordenação; 606 testes unitários; e2e `scripts/e2e-fase5b.sh` |
 
 ## 7.2 Limitações conhecidas
 
@@ -65,7 +66,6 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
-| 5B — Avaliação | Segue o regulamento do INSUTEC: ficha oficial da empresa (8 critérios de 1 a 5, com sugestões automáticas de assiduidade e pontualidade), relatório final classificado pelo orientador nos critérios a)–g) do art. 5.º, h) = ficha da empresa; fecho e reabertura. Especificação: `docs/superpowers/specs/2026-10-30-fase5-presenca-avaliacao-design.md` | — |
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
 

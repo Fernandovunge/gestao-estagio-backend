@@ -136,6 +136,27 @@ Estas decisões foram tomadas em conversa com o utilizador. A especificação co
 
 **Limitação conhecida:** quem souber pode falsificar a localização do telemóvel. A garantia final é o supervisor, que está no local.
 
+### Avaliação (Fase 5B)
+
+Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos do INSUTEC* (2021) e o *Modelo para avaliação de estágios pelas empresas*, ambos partilhados pelo utilizador.
+
+| # | Decisão | Alternativas consideradas | Porquê |
+|---|---|---|---|
+| D1 | **A nota segue o regulamento**: critérios a) a g) do relatório, dados pelo orientador, mais h) = ficha da empresa | "Nota base automática 40 % + supervisor 30 % + relatório 30 %" (proposta antes de conhecermos o regulamento) | O art. 1.º diz que a avaliação se faz pelo relatório, e o art. 5.º põe a avaliação da empresa **dentro** dele. Uma nota fora do regulamento podia não ser aceite pela instituição. Escolha do utilizador: "seguir o regulamento e os modelos de avaliação, mas com automação" |
+| D2 | **Ficha da empresa = o modelo oficial**: 8 critérios de 1 a 5 | Critérios próprios de 0 a 20 | É o documento que a instituição já usa e que as empresas conhecem |
+| D3 | **A automação sugere** a assiduidade e a pontualidade a partir da presença; o supervisor aceita ou muda, e vê a prova ao lado | Nota calculada sem intervenção; ou sem sugestão | Poupa trabalho e dá prova, e a decisão continua humana, como no modelo em papel |
+| D10 | **Relatório intercalar opcional, desligado por omissão** | Obrigatório | O regulamento não o prevê; fica disponível se a coordenação o quiser |
+| D11 | **A ficha submetida pela conta do supervisor conta como assinada**; o frontend imprime-a | Envio de um PDF assinado e carimbado | Evita papel e envios de ficheiros; o estudante junta-a ao relatório (art. 3.º, ponto 9) |
+| D12 | **Pesos iguais** nos 8 critérios por omissão, configuráveis | Pesos fixos | O regulamento não define pesos |
+| D13 | **Aprovado com 10 valores ou mais** (configurável) | — | Escala angolana de 0 a 20 |
+| D14 | **Fecho só pelo orientador; reabertura só pela coordenação, com motivo** | A coordenação fecha; sem reabertura | Segue o modelo de acompanhamento: o orientador avalia e a coordenação corrige erros |
+| — | **80 h mínimas** (regulamento): verificadas na preparação (5A) e de novo no fecho; abaixo disso, **REPROVADO** com o motivo, mas a nota fica registada | Recusar o fecho | O orientador pode avaliar o trabalho na mesma, e a reprovação fica explicada |
+| — | **A avaliação nasce no início do estágio**, não no fim | Nascer na conclusão (spec inicial) | O relatório intercalar, quando ligado, é entregue a meio do estágio. A ficha, o relatório final e a classificação continuam bloqueados até ao fim |
+| — | **Prazos calculados, não guardados** (fim + 7 dias para a ficha, fim + 15 para o relatório) | Guardar datas | A data de fim pode mudar durante o estágio |
+| — | **O supervisor e a empresa nunca veem a nota nem o relatório**; o estudante vê a nota só depois do fecho | Todos veem tudo | O relatório e a nota são académicos. Mostrar a nota antes do fecho criaria pressão sobre uma classificação ainda em curso |
+| — | **O relatório só se substitui até começar a classificação** | Substituir até ao fecho | O orientador não deve classificar um ficheiro que muda entretanto |
+| — | **Limite de envio de PDF: 10 MB** (era 5 MB) | Limite próprio só para o relatório | Um relatório com imagens passa facilmente dos 5 MB; um limite único é mais simples |
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

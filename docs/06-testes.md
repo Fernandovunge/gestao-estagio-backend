@@ -6,7 +6,7 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-fase5b.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
@@ -16,7 +16,7 @@ Há três formas de testar, da mais rápida à mais completa:
 ./mvnw test
 ```
 
-Resultado esperado (estado atual): **542 testes, 0 falhas**.
+Resultado esperado (estado atual): **606 testes, 0 falhas**.
 
 | Classe de teste | O que verifica |
 |---|---|
@@ -147,6 +147,21 @@ Usa a base `gestao_estagios_e2e_f5a`. Verifica:
 - **Faltas:** "Marcar falta"; a falta não se altera; num registo validado → 422.
 - **Horário:** mudança de horário pelo supervisor, com histórico.
 - **Resumo:** pontualidade de chegada e avisos.
+
+## 6.3.5 Percurso da Fase 5B (avaliação)
+
+```bash
+bash scripts/e2e-fase5b.sh
+```
+
+Usa a base `gestao_estagios_e2e_f5b`. Para chegar às 80 h sem esperar dias reais, os 10 dias de registos validados entram por SQL. Verifica:
+- **Avaliação:** nasce no início do estágio; a ficha fica bloqueada antes do fim.
+- **Ficha:** sugestão de assiduidade e prova; 8 critérios obrigatórios; resultado; o estudante só a vê depois de submetida.
+- **Relatório:** o supervisor não o vê; o orientador sim.
+- **Classificação e fecho:** sem G → 422; com tudo → APROVADO com h = ficha × 4. O estudante vê a nota e o supervisor não. O relatório não se substitui depois do fecho.
+- **Reabertura:** a nota é recalculada e o histórico regista FECHADA, REABERTA e FECHADA.
+- **Segundo estudante sem ficha nem relatório:** fecha como REPROVADO.
+- **Lista do orientador:** mostra as suas avaliações.
 
 **Testes unitários com a base de dados à parte:** enquanto a branch da coordenação (V17/V18) não estiver na
 `main`, os testes que arrancam a aplicação correm numa base própria, para a V19 não chegar à base de desenvolvimento antes delas:
