@@ -17,9 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompatibilidadeController {
 
     private final RecomendacaoService servico;
+    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
-    public CompatibilidadeController(RecomendacaoService servico) {
+    public CompatibilidadeController(RecomendacaoService servico,
+                                     com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
         this.servico = servico;
+        this.externo = externo;
     }
 
     @GetMapping("/vagas/recomendadas")
@@ -27,12 +30,14 @@ public class CompatibilidadeController {
     public RecomendacoesResponse recomendadas(@RequestParam(defaultValue = "0") int page,
                                               @RequestParam(defaultValue = "10") int size,
                                               Authentication autenticacao) {
+        externo.exigirSemExternoSeEstudante(autenticacao);
         return servico.recomendadas(autenticacao, page, size);
     }
 
     @GetMapping("/vagas/{id}/compatibilidade")
     @PreAuthorize("hasRole('ESTUDANTE')")
     public CompatibilidadeResponse daVaga(@PathVariable Long id, Authentication autenticacao) {
+        externo.exigirSemExternoSeEstudante(autenticacao);
         return servico.compatibilidadeDaVaga(id, autenticacao);
     }
 

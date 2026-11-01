@@ -16,6 +16,11 @@ public record MeResponse(
         PerfilEstudanteResponse estudante,
         OrientadorResponse orientador,
         SupervisorResponse supervisor,
-        EmpresaResumo empresa
+        EmpresaResumo empresa,
+        /** Só para o estudante com um estágio externo PENDENTE ou APROVADO. */
+        EstagioExternoResumo estagioExterno
 ) {
+    public record EstagioExternoResumo(String estado) {
+    }
+
 }

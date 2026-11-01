@@ -29,6 +29,25 @@ public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEsta
             order by p.criadoEm asc""")
     Page<PedidoEstagioExterno> daInstituicao(Long instituicaoId, EstadoPedidoExterno estado, Pageable pageable);
 
+    /** Pendente, ou aprovado com um estágio que não foi interrompido. */
+    @Query("""
+            select count(p) > 0 from PedidoEstagioExterno p left join p.estagio e
+            where p.estudante.id = :estudanteId
+              and (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE
+                   or (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.APROVADO
+                       and (e is null or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)))""")
+    boolean ativoDoEstudante(Long estudanteId);
+
+    /** O estado dos pedidos ativos (no máximo um, na prática). */
+    @Query("""
+            select p.estado from PedidoEstagioExterno p left join p.estagio e
+            where p.estudante.id = :estudanteId
+              and (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE
+                   or (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.APROVADO
+                       and (e is null or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)))
+            order by p.criadoEm desc""")
+    List<EstadoPedidoExterno> ativosDoEstudante(Long estudanteId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from PedidoEstagioExterno p where p.id = :id")
     Optional<PedidoEstagioExterno> findByIdParaAtualizar(Long id);

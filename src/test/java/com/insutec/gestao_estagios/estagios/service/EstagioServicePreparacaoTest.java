@@ -68,7 +68,7 @@ class EstagioServicePreparacaoTest {
     void preparar() {
         // hoje = 2026-10-29 em Luanda; confirmado em 2026-10-20
         servico = new EstagioService(acesso, supervisorRepository, orientadorRepository, historico, consulta,
-                usuarioAtual, new EstagiosProperties(), new AvaliacaoProperties(), relogio("2026-10-29T10:00:00Z"));
+                usuarioAtual, new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), relogio("2026-10-29T10:00:00Z"));
         estagio = estagio(1);
         sup = supervisor(20, estagio.getEmpresa());
         lenient().when(acesso.daEmpresa(1L, rh)).thenReturn(estagio);
