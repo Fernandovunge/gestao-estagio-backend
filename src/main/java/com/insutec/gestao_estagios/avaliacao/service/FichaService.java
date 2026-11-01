@@ -47,12 +47,15 @@ public class FichaService {
     private final RegistoDiarioRepository registoRepository;
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties propriedades;
+    private final com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento;
     private final Clock relogio;
 
     public FichaService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio, FichaEmpresaRepository fichaRepository,
                         HistoricoAvaliacoes historico, ResumoService resumoService,
                         RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual,
-                        AvaliacaoProperties propriedades, Clock relogio) {
+                        AvaliacaoProperties propriedades,
+                        com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento,
+                        Clock relogio) {
         this.acesso = acesso;
         this.acessoEstagio = acessoEstagio;
         this.fichaRepository = fichaRepository;
@@ -61,6 +64,7 @@ public class FichaService {
         this.registoRepository = registoRepository;
         this.usuarioAtual = usuarioAtual;
         this.propriedades = propriedades;
+        this.armazenamento = armazenamento;
         this.relogio = relogio;
     }
 
@@ -69,7 +73,9 @@ public class FichaService {
     public FichaResponse obter(Long estagioId, Authentication autor) {
         Avaliacao a = acesso.paraLeitura(estagioId, autor);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElse(null);
-        boolean supervisor = acessoEstagio.ehSupervisor(a.getEstagio(), autor);
+        boolean supervisor = acessoEstagio.ehAcompanhante(a.getEstagio(), autor)
+                // No externo, o estudante acompanha a ficha que ele próprio enviou.
+                || (a.getEstagio().isExterno() && acessoEstagio.ehEstudante(a.getEstagio(), autor));
         if (!supervisor && (ficha == null || ficha.getSubmetidaEm() == null)) {
             throw new RecursoNaoEncontradoException("A ficha ainda não foi submetida.");
         }
@@ -78,7 +84,7 @@ public class FichaService {
 
     @Transactional
     public FichaResponse guardar(Long estagioId, FichaRequest r, Authentication autor) {
-        Avaliacao a = acesso.doSupervisor(estagioId, autor);
+        Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         Map<CriterioFicha, Integer> criterios = r.criterios() == null ? Map.of() : r.criterios();
@@ -103,10 +109,13 @@ public class FichaService {
 
     @Transactional
     public FichaResponse submeter(Long estagioId, Authentication autor) {
-        Avaliacao a = acesso.doSupervisor(estagioId, autor);
+        Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
+        if (a.getEstagio().isExterno() && ficha.getFicheiro() == null) {
+            throw new RegraNegocioException("Envie primeiro a ficha assinada pela empresa.");
+        }
         String emFalta = Arrays.stream(CriterioFicha.values())
                 .filter(c -> !ficha.criterios().containsKey(c))
                 .map(Enum::name)
@@ -127,6 +136,45 @@ public class FichaService {
         ficha.setAtualizadaEm(agora);
         historico.registar(a, "FICHA_SUBMETIDA", ficha.getSupervisor(), "Resultado " + ficha.getResultado());
         return paraResponse(a, fichaRepository.save(ficha));
+    }
+
+    /**
+     * Estágio externo: o estudante envia a ficha oficial assinada e carimbada pela empresa (PDF, 5 MB);
+     * o orientador transcreve as notas. Enviar de novo substitui o PDF.
+     */
+    @Transactional
+    public FichaResponse enviarFicheiro(Long estagioId, org.springframework.web.multipart.MultipartFile ficheiro,
+                                        Authentication autor) {
+        Avaliacao a = acesso.doEstudante(estagioId, autor);
+        if (!a.getEstagio().isExterno()) {
+            throw new RecursoNaoEncontradoException("Ficha não encontrada.");
+        }
+        acesso.exigirConcluido(a);
+        acesso.exigirAberta(a);
+        FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
+        if (ficha.getSubmetidaEm() != null) {
+            throw new RegraNegocioException("A ficha já foi submetida; já não se troca o PDF.");
+        }
+        var anterior = ficha.getFicheiro();
+        ficha.setFicheiro(armazenamento.guardarPdf(ficheiro, "fichas", usuarioAtual.usuario(autor)));
+        ficha.setAtualizadaEm(Instant.now(relogio));
+        FichaEmpresa guardada = fichaRepository.save(ficha);
+        if (anterior != null) {
+            armazenamento.apagar(anterior);
+        }
+        return paraResponse(a, guardada);
+    }
+
+    /** O PDF da ficha assinada (estágio externo), para quem pode ver a ficha. */
+    @Transactional(readOnly = true)
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> ficheiro(Long estagioId,
+                                                                                                 Authentication autor) {
+        Avaliacao a = acesso.paraLeitura(estagioId, autor);
+        FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId())
+                .filter(f -> f.getFicheiro() != null)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("A ficha assinada ainda não foi enviada."));
+        return com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro.pdf(ficha.getFicheiro(),
+                armazenamento.ler(ficha.getFicheiro()));
     }
 
     private FichaResponse paraResponse(Avaliacao a, FichaEmpresa ficha) {
@@ -155,7 +203,9 @@ public class FichaService {
                 ficha == null ? null : ficha.getResultado(),
                 ficha == null ? null : ficha.getSubmetidaEm(),
                 ficha != null && ficha.isForaDoPrazo(),
-                Prazos.ficha(e.getDataFim(), propriedades));
+                Prazos.ficha(e.getDataFim(), propriedades),
+                e.isExterno(),
+                ficha == null ? null : com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse.de(ficha.getFicheiro()));
     }
 
     private FichaEmpresa nova(Avaliacao a) {

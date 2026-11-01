@@ -25,8 +25,12 @@ public class VagaController {
 
     private final VagaService vagaService;
     private final VagaRequisitosService requisitosService;
+    /** Com um estágio externo, o estudante não vê as vagas. */
+    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
-    public VagaController(VagaService vagaService, VagaRequisitosService requisitosService) {
+    public VagaController(VagaService vagaService, VagaRequisitosService requisitosService,
+                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+        this.externo = externo;
         this.vagaService = vagaService;
         this.requisitosService = requisitosService;
     }
@@ -79,7 +83,8 @@ public class VagaController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ESTUDANTE', 'EMPRESA', 'INSTITUICAO', 'ADMIN')")
-    public Page<VagaResponse> listarVagasPublicadas(Pageable pageable) {
+    public Page<VagaResponse> listarVagasPublicadas(Pageable pageable, Authentication autenticacao) {
+        externo.exigirSemExternoSeEstudante(autenticacao);
         return vagaService.listarVagasPublicadas(pageable);
     }
 
@@ -94,7 +99,8 @@ public class VagaController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ESTUDANTE', 'EMPRESA', 'INSTITUICAO', 'ADMIN')")
-    public VagaResponse obterVagaPublicada(@PathVariable Long id) {
+    public VagaResponse obterVagaPublicada(@PathVariable Long id, Authentication autenticacao) {
+        externo.exigirSemExternoSeEstudante(autenticacao);
         return vagaService.obterVagaPublicada(id);
     }
 }

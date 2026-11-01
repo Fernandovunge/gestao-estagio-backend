@@ -54,7 +54,7 @@ class DiaEspecialServiceTest {
         servico = new DiaEspecialService(acesso, diaRepository, registoRepository, usuarioAtual,
                 relogio("2026-11-10T10:00:00Z"));
         estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
-        lenient().when(acesso.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acesso.doAcompanhante(1L, sup)).thenReturn(estagio);
         lenient().when(diaRepository.findByEstagio_IdAndData(anyLong(), any())).thenReturn(Optional.empty());
         lenient().when(registoRepository.findByEstagio_IdAndData(anyLong(), any())).thenReturn(Optional.empty());
         lenient().when(diaRepository.saveAndFlush(any(DiaEspecial.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -126,7 +126,7 @@ class DiaEspecialServiceTest {
     @Test
     void orientadorNaoMarca() {
         Authentication ori = autenticacao(30, "ORIENTADOR");
-        when(acesso.doSupervisor(1L, ori)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
+        when(acesso.doAcompanhante(1L, ori)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
         assertThatThrownBy(() -> servico.marcar(1L, feriado(NATAL), ori)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

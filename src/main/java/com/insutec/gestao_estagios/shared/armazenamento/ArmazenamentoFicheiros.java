@@ -61,6 +61,18 @@ public class ArmazenamentoFicheiros {
 
     public Ficheiro guardarPdf(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes) {
         ValidadorPdf.validar(ficheiro);
+        return guardar(ficheiro, pasta, dono, limiteBytes, ValidadorDocumento.PDF, ".pdf");
+    }
+
+    /** PDF ou Word (.docx), até 10 MB (documentos de apoio). */
+    public Ficheiro guardarDocumento(MultipartFile ficheiro, String pasta, Usuario dono) {
+        String tipo = ValidadorDocumento.tipo(ficheiro);
+        String extensao = ValidadorDocumento.PDF.equals(tipo) ? ".pdf" : ".docx";
+        return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, tipo, extensao);
+    }
+
+    private Ficheiro guardar(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes,
+                             String tipoConteudo, String extensao) {
         if (ficheiro.getSize() > limiteBytes) {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
                     "O ficheiro excede o limite de " + (limiteBytes / (1024 * 1024)) + " MB.");
@@ -70,7 +82,7 @@ public class ArmazenamentoFicheiros {
             throw new RegraNegocioException("Pasta de armazenamento inválida.");
         }
 
-        String relativo = pasta + "/" + Year.now() + "/" + UUID.randomUUID() + ".pdf";
+        String relativo = pasta + "/" + Year.now() + "/" + UUID.randomUUID() + extensao;
         Path destino = resolver(relativo);
         String hash = gravar(ficheiro, destino);
 
@@ -78,7 +90,7 @@ public class ArmazenamentoFicheiros {
 
         Ficheiro registo = new Ficheiro();
         registo.setNomeOriginal(nomeOriginal(ficheiro));
-        registo.setTipoConteudo("application/pdf");
+        registo.setTipoConteudo(tipoConteudo);
         registo.setTamanhoBytes(ficheiro.getSize());
         registo.setHashSha256(hash);
         registo.setCaminhoRelativo(relativo);

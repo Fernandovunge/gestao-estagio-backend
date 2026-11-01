@@ -33,13 +33,14 @@ class MeServiceTest {
     @Mock private OrientadorService orientadorService;
     @Mock private SupervisorService supervisorService;
     @Mock private EmpresaRepository empresaRepository;
+    @Mock private com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
     private MeService meService;
 
     @BeforeEach
     void preparar() {
         meService = new MeService(new UsuarioAtual(usuarioRepository), perfilService,
-                orientadorService, supervisorService, empresaRepository);
+                orientadorService, supervisorService, empresaRepository, externo);
     }
 
     private Usuario conta(long id, String papel) {
@@ -109,5 +110,21 @@ class MeServiceTest {
         assertThat(me.supervisor()).isNull();
         assertThat(me.empresa()).isNull();
         assertThat(me.instituicao()).isNull();
+    }
+
+    @Test
+    void estudanteComPedidoPendenteTrazEstagioExterno() {
+        conta(5, "ESTUDANTE");
+        when(externo.estado(5L)).thenReturn(Optional.of(com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE));
+
+        MeResponse me = meService.obter(autenticacao(5, "ESTUDANTE"));
+
+        assertThat(me.estagioExterno().estado()).isEqualTo("PENDENTE");
+    }
+
+    @Test
+    void estudanteSemPedidoNaoTrazEstagioExterno() {
+        conta(5, "ESTUDANTE");
+        assertThat(meService.obter(autenticacao(5, "ESTUDANTE")).estagioExterno()).isNull();
     }
 }

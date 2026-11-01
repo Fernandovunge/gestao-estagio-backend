@@ -36,6 +36,14 @@ public class EncerramentoCandidaturas {
                         OrigemTransicao.SISTEMA, null, RETIRADA));
     }
 
+    /** Todas as candidaturas ativas do estudante (ex.: o estágio externo foi aprovado). */
+    @Transactional
+    public void retirarAtivasDoEstudante(Long estudanteId, String observacao) {
+        candidaturaRepository.findByEstudante_IdAndEstadoIn(estudanteId, EstadoCandidatura.ATIVOS)
+                .forEach(c -> c.mudarPara(EstadoCandidatura.RETIRADA, "retirar",
+                        OrigemTransicao.SISTEMA, null, observacao));
+    }
+
     @Transactional
     public void encerrarAtivasDaVaga(Long vagaId, String observacao) {
         candidaturaRepository.findByVaga_IdAndEstadoIn(vagaId, EstadoCandidatura.ATIVOS)

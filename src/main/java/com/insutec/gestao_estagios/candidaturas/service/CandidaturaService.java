@@ -39,6 +39,9 @@ import java.util.List;
 @Service
 public class CandidaturaService {
 
+    /** Quem regista um estágio externo não passa pelas candidaturas. */
+    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+
     static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
 
     private final CandidaturaRepository candidaturaRepository;
@@ -65,9 +68,11 @@ public class CandidaturaService {
                               EncerramentoCandidaturas encerramento,
                               ServicoCompatibilidade compatibilidade,
                               EstagioRepository estagios,
-                              CriacaoEstagio criacaoEstagio) {
+                              CriacaoEstagio criacaoEstagio,
+                              com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
+        this.externo = externo;
         this.estudanteAtual = estudanteAtual;
         this.documentacaoService = documentacaoService;
         this.propriedades = propriedades;
@@ -86,6 +91,8 @@ public class CandidaturaService {
     @Transactional
     public CandidaturaResponse confirmar(Long id, Authentication autor) {
         Candidatura c = acesso.doEstudante(id, autor);
+        // Com um estágio externo pedido ou aprovado não se aceitam ofertas (um só estágio por estudante).
+        externo.exigirSemExterno(c.getEstudante().getId());
         Vaga vaga = vagaRepository.findByIdParaAtualizar(c.getVaga().getId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Vaga não encontrada."));
 
@@ -137,6 +144,7 @@ public class CandidaturaService {
     @Transactional
     public CandidaturaResponse candidatar(Long vagaId, CandidatarRequest request, Authentication autor) {
         Estudante estudante = estudanteAtual.obter(autor);
+        externo.exigirSemExterno(estudante.getId());
         Vaga vaga = vagaRepository.findById(vagaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Vaga não encontrada."));
 

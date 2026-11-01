@@ -21,7 +21,7 @@ public final class EstagioMapper {
                 e.getEstado(),
                 Ref.de(e.getEstudante().getUsuario()),
                 e.getEstudante().getNumeroEstudante(),
-                new Ref(e.getVaga().getId(), e.getVaga().getTitulo()),
+                e.getVaga() == null ? null : new Ref(e.getVaga().getId(), e.getVaga().getTitulo()),
                 new Ref(e.getEmpresa().getId(), e.getEmpresa().getNome()),
                 e.getSupervisor() == null ? null : Ref.de(e.getSupervisor().getUsuario()),
                 e.getOrientador() == null ? null : Ref.de(e.getOrientador().getUsuario()),
@@ -39,7 +39,10 @@ public final class EstagioMapper {
                 atrasado,
                 pendencias,
                 pedidoAberto,
-                e.getMotivoInterrupcao());
+                e.getMotivoInterrupcao(),
+                e.isExterno(),
+                e.getHorarioConfirmadoEm(),
+                e.getAcompanhamento());
     }
 
     public static HistoricoEstagioResponse paraResponse(HistoricoEstagio h) {

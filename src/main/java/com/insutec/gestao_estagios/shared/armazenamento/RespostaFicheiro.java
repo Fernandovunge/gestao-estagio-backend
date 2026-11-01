@@ -22,4 +22,17 @@ public final class RespostaFicheiro {
                         .build().toString())
                 .body(conteudo);
     }
+
+    /** PDF abre no browser; Word (.docx) descarrega, com o tipo gravado. */
+    public static ResponseEntity<Resource> documento(Ficheiro ficheiro, Resource conteudo) {
+        if (ValidadorDocumento.PDF.equals(ficheiro.getTipoConteudo())) {
+            return pdf(ficheiro, conteudo);
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(ficheiro.getTipoConteudo()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(ficheiro.getNomeOriginal(), StandardCharsets.UTF_8)
+                        .build().toString())
+                .body(conteudo);
+    }
 }

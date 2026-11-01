@@ -65,6 +65,11 @@ public class FichaEmpresa {
     @JoinColumn(name = "supervisor_id")
     private Usuario supervisor;
 
+    /** Só no estágio externo: a ficha assinada e carimbada pela empresa (PDF). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ficheiro_id")
+    private com.insutec.gestao_estagios.shared.armazenamento.Ficheiro ficheiro;
+
     @Column(name = "atualizada_em", nullable = false)
     private Instant atualizadaEm;
 

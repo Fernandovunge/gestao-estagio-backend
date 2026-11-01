@@ -54,27 +54,27 @@ public class RegistoController {
     }
 
     @PostMapping("/registos/{id}/validar")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public RegistoResponse validar(@PathVariable Long id, Authentication autor) {
         return registos.validar(id, autor);
     }
 
     @PostMapping("/registos/{id}/devolver")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public RegistoResponse devolver(@PathVariable Long id, @Valid @RequestBody DevolucaoRequest pedido,
                                     Authentication autor) {
         return registos.devolver(id, pedido, autor);
     }
 
     @PostMapping("/registos/{id}/falta")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public RegistoResponse marcarFalta(@PathVariable Long id, @Valid @RequestBody FaltaRequest pedido,
                                        Authentication autor) {
         return registos.marcarFalta(id, pedido, autor);
     }
 
     @PostMapping("/estagios/{id}/registos/validar-lote")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public List<RegistoResponse> validarLote(@PathVariable Long id, @Valid @RequestBody LoteRequest pedido,
                                              Authentication autor) {
         return registos.validarLote(id, pedido, autor);

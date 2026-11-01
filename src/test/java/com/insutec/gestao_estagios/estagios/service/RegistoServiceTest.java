@@ -66,7 +66,7 @@ class RegistoServiceTest {
     void preparar() {
         estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         lenient().when(acesso.doEstudante(1L, aluno)).thenReturn(estagio);
-        lenient().when(acesso.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acesso.doAcompanhante(1L, sup)).thenReturn(estagio);
         lenient().when(acesso.paraLeitura(1L, aluno)).thenReturn(estagio);
         lenient().when(registoRepository.saveAndFlush(any(RegistoDiario.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(registoRepository.save(any(RegistoDiario.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -292,7 +292,7 @@ class RegistoServiceTest {
     void outroSupervisorRecebe404() {
         registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
         Authentication outro = autenticacao(21, "SUPERVISOR");
-        when(acesso.doSupervisor(1L, outro)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
+        when(acesso.doAcompanhante(1L, outro)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
         falha(() -> em("2026-11-12T10:00:00Z").validar(5L, outro),
                 RecursoNaoEncontradoException.class, "Registo não encontrado.");
         verify(registoRepository, never()).save(any());
@@ -380,7 +380,7 @@ class RegistoServiceTest {
     void listarParaSupervisorComCoordenadas() {
         RegistoDiario r = comMarcacao(registo(5, DIA_10, EstadoRegisto.SUBMETIDO));
         when(acesso.paraLeitura(1L, sup)).thenReturn(estagio);
-        when(acesso.ehSupervisor(estagio, sup)).thenReturn(true);
+        when(acesso.ehAcompanhante(estagio, sup)).thenReturn(true);
         when(registoRepository.pesquisar(any(), any(), any(), any(), any()))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(r)));
 

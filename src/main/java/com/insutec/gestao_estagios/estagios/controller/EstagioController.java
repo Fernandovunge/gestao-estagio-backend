@@ -89,14 +89,31 @@ public class EstagioController {
     }
 
     @PatchMapping("/{id}/horario")
-    @PreAuthorize("hasAnyRole('EMPRESA','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('EMPRESA','SUPERVISOR','ORIENTADOR')")
     public EstagioResponse alterarHorario(@PathVariable Long id, @Valid @RequestBody HorarioRequest pedido,
                                           Authentication autor) {
         return estagioService.alterarHorario(id, pedido, autor);
     }
 
+    /** Estágio externo: o orientador confirma (e pode corrigir) o horário da empresa. Corpo opcional. */
+    @PatchMapping("/{id}/confirmar-horario")
+    @PreAuthorize("hasRole('ORIENTADOR')")
+    public EstagioResponse confirmarHorario(@PathVariable Long id,
+                                            @Valid @RequestBody(required = false) com.insutec.gestao_estagios.estagios.dto.HorarioEstagio correcoes,
+                                            Authentication autor) {
+        return estagioService.confirmarHorario(id, correcoes, autor);
+    }
+
+    @PatchMapping("/{id}/acompanhamento")
+    @PreAuthorize("hasRole('ORIENTADOR')")
+    public EstagioResponse definirAcompanhamento(@PathVariable Long id,
+                                                 @Valid @RequestBody com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest pedido,
+                                                 Authentication autor) {
+        return estagioService.definirAcompanhamento(id, pedido, autor);
+    }
+
     @PatchMapping("/{id}/data-fim")
-    @PreAuthorize("hasRole('EMPRESA')")
+    @PreAuthorize("hasAnyRole('EMPRESA','ORIENTADOR')")
     public EstagioResponse mudarDataFim(@PathVariable Long id, @Valid @RequestBody DataFimRequest pedido,
                                         Authentication autor) {
         return estagioService.mudarDataFim(id, pedido, autor);

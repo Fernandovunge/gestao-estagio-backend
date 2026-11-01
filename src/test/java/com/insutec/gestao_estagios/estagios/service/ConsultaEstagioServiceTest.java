@@ -111,4 +111,11 @@ class ConsultaEstagioServiceTest {
         verify(estagioRepository).pesquisar(isNull(), eq(3L), isNull(), isNull(), isNull(),
                 eq(EstadoEstagio.EM_CURSO), eq(false), eq(LocalDate.of(2026, 11, 5)), any());
     }
+
+    @Test
+    void orientadorDoExternoVeOLocal() {
+        Estagio e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        when(estagioRepository.findById(2L)).thenReturn(Optional.of(e));
+        assertThat(consulta.detalhe(2L, autenticacao(30, "ORIENTADOR")).local()).isNotNull();
+    }
 }

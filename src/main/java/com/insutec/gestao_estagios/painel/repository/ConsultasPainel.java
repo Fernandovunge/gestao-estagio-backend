@@ -45,7 +45,10 @@ public class ConsultasPainel {
     }
 
     public long empresas() {
-        return em.createQuery("select count(e) from Empresa e", Long.class).getSingleResult();
+        return em.createQuery("""
+                select count(e) from Empresa e
+                where e.estadoAprovacao <> com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA""",
+                Long.class).getSingleResult();
     }
 
     public long empresasAprovadas() {

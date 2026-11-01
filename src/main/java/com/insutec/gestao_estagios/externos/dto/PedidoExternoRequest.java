@@ -1,0 +1,24 @@
+package com.insutec.gestao_estagios.externos.dto;
+
+import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+/** Pedido de estágio externo: a empresa (fora do sistema) e o horário que ela definiu. */
+public record PedidoExternoRequest(
+        @NotBlank(message = "Indique o nome da empresa.")
+        @Size(max = 150, message = "O nome da empresa não pode exceder 150 caracteres.") String empresaNome,
+        @NotBlank(message = "Indique o NIF da empresa.")
+        @Size(max = 40, message = "O NIF não pode exceder 30 caracteres.") String empresaNif,
+        @NotBlank(message = "Indique um contacto da empresa (email ou telefone).")
+        @Size(max = 254, message = "O contacto não pode exceder 254 caracteres.") String empresaContacto,
+        @Size(max = 120, message = "A localidade não pode exceder 120 caracteres.") String empresaLocalidade,
+        @Size(max = 100, message = "O setor não pode exceder 100 caracteres.") String empresaSetor,
+        @Pattern(regexp = "PUBLICA|PRIVADA", message = "O tipo da empresa é PUBLICA ou PRIVADA.") String empresaTipo,
+        @Size(max = 150, message = "O nome do responsável não pode exceder 150 caracteres.") String responsavelNome,
+        @Size(max = 120, message = "O cargo do responsável não pode exceder 120 caracteres.") String responsavelCargo,
+        @NotNull(message = "Indique as datas e o horário do estágio.") @Valid HorarioEstagio horario) {
+}

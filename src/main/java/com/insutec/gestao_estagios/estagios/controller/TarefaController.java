@@ -34,7 +34,7 @@ public class TarefaController {
 
     @PostMapping("/estagios/{id}/tarefas")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public TarefaResponse criar(@PathVariable Long id, @Valid @RequestBody TarefaRequest pedido, Authentication autor) {
         return tarefas.criar(id, pedido, autor);
     }
@@ -46,26 +46,26 @@ public class TarefaController {
     }
 
     @PutMapping("/tarefas/{id}")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public TarefaResponse editar(@PathVariable Long id, @Valid @RequestBody TarefaRequest pedido, Authentication autor) {
         return tarefas.editar(id, pedido, autor);
     }
 
     @PostMapping("/tarefas/{id}/concluir")
-    @PreAuthorize("hasAnyRole('ESTUDANTE','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ESTUDANTE','SUPERVISOR','ORIENTADOR')")
     public TarefaResponse concluir(@PathVariable Long id, Authentication autor) {
         return tarefas.concluir(id, autor);
     }
 
     @PostMapping("/tarefas/{id}/reabrir")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public TarefaResponse reabrir(@PathVariable Long id, @Valid @RequestBody MotivoCurtoRequest pedido,
                                   Authentication autor) {
         return tarefas.reabrir(id, pedido, autor);
     }
 
     @PostMapping("/tarefas/{id}/cancelar")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public TarefaResponse cancelar(@PathVariable Long id, @Valid @RequestBody MotivoCurtoRequest pedido,
                                    Authentication autor) {
         return tarefas.cancelar(id, pedido, autor);

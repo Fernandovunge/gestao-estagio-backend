@@ -52,6 +52,11 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehSupervisor(e, autor));
     }
 
+    /** Quem acompanha no local: o supervisor; num estágio externo, o orientador (spec 2026-11-01). */
+    public Estagio doAcompanhante(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehAcompanhante(e, autor));
+    }
+
     public Estagio doOrientador(Long id, Authentication autor) {
         return paraEscrita(id, e -> ehOrientador(e, autor));
     }
@@ -60,9 +65,9 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehCoordenacao(e, autor));
     }
 
-    /** Empresa ou supervisor atual do estágio (ex.: mudar o horário). */
+    /** Empresa ou supervisor atual do estágio, ou o orientador de um externo (ex.: mudar o horário). */
     public Estagio daEmpresaOuSupervisor(Long id, Authentication autor) {
-        return paraEscrita(id, e -> ehEmpresa(e, autor) || ehSupervisor(e, autor));
+        return paraEscrita(id, e -> ehEmpresa(e, autor) || ehAcompanhante(e, autor));
     }
 
     /** Estudante ou empresa do estágio (ex.: pedido de interrupção). */
@@ -81,8 +86,14 @@ public class AcessoEstagio {
                 && e.getSupervisor().getId().equals(usuarioAtual.id(autor));
     }
 
+    /** Supervisor do estágio; num estágio externo (sem supervisor), o orientador faz esse papel. */
+    public boolean ehAcompanhante(Estagio e, Authentication autor) {
+        return ehSupervisor(e, autor) || (e.isExterno() && ehOrientador(e, autor));
+    }
+
     private boolean ehEmpresa(Estagio e, Authentication autor) {
-        return UsuarioAtual.temPapel(autor, "EMPRESA")
+        // Num estágio externo a empresa não tem papel no sistema, mesmo que o NIF seja de uma parceira.
+        return !e.isExterno() && UsuarioAtual.temPapel(autor, "EMPRESA")
                 && e.getEmpresa().getId().equals(empresaAtual.obter(autor).getId());
     }
 

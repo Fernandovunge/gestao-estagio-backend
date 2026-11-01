@@ -66,7 +66,7 @@ public class TarefaService {
 
     @Transactional
     public TarefaResponse criar(Long estagioId, TarefaRequest r, Authentication autor) {
-        Estagio e = acesso.doSupervisor(estagioId, autor);
+        Estagio e = acesso.doAcompanhante(estagioId, autor);
         exigirAtivo(e);
         exigirDataValida(r.dataPrevista());
         Tarefa t = new Tarefa();
@@ -82,7 +82,7 @@ public class TarefaService {
 
     @Transactional
     public TarefaResponse editar(Long tarefaId, TarefaRequest r, Authentication autor) {
-        Tarefa t = tarefa(tarefaId, autor, acesso::doSupervisor);
+        Tarefa t = tarefa(tarefaId, autor, acesso::doAcompanhante);
         exigirAtivo(t.getEstagio());
         if (t.getEstado() != EstadoTarefa.ABERTA) {
             throw new RegraNegocioException("Só é possível alterar tarefas abertas.");
@@ -120,7 +120,7 @@ public class TarefaService {
         Tarefa t = tarefa(tarefaId, autor, acesso::paraLeitura);
         Estagio e = t.getEstagio();
         boolean estudante = acesso.ehEstudante(e, autor);
-        if (!estudante && !acesso.ehSupervisor(e, autor)) {
+        if (!estudante && !acesso.ehAcompanhante(e, autor)) {
             throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
         }
         exigirAtivoOuReaberta(t);
@@ -141,7 +141,7 @@ public class TarefaService {
     /** Supervisor, só para conclusões do estudante e dentro do prazo. Possível mesmo com o estágio terminado. */
     @Transactional
     public TarefaResponse reabrir(Long tarefaId, MotivoCurtoRequest r, Authentication autor) {
-        Tarefa t = tarefa(tarefaId, autor, acesso::doSupervisor);
+        Tarefa t = tarefa(tarefaId, autor, acesso::doAcompanhante);
         Instant limite = podeReabrirAte(t);
         if (limite == null || !Instant.now(relogio).isBefore(limite)) {
             throw new RegraNegocioException("Só é possível reabrir tarefas concluídas pelo estudante há menos de "
@@ -159,7 +159,7 @@ public class TarefaService {
 
     @Transactional
     public TarefaResponse cancelar(Long tarefaId, MotivoCurtoRequest r, Authentication autor) {
-        Tarefa t = tarefa(tarefaId, autor, acesso::doSupervisor);
+        Tarefa t = tarefa(tarefaId, autor, acesso::doAcompanhante);
         exigirAtivoOuReaberta(t);
         exigirAberta(t);
         t.setEstado(EstadoTarefa.CANCELADA);

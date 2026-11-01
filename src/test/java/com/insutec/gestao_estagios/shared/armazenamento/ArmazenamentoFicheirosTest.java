@@ -91,4 +91,23 @@ class ArmazenamentoFicheirosTest {
                 ArmazenamentoFicheiros.LIMITE_RELATORIO_BYTES);
         assertThat(f.getTamanhoBytes()).isEqualTo(6L * 1024 * 1024);
     }
+
+    @Test
+    void guardarDocumentoDocxGravaComExtensaoETipo() throws Exception {
+        var docx = new MockMultipartFile("ficheiro", "modelo.docx", ValidadorDocumentoTest.DOCX,
+                ValidadorDocumentoTest.zip("word/document.xml"));
+        Ficheiro f = armazenamento.guardarDocumento(docx, "apoio", dono);
+        assertThat(f.getCaminhoRelativo()).startsWith("apoio/").endsWith(".docx");
+        assertThat(f.getTipoConteudo()).isEqualTo(ValidadorDocumentoTest.DOCX);
+    }
+
+    @Test
+    void guardarDocumentoAcimaDe10MbDa413() {
+        byte[] grande = new byte[10 * 1024 * 1024 + 1];
+        System.arraycopy(ValidadorPdfTest.PDF, 0, grande, 0, ValidadorPdfTest.PDF.length);
+        var f = new MockMultipartFile("ficheiro", "grande.pdf", "application/pdf", grande);
+        assertThatThrownBy(() -> armazenamento.guardarDocumento(f, "apoio", dono))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("10 MB");
+    }
 }

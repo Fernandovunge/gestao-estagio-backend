@@ -393,6 +393,22 @@ sequenceDiagram
 - **Menos de 80 h validadas:** a nota é calculada, mas o resultado é **REPROVADO**, com o motivo.
 - **Estágio interrompido:** não é avaliado.
 
+## 4.6.6 Estágio externo
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDENTE: estudante envia o comprovativo e o horário da empresa
+    PENDENTE --> APROVADO: coordenação aprova e escolhe o orientador
+    PENDENTE --> REJEITADO: coordenação rejeita (motivo)
+    PENDENTE --> CANCELADO: estudante cancela
+```
+
+1. O estudante conseguiu estágio numa empresa fora do sistema. Envia o comprovativo (PDF), o NIF e o horário que a empresa definiu. Enquanto o pedido está pendente ou aprovado, não vê vagas nem se candidata.
+2. A coordenação vê a fila (com aviso se o NIF for de uma empresa parceira) e aprova com um orientador: nasce uma empresa `EXTERNA` (sem conta) e um estágio `externo`, sem vaga nem candidatura; as candidaturas ativas do estudante são retiradas.
+3. O orientador confirma o horário (sem isso o estágio não começa) e marca os seus horários de acompanhamento, fora do horário na empresa.
+4. O estágio começa e termina como os outros. O orientador faz o papel do supervisor: valida o diário, gere tarefas e dias especiais.
+5. No fim, o estudante envia a ficha oficial assinada pela empresa (PDF); o orientador transcreve as notas e submete. Relatório, classificação e fecho seguem como nos outros estágios.
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

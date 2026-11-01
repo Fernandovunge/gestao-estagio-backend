@@ -30,7 +30,7 @@ public class DiaEspecialController {
 
     @PostMapping("/estagios/{id}/dias-especiais")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public DiaEspecialResponse marcar(@PathVariable Long id, @Valid @RequestBody DiaEspecialRequest pedido,
                                       Authentication autor) {
         return dias.marcar(id, pedido, autor);
@@ -38,7 +38,7 @@ public class DiaEspecialController {
 
     @DeleteMapping("/dias-especiais/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public void apagar(@PathVariable Long id, Authentication autor) {
         dias.apagar(id, autor);
     }

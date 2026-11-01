@@ -36,8 +36,9 @@ public class AcessoAvaliacao {
                 .orElseThrow(() -> new RecursoNaoEncontradoException(SEM_AVALIACAO));
     }
 
-    public Avaliacao doSupervisor(Long estagioId, Authentication autor) {
-        return paraEscrita(estagioId, autor, acessoEstagio::doSupervisor);
+    /** Supervisor; num estágio externo, o orientador (transcreve a ficha assinada). */
+    public Avaliacao doAcompanhante(Long estagioId, Authentication autor) {
+        return paraEscrita(estagioId, autor, acessoEstagio::doAcompanhante);
     }
 
     public Avaliacao doEstudante(Long estagioId, Authentication autor) {

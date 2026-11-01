@@ -29,17 +29,20 @@ public class MeService {
     private final OrientadorService orientadorService;
     private final SupervisorService supervisorService;
     private final EmpresaRepository empresaRepository;
+    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
     public MeService(UsuarioAtual usuarioAtual,
                      PerfilEstudanteService perfilService,
                      OrientadorService orientadorService,
                      SupervisorService supervisorService,
-                     EmpresaRepository empresaRepository) {
+                     EmpresaRepository empresaRepository,
+                     com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
         this.usuarioAtual = usuarioAtual;
         this.perfilService = perfilService;
         this.orientadorService = orientadorService;
         this.supervisorService = supervisorService;
         this.empresaRepository = empresaRepository;
+        this.externo = externo;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +70,12 @@ public class MeService {
         InstituicaoResumo instituicao = inst == null ? null
                 : new InstituicaoResumo(inst.getId(), inst.getNome(), inst.getSigla());
 
+        // Com um estágio externo, o frontend esconde as vagas e as candidaturas.
+        MeResponse.EstagioExternoResumo estagioExterno = papeis.contains("ESTUDANTE")
+                ? externo.estado(usuario.getId()).map(e -> new MeResponse.EstagioExternoResumo(e.name())).orElse(null)
+                : null;
+
         return new MeResponse(usuario.getId(), usuario.getNomeCompleto(), usuario.getEmail(),
-                papeis, instituicao, estudante, orientador, supervisor, empresa);
+                papeis, instituicao, estudante, orientador, supervisor, empresa, estagioExterno);
     }
 }

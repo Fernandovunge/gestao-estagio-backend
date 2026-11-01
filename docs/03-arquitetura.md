@@ -69,6 +69,8 @@ gestao-estagios/
     │   │   ├── seguranca/        Bloqueio por falhas, limite por IP (429), registo de acessos (ADMIN)
     │   │   ├── avaliacao/        Fase 5B: ficha da empresa, relatórios, classificação a)–h), fecho e reabertura
     │   │   ├── anoletivo/        Fase 3: calendário do ano letivo (etapas, etapa atual)
+    │   │   ├── apoio/            Documentos de apoio da coordenação (PDF/Word, destinatários)
+    │   │   ├── externos/         Estágio externo: pedido do estudante e aprovação pela coordenação
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, tarefas, observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
@@ -83,7 +85,7 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V12 (esquema da base, Flyway, um ficheiro por módulo)
+    │       └── db/migration/     V1 … V13 (esquema da base, Flyway)
     └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
@@ -218,8 +220,9 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V10__estagios_e_presenca` | `estagio` (horário, modalidade, local e raio, interrupção), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por dia, com entrada/saída, localização, avisos e falta), `tarefa`, `tarefa_historico`, `registo_tarefa`, `dia_especial`, `observacao` |
 | `V11__avaliacao` | `avaliacao` (uma por estágio), `ficha_empresa` (8 critérios 1–5), `relatorio_estagio`, `classificacao_criterio` (a–h, 0–20), `avaliacao_historico` |
 | `V12__ano_letivo` | `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
+| `V13__documentos_apoio_e_estagio_externo` | `documento_apoio` (destinatários), `pedido_estagio_externo` (um pendente por estudante); `estagio.externo`, `horario_confirmado_em`, `acompanhamento`, sem vaga nem candidatura no externo; `empresa` aceita `EXTERNA`; `ficha_empresa.ficheiro_id` |
 
-> **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre é a **V13**.
+> **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre era a **V13** (depois usada pelos documentos de apoio e o estágio externo).
 
 ```mermaid
 erDiagram

@@ -67,11 +67,11 @@ class TarefaServiceTest {
         tarefa.setEstado(EstadoTarefa.ABERTA);
         lenient().when(tarefaRepository.findById(7L)).thenReturn(Optional.of(tarefa));
         lenient().when(tarefaRepository.save(any(Tarefa.class))).thenAnswer(inv -> inv.getArgument(0));
-        lenient().when(acesso.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acesso.doAcompanhante(1L, sup)).thenReturn(estagio);
         lenient().when(acesso.paraLeitura(1L, aluno)).thenReturn(estagio);
         lenient().when(acesso.paraLeitura(1L, sup)).thenReturn(estagio);
         lenient().when(acesso.ehEstudante(estagio, aluno)).thenReturn(true);
-        lenient().when(acesso.ehSupervisor(estagio, sup)).thenReturn(true);
+        lenient().when(acesso.ehAcompanhante(estagio, sup)).thenReturn(true);
         lenient().when(usuarioAtual.usuario(aluno)).thenReturn(usuario(10, "a@x.ao", "ESTUDANTE"));
         lenient().when(usuarioAtual.usuario(sup)).thenReturn(usuario(20, "s@x.ao", "SUPERVISOR"));
     }

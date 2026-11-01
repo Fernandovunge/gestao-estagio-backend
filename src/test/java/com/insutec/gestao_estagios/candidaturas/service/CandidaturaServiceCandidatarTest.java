@@ -54,6 +54,7 @@ class CandidaturaServiceCandidatarTest {
     @Mock private DocumentacaoService documentacaoService;
     @Mock private ServicoCompatibilidade compatibilidade;
     @Mock private EstagioRepository estagios;
+    @Mock private com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
     private CandidaturaService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -64,7 +65,7 @@ class CandidaturaServiceCandidatarTest {
     void preparar() {
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, estudanteAtual,
                 documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null, compatibilidade,
-                estagios, null);
+                estagios, null, externo);
         estudante = estudante(10);
         vaga = vaga(5, empresa(3), 2);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
@@ -188,5 +189,13 @@ class CandidaturaServiceCandidatarTest {
         candidatar();
         verify(candidaturaRepository).save(guardada.capture());
         assertThat(guardada.getValue().getCompatibilidade()).isNull();
+    }
+
+    @Test
+    void comPedidoExternoDa422() {
+        org.mockito.Mockito.doThrow(new RegraNegocioException("Tem um estágio externo em curso ou por aprovar."))
+                .when(externo).exigirSemExterno(10L);
+        assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Tem um estágio externo em curso ou por aprovar.");
     }
 }
