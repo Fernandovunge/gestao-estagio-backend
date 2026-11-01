@@ -121,7 +121,7 @@ public class DocumentoApoioService {
     }
 
     private static void exigirDestinatario(DocumentoApoioRequest r) {
-        if (!r.paraEstudantes() && !r.paraOrientadores() && !r.paraSupervisores()) {
+        if (!r.estudantes() && !r.orientadores() && !r.supervisores()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha pelo menos um destinatário.");
         }
     }
@@ -129,9 +129,9 @@ public class DocumentoApoioService {
     private static void preencher(DocumentoApoio d, DocumentoApoioRequest r) {
         d.setTitulo(r.titulo().trim());
         d.setDescricao(r.descricao() == null || r.descricao().isBlank() ? null : r.descricao().trim());
-        d.setParaEstudantes(r.paraEstudantes());
-        d.setParaOrientadores(r.paraOrientadores());
-        d.setParaSupervisores(r.paraSupervisores());
+        d.setParaEstudantes(r.estudantes());
+        d.setParaOrientadores(r.orientadores());
+        d.setParaSupervisores(r.supervisores());
     }
 
     private DocumentoApoio daInstituicao(Long id, Authentication autor) {

@@ -27,5 +27,8 @@ public record FichaResponse(
         BigDecimal resultado,
         Instant submetidaEm,
         boolean foraDoPrazo,
-        LocalDate prazo) {
+        LocalDate prazo,
+        /** Estágio externo: a ficha chega em PDF assinado e o orientador transcreve as notas. */
+        boolean externo,
+        com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse ficheiro) {
 }

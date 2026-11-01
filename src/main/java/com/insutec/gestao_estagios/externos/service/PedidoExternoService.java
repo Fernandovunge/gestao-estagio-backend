@@ -102,7 +102,10 @@ public class PedidoExternoService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> meuComprovativo(Long id, Authentication autor) {
-        PedidoEstagioExterno p = meu(id, autor);
+        Long estudanteId = estudanteAtual.obter(autor).getId();
+        PedidoEstagioExterno p = repositorio.findById(id)
+                .filter(x -> x.getEstudante().getId().equals(estudanteId))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido não encontrado."));
         return com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro.pdf(p.getComprovativo(),
                 armazenamento.ler(p.getComprovativo()));
     }

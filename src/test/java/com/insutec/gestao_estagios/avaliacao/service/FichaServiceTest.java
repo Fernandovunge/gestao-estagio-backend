@@ -56,6 +56,7 @@ class FichaServiceTest {
     @Mock private ResumoService resumoService;
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private UsuarioAtual usuarioAtual;
+    @Mock private com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento;
 
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -87,7 +88,7 @@ class FichaServiceTest {
     private FichaService em(String instante) {
         AcessoAvaliacao acesso = new AcessoAvaliacao(acessoEstagio, avaliacaoRepository);
         return new FichaService(acesso, acessoEstagio, fichaRepository, historico, resumoService, registoRepository,
-                usuarioAtual, new AvaliacaoProperties(), relogio(instante));
+                usuarioAtual, new AvaliacaoProperties(), armazenamento, relogio(instante));
     }
 
     private static ResumoResponse resumo(Double assiduidade, Double pontualidadeChegada) {
@@ -200,5 +201,60 @@ class FichaServiceTest {
         estagio.setEstado(EstadoEstagio.EM_CURSO);
         falha(() -> em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, null), sup),
                 "A avaliação só começa quando o estágio terminar.");
+    }
+
+    // ---- estágio externo: ficha assinada em PDF ----
+
+    private final org.springframework.security.core.Authentication aluno10 = autenticacao(10, "ESTUDANTE");
+    private final org.springframework.mock.web.MockMultipartFile assinada = new org.springframework.mock.web.MockMultipartFile(
+            "ficheiro", "ficha.pdf", "application/pdf", "%PDF-1.4".getBytes());
+
+    private com.insutec.gestao_estagios.shared.armazenamento.Ficheiro ficheiroPdf(long id) {
+        var f = new com.insutec.gestao_estagios.shared.armazenamento.Ficheiro();
+        f.setId(id);
+        f.setNomeOriginal("ficha.pdf");
+        f.setTamanhoBytes(8L);
+        return f;
+    }
+
+    @Test
+    void estudanteDoExternoEnviaFichaAssinada() {
+        estagio.setExterno(true);
+        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
+        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70));
+
+        FichaResponse f = em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
+
+        assertThat(guardada.getFicheiro().getId()).isEqualTo(70L);
+        assertThat(f.ficheiro().id()).isEqualTo(70L);
+        assertThat(f.externo()).isTrue();
+    }
+
+    @Test
+    void reenviarSubstituiOAnterior() {
+        estagio.setExterno(true);
+        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
+        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70), ficheiroPdf(71));
+        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
+        var primeiro = guardada.getFicheiro();
+
+        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
+
+        assertThat(guardada.getFicheiro().getId()).isEqualTo(71L);
+        verify(armazenamento).apagar(primeiro);
+    }
+
+    @Test
+    void estudanteDeEstagioNormalNaoEnviaDa404() {
+        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
+        assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void submeterFichaNoExternoExigeOPdf() {
+        estagio.setExterno(true);
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
+        falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Envie primeiro a ficha assinada pela empresa.");
     }
 }

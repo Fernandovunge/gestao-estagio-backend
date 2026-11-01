@@ -188,3 +188,7 @@ Depois de fechada, a avaliação **não se altera** (422 `A avaliação está fe
 5. **Estudante:** `GET …/avaliacao` mostra a nota.
 
 O percurso completo está em `scripts/e2e-fase5b.sh`.
+
+## Estágio externo
+
+Sem supervisor: o estudante envia a ficha oficial **assinada e carimbada pela empresa** (`POST /api/estagios/{id}/avaliacao/ficha/ficheiro`, multipart `ficheiro`, PDF até 5 MB; enviar de novo substitui) e o **orientador** transcreve as 8 notas (`PUT …/ficha`) e submete (`POST …/ficha/submeter`). Sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` O PDF abre-se em `GET …/ficha/ficheiro` (estudante, orientador, coordenação). A resposta da ficha traz `externo` e `ficheiro`. Ver [estagios-externos.md](estagios-externos.md).

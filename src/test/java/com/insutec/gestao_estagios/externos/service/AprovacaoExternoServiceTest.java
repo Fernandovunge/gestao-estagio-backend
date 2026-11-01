@@ -115,6 +115,7 @@ class AprovacaoExternoServiceTest {
         p.setComprovativo(f);
         p.setEstado(estado);
         lenient().when(pedidos.findByIdParaAtualizar(4L)).thenReturn(Optional.of(p));
+        lenient().when(pedidos.findById(4L)).thenReturn(Optional.of(p));
         return p;
     }
 

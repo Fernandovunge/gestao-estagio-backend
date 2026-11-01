@@ -80,12 +80,12 @@ public class AprovacaoExternoService {
 
     @Transactional(readOnly = true)
     public PedidoExternoCoordResponse obter(Long id, Authentication autor) {
-        return resposta(daInstituicao(id, autor));
+        return resposta(daInstituicao(id, autor, false));
     }
 
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> comprovativo(Long id, Authentication autor) {
-        PedidoEstagioExterno p = daInstituicao(id, autor);
+        PedidoEstagioExterno p = daInstituicao(id, autor, false);
         return RespostaFicheiro.pdf(p.getComprovativo(), armazenamento.ler(p.getComprovativo()));
     }
 
@@ -170,16 +170,17 @@ public class AprovacaoExternoService {
     }
 
     private PedidoEstagioExterno pendente(Long id, Authentication autor) {
-        PedidoEstagioExterno p = daInstituicao(id, autor);
+        PedidoEstagioExterno p = daInstituicao(id, autor, true);
         if (p.getEstado() != EstadoPedidoExterno.PENDENTE) {
             throw new RegraNegocioException("O pedido já foi decidido.");
         }
         return p;
     }
 
-    private PedidoEstagioExterno daInstituicao(Long id, Authentication autor) {
+    /** Bloqueia a linha só para decidir (numa leitura, um SELECT FOR UPDATE falha em transação só de leitura). */
+    private PedidoEstagioExterno daInstituicao(Long id, Authentication autor, boolean paraDecidir) {
         Long inst = instituicao(autor);
-        return pedidos.findByIdParaAtualizar(id)
+        return (paraDecidir ? pedidos.findByIdParaAtualizar(id) : pedidos.findById(id))
                 .filter(p -> p.getEstudante().getInstituicao() != null
                         && Objects.equals(p.getEstudante().getInstituicao().getId(), inst))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido não encontrado."));
