@@ -41,7 +41,7 @@ public class DiaEspecialService {
 
     @Transactional
     public DiaEspecialResponse marcar(Long estagioId, DiaEspecialRequest r, Authentication autor) {
-        Estagio e = acesso.doSupervisor(estagioId, autor);
+        Estagio e = acesso.doAcompanhante(estagioId, autor);
         exigirAtivo(e);
         LocalDate inicio = e.getInicioEfetivo() != null ? e.getInicioEfetivo() : e.getDataInicio();
         if (inicio == null || e.getDataFim() == null || r.data().isBefore(inicio) || r.data().isAfter(e.getDataFim())) {
@@ -80,7 +80,7 @@ public class DiaEspecialService {
         DiaEspecial d = diaRepository.findById(diaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Dia especial não encontrado."));
         try {
-            acesso.doSupervisor(d.getEstagio().getId(), autor);
+            acesso.doAcompanhante(d.getEstagio().getId(), autor);
         } catch (RecursoNaoEncontradoException ex) {
             throw new RecursoNaoEncontradoException("Dia especial não encontrado.");
         }

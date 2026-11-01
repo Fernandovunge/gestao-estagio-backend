@@ -26,13 +26,13 @@ public class FichaController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public FichaResponse guardar(@PathVariable Long id, @Valid @RequestBody FichaRequest pedido, Authentication autor) {
         return fichas.guardar(id, pedido, autor);
     }
 
     @PostMapping("/submeter")
-    @PreAuthorize("hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
     public FichaResponse submeter(@PathVariable Long id, Authentication autor) {
         return fichas.submeter(id, autor);
     }

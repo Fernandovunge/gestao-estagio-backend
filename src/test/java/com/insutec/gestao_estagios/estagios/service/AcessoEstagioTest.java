@@ -102,4 +102,24 @@ class AcessoEstagioTest {
         assertThatThrownBy(() -> acesso.paraLeitura(99L, autenticacao(1, "ADMIN")))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
+
+    @Test
+    void orientadorDoExternoEAcompanhante() {
+        Estagio externo = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        when(estagioRepository.findByIdParaAtualizar(2L)).thenReturn(Optional.of(externo));
+        assertThat(acesso.doAcompanhante(2L, autenticacao(30, "ORIENTADOR"))).isSameAs(externo);
+        assertThat(acesso.ehAcompanhante(externo, autenticacao(30, "ORIENTADOR"))).isTrue();
+    }
+
+    @Test
+    void orientadorDeEstagioNormalNaoEAcompanhante() {
+        assertThatThrownBy(() -> acesso.doAcompanhante(1L, autenticacao(30, "ORIENTADOR")))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThat(acesso.ehAcompanhante(estagio, autenticacao(30, "ORIENTADOR"))).isFalse();
+    }
+
+    @Test
+    void supervisorContinuaAcompanhanteNoNormal() {
+        assertThat(acesso.doAcompanhante(1L, autenticacao(20, "SUPERVISOR"))).isSameAs(estagio);
+    }
 }

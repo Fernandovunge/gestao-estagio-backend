@@ -160,7 +160,7 @@ public class RegistoService {
 
     @Transactional
     public RegistoResponse validar(Long registoId, Authentication autor) {
-        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        RegistoDiario registo = registo(registoId, autor, acesso::doAcompanhante);
         exigirSubmetido(registo);
         validar(registo, autor);
         return paraResponse(registoRepository.save(registo), true);
@@ -169,7 +169,7 @@ public class RegistoService {
     /** Supervisor: o estudante não esteve. Definitivo; o dia conta como falta (spec Fase 5, D8). */
     @Transactional
     public RegistoResponse marcarFalta(Long registoId, FaltaRequest f, Authentication autor) {
-        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        RegistoDiario registo = registo(registoId, autor, acesso::doAcompanhante);
         if (registo.getEstado() == EstadoRegisto.VALIDADO) {
             throw new RegraNegocioException("Um registo validado não pode ser marcado como falta.");
         }
@@ -185,13 +185,13 @@ public class RegistoService {
 
     /** Coordenadas só para o supervisor do estágio, a coordenação e o ADMIN. */
     private boolean verLocalizacao(Estagio e, Authentication autor) {
-        return acesso.ehSupervisor(e, autor) || acesso.ehCoordenacao(e, autor)
+        return acesso.ehAcompanhante(e, autor) || acesso.ehCoordenacao(e, autor)
                 || UsuarioAtual.temPapel(autor, "ADMIN");
     }
 
     @Transactional
     public RegistoResponse devolver(Long registoId, DevolucaoRequest r, Authentication autor) {
-        RegistoDiario registo = registo(registoId, autor, acesso::doSupervisor);
+        RegistoDiario registo = registo(registoId, autor, acesso::doAcompanhante);
         exigirSubmetido(registo);
         registo.setEstado(EstadoRegisto.DEVOLVIDO);
         registo.setComentarioDevolucao(r.comentario().trim());
@@ -203,7 +203,7 @@ public class RegistoService {
     /** Tudo ou nada: se algum id não for um registo submetido deste estágio, nenhum é validado. */
     @Transactional
     public List<RegistoResponse> validarLote(Long estagioId, LoteRequest r, Authentication autor) {
-        Estagio e = acesso.doSupervisor(estagioId, autor);
+        Estagio e = acesso.doAcompanhante(estagioId, autor);
         Map<Long, RegistoDiario> encontrados = registoRepository.findAllById(r.ids()).stream()
                 .collect(Collectors.toMap(RegistoDiario::getId, Function.identity()));
         List<Long> invalidos = r.ids().stream().distinct()

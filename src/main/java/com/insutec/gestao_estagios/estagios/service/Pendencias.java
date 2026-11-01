@@ -18,7 +18,12 @@ public final class Pendencias {
 
     public static List<String> de(Estagio e, SituacaoDocumental docs) {
         List<String> falta = new ArrayList<>();
-        if (e.getSupervisor() == null) {
+        if (e.isExterno()) {
+            // Sem supervisor: o orientador confirma o horário que a empresa definiu.
+            if (e.getHorarioConfirmadoEm() == null) {
+                falta.add("Falta o orientador confirmar o horário.");
+            }
+        } else if (e.getSupervisor() == null) {
             falta.add("Falta o supervisor.");
         }
         if (e.getOrientador() == null) {

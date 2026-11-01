@@ -64,4 +64,12 @@ class PendenciasTest {
         e.setHoraSaida(null);
         assertThat(Pendencias.de(e, VALIDADOS)).containsExactly("Falta o horário e os dias de trabalho.");
     }
+
+    @Test
+    void externoSemSupervisorNaoTemEssaPendenciaMasPrecisaDoHorarioConfirmado() {
+        Estagio e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(1);
+        assertThat(Pendencias.de(e, VALIDADOS)).containsExactly("Falta o orientador confirmar o horário.");
+        e.setHorarioConfirmadoEm(java.time.Instant.parse("2026-11-01T10:00:00Z"));
+        assertThat(Pendencias.de(e, VALIDADOS)).isEmpty();
+    }
 }

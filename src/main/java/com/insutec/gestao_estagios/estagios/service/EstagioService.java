@@ -9,6 +9,7 @@ import java.util.Set;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
+import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
@@ -82,6 +83,56 @@ public class EstagioService {
         return consulta.paraResponse(e, autor);
     }
 
+    /**
+     * Estágio externo: o orientador confirma o horário que a empresa definiu (informado pelo estudante),
+     * corrigindo-o se for preciso. Sem esta confirmação o estágio não começa.
+     */
+    @Transactional
+    public EstagioResponse confirmarHorario(Long id, HorarioEstagio correcoes, Authentication autor) {
+        Estagio e = doOrientadorDoExterno(id, autor);
+        if (e.getEstado() != EstadoEstagio.EM_PREPARACAO) {
+            throw new RegraNegocioException(ESTADO_INVALIDO);
+        }
+        if (correcoes != null) {
+            preparacao.aplicar(e, preparacao.validar(correcoes));
+        }
+        e.setHorarioConfirmadoEm(java.time.Instant.now(relogio));
+        historico.registar(e, EventoEstagio.PREPARADO, OrigemEstagio.ORIENTADOR, usuarioAtual.usuario(autor),
+                "Horário confirmado: " + horario(e.getHoraEntrada(), e.getHoraSaida()));
+        return consulta.paraResponse(e, autor);
+    }
+
+    /** Estágio externo: dias e horas do acompanhamento do orientador, fora do horário na empresa. */
+    @Transactional
+    public EstagioResponse definirAcompanhamento(Long id, AcompanhamentoRequest r, Authentication autor) {
+        Estagio e = doOrientadorDoExterno(id, autor);
+        if (e.getEstado().finalizado()) {
+            throw new RegraNegocioException(ESTADO_INVALIDO);
+        }
+        if (!r.fim().isAfter(r.inicio())) {
+            throw new RegraNegocioException("O fim do acompanhamento tem de ser depois do início.");
+        }
+        EnumSet<DayOfWeek> dias = EnumSet.copyOf(r.dias());
+        boolean coincide = e.getHoraEntrada() != null && e.getHoraSaida() != null
+                && dias.stream().anyMatch(d -> e.getDiasTrabalho().contains(d))
+                && r.inicio().isBefore(e.getHoraSaida()) && r.fim().isAfter(e.getHoraEntrada());
+        if (coincide) {
+            throw new RegraNegocioException("O acompanhamento não pode coincidir com o horário na empresa.");
+        }
+        e.setAcompanhamento(dias.stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","))
+                + " " + r.inicio() + "-" + r.fim());
+        return consulta.paraResponse(e, autor);
+    }
+
+    /** O orientador do estágio, e só num estágio externo (senão 404). */
+    private Estagio doOrientadorDoExterno(Long id, Authentication autor) {
+        Estagio e = acesso.doOrientador(id, autor);
+        if (!e.isExterno()) {
+            throw new com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException("Estágio não encontrado.");
+        }
+        return e;
+    }
+
     /** Empresa ou supervisor, durante o estágio. Vale para os dias seguintes (o dia em curso já copiou o horário). */
     @Transactional
     public EstagioResponse alterarHorario(Long id, HorarioRequest r, Authentication autor) {
@@ -94,7 +145,8 @@ public class EstagioService {
         e.setHoraSaida(r.horaSaida());
         e.setPausaMinutos(pausa);
         e.setHorasSemanais(semanais);
-        OrigemEstagio origem = acesso.ehSupervisor(e, autor) ? OrigemEstagio.SUPERVISOR : OrigemEstagio.EMPRESA;
+        OrigemEstagio origem = acesso.ehSupervisor(e, autor) ? OrigemEstagio.SUPERVISOR
+                : acesso.ehAcompanhante(e, autor) ? OrigemEstagio.ORIENTADOR : OrigemEstagio.EMPRESA;
         historico.registar(e, EventoEstagio.HORARIO_ALTERADO, origem, usuarioAtual.usuario(autor),
                 antes + " → " + horario(r.horaEntrada(), r.horaSaida()));
         return consulta.paraResponse(e, autor);

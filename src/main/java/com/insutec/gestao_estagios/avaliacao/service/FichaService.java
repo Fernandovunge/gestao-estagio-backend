@@ -69,7 +69,7 @@ public class FichaService {
     public FichaResponse obter(Long estagioId, Authentication autor) {
         Avaliacao a = acesso.paraLeitura(estagioId, autor);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElse(null);
-        boolean supervisor = acessoEstagio.ehSupervisor(a.getEstagio(), autor);
+        boolean supervisor = acessoEstagio.ehAcompanhante(a.getEstagio(), autor);
         if (!supervisor && (ficha == null || ficha.getSubmetidaEm() == null)) {
             throw new RecursoNaoEncontradoException("A ficha ainda não foi submetida.");
         }
@@ -78,7 +78,7 @@ public class FichaService {
 
     @Transactional
     public FichaResponse guardar(Long estagioId, FichaRequest r, Authentication autor) {
-        Avaliacao a = acesso.doSupervisor(estagioId, autor);
+        Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         Map<CriterioFicha, Integer> criterios = r.criterios() == null ? Map.of() : r.criterios();
@@ -103,7 +103,7 @@ public class FichaService {
 
     @Transactional
     public FichaResponse submeter(Long estagioId, Authentication autor) {
-        Avaliacao a = acesso.doSupervisor(estagioId, autor);
+        Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));

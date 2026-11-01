@@ -71,10 +71,10 @@ class FichaServiceTest {
         avaliacao.setId(9L);
         avaliacao.setEstagio(estagio);
         avaliacao.setEstado(EstadoAvaliacao.EM_CURSO);
-        lenient().when(acessoEstagio.doSupervisor(1L, sup)).thenReturn(estagio);
+        lenient().when(acessoEstagio.doAcompanhante(1L, sup)).thenReturn(estagio);
         lenient().when(acessoEstagio.paraLeitura(1L, sup)).thenReturn(estagio);
         lenient().when(acessoEstagio.paraLeitura(1L, aluno)).thenReturn(estagio);
-        lenient().when(acessoEstagio.ehSupervisor(estagio, sup)).thenReturn(true);
+        lenient().when(acessoEstagio.ehAcompanhante(estagio, sup)).thenReturn(true);
         lenient().when(avaliacaoRepository.findByEstagio_Id(1L)).thenReturn(Optional.of(avaliacao));
         lenient().when(avaliacaoRepository.findByEstagioIdParaAtualizar(1L)).thenReturn(Optional.of(avaliacao));
         lenient().when(fichaRepository.findByAvaliacao_Id(9L)).thenAnswer(inv -> Optional.ofNullable(guardada));

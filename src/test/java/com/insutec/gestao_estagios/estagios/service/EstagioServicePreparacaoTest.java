@@ -283,4 +283,75 @@ class EstagioServicePreparacaoTest {
         falha(() -> servico.alterarHorario(1L, new HorarioRequest(LocalTime.of(7, 30), LocalTime.of(16, 30), 60), rh),
                 "Esta alteração não é possível no estado atual do estágio.");
     }
+
+    private final Authentication ori = com.insutec.gestao_estagios.apoio.Fabrica.autenticacao(30, "ORIENTADOR");
+
+    private com.insutec.gestao_estagios.estagios.entity.Estagio externo() {
+        var e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        lenient().when(acesso.doOrientador(2L, ori)).thenReturn(e);
+        return e;
+    }
+
+    private static com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest acompanhamento(
+            java.util.List<java.time.DayOfWeek> dias, String inicio, String fim) {
+        return new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(dias,
+                java.time.LocalTime.parse(inicio), java.time.LocalTime.parse(fim));
+    }
+
+    @Test
+    void confirmarHorarioDoExterno() {
+        var e = externo();
+        servico.confirmarHorario(2L, null, ori);
+        assertThat(e.getHorarioConfirmadoEm()).isNotNull();
+    }
+
+    @Test
+    void confirmarHorarioComCorrecaoAplicaOHorario() {
+        var e = externo();
+        servico.confirmarHorario(2L, new com.insutec.gestao_estagios.estagios.dto.HorarioEstagio(
+                java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 4, 30),
+                java.util.List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY),
+                java.time.LocalTime.of(8, 0), java.time.LocalTime.of(16, 0), 60,
+                com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO, null, null), ori);
+        assertThat(e.getHoraEntrada()).isEqualTo(java.time.LocalTime.of(8, 0));
+        assertThat(e.getDiasTrabalho()).hasSize(3);
+        assertThat(e.getHorarioConfirmadoEm()).isNotNull();
+    }
+
+    @Test
+    void confirmarHorarioNumEstagioNormalDa404() {
+        when(acesso.doOrientador(1L, ori)).thenReturn(estagio);
+        assertThatThrownBy(() -> servico.confirmarHorario(1L, null, ori))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void acompanhamentoNaFronteiraAceite() {
+        var e = externo();
+        servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.WEDNESDAY, java.time.DayOfWeek.MONDAY), "17:00", "18:00"), ori);
+        assertThat(e.getAcompanhamento()).isEqualTo("MONDAY,WEDNESDAY 17:00-18:00");
+    }
+
+    @Test
+    void acompanhamentoSobrepostoDa422() {
+        externo();
+        assertThatThrownBy(() -> servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.MONDAY), "16:59", "18:00"), ori))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O acompanhamento não pode coincidir com o horário na empresa.");
+    }
+
+    @Test
+    void acompanhamentoNumDiaSemTrabalhoAceite() {
+        var e = externo();
+        servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.SATURDAY), "10:00", "11:00"), ori);
+        assertThat(e.getAcompanhamento()).isEqualTo("SATURDAY 10:00-11:00");
+    }
+
+    @Test
+    void acompanhamentoComFimAntesDoInicioDa422() {
+        externo();
+        assertThatThrownBy(() -> servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.SATURDAY), "11:00", "10:00"), ori))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O fim do acompanhamento tem de ser depois do início.");
+    }
 }
