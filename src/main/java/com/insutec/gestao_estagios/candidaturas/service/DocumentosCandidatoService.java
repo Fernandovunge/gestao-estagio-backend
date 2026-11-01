@@ -40,7 +40,7 @@ public class DocumentosCandidatoService {
         return documentoRepository.findByEstudante_Id(c.getEstudante().getId()).stream()
                 .filter(DocumentosCandidatoService::visivelParaEmpresa)
                 .map(d -> new DocumentoVisivelResponse(d.getId(), d.getTipoDocumento().getNome(),
-                        d.getEstado(), d.getSubmetidoEm()))
+                        d.getEstado(), d.getSubmetidoEm(), d.getTipoDocumento().getOrigem()))
                 .toList();
     }
 

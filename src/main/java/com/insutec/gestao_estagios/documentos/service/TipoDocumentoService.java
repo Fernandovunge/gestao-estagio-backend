@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.documentos.service;
 
 import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest;
 import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoResponse;
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
@@ -84,6 +85,16 @@ public class TipoDocumentoService {
         tipo.setObrigatorio(request.obrigatorio());
         if (request.visivelParaEmpresa() != null) {
             tipo.setVisivelParaEmpresa(request.visivelParaEmpresa());
+        }
+        if (request.origem() != null) {
+            tipo.setOrigem(request.origem());
+        }
+        if (request.exigeValidacao() != null) {
+            tipo.setExigeValidacao(request.exigeValidacao());
+        }
+        // Uma declaração do INSUTEC não passa pela fila de validação: o estudante envia-a e fica entregue.
+        if (tipo.getOrigem() == OrigemDocumento.INSTITUICAO) {
+            tipo.setExigeValidacao(false);
         }
     }
 }

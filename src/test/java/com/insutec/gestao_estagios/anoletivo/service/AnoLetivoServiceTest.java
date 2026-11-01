@@ -1,0 +1,162 @@
+package com.insutec.gestao_estagios.anoletivo.service;
+
+import com.insutec.gestao_estagios.anoletivo.dto.AnoLetivoRequest;
+import com.insutec.gestao_estagios.anoletivo.dto.AnoLetivoResponse;
+import com.insutec.gestao_estagios.anoletivo.dto.EtapaRequest;
+import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.entity.TipoEtapa;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
+import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AnoLetivoServiceTest {
+
+    @Mock private AnoLetivoRepository repositorio;
+    @Mock private ContaService contaService;
+
+    private final Instituicao insutec = instituicao(1, "INSUTEC");
+    private final Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+
+    /** 30 out 2026, 10h00 em Luanda. */
+    private AnoLetivoService servico(String instanteUtc) {
+        return new AnoLetivoService(repositorio, contaService, Clock.fixed(Instant.parse(instanteUtc), ZoneOffset.UTC));
+    }
+
+    private static LocalDate d(String s) {
+        return LocalDate.parse(s);
+    }
+
+    static List<EtapaRequest> etapas() {
+        return new ArrayList<>(List.of(
+                new EtapaRequest(TipoEtapa.REGISTO_DOCUMENTACAO, d("2026-09-15"), d("2026-10-31")),
+                new EtapaRequest(TipoEtapa.CANDIDATURAS, d("2026-10-01"), d("2026-11-30")),
+                new EtapaRequest(TipoEtapa.PREPARACAO, d("2026-12-01"), d("2027-01-15")),
+                new EtapaRequest(TipoEtapa.ESTAGIOS, d("2027-01-18"), d("2027-05-28")),
+                new EtapaRequest(TipoEtapa.RELATORIOS_AVALIACAO, d("2027-06-01"), d("2027-07-31"))));
+    }
+
+    static AnoLetivoRequest pedido(List<EtapaRequest> etapas) {
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas);
+    }
+
+    @BeforeEach
+    void preparar() {
+        lenient().when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        lenient().when(repositorio.save(any(AnoLetivo.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    private AnoLetivo ano() {
+        return AnoLetivoService.novo(insutec, pedido(etapas()));
+    }
+
+    @Test
+    void etapaAtualComSobreposicaoEscolheAQueComecouDepois() {
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-10-30"))).map(e -> e.getTipo()).contains(TipoEtapa.CANDIDATURAS);
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-09-20"))).map(e -> e.getTipo()).contains(TipoEtapa.REGISTO_DOCUMENTACAO);
+    }
+
+    @Test
+    void etapaAtualNoUltimoDia() {
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-11-30"))).map(e -> e.getTipo()).contains(TipoEtapa.CANDIDATURAS);
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-12-01"))).map(e -> e.getTipo()).contains(TipoEtapa.PREPARACAO);
+    }
+
+    @Test
+    void semEtapaHojeDaVazio() {
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2027-01-16"))).isEmpty();
+    }
+
+    @Test
+    void respostaTrazEtapaAtualEDiasNaHoraDeLuanda() {
+        // 30 nov às 23h30 em Luanda = 22h30 UTC: ainda é a etapa de candidaturas, termina hoje.
+        AnoLetivo a = ano();
+        when(repositorio.findByInstituicao_IdAndAtivoTrue(1L)).thenReturn(Optional.of(a));
+
+        AnoLetivoResponse r = servico("2026-11-30T22:30:00Z").atual(coordenacao);
+
+        assertThat(r.etapaAtual()).isEqualTo(TipoEtapa.CANDIDATURAS);
+        assertThat(r.diasAteFimEtapa()).isZero();
+        assertThat(servico("2026-10-30T09:00:00Z").atual(coordenacao).diasAteFimEtapa()).isEqualTo(31);
+    }
+
+    @Test
+    void criarSemUmaEtapaDa422() {
+        List<EtapaRequest> e = etapas();
+        e.removeIf(x -> x.tipo() == TipoEtapa.ESTAGIOS);
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(e), coordenacao))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Falta a etapa \"Estágios\".");
+    }
+
+    @Test
+    void etapaForaDoAnoDa422() {
+        List<EtapaRequest> e = etapas();
+        e.set(4, new EtapaRequest(TipoEtapa.RELATORIOS_AVALIACAO, d("2027-06-01"), d("2027-08-15")));
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(e), coordenacao))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("As datas da etapa \"Relatórios e avaliação\" têm de estar dentro do ano letivo.");
+    }
+
+    @Test
+    void etapaComInicioDepoisDoFimDa422() {
+        List<EtapaRequest> e = etapas();
+        e.set(1, new EtapaRequest(TipoEtapa.CANDIDATURAS, d("2026-11-30"), d("2026-10-01")));
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(e), coordenacao))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A etapa \"Candidaturas\" começa depois de terminar.");
+    }
+
+    @Test
+    void designacaoRepetidaDa409() {
+        when(repositorio.existsByInstituicao_IdAndDesignacao(1L, "2026/2027")).thenReturn(true);
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(etapas()), coordenacao))
+                .isInstanceOf(RecursoDuplicadoException.class).hasMessage("Já existe o ano letivo 2026/2027.");
+    }
+
+    @Test
+    void primeiroAnoFicaAtivo() {
+        when(repositorio.findByInstituicao_IdAndAtivoTrue(1L)).thenReturn(Optional.empty());
+        assertThat(servico("2026-10-30T09:00:00Z").criar(pedido(etapas()), coordenacao).ativo()).isTrue();
+    }
+
+    @Test
+    void ativarDesativaOAnterior() {
+        AnoLetivo antigo = ano();
+        antigo.setId(1L);
+        antigo.setAtivo(true);
+        AnoLetivo novo = ano();
+        novo.setId(2L);
+        novo.setAtivo(false);
+        when(repositorio.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(Optional.of(novo));
+        when(repositorio.findByInstituicao_IdAndAtivoTrue(1L)).thenReturn(Optional.of(antigo));
+
+        servico("2026-10-30T09:00:00Z").ativar(2L, coordenacao);
+
+        assertThat(antigo.getAtivo()).isFalse();
+        assertThat(novo.getAtivo()).isTrue();
+    }
+}

@@ -68,6 +68,8 @@ gestao-estagios/
     │   │   ├── identity/         Utilizadores, papéis, login, troca/reposição de senha, gestão de contas
     │   │   ├── seguranca/        Bloqueio por falhas, limite por IP (429), registo de acessos (ADMIN)
     │   │   ├── avaliacao/        Fase 5B: ficha da empresa, relatórios, classificação a)–h), fecho e reabertura
+    │   │   ├── anoletivo/        Fase 3: calendário do ano letivo (etapas, etapa atual)
+    │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, tarefas, observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
@@ -82,7 +84,7 @@ gestao-estagios/
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
     │       └── db/migration/     V1 … V20 (esquema da base, Flyway; V17/V18 vêm da fase 3 da coordenação)
-    └── test/java/…               Testes unitários (606) com JUnit 5 + Mockito
+    └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
 Cada módulo de negócio segue o mesmo padrão:
@@ -217,6 +219,8 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
 | `V20__avaliacao` | Fase 5B: `empresa.tipo`/`localidade`; `avaliacao` (uma por estágio: estado, nota, resultado, motivo, sem ficha, parecer, horas, fecho), `ficha_empresa` (8 critérios 1–5, sugestões, resultado, submissão), `relatorio_estagio` (final/intercalar, ficheiro, prazo, comentário), `classificacao_criterio` (A–G, 0–20), `avaliacao_historico`. Cria a avaliação dos estágios já iniciados |
 | `V19__presenca` | Fase 5A. Em `estagio`: `modalidade`, `dias_presenciais`, `local_*` (latitude, longitude, raio), `hora_entrada`, `hora_saida`, `pausa_minutos`; `horas_semanais` passa a decimal (calculado). Em `registo_diario`: `entrada_*`/`saida_*` (hora, coordenadas, distância), horário previsto copiado, `avisos`, `motivo_falta`; `horas` e `atividades` podem ser vazios enquanto o registo está `ABERTO` |
+| `V18__ano_letivo` | Fase 3: `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
+| `V17__documentos_institucionais` | Fase 3: `tipo_documento.origem` (rótulo "Emitido pelo INSUTEC") e `exige_validacao`; `origem_validacao` aceita `DISPENSADA` |
 | `V16__estagio_interrompido_em` | `estagio.interrompido_em`: os indicadores de um estágio interrompido param na véspera da interrupção |
 | `V15__estagios` | Fase 4: `estagio` (um por candidatura confirmada; supervisor, orientador, datas, início efetivo, horas e dias de trabalho, estado), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por data), `registo_tarefa`, `dia_especial`, `tarefa`, `tarefa_historico`, `observacao` |
 | `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |

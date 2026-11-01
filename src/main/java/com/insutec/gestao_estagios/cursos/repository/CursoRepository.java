@@ -12,4 +12,6 @@ public interface CursoRepository extends JpaRepository<Curso, Long> {
     boolean existsByInstituicao_IdAndNomeIgnoreCaseAndIdNot(Long instituicaoId, String nome, Long id);
 
     List<Curso> findByInstituicao_IdAndAtivoTrueOrderByNome(Long instituicaoId);
+
+    List<Curso> findByInstituicao_IdOrderByNome(Long instituicaoId);
 }

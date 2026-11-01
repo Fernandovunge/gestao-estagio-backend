@@ -14,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import java.util.List;
 
 @Service
@@ -70,10 +71,14 @@ public class CursoService {
     }
 
     @Transactional(readOnly = true)
-    public List<CursoResponse> listar(Authentication autor) {
+    /** todos = também os inativos (só a coordenação e o ADMIN, para os poderem reativar). */
+    public List<CursoResponse> listar(Authentication autor, boolean todos) {
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
-        return cursoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(instituicaoId)
-                .stream().map(CursoResponse::de).toList();
+        boolean gestao = UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN");
+        List<Curso> cursos = todos && gestao
+                ? cursoRepository.findByInstituicao_IdOrderByNome(instituicaoId)
+                : cursoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(instituicaoId);
+        return cursos.stream().map(CursoResponse::de).toList();
     }
 
     /** Curso ativo da instituição indicada, para associar a um estudante. */

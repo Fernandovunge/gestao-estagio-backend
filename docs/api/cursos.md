@@ -6,7 +6,7 @@ Os cursos pertencem à instituição de quem os cria (INSUTEC no caso do ADMIN).
 
 | Verbo | Rota | Acesso | Para quê |
 |---|---|---|---|
-| GET | `/api/cursos` | Qualquer conta autenticada | Listar os cursos **ativos** |
+| GET | `/api/cursos?todos=` | Qualquer conta autenticada | Listar os cursos **ativos**; com `todos=true`, a coordenação e o ADMIN veem também os inativos (para os reativar) |
 | POST | `/api/cursos` | ADMIN, INSTITUICAO | Criar |
 | PUT | `/api/cursos/{id}` | ADMIN, INSTITUICAO | Editar |
 | PATCH | `/api/cursos/{id}/ativar` | ADMIN, INSTITUICAO | Ativar |
