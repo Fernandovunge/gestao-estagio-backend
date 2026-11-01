@@ -4,13 +4,11 @@ import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest;
 import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoResponse;
 import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
-import com.insutec.gestao_estagios.documentos.repository.DocumentoEstudanteRepository;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
-import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,13 +21,10 @@ public class TipoDocumentoService {
 
     private final TipoDocumentoRepository tipoRepository;
     private final ContaService contaService;
-    private final DocumentoEstudanteRepository documentoRepository;
 
-    public TipoDocumentoService(TipoDocumentoRepository tipoRepository, ContaService contaService,
-                                DocumentoEstudanteRepository documentoRepository) {
+    public TipoDocumentoService(TipoDocumentoRepository tipoRepository, ContaService contaService) {
         this.tipoRepository = tipoRepository;
         this.contaService = contaService;
-        this.documentoRepository = documentoRepository;
     }
 
     @Transactional
@@ -54,11 +49,6 @@ public class TipoDocumentoService {
         if (tipoRepository.existsByInstituicao_IdAndNomeIgnoreCaseAndIdNot(
                 tipo.getInstituicao().getId(), request.nome().trim(), id)) {
             throw new RecursoDuplicadoException("Já existe um tipo de documento com este nome.");
-        }
-
-        if (request.origem() != null && request.origem() != tipo.getOrigem()
-                && documentoRepository.existsByTipoDocumento_Id(id)) {
-            throw new RegraNegocioException("Não é possível mudar a origem de um tipo que já tem documentos.");
         }
 
         preencher(tipo, request);
@@ -102,7 +92,7 @@ public class TipoDocumentoService {
         if (request.exigeValidacao() != null) {
             tipo.setExigeValidacao(request.exigeValidacao());
         }
-        // Um documento do INSUTEC não passa pela fila de validação: o estudante só o confirma.
+        // Uma declaração do INSUTEC não passa pela fila de validação: o estudante envia-a e fica entregue.
         if (tipo.getOrigem() == OrigemDocumento.INSTITUICAO) {
             tipo.setExigeValidacao(false);
         }

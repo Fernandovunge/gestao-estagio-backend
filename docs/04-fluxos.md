@@ -211,21 +211,12 @@ Só contam os tipos **ativos**.
 - **Fase 2** (candidaturas) vai exigir `podeCandidatar = true`.
 - **Fase 4** (início do estágio) vai exigir `documentosValidados = true`.
 
-## 4.5.1 Declarações emitidas pelo INSUTEC (Fase 3)
+## 4.5.1 Declarações do INSUTEC e tipos sem validação (Fase 3)
 
-```mermaid
-stateDiagram-v2
-    [*] --> POR_CONFIRMAR: coordenação carrega (um ou em lote)
-    POR_CONFIRMAR --> VALIDADO: estudante confirma
-    POR_CONFIRMAR --> CONTESTADO: estudante relata inconsistência
-    CONTESTADO --> POR_CONFIRMAR: coordenação substitui
-    VALIDADO --> POR_CONFIRMAR: coordenação substitui
-```
-
-1. A secretaria emite as declarações (PDF). A coordenação escolhe o tipo, **simula** com os nomes dos ficheiros (`INF2026A01.pdf` → estudante INF2026A01) e confere: associados, sem estudante, repetidos, inválidos.
-2. Grava os associados (grupos de 10). Cada documento fica `POR_CONFIRMAR` e conta como **não entregue** até o estudante o confirmar.
-3. O estudante abre o PDF e **confirma** (fica `VALIDADO`, conta para a candidatura e para o início do estágio) ou **relata** o que está errado (`CONTESTADO`).
-4. A coordenação vê os contestados com a mensagem, carrega o PDF corrigido (volta a `POR_CONFIRMAR`) e a mensagem fica no histórico (`documento_ocorrencia`).
+1. A coordenação marca o tipo como **emitido pelo INSUTEC** (`origem = INSTITUICAO`) ou do estudante, e diz se exige validação (o do INSUTEC nunca exige).
+2. O estudante envia o PDF como os outros. Num tipo sem validação fica logo `VALIDADO` (`origemValidacao = DISPENSADA`): conta para a candidatura e para o início do estágio, e não entra na fila.
+3. Enquanto não tiver estágio, o estudante pode substituir ou apagar estes documentos.
+4. Quando se candidata, a empresa vê os documentos visíveis; os do INSUTEC aparecem com o rótulo "Emitido pelo INSUTEC".
 
 ## 4.6 Vaga: ciclo de vida
 

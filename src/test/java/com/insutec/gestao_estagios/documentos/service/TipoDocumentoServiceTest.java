@@ -29,7 +29,6 @@ class TipoDocumentoServiceTest {
 
     @Mock private TipoDocumentoRepository tipoRepository;
     @Mock private ContaService contaService;
-    @Mock private com.insutec.gestao_estagios.documentos.repository.DocumentoEstudanteRepository documentoRepository;
     @InjectMocks private TipoDocumentoService tipoService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -150,26 +149,11 @@ class TipoDocumentoServiceTest {
     }
 
     @Test
-    void mudarOrigemComDocumentosDa422() {
+    void mudarOrigemPermite() {
         Authentication coordenacao = autenticacao(3, "INSTITUICAO");
         TipoDocumento notas = tipo(2, "Declaração com notas", true, true, insutec);
         when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
         when(tipoRepository.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(java.util.Optional.of(notas));
-        when(documentoRepository.existsByTipoDocumento_Id(2L)).thenReturn(true);
-
-        assertThatThrownBy(() -> tipoService.atualizar(2L, new TipoDocumentoRequest("Declaração com notas", null, true, null,
-                com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, null), coordenacao))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RegraNegocioException.class)
-                .hasMessage("Não é possível mudar a origem de um tipo que já tem documentos.");
-    }
-
-    @Test
-    void mudarOrigemSemDocumentosPermite() {
-        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
-        TipoDocumento notas = tipo(2, "Declaração com notas", true, true, insutec);
-        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
-        when(tipoRepository.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(java.util.Optional.of(notas));
-        when(documentoRepository.existsByTipoDocumento_Id(2L)).thenReturn(false);
         when(tipoRepository.save(notas)).thenReturn(notas);
 
         TipoDocumentoResponse r = tipoService.atualizar(2L, new TipoDocumentoRequest("Declaração com notas", null, true, null,

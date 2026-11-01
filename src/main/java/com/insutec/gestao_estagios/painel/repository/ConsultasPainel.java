@@ -71,18 +71,6 @@ public class ConsultasPainel {
                         + " group by c.estudante.curso.id", Object[].class), instituicaoId, de, ate));
     }
 
-    /** Estudantes ativos × tipos do INSUTEC obrigatórios e ativos, sem documento. */
-    public long declaracoesPorCarregar(Long instituicaoId) {
-        return em.createQuery("""
-                        select count(e) from Estudante e, TipoDocumento t
-                        where e.instituicao.id = :i and e.usuario.contaAtiva = true
-                          and t.instituicao.id = :i and t.ativo = true and t.obrigatorio = true
-                          and t.origem = com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO
-                          and not exists (select 1 from DocumentoEstudante d
-                                          where d.estudante.id = e.id and d.tipoDocumento.id = t.id)""", Long.class)
-                .setParameter("i", instituicaoId).getSingleResult();
-    }
-
     public long documentosPorEstado(Long instituicaoId, EstadoDocumento estado) {
         return em.createQuery("""
                         select count(d) from DocumentoEstudante d
@@ -108,7 +96,7 @@ public class ConsultasPainel {
 
     /**
      * "Apto a candidatar-se" (mesma regra de DocumentacaoService.situacao): tem, em PENDENTE ou VALIDADO,
-     * um documento de cada tipo obrigatório e ativo — rejeitados, por confirmar e contestados não contam.
+     * um documento de cada tipo obrigatório e ativo — rejeitados não contam.
      */
     public Map<Long, Long> aptosPorCurso(Long instituicaoId) {
         long obrigatorios = em.createQuery("""

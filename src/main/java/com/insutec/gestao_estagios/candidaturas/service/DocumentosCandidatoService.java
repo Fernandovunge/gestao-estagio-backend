@@ -56,7 +56,6 @@ public class DocumentosCandidatoService {
     private static boolean visivelParaEmpresa(DocumentoEstudante d) {
         return Boolean.TRUE.equals(d.getTipoDocumento().getAtivo())
                 && Boolean.TRUE.equals(d.getTipoDocumento().getVisivelParaEmpresa())
-                // Só o que o estudante submeteu: nem rejeitados, nem declarações do INSUTEC por confirmar/contestadas.
-                && (d.getEstado() == EstadoDocumento.PENDENTE || d.getEstado() == EstadoDocumento.VALIDADO);
+                && d.getEstado() != EstadoDocumento.REJEITADO;
     }
 }

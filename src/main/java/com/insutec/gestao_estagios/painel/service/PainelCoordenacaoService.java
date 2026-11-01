@@ -57,9 +57,7 @@ public class PainelCoordenacaoService {
                 new Totais(cursos.size(), consultas.empresas(), consultas.empresasAprovadas()),
                 new Candidaturas(n(porEstado, EstadoCandidatura.SUBMETIDA), n(porEstado, EstadoCandidatura.EM_ENTREVISTA),
                         n(porEstado, EstadoCandidatura.APROVADA), n(porEstado, EstadoCandidatura.CONFIRMADA)),
-                new Pendentes(consultas.documentosPorEstado(i, EstadoDocumento.CONTESTADO),
-                        consultas.declaracoesPorCarregar(i),
-                        consultas.documentosPorEstado(i, EstadoDocumento.PENDENTE),
+                new Pendentes(consultas.documentosPorEstado(i, EstadoDocumento.PENDENTE),
                         consultas.estagiosSemOrientador(i)),
                 cursos.stream().map(c -> new PorCurso(c.id(), c.nome(), n(estudantes, c.id()), n(aptos, c.id()),
                         n(candidaturas, c.id()), n(estagios, c.id()))).toList());

@@ -58,9 +58,7 @@ class PainelCoordenacaoServiceTest {
         lenient().when(consultas.candidaturasPorEstado(eq(1L), any(), any())).thenReturn(Map.of(
                 EstadoCandidatura.SUBMETIDA, 29L, EstadoCandidatura.EM_ENTREVISTA, 8L,
                 EstadoCandidatura.APROVADA, 26L, EstadoCandidatura.CONFIRMADA, 21L, EstadoCandidatura.RECUSADA, 4L));
-        lenient().when(consultas.declaracoesPorCarregar(1L)).thenReturn(73L);
         lenient().when(consultas.documentosPorEstado(1L, EstadoDocumento.PENDENTE)).thenReturn(2L);
-        lenient().when(consultas.documentosPorEstado(1L, EstadoDocumento.CONTESTADO)).thenReturn(2L);
         lenient().when(consultas.estagiosSemOrientador(1L)).thenReturn(3L);
         lenient().when(consultas.estudantesAtivosPorCurso(1L)).thenReturn(Map.of(1L, 92L, 2L, 41L));
         lenient().when(consultas.aptosPorCurso(1L)).thenReturn(Map.of(1L, 70L));
@@ -99,7 +97,7 @@ class PainelCoordenacaoServiceTest {
 
         PainelCoordenacaoResponse.Pendentes p = servico.resumo(coordenacao).pendentes();
 
-        assertThat(p).isEqualTo(new PainelCoordenacaoResponse.Pendentes(2, 73, 2, 3));
+        assertThat(p).isEqualTo(new PainelCoordenacaoResponse.Pendentes(2, 3));
     }
 
     @Test

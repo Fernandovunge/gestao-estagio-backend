@@ -100,24 +100,15 @@ class DocumentosCandidatoServiceTest {
     }
 
     @Test
-    void naoMostraDocumentosDoInsutecQueOEstudanteAindaNaoConfirmouEIndicaAOrigem() {
-        DocumentoEstudante confirmado = doc(6, estudante, "Declaração com notas", true, true, EstadoDocumento.VALIDADO);
-        confirmado.getTipoDocumento().setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
-        DocumentoEstudante porConfirmar = doc(7, estudante, "Declaração de frequência", true, true, EstadoDocumento.POR_CONFIRMAR);
-        DocumentoEstudante contestado = doc(8, estudante, "Outra declaração", true, true, EstadoDocumento.CONTESTADO);
-        when(documentoRepository.findByEstudante_Id(10L)).thenReturn(List.of(confirmado, porConfirmar, contestado));
+    void indicaQueODocumentoFoiEmitidoPeloInsutec() {
+        DocumentoEstudante declaracao = doc(6, estudante, "Declaração com notas", true, true, EstadoDocumento.VALIDADO);
+        declaracao.getTipoDocumento().setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        when(documentoRepository.findByEstudante_Id(10L)).thenReturn(List.of(declaracao));
 
         List<DocumentoVisivelResponse> lista = servico.listar(1L, rh);
 
         assertThat(lista).extracting(DocumentoVisivelResponse::tipoNome).containsExactly("Declaração com notas");
         assertThat(lista.get(0).origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
-    }
-
-    @Test
-    void ficheiroDeDocumentoPorConfirmarDa404() {
-        doc(7, estudante, "Declaração de frequência", true, true, EstadoDocumento.POR_CONFIRMAR);
-        assertThatThrownBy(() -> servico.descarregar(1L, 7L, rh))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
     }
 
     @Test

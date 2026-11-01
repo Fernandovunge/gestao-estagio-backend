@@ -17,12 +17,6 @@ public interface DocumentoEstudanteRepository extends JpaRepository<DocumentoEst
 
     List<DocumentoEstudante> findByEstudante_Id(Long estudanteId);
 
-    boolean existsByTipoDocumento_Id(Long tipoId);
-
-    /** Documentos contestados da instituição, do relato mais antigo para o mais recente. */
-    Page<DocumentoEstudante> findByEstadoAndTipoDocumento_Instituicao_IdOrderByContestadoEmAscIdAsc(
-            EstadoDocumento estado, Long instituicaoId, Pageable pageable);
-
     /**
      * Fila da coordenação: primeiro os estudantes com oferta aprovada ou
      * confirmada (são os que vão começar o estágio), depois os mais antigos.

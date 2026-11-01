@@ -12,12 +12,6 @@ public record SituacaoDocumental(
         boolean documentosValidados,
         List<String> obrigatoriosEmFalta,
         List<String> pendentes,
-        List<String> rejeitados,
-        // Obrigatórios do INSUTEC que o estudante ainda não confirmou (ou contestou).
-        List<String> porConfirmar
+        List<String> rejeitados
 ) {
-    public SituacaoDocumental(boolean podeCandidatar, boolean documentosValidados, List<String> obrigatoriosEmFalta,
-                              List<String> pendentes, List<String> rejeitados) {
-        this(podeCandidatar, documentosValidados, obrigatoriosEmFalta, pendentes, rejeitados, List.of());
-    }
 }

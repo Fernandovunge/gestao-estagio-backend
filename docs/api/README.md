@@ -17,7 +17,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Orientadores | [orientadores.md](orientadores.md) | `/api/orientadores` |
 | Estudantes (coordenação) | [estudantes.md](estudantes.md) | `/api/estudantes` |
 | Perfil do estudante | [perfil-estudante.md](perfil-estudante.md) | `/api/estudantes/me/...`, `/api/competencias` |
-| Documentos | [documentos.md](documentos.md) | `/api/tipos-documento`, `/api/estudantes/me/documentos`, `/api/documentos`, carregamento das declarações do INSUTEC |
+| Documentos | [documentos.md](documentos.md) | `/api/tipos-documento`, `/api/estudantes/me/documentos`, `/api/documentos`; declarações do INSUTEC e tipos sem validação |
 | Ano letivo | [anos-letivos.md](anos-letivos.md) | `/api/anos-letivos` |
 | Painel da coordenação | [painel.md](painel.md) | `/api/painel/coordenacao` |
 | Empresas | [empresas.md](empresas.md) | `/api/empresas` |

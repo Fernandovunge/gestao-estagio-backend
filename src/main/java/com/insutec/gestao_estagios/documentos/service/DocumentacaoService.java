@@ -54,8 +54,6 @@ public class DocumentacaoService {
         List<String> emFalta = new ArrayList<>();
         List<String> pendentes = new ArrayList<>();
         List<String> rejeitados = new ArrayList<>();
-        List<String> porConfirmar = new ArrayList<>();
-        boolean obrigatorioPorConfirmar = false;
         boolean obrigatorioRejeitado = false;
         boolean todosValidados = true;
 
@@ -79,19 +77,14 @@ public class DocumentacaoService {
             if (estado == EstadoDocumento.REJEITADO) {
                 obrigatorioRejeitado = true;
             }
-            // Documento do INSUTEC: só conta como entregue depois de o estudante o confirmar.
-            if (estado == EstadoDocumento.POR_CONFIRMAR || estado == EstadoDocumento.CONTESTADO) {
-                porConfirmar.add(tipo.getNome());
-                obrigatorioPorConfirmar = true;
-            }
             if (estado != EstadoDocumento.VALIDADO) {
                 todosValidados = false;
             }
         }
 
         return new SituacaoDocumental(
-                emFalta.isEmpty() && !obrigatorioRejeitado && !obrigatorioPorConfirmar,
+                emFalta.isEmpty() && !obrigatorioRejeitado,
                 todosValidados,
-                List.copyOf(emFalta), List.copyOf(pendentes), List.copyOf(rejeitados), List.copyOf(porConfirmar));
+                List.copyOf(emFalta), List.copyOf(pendentes), List.copyOf(rejeitados));
     }
 }

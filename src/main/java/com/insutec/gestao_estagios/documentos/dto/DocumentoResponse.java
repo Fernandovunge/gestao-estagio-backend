@@ -16,9 +16,7 @@ public record DocumentoResponse(
         Instant submetidoEm,
         Instant validadoEm,
         FicheiroResponse ficheiro,
-        OrigemValidacao origemValidacao,
-        // Inconsistência relatada pelo estudante (documentos do INSUTEC).
-        String mensagemEstudante
+        OrigemValidacao origemValidacao
 ) {
     public static DocumentoResponse de(DocumentoEstudante doc) {
         return doc == null ? null : new DocumentoResponse(
@@ -30,7 +28,6 @@ public record DocumentoResponse(
                 doc.getSubmetidoEm(),
                 doc.getValidadoEm(),
                 FicheiroResponse.de(doc.getFicheiro()),
-                doc.getOrigemValidacao(),
-                doc.getMensagemEstudante());
+                doc.getOrigemValidacao());
     }
 }

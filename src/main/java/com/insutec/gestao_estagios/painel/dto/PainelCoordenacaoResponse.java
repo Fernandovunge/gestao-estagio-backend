@@ -18,8 +18,7 @@ public record PainelCoordenacaoResponse(
     public record Candidaturas(long porAnalisar, long emEntrevista, long comOferta, long confirmadas) {
     }
 
-    public record Pendentes(long inconsistencias, long declaracoesPorCarregar, long cartasPorValidar,
-                            long estagiosSemOrientador) {
+    public record Pendentes(long cartasPorValidar, long estagiosSemOrientador) {
     }
 
     public record PorCurso(Long cursoId, String nome, long estudantes, long aptos, long candidaturas, long estagios) {

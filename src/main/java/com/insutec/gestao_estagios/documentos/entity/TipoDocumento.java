@@ -38,12 +38,12 @@ public class TipoDocumento {
     @Column(name = "visivel_para_empresa", nullable = false)
     private Boolean visivelParaEmpresa = false;
 
-    /** Quem fornece o ficheiro: o estudante ou o INSUTEC (carregado pela coordenação). */
+    /** Quem emitiu o documento: o próprio estudante ou o INSUTEC (só rótulo; quem envia é sempre o estudante). */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private OrigemDocumento origem = OrigemDocumento.ESTUDANTE;
 
-    /** Só para origem ESTUDANTE: a coordenação tem de validar. Sem validação, conta logo como entregue. */
+    /** A coordenação tem de validar. Sem validação conta logo como entregue (sempre assim nos do INSUTEC). */
     @Column(name = "exige_validacao", nullable = false)
     private Boolean exigeValidacao = true;
 

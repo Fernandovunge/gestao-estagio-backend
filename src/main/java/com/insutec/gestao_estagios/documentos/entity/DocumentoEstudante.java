@@ -51,13 +51,6 @@ public class DocumentoEstudante {
     @Column(name = "validado_em")
     private Instant validadoEm;
 
-    /** Inconsistência relatada pelo estudante num documento do INSUTEC. */
-    @Column(name = "mensagem_estudante", length = 1000)
-    private String mensagemEstudante;
-
-    @Column(name = "contestado_em")
-    private Instant contestadoEm;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "origem_validacao", length = 20)
     private OrigemValidacao origemValidacao;

@@ -139,30 +139,6 @@ class ValidacaoDocumentoServiceTest {
     }
 
     @Test
-    void rejeitarDeclaracaoDoInsutecDa422() {
-        tipo.setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
-        DocumentoEstudante d = doc(1, EstadoDocumento.CONTESTADO, tipo);
-
-        assertThatThrownBy(() -> servico.rejeitar(1L, rejeicao("Errado", 10L), coordenacao))
-                .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("As declarações do INSUTEC não se rejeitam: carregue o PDF corrigido.");
-        assertThat(d.getEstado()).isEqualTo(EstadoDocumento.CONTESTADO);
-    }
-
-    @Test
-    void validarLoteIgnoraDeclaracoesDoInsutecComMotivo() {
-        doc(1, EstadoDocumento.POR_CONFIRMAR, tipo);
-        doc(2, EstadoDocumento.CONTESTADO, tipo);
-
-        ResultadoLoteResponse r = servico.validarLote(lote(1, 1, 2), coordenacao);
-
-        assertThat(r.validados()).isZero();
-        assertThat(r.ignorados()).extracting(ResultadoLoteResponse.Ignorado::motivo).containsExactly(
-                "O documento é emitido pelo INSUTEC e é confirmado pelo estudante.",
-                "O documento é emitido pelo INSUTEC e é confirmado pelo estudante.");
-    }
-
-    @Test
     void rejeitarPendenteGuardaMotivo() {
         DocumentoEstudante d = doc(1, EstadoDocumento.PENDENTE, tipo);
 

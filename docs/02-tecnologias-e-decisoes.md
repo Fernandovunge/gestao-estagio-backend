@@ -134,9 +134,8 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 
 ### Documentos institucionais e painel (Fase 3)
 
-- **Declarações do INSUTEC carregadas pela coordenação:** o estudante deixa de enviar a declaração de frequência e a declaração com notas; a coordenação carrega o PDF emitido pela secretaria e o estudante confirma ou relata uma inconsistência. Porquê: validar um documento que a própria instituição emitiu era trabalho repetido; assim a empresa tem a garantia de que o ficheiro veio da coordenação.
+- **Declarações do INSUTEC enviadas pelo estudante, sem validação:** a declaração de frequência e a declaração com notas são enviadas pelo estudante e ficam logo entregues; a empresa vê-as com o rótulo "Emitido pelo INSUTEC". Porquê: validar um documento que a própria instituição emitiu era trabalho repetido, e pôr a coordenação a carregá-lo (com confirmação do estudante) acrescentava passos sem ganho claro. (Decisão de 2026-11-01; substituiu a do carregamento pela coordenação, que não chegou ao `main`.)
 - **Validação configurável por tipo:** o BI (do estudante) conta como entregue sem validação; só a carta de recomendação passa pela fila. Porquê: a fila fica com o que precisa mesmo de ser visto.
-- **Carregamento em lote pelo nome do ficheiro:** simulação só com os nomes (nada é gravado nem enviado duas vezes), gravação em grupos de 10 PDFs, cada um na sua transação.
 - **Calendário do ano letivo informativo:** as etapas servem o painel; ainda não bloqueiam ações.
 - **Painel num só pedido com consultas agregadas:** nada de um pedido por estudante; um teste de integração corre cada consulta na base real.
 

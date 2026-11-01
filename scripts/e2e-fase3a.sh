@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Percurso da Fase 3 (declarações do INSUTEC, ano letivo, painel da coordenação) numa base temporária.
+# Percurso da Fase 3 (tipos com origem e validação, ano letivo, painel da coordenação) numa base temporária.
 # Cria a base gestao_estagios_e2e_fase3a, arranca a aplicação na porta 8096,
 # corre o percurso e apaga tudo no fim (também em caso de erro).
 # Uso: bash scripts/e2e-fase3a.sh
@@ -114,25 +114,16 @@ passo "primeiro ano letivo fica ativo, etapa atual candidaturas" 201 "d['ativo']
 json POST /anos-letivos "$COORD" "$ANO_JSON"; passo "ano letivo repetido dá 409" 409
 
 pedido GET /painel/coordenacao "$COORD"
-passo "painel antes de carregar: 4 declarações em falta" 200 "d['pendentes']['declaracoesPorCarregar'] == 4 and d['anoLetivo']['etapaAtual'] == 'CANDIDATURAS' and d['totais']['cursosAtivos'] == 1"
+passo "painel com o ano letivo" 200 "d['anoLetivo']['etapaAtual'] == 'CANDIDATURAS' and d['totais']['cursosAtivos'] == 1 and set(d['pendentes']) == {'cartasPorValidar','estagiosSemOrientador'}"
 
-# ---------- carregamento em lote ----------
-json POST "/tipos-documento/$T_FREQ/carregamento/simular" "$COORD" '{"nomes":["INF3A01.pdf","inf3a14.PDF","X1.pdf","INF3A01 .pdf","notas.docx"]}'
-passo "simulação: associa, repetidos, sem estudante, inválidos" 200 "[a['numero'] for a in d['associados']] == ['INF3A14'] and d['repetidos'] == ['INF3A01.pdf','INF3A01 .pdf'] and d['semEstudante'] == ['X1.pdf'] and [i['ficheiro'] for i in d['invalidos']] == ['notas.docx']"
-json POST "/tipos-documento/$T_BI/carregamento/simular" "$COORD" '{"nomes":["INF3A01.pdf"]}'; passo "tipo do estudante não se carrega" 422
-cp "$TMP/doc.pdf" "$TMP/INF3A01.pdf"; cp "$TMP/doc.pdf" "$TMP/INF3A14.pdf"; cp "$TMP/doc.pdf" "$TMP/X1.pdf"
-pedido POST "/tipos-documento/$T_FREQ/carregamento" "$COORD" -F "ficheiros=@$TMP/INF3A01.pdf;type=application/pdf" -F "ficheiros=@$TMP/INF3A14.pdf;type=application/pdf" -F "ficheiros=@$TMP/X1.pdf;type=application/pdf"
-passo "lote grava as duas declarações de frequência" 200 "len(d['associados']) == 2 and d['semEstudante'] == ['X1.pdf']"
-pedido GET "/tipos-documento/$T_NOTAS/em-falta" "$COORD"; passo "dois estudantes sem declaração com notas" 200 "d['totalElements'] == 2"
-pedido POST "/estudantes/$EA_ID/documentos/$T_NOTAS" "$COORD" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "carregar uma declaração com notas" 201 "d['estado'] == 'POR_CONFIRMAR'"
-pedido POST "/estudantes/$EB_ID/documentos/$T_NOTAS" "$COORD" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"
-pedido GET "/tipos-documento/$T_NOTAS/em-falta" "$COORD"; passo "já ninguém sem declaração com notas" 200 "d['totalElements'] == 0"
-
-# ---------- estudante confirma e contesta ----------
+# ---------- o estudante envia tudo, incluindo as declarações do INSUTEC ----------
 enviar() { pedido POST "/estudantes/me/documentos/$2" "$1" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; }
 enviar "$EA" "$T_BI"; passo "BI sem validação fica validado" 201 "d['estado'] == 'VALIDADO' and d['origemValidacao'] == 'DISPENSADA'"
-enviar "$EA" "$T_FREQ"; passo "estudante não envia declaração do INSUTEC" 422 "d['mensagem'] == 'Este documento é emitido pelo INSUTEC e só a coordenação o pode alterar.'"
-pedido DELETE "/estudantes/me/documentos/$T_NOTAS" "$EA"; passo "estudante não apaga declaração do INSUTEC" 422
+enviar "$EA" "$T_FREQ"; passo "declaração do INSUTEC enviada pelo estudante fica entregue sem validação" 201 "d['estado'] == 'VALIDADO' and d['origemValidacao'] == 'DISPENSADA'"
+enviar "$EA" "$T_NOTAS"; passo "declaração com notas também" 201 "d['estado'] == 'VALIDADO'"
+enviar "$EA" "$T_NOTAS"; passo "pode substituir enquanto não tem estágio" 201
+enviar "$EB" "$T_BI"
+pedido GET /documentos/pendentes "$COORD"; passo "nada disto entra na fila de validação" 200 "d['totalElements'] == 0"
 
 json POST /empresas "" '{"nome":"Tech Angola","nif":"5417000301","emailContacto":"rh@tech.ao"}'; EMP_ID=$(campo "d['id']")
 pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
@@ -141,28 +132,11 @@ login rh@tech.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /vagas "$EMP" "{\"titulo\":\"Backend\",\"descricao\":\"Estágio\",\"areaFormacao\":\"Informática\",\"modalidade\":\"HIBRIDO\",\"numeroVagas\":1,\"dataLimiteCandidatura\":\"$(DAQUI 20)\"}"
 VAGA=$(campo "d['id']"); pedido PATCH "/vagas/$VAGA/publicar" "$EMP"
 
-json POST "/vagas/$VAGA/candidaturas" "$EA" '{}'
-passo "por confirmar impede a candidatura" 422 "'por confirmar: Declaração com notas, Declaração de frequência' in d['mensagem']"
-ficheiro_de() {  # ficheiro_de TOKEN TIPO -> id do PDF atual (o que o estudante abre)
-  pedido GET /estudantes/me/documentos "$1"; campo "[t['documento']['ficheiro']['id'] for t in d if t['tipoDocumentoId'] == $2][0]"
-}
-json POST "/estudantes/me/documentos/$T_FREQ/confirmar" "$EA" '{"ficheiroId":999999}'; passo "confirmar um PDF que não é o atual dá 422" 422
-json POST "/estudantes/me/documentos/$T_FREQ/confirmar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_FREQ")}"; passo "estudante confirma a frequência" 200 "d['estado'] == 'VALIDADO' and d['origemValidacao'] == 'ESTUDANTE'"
-json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"mensagem\":\"A média está errada.\"}"
-passo "estudante relata inconsistência" 200 "d['estado'] == 'CONTESTADO' and d['mensagemEstudante'] == 'A média está errada.'"
-json POST "/estudantes/me/documentos/$T_NOTAS/relatar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"mensagem\":\"Outra vez\"}"; passo "relatar fora de por confirmar dá 422" 422
-pedido GET /documentos/contestados "$COORD"; passo "coordenação vê a inconsistência" 200 "d['totalElements'] == 1 and d['content'][0]['mensagem'] == 'A média está errada.'"
-DOC_NOTAS=$(campo "d['content'][0]['id']")
-pedido GET /painel/coordenacao "$COORD"; passo "painel conta a inconsistência" 200 "d['pendentes']['inconsistencias'] == 1 and d['pendentes']['declaracoesPorCarregar'] == 0"
-pedido POST "/estudantes/$EA_ID/documentos/$T_NOTAS" "$COORD" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"; passo "coordenação substitui a declaração" 201 "d['estado'] == 'POR_CONFIRMAR' and d['mensagemEstudante'] is None"
-json POST "/documentos/$DOC_NOTAS/rejeitar" "$COORD" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS"),\"motivo\":\"A média não está certa.\"}"; passo "declaração do INSUTEC não se rejeita" 422
-pedido GET "/documentos/$DOC_NOTAS/ocorrencias" "$COORD"
-passo "histórico: carregado, contestado, substituído" 200 "[o['tipo'] for o in d] == ['CARREGADO','CONTESTADO','SUBSTITUIDO'] and d[2]['mensagem'] == 'A média está errada.'"
-json POST "/estudantes/me/documentos/$T_NOTAS/confirmar" "$EA" "{\"ficheiroId\":$(ficheiro_de "$EA" "$T_NOTAS")}"; passo "estudante confirma a corrigida" 200
-
-json POST "/vagas/$VAGA/candidaturas" "$EA" '{}'; passo "com tudo confirmado candidata-se" 201; CAND=$(campo "d['id']")
+json POST "/vagas/$VAGA/candidaturas" "$EB" '{}'
+passo "sem as declarações não se candidata" 422 "'Declaração com notas' in d['mensagem'] and 'Declaração de frequência' in d['mensagem']"
+json POST "/vagas/$VAGA/candidaturas" "$EA" '{}'; passo "com tudo entregue candidata-se" 201; CAND=$(campo "d['id']")
 pedido GET "/candidaturas/$CAND/candidato/documentos" "$EMP"
-passo "empresa vê as declarações com a origem" 200 "sorted(x['tipoNome'] for x in d) == ['Declaração com notas','Declaração de frequência'] and all(x['origem'] == 'INSTITUICAO' for x in d)"
+passo "empresa vê as declarações com o rótulo do INSUTEC" 200 "sorted(x['tipoNome'] for x in d if x['origem'] == 'INSTITUICAO') == ['Declaração com notas','Declaração de frequência']"
 
 # ---------- carta: fila de validação ----------
 enviar "$EA" "$T_CARTA"; passo "carta fica pendente" 201 "d['estado'] == 'PENDENTE'"

@@ -4,6 +4,6 @@ package com.insutec.gestao_estagios.documentos.entity;
 public enum OrigemDocumento {
     /** O estudante envia (ex.: bilhete de identidade, carta de recomendação). */
     ESTUDANTE,
-    /** Emitido pelo INSUTEC: a coordenação carrega e o estudante confirma. */
+    /** Emitido pelo INSUTEC (ex.: declaração de frequência): o estudante envia, sem validação; a empresa vê o rótulo. */
     INSTITUICAO
 }

@@ -30,7 +30,7 @@ public final class Pendencias {
             falta.add("Faltam as horas semanais e os dias de trabalho.");
         }
         if (!docs.documentosValidados()) {
-            List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados(), docs.porConfirmar())
+            List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())
                     .flatMap(List::stream)
                     .toList();
             falta.add("Documentos por validar: " + String.join(", ", nomes));

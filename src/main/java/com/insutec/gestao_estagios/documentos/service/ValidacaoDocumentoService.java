@@ -92,8 +92,6 @@ public class ValidacaoDocumentoService {
                         new ResultadoLoteResponse.Ignorado(id, "O documento já está validado."));
                 case REJEITADO -> ignorados.add(
                         new ResultadoLoteResponse.Ignorado(id, "O documento está rejeitado."));
-                case POR_CONFIRMAR, CONTESTADO -> ignorados.add(new ResultadoLoteResponse.Ignorado(id,
-                        "O documento é emitido pelo INSUTEC e é confirmado pelo estudante."));
                 case PENDENTE -> {
                     documento.setEstado(EstadoDocumento.VALIDADO);
                     documento.setMotivoRejeicao(null);
@@ -117,10 +115,6 @@ public class ValidacaoDocumentoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Documento não encontrado."));
         if (!documento.getFicheiro().getId().equals(request.ficheiroId())) {
             throw new RegraNegocioException(SUBSTITUIDO);
-        }
-        // Uma declaração do INSUTEC corrige-se carregando outro PDF; rejeitá-la deixava o estudante sem saída.
-        if (documento.getTipoDocumento().getOrigem() == com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO) {
-            throw new RegraNegocioException("As declarações do INSUTEC não se rejeitam: carregue o PDF corrigido.");
         }
 
         documento.setEstado(EstadoDocumento.REJEITADO);

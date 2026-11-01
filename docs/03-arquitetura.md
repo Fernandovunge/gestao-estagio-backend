@@ -214,7 +214,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
 | `V18__ano_letivo` | Fase 3: `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
-| `V17__documentos_institucionais` | Fase 3: `tipo_documento.origem` e `exige_validacao`; estados `POR_CONFIRMAR` e `CONTESTADO`; `documento_estudante.mensagem_estudante` e `contestado_em`; `documento_ocorrencia` (histórico das declarações do INSUTEC) |
+| `V17__documentos_institucionais` | Fase 3: `tipo_documento.origem` (rótulo "Emitido pelo INSUTEC") e `exige_validacao`; `origem_validacao` aceita `DISPENSADA` |
 | `V16__estagio_interrompido_em` | `estagio.interrompido_em`: os indicadores de um estágio interrompido param na véspera da interrupção |
 | `V15__estagios` | Fase 4: `estagio` (um por candidatura confirmada; supervisor, orientador, datas, início efetivo, horas e dias de trabalho, estado), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por data), `registo_tarefa`, `dia_especial`, `tarefa`, `tarefa_historico`, `observacao` |
 | `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |

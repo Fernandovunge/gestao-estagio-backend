@@ -2,6 +2,10 @@
 
 **Data:** 2026-10-30 · **Estado:** proposto (desenho aprovado em conversa) · **Frontend:** `../gestao-estagios-fd/docs/superpowers/specs/2026-10-30-fase3a-coordenacao-design.md`
 
+## Alteração de 2026-11-01 (decisão do utilizador)
+
+As declarações do INSUTEC passam a ser **enviadas pelo estudante, sem validação**; a empresa vê-as com o rótulo "Emitido pelo INSUTEC". Saem: os estados `POR_CONFIRMAR`/`CONTESTADO`, o carregamento pela coordenação (um a um e em lote), confirmar/relatar, o histórico (`documento_ocorrencia`) e os números `inconsistencias`/`declaracoesPorCarregar` do painel. Ficam: `origem` (rótulo), `exige_validacao`, `DISPENSADA`, o ano letivo e o painel. As secções 2, 2.1, 3 (porConfirmar) e 4 abaixo descrevem a versão anterior e já não se aplicam; ver `docs/api/documentos.md` (Parte 4).
+
 ## Objetivo
 
 Preparar o backend para a área da coordenação no frontend (Fase 3, entrega A):
