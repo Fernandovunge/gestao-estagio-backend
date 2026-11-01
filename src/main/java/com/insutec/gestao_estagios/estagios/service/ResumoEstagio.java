@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
 import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,7 +32,7 @@ public final class ResumoEstagio {
 
     /** interrompidoEm: null se não foi interrompido; os dias contam só até à véspera. */
     public record Dados(LocalDate inicioEfetivo, LocalDate dataFim, LocalDate interrompidoEm,
-                        Set<DayOfWeek> diasTrabalho, int horasSemanais,
+                        Set<DayOfWeek> diasTrabalho, BigDecimal horasSemanais,
                         List<RegistoDiario> registos, List<DiaEspecial> especiais, List<Tarefa> tarefas,
                         long observacoes) {
     }
@@ -40,8 +42,13 @@ public final class ResumoEstagio {
 
     public static ResumoResponse calcular(Dados d, LocalDate hoje, Instant agora, EstagiosProperties p) {
         Duration correcao = Duration.ofDays(p.getPrazoCorrecaoDias());
-        Predicate<RegistoDiario> valido = r -> r.getEstado() != EstadoRegisto.DEVOLVIDO
-                || agora.isBefore(r.getDevolvidoEm().plus(correcao));
+        // Presença: submetido, validado, ou devolvido ainda no prazo de correção.
+        // ABERTO (dia não fechado) e FALTA nunca contam.
+        Predicate<RegistoDiario> valido = r -> switch (r.getEstado()) {
+            case SUBMETIDO, VALIDADO -> true;
+            case DEVOLVIDO -> agora.isBefore(r.getDevolvidoEm().plus(correcao));
+            case ABERTO, FALTA -> false;
+        };
         Map<LocalDate, RegistoDiario> porData = d.registos().stream()
                 .collect(Collectors.toMap(RegistoDiario::getData, r -> r, (a, b) -> a));
         Map<LocalDate, TipoDiaEspecial> especiais = d.especiais().stream()
@@ -67,7 +74,9 @@ public final class ResumoEstagio {
                 RegistoDiario r = porData.get(dia);
                 if (r != null && valido.test(r)) {
                     comRegisto++;
-                } else if (hoje.isAfter(dia.plusDays(p.getPrazoRegistoDias()))) {
+                } else if ((r != null && r.getEstado() == EstadoRegisto.FALTA)
+                        || hoje.isAfter(dia.plusDays(p.getPrazoRegistoDias()))) {
+                    // Uma FALTA marcada pelo supervisor conta logo, sem esperar pelo prazo.
                     emFalta++;
                 }
             }
@@ -75,7 +84,7 @@ public final class ResumoEstagio {
 
         List<RegistoDiario> registos = d.registos();
         long noPrazo = registos.stream().filter(RegistoDiario::isNoPrazo).count();
-        BigDecimal horasPrevistas = BigDecimal.valueOf(d.horasSemanais())
+        BigDecimal horasPrevistas = d.horasSemanais()
                 .multiply(BigDecimal.valueOf(diasPeriodo))
                 .divide(BigDecimal.valueOf(7), 1, RoundingMode.HALF_UP);
 
@@ -86,8 +95,10 @@ public final class ResumoEstagio {
                 emFalta,
                 percentagem(comRegisto, comRegisto + emFalta),
                 percentagem(noPrazo, registos.size()),
+                percentagem(contar(registos, r -> r.getEntradaEm() != null && !temAviso(r, Aviso.ATRASO)),
+                        contar(registos, r -> r.getEntradaEm() != null)),
                 soma(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
-                soma(registos, r -> true),
+                soma(registos, r -> r.getEstado() != EstadoRegisto.FALTA),
                 horasPrevistas,
                 soma(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO
                         && !d.diasTrabalho().contains(r.getData().getDayOfWeek())),
@@ -95,9 +106,24 @@ public final class ResumoEstagio {
                         contar(registos, r -> r.getEstado() == EstadoRegisto.SUBMETIDO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.VALIDADO),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO),
-                        contar(registos, valido.negate())),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO && !valido.test(r)),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.FALTA),
+                        contar(registos, r -> r.getEstado() == EstadoRegisto.ABERTO)),
                 tarefas(d.tarefas(), hoje),
-                d.observacoes());
+                d.observacoes(),
+                avisos(registos));
+    }
+
+    private static boolean temAviso(RegistoDiario r, Aviso aviso) {
+        return r.getAvisos() != null && r.getAvisos().contains(aviso);
+    }
+
+    private static Map<Aviso, Integer> avisos(List<RegistoDiario> registos) {
+        Map<Aviso, Integer> contagem = new EnumMap<>(Aviso.class);
+        for (Aviso a : Aviso.values()) {
+            contagem.put(a, contar(registos, r -> temAviso(r, a)));
+        }
+        return contagem;
     }
 
     private static ResumoResponse.Tarefas tarefas(List<Tarefa> tarefas, LocalDate hoje) {
@@ -115,7 +141,9 @@ public final class ResumoEstagio {
     }
 
     private static BigDecimal soma(List<RegistoDiario> registos, Predicate<RegistoDiario> filtro) {
-        return registos.stream().filter(filtro).map(RegistoDiario::getHoras).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return registos.stream().filter(filtro).map(RegistoDiario::getHoras)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** null quando não há base (evita divisão por zero). */

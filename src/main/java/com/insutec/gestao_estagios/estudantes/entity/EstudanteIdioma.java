@@ -56,6 +56,14 @@ public class EstudanteIdioma {
             this.idioma = idioma;
         }
 
+        public void setIId(Long id){
+            this.estudanteId = id;
+        }
+
+        public Long getId(){
+            return this.estudanteId;
+        }
+
         @Override
         public boolean equals(Object o) {
             return o instanceof Id outro

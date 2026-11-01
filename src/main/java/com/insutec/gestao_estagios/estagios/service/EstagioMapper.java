@@ -15,7 +15,7 @@ public final class EstagioMapper {
     }
 
     public static EstagioResponse paraResponse(Estagio e, List<String> pendencias, boolean atrasado,
-                                               boolean pedidoAberto) {
+                                               boolean pedidoAberto, boolean verLocal) {
         return new EstagioResponse(
                 e.getId(),
                 e.getEstado(),
@@ -30,6 +30,12 @@ public final class EstagioMapper {
                 e.getInicioEfetivo(),
                 e.getHorasSemanais(),
                 e.getDiasTrabalho() == null ? List.of() : List.copyOf(e.getDiasTrabalho()),
+                e.getHoraEntrada(),
+                e.getHoraSaida(),
+                e.getPausaMinutos(),
+                e.getModalidade(),
+                e.getDiasPresenciais() == null ? List.of() : List.copyOf(e.getDiasPresenciais()),
+                verLocal ? e.getLocal() : null,
                 atrasado,
                 pendencias,
                 pedidoAberto,

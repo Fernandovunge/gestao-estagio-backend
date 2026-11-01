@@ -117,6 +117,47 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Um estágio interrompido liberta o estudante para novas candidaturas** | A candidatura fica `CONFIRMADA` no histórico, mas o estudante não fica preso a um estágio que acabou. O lugar na vaga continua ocupado. |
 | **ADMIN só lê os estágios** | As decisões ficam com quem acompanha (empresa, supervisor, orientador, coordenação). |
 
+### Presença (Fase 5A)
+
+Estas decisões foram tomadas em conversa com o utilizador. A especificação completa é `docs/superpowers/specs/2026-10-30-fase5-presenca-avaliacao-design.md` (D4–D9).
+
+| # | Decisão | Alternativas consideradas | Porquê |
+|---|---|---|---|
+| D4 | **Entrada e saída com a hora do servidor**: o estudante carrega em "Cheguei" e "Saí" e as horas são calculadas | Horas escritas pelo estudante (como na Fase 4); entrada e saída escritas à mão | Ideia do utilizador. A hora do servidor não se manipula (mudar o relógio do telemóvel não serve de nada) e o estudante deixa de ter um campo para preencher |
+| D5 | **Localização no momento dos botões**, comparada com um local e um raio definidos pela empresa | **B)** um código diário no local (QR) que o estudante tem de ler; **C)** só a validação do supervisor | Escolha do utilizador (opção A). Dificulta "confirmar a partir de casa" sem trabalho diário extra para a empresa. A opção B obrigava o supervisor a mostrar um código todos os dias e não servia para dias remotos; a C era a mais fácil de enganar |
+| D6 | **Horário definido pela empresa** (entrada, saída, pausa), que a empresa ou o supervisor podem mudar; avisos `ATRASO` e `SAIDA_ANTECIPADA` com 15 min de tolerância | Só horas semanais (Fase 4) | Pedido do utilizador: é a empresa que define quando começa o dia. As horas semanais passam a ser calculadas. A mudança de horário vale para os dias seguintes, porque cada registo guarda o horário que estava em vigor na entrada |
+| D7 | **Os avisos não bloqueiam nada**; quem decide é o supervisor | Recusar a entrada fora do raio | O GPS falha dentro de edifícios e há situações legítimas (uma reunião noutro local). Bloquear ia criar faltas injustas. A precisão do GPS dá uma margem ao raio (no máximo 100 m) para não acusar erros de leitura |
+| D8 | **"Marcar falta"**: um registo passa a `FALTA`, definitivo | Só devolver (Fase 4) | Antes, um estudante que registasse um dia em que não esteve só podia ser devolvido, e corrigia e reenviava. Agora o supervisor fecha a questão |
+| D9 | **Mínimo de 80 h**: as horas previstas são verificadas logo na preparação | Verificar só no fim | O regulamento do INSUTEC exige pelo menos 80 h. Apanhar o problema na preparação evita descobri-lo no fim do estágio |
+| — | **Coordenadas só para o supervisor, a coordenação e o ADMIN**, e **só guardadas nos dias presenciais**; os outros veem só os avisos | Todos veem; guardar sempre | A localização é um dado pessoal. Quem decide a presença precisa dela; os outros só precisam de saber que houve um aviso. Num dia remoto, a localização seria a casa do estudante, e não serve para nada |
+| — | **A pausa só se desconta quando o dia passa de 6 h**, tanto no horário (horas previstas) como no dia marcado | **B)** descontar sempre a pausa | Escolha do utilizador (opção A). Com a mesma regra nos dois cálculos, um horário curto (por exemplo 09:00–13:00) não gera "horas extra" falsas |
+| — | **As horas de um dia marcado não se editam**, e a saída esquecida não pode ser no futuro | Permitir corrigir as horas | Sem isto, o estudante voltava a escrever as próprias horas, o que anulava a D4 |
+| — | **Estágios da Fase 4 já em curso não são afetados** (sem horário nem local: sem avisos de horário nem verificação de local) | Obrigar a preparar de novo | Não interromper estágios que já estão a decorrer |
+
+**Limitação conhecida:** quem souber pode falsificar a localização do telemóvel. A garantia final é o supervisor, que está no local.
+
+### Avaliação (Fase 5B)
+
+Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos do INSUTEC* (2021) e o *Modelo para avaliação de estágios pelas empresas*, ambos partilhados pelo utilizador.
+
+| # | Decisão | Alternativas consideradas | Porquê |
+|---|---|---|---|
+| D1 | **A nota segue o regulamento**: critérios a) a g) do relatório, dados pelo orientador, mais h) = ficha da empresa | "Nota base automática 40 % + supervisor 30 % + relatório 30 %" (proposta antes de conhecermos o regulamento) | O art. 1.º diz que a avaliação se faz pelo relatório, e o art. 5.º põe a avaliação da empresa **dentro** dele. Uma nota fora do regulamento podia não ser aceite pela instituição. Escolha do utilizador: "seguir o regulamento e os modelos de avaliação, mas com automação" |
+| D2 | **Ficha da empresa = o modelo oficial**: 8 critérios de 1 a 5 | Critérios próprios de 0 a 20 | É o documento que a instituição já usa e que as empresas conhecem |
+| D3 | **A automação sugere** a assiduidade e a pontualidade a partir da presença; o supervisor aceita ou muda, e vê a prova ao lado | Nota calculada sem intervenção; ou sem sugestão | Poupa trabalho e dá prova, e a decisão continua humana, como no modelo em papel |
+| D10 | **Relatório intercalar opcional, desligado por omissão** | Obrigatório | O regulamento não o prevê; fica disponível se a coordenação o quiser |
+| D11 | **A ficha submetida pela conta do supervisor conta como assinada**; o frontend imprime-a | Envio de um PDF assinado e carimbado | Evita papel e envios de ficheiros; o estudante junta-a ao relatório (art. 3.º, ponto 9) |
+| D12 | **Pesos iguais** nos 8 critérios por omissão, configuráveis | Pesos fixos | O regulamento não define pesos |
+| D13 | **Aprovado com 10 valores ou mais** (configurável) | — | Escala angolana de 0 a 20 |
+| D14 | **Fecho só pelo orientador; reabertura só pela coordenação, com motivo** | A coordenação fecha; sem reabertura | Segue o modelo de acompanhamento: o orientador avalia e a coordenação corrige erros |
+| — | **80 h mínimas** (regulamento): verificadas na preparação (5A) e de novo no fecho; abaixo disso, **REPROVADO** com o motivo, mas a nota fica registada | Recusar o fecho | O orientador pode avaliar o trabalho na mesma, e a reprovação fica explicada |
+| — | **A avaliação nasce no início do estágio**, não no fim | Nascer na conclusão (spec inicial) | O relatório intercalar, quando ligado, é entregue a meio do estágio. A ficha, o relatório final e a classificação continuam bloqueados até ao fim |
+| — | **Prazos calculados, não guardados** (fim + 7 dias para a ficha, fim + 15 para o relatório) | Guardar datas | A data de fim pode mudar durante o estágio |
+| — | **O supervisor e a empresa nunca veem a nota nem o relatório**; o estudante vê a nota só depois do fecho | Todos veem tudo | O relatório e a nota são académicos. Mostrar a nota antes do fecho criaria pressão sobre uma classificação ainda em curso |
+| — | **O relatório só se substitui até começar a classificação** | Substituir até ao fecho | O orientador não deve classificar um ficheiro que muda entretanto |
+| — | **Relatório até 10 MB; CV e documentos continuam até 5 MB** | Um limite único de 10 MB para tudo | Um relatório com imagens passa facilmente dos 5 MB, mas não havia razão para aceitar CV e documentos maiores. O pedido HTTP aceita até 10 MB, e cada uso tem o seu limite em `ArmazenamentoFicheiros` (413 com a mensagem do limite certo) |
+| — | **Só se classifica com o relatório final entregue** | Classificar a qualquer momento | Depois da 1.ª classificação o relatório já não se substitui; classificar antes da entrega bloquearia o estudante |
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

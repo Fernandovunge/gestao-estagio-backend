@@ -88,7 +88,18 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O estudante faz um **registo diário** (até 3 dias depois); o supervisor valida ou devolve, um a um ou em lote.
 - **Tarefas** com conclusão por silêncio: o estudante conclui e o supervisor só intervém (reabre) se algo estiver errado.
 - O orientador deixa **observações**; a coordenação pode **interromper** o estágio ou responder a pedidos de interrupção.
-- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 vai usar para a nota base.
+- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 usa na avaliação.
+
+### Presença (Fase 5A)
+- A empresa define o **horário**, a **modalidade** (presencial, híbrido, remoto) e o **local** do estágio; o estágio tem de prever pelo menos **80 horas** (regulamento do INSUTEC).
+- O estudante carrega em **"Cheguei"** e **"Saí"**: a hora vem do servidor e a localização é registada nesse momento.
+- O supervisor vê **avisos** (atraso, saída antecipada, fora do local, sem localização…) e decide: valida ou **marca falta**.
+
+### Avaliação (Fase 5B), segundo o regulamento do INSUTEC
+- O supervisor preenche a **ficha oficial da empresa** (8 critérios de 1 a 5). O sistema sugere a assiduidade e a pontualidade a partir da presença.
+- O estudante entrega o **relatório final** (PDF).
+- O orientador classifica os critérios **a) a g)** do art. 5.º. O critério **h)** é a ficha da empresa. A nota final é a média, e o estudante é aprovado com 10 ou mais.
+- É preciso ter pelo menos **80 horas** validadas. A coordenação pode **reabrir** uma avaliação fechada.
 
 ## Roteiro por fases
 
@@ -100,7 +111,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 | 3 | IA em Python: compatibilidade estudante ↔ vaga e recomendações | ✅ Concluída |
 | — | Segurança do login (bloqueio, limite por IP, registo de acessos) | ✅ Concluída |
 | 4 | Estágio: supervisor + orientador, atividades diárias | ✅ Concluída |
-| 5 | Avaliações e documentos do estágio | Planeada |
+| 5 | Presença (5A) e avaliação segundo o regulamento (5B) | ✅ Concluída (à espera da junção) |
 | 6 | Notificações (na aplicação e por email) | Planeada |
 | 7 | Métricas e dashboards | Planeada |
 

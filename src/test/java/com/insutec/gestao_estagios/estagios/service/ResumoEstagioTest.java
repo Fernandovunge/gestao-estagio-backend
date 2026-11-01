@@ -56,7 +56,7 @@ class ResumoEstagioTest {
     private ResumoResponse calcularInterrompido(LocalDate inicio, LocalDate fim, LocalDate interrompidoEm,
                                                 List<RegistoDiario> registos, List<DiaEspecial> especiais,
                                                 List<Tarefa> tarefas) {
-        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, 40, registos,
+        return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, new BigDecimal("40"), registos,
                 especiais, tarefas, 2), HOJE, AGORA, props);
     }
 
@@ -170,6 +170,33 @@ class ResumoEstagioTest {
     }
 
     @Test
+    void abertoNaoContaComoPresenca() {
+        RegistoDiario aberto = registo(nov(10), EstadoRegisto.ABERTO, "8");
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29), List.of(aberto), List.of(), List.of());
+
+        assertThat(r.diasComRegisto()).isZero();
+    }
+
+    @Test
+    void faltaContaComoFalta() {
+        RegistoDiario falta = registo(nov(3), EstadoRegisto.FALTA, "8");
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29), List.of(falta), List.of(), List.of());
+
+        assertThat(r.diasComRegisto()).isZero();
+        assertThat(r.diasEmFalta()).isEqualTo(5); // 2 a 6, incluindo o dia 3 marcado como falta
+    }
+
+    @Test
+    void abertoComHorasNullNaoRebentaAsSomas() {
+        RegistoDiario aberto = registo(nov(11), EstadoRegisto.ABERTO, "1");
+        aberto.setHoras(null);
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(aberto, registo(nov(10), EstadoRegisto.VALIDADO, "8")), List.of(), List.of());
+
+        assertThat(r.horasSubmetidas()).isEqualByComparingTo("8");
+    }
+
+    @Test
     void tarefasContagens() {
         Tarefa atrasada = tarefa(EstadoTarefa.ABERTA, nov(10), null, 0);
         Tarefa emDia = tarefa(EstadoTarefa.ABERTA, nov(12), null, 0);
@@ -195,5 +222,75 @@ class ResumoEstagioTest {
         t.setNoPrazo(noPrazo);
         t.setReaberturas(reaberturas);
         return t;
+    }
+
+    // ---- Fase 5A ----
+
+    private static RegistoDiario marcado(LocalDate dia, com.insutec.gestao_estagios.estagios.entity.Aviso... avisos) {
+        RegistoDiario r = registo(dia, EstadoRegisto.SUBMETIDO, "8");
+        r.setEntradaEm(dia.atTime(8, 0).toInstant(java.time.ZoneOffset.ofHours(1)));
+        r.setAvisos(avisos.length == 0
+                ? java.util.EnumSet.noneOf(com.insutec.gestao_estagios.estagios.entity.Aviso.class)
+                : java.util.EnumSet.copyOf(java.util.List.of(avisos)));
+        return r;
+    }
+
+    @Test
+    void pontualidadeChegadaContaSoDiasComEntrada() {
+        var atraso = com.insutec.gestao_estagios.estagios.entity.Aviso.ATRASO;
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(marcado(nov(2)), marcado(nov(3), atraso), marcado(nov(4)),
+                        registo(nov(5), EstadoRegisto.SUBMETIDO, "8")), // registo tardio, sem entrada
+                List.of(), List.of());
+
+        assertThat(r.pontualidadeChegada()).isEqualTo(66.7);
+    }
+
+    @Test
+    void semEntradasPontualidadeChegadaNull() {
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(5), EstadoRegisto.SUBMETIDO, "8")), List.of(), List.of());
+        assertThat(r.pontualidadeChegada()).isNull();
+    }
+
+    @Test
+    void avisosContados() {
+        var fora = com.insutec.gestao_estagios.estagios.entity.Aviso.FORA_DO_LOCAL;
+        var atraso = com.insutec.gestao_estagios.estagios.entity.Aviso.ATRASO;
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(marcado(nov(2), fora, atraso), marcado(nov(3), fora)), List.of(), List.of());
+
+        assertThat(r.avisos()).containsEntry(fora, 2).containsEntry(atraso, 1)
+                .containsEntry(com.insutec.gestao_estagios.estagios.entity.Aviso.SEM_MARCACAO, 0)
+                .hasSize(com.insutec.gestao_estagios.estagios.entity.Aviso.values().length);
+    }
+
+    @Test
+    void faltasEAbertosContados() {
+        RegistoDiario aberto = registo(nov(11), EstadoRegisto.ABERTO, "1");
+        aberto.setHoras(null);
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(3), EstadoRegisto.FALTA, "8"), aberto), List.of(), List.of());
+
+        assertThat(r.registos().faltas()).isEqualTo(1);
+        assertThat(r.registos().abertos()).isEqualTo(1);
+    }
+
+    @Test
+    void faltaContaLogoMesmoDentroDoPrazo() {
+        // falta no dia 10 (hoje é 11): ainda dentro dos 3 dias, mas é falta já
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(10), EstadoRegisto.FALTA, "8")), List.of(), List.of());
+
+        assertThat(r.diasEmFalta()).isEqualTo(6); // 2–6 (prazo passado) + 10 (falta)
+    }
+
+    @Test
+    void faltaNaoSomaHorasSubmetidas() {
+        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
+                List.of(registo(nov(10), EstadoRegisto.FALTA, "8"), registo(nov(9), EstadoRegisto.VALIDADO, "8")),
+                List.of(), List.of());
+
+        assertThat(r.horasSubmetidas()).isEqualByComparingTo("8");
     }
 }

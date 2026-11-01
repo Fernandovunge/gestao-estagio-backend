@@ -70,4 +70,25 @@ class ArmazenamentoFicheirosTest {
 
         assertThat(Files.exists(gravado)).isFalse();
     }
+
+    private static MockMultipartFile pdfDe(int bytes) {
+        byte[] conteudo = new byte[bytes];
+        byte[] assinatura = "%PDF-".getBytes();
+        System.arraycopy(assinatura, 0, conteudo, 0, assinatura.length);
+        return new MockMultipartFile("ficheiro", "grande.pdf", "application/pdf", conteudo);
+    }
+
+    @Test
+    void cvOuDocumentoAcimaDe5MbRecusado() {
+        assertThatThrownBy(() -> armazenamento.guardarPdf(pdfDe(6 * 1024 * 1024), "cv", usuario(1, "a@x.ao")))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class)
+                .hasMessageContaining("O ficheiro excede o limite de 5 MB.");
+    }
+
+    @Test
+    void relatorioAte10MbAceite() {
+        Ficheiro f = armazenamento.guardarPdf(pdfDe(6 * 1024 * 1024), "relatorios", usuario(1, "a@x.ao"),
+                ArmazenamentoFicheiros.LIMITE_RELATORIO_BYTES);
+        assertThat(f.getTamanhoBytes()).isEqualTo(6L * 1024 * 1024);
+    }
 }

@@ -30,12 +30,14 @@ class TransicoesEstagioTest {
     @Mock private EstagioRepository estagioRepository;
     @Mock private DocumentacaoService documentacaoService;
     @Mock private HistoricoEstagios historico;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacaoRepository;
 
     private static final SituacaoDocumental OK = new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
 
     /** hoje (Luanda) = dia indicado; 10:00 UTC = 11:00 em Luanda. */
     private TransicoesEstagio em(String dia) {
-        return new TransicoesEstagio(estagioRepository, documentacaoService, historico, relogio(dia + "T10:00:00Z"));
+        return new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
+                relogio(dia + "T10:00:00Z"));
     }
 
     private Estagio pronto(LocalDate inicio, LocalDate fim) {
@@ -112,5 +114,19 @@ class TransicoesEstagioTest {
         assertThat(em("2026-11-05").concluirSeTerminado(1L)).isFalse();
         assertThat(em("2026-11-05").iniciarSePronto(1L)).isFalse();
         verify(historico, never()).registar(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void iniciaECriaAvaliacao() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        org.mockito.ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.Avaliacao> captor =
+                org.mockito.ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class);
+
+        em("2026-11-02").iniciarSePronto(1L);
+
+        verify(avaliacaoRepository).save(captor.capture());
+        assertThat(captor.getValue().getEstagio()).isSameAs(e);
+        assertThat(captor.getValue().getEstado())
+                .isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
     }
 }

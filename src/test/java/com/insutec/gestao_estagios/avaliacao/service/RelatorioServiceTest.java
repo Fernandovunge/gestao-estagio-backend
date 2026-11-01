@@ -1,0 +1,179 @@
+package com.insutec.gestao_estagios.avaliacao.service;
+
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
+import com.insutec.gestao_estagios.avaliacao.dto.ComentarioRequest;
+import com.insutec.gestao_estagios.avaliacao.dto.RelatorioResponse;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.ClassificacaoCriterioRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.service.AcessoEstagio;
+import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.Authentication;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class RelatorioServiceTest {
+
+    @Mock private AcessoEstagio acessoEstagio;
+    @Mock private AvaliacaoRepository avaliacaoRepository;
+    @Mock private RelatorioEstagioRepository relatorioRepository;
+    @Mock private ClassificacaoCriterioRepository classificacaoRepository;
+    @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private HistoricoAvaliacoes historico;
+    @Mock private UsuarioAtual usuarioAtual;
+
+    private final Authentication aluno = autenticacao(10, "ESTUDANTE");
+    private final Authentication sup = autenticacao(20, "SUPERVISOR");
+    private final AvaliacaoProperties props = new AvaliacaoProperties();
+    private Estagio estagio;
+    private Avaliacao avaliacao;
+    private RelatorioEstagio guardado;
+
+    private static final MockMultipartFile PDF =
+            new MockMultipartFile("ficheiro", "relatorio.pdf", "application/pdf", "%PDF-1.4 conteudo".getBytes());
+
+    @BeforeEach
+    void preparar() {
+        estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 31));
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
+        avaliacao = new Avaliacao();
+        avaliacao.setId(9L);
+        avaliacao.setEstagio(estagio);
+        avaliacao.setEstado(EstadoAvaliacao.EM_CURSO);
+        lenient().when(acessoEstagio.doEstudante(1L, aluno)).thenReturn(estagio);
+        lenient().when(acessoEstagio.paraLeitura(1L, sup)).thenReturn(estagio);
+        lenient().when(acessoEstagio.paraLeitura(1L, aluno)).thenReturn(estagio);
+        lenient().when(acessoEstagio.ehEstudante(estagio, aluno)).thenReturn(true);
+        lenient().when(avaliacaoRepository.findByEstagio_Id(1L)).thenReturn(Optional.of(avaliacao));
+        lenient().when(avaliacaoRepository.findByEstagioIdParaAtualizar(1L)).thenReturn(Optional.of(avaliacao));
+        lenient().when(relatorioRepository.findByAvaliacao_IdAndTipo(any(), any())).thenAnswer(inv -> Optional.ofNullable(guardado));
+        lenient().when(relatorioRepository.save(any(RelatorioEstagio.class))).thenAnswer(inv -> guardado = inv.getArgument(0));
+        lenient().when(armazenamento.guardarPdf(any(), anyString(), any(), org.mockito.ArgumentMatchers.anyLong())).thenAnswer(inv -> {
+            Ficheiro f = new Ficheiro();
+            f.setNomeOriginal("relatorio.pdf");
+            f.setTamanhoBytes(17L);
+            return f;
+        });
+        lenient().when(usuarioAtual.usuario(any())).thenReturn(usuario(10, "a@x.ao", "ESTUDANTE"));
+    }
+
+    private RelatorioService em(String instante) {
+        return new RelatorioService(new AcessoAvaliacao(acessoEstagio, avaliacaoRepository), acessoEstagio,
+                relatorioRepository, classificacaoRepository, armazenamento, historico, usuarioAtual, props,
+                relogio(instante));
+    }
+
+    private static void falha(Runnable r, String mensagem) {
+        assertThatThrownBy(r::run).isInstanceOf(RegraNegocioException.class).hasMessage(mensagem);
+    }
+
+    @Test
+    void entregaNoPrazo() {
+        RelatorioResponse r = em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        assertThat(r.tipo()).isEqualTo(TipoRelatorio.FINAL);
+        assertThat(r.noPrazo()).isTrue();
+        assertThat(r.prazo()).isEqualTo(LocalDate.of(2027, 1, 15));
+    }
+
+    @Test
+    void entregaTardiaMarcadaForaDoPrazo() {
+        assertThat(em("2027-01-16T10:00:00Z").entregarFinal(1L, PDF, aluno).noPrazo()).isFalse();
+    }
+
+    @Test
+    void substituiAntesDaClassificacao() {
+        em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        Ficheiro primeiro = guardado.getFicheiro();
+
+        em("2027-01-11T10:00:00Z").entregarFinal(1L, PDF, aluno);
+
+        verify(armazenamento).apagar(primeiro);
+        assertThat(guardado.getFicheiro()).isNotSameAs(primeiro);
+    }
+
+    @Test
+    void naoSubstituiDepoisDaClassificacao422() {
+        em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        when(classificacaoRepository.existsByAvaliacao_Id(9L)).thenReturn(true);
+        falha(() -> em("2027-01-11T10:00:00Z").entregarFinal(1L, PDF, aluno), "O relatório já está a ser classificado.");
+    }
+
+    @Test
+    void antesDoFimDoEstagio422() {
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        falha(() -> em("2026-12-10T10:00:00Z").entregarFinal(1L, PDF, aluno),
+                "A avaliação só começa quando o estágio terminar.");
+    }
+
+    @Test
+    void intercalarDesligado404() {
+        assertThatThrownBy(() -> em("2026-12-10T10:00:00Z").entregarIntercalar(1L, PDF, aluno))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("O relatório intercalar não está ativo.");
+    }
+
+    @Test
+    void intercalarLigadoDuranteOEstagio() {
+        props.setRelatorioIntercalar(true);
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        RelatorioResponse r = em("2026-12-01T10:00:00Z").entregarIntercalar(1L, PDF, aluno);
+        assertThat(r.tipo()).isEqualTo(TipoRelatorio.INTERCALAR);
+        assertThat(r.noPrazo()).isTrue();
+    }
+
+    @Test
+    void orientadorComentaIntercalar() {
+        props.setRelatorioIntercalar(true);
+        estagio.setEstado(EstadoEstagio.EM_CURSO);
+        em("2026-12-01T10:00:00Z").entregarIntercalar(1L, PDF, aluno);
+        Authentication ori = autenticacao(30, "ORIENTADOR");
+        when(acessoEstagio.doOrientador(1L, ori)).thenReturn(estagio);
+
+        RelatorioResponse r = em("2026-12-05T10:00:00Z").comentarIntercalar(1L, new ComentarioRequest("Bom progresso."), ori);
+
+        assertThat(r.comentarioOrientador()).isEqualTo("Bom progresso.");
+    }
+
+    @Test
+    void supervisorNaoDescarrega404() {
+        em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").descarregar(1L, TipoRelatorio.FINAL, sup))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Relatório não encontrado.");
+    }
+
+    @Test
+    void pdfInvalido422() {
+        MockMultipartFile png = new MockMultipartFile("ficheiro", "x.png", "image/png", new byte[]{1, 2, 3});
+        falha(() -> em("2027-01-10T10:00:00Z").entregarFinal(1L, png, aluno), "Só são aceites ficheiros PDF.");
+    }
+}

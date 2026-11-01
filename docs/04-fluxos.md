@@ -328,6 +328,71 @@ sequenceDiagram
 - Um dia marcado como feriado ou falta justificada não se regista e não conta como esperado.
 - O `GET /estagios/{id}/resumo` junta tudo em indicadores (assiduidade, pontualidade, horas, tarefas) para a nota base da Fase 5.
 
+## 4.6.4 Presença: "Cheguei" e "Saí" (Fase 5A)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Es as Estudante (telemóvel)
+    participant API as Backend
+    actor Su as Supervisor
+
+    Es->>API: POST /presenca/entrada {lat, lon, precisão}
+    API->>API: hora do servidor · distância ao local (Haversine) · ATRASO?
+    API-->>Es: 201 registo ABERTO (avisos, sem coordenadas)
+    Es->>API: POST /presenca/saida {atividades, lat, lon}
+    API->>API: horas = saída − entrada (− pausa se > 6 h), ½ h para baixo, máx. 12 · SAIDA_ANTECIPADA? FORA_DO_LOCAL?
+    API-->>Es: 200 registo SUBMETIDO
+    Su->>API: GET /estagios/{id}/registos
+    API-->>Su: registos com avisos + coordenadas e distância
+    alt esteve lá
+        Su->>API: POST /registos/{id}/validar
+    else não esteve
+        Su->>API: POST /registos/{id}/falta {motivo} → FALTA (definitivo)
+    end
+```
+
+**Casos especiais:**
+- **Esqueceu "Saí":** o registo fica `ABERTO`. O estudante completa-o com `PUT /registos/{id}/saida` (hora à mão, aviso `SAIDA_MANUAL`) até 3 dias depois.
+- **Não marcou nada:** registo tardio para um dia passado (aviso `SEM_MARCACAO`). Para hoje usa sempre os botões.
+- **Feriado ou falta justificada:** "Cheguei" dá 422.
+- **Horário mudado a meio do estágio:** cada registo guarda o horário que estava em vigor na entrada, por isso os avisos de dias passados não mudam.
+- **Presença no resumo:** `ABERTO` e `FALTA` não contam como presença. A pontualidade de chegada é o número de dias sem `ATRASO` sobre os dias com "Cheguei".
+
+## 4.6.5 Avaliação: do fim do estágio à nota (Fase 5B)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Su as Supervisor
+    actor Es as Estudante
+    actor Or as Orientador
+    actor Co as Coordenação
+    participant API as Backend
+
+    Note over API: estágio passa a CONCLUIDO (tarefa automática)
+    Su->>API: GET /avaliacao/ficha (sugestões de assiduidade e pontualidade + prova)
+    Su->>API: PUT /avaliacao/ficha (8 critérios 1–5) · POST /ficha/submeter (até fim + 7 dias)
+    Es->>API: GET /avaliacao/ficha (para juntar ao relatório)
+    Es->>API: POST /avaliacao/relatorio-final (PDF, até fim + 15 dias)
+    Or->>API: GET /relatorio-final/ficheiro
+    Or->>API: PUT /avaliacao/classificacao (a–g, 0–20, parecer)
+    Or->>API: POST /avaliacao/fechar
+    API->>API: regras pela ordem · h = ficha × 4 · nota = média pesada · ≥ 10 aprovado · < 80 h reprovado
+    API-->>Or: FECHADA (nota, resultado)
+    Es->>API: GET /avaliacao (vê a nota e o parecer)
+    opt erro detetado
+        Co->>API: POST /avaliacao/reabrir {motivo}
+        Or->>API: corrige e fecha de novo
+    end
+```
+
+**Casos especiais:**
+- **Supervisor não submete a ficha até ao prazo:** o orientador pode fechar com `semFicha`, sem o critério h) e com os pesos reajustados.
+- **Estudante não entrega o relatório até ao prazo:** fecha com `semRelatorio`, como **REPROVADO**, "Relatório não entregue.".
+- **Menos de 80 h validadas:** a nota é calculada, mas o resultado é **REPROVADO**, com o motivo.
+- **Estágio interrompido:** não é avaliado.
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

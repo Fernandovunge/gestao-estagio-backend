@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.estagios.service;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -26,8 +27,11 @@ public final class Pendencias {
         if (e.getDataInicio() == null || e.getDataFim() == null) {
             falta.add("Faltam as datas de início e fim.");
         }
-        if (e.getHorasSemanais() == null || e.getDiasTrabalho() == null || e.getDiasTrabalho().isEmpty()) {
-            falta.add("Faltam as horas semanais e os dias de trabalho.");
+        if (e.getHoraEntrada() == null || e.getDiasTrabalho() == null || e.getDiasTrabalho().isEmpty()) {
+            falta.add("Falta o horário e os dias de trabalho.");
+        }
+        if (e.getModalidade() == null || (e.getModalidade() != Modalidade.REMOTO && e.getLocal() == null)) {
+            falta.add("Falta o local do estágio.");
         }
         if (!docs.documentosValidados()) {
             List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())

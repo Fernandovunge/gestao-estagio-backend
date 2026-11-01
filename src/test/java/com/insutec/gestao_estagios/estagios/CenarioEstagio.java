@@ -95,7 +95,12 @@ public final class CenarioEstagio {
         e.setOrientador(orientador(30, INSUTEC));
         e.setDataInicio(inicio);
         e.setDataFim(fim);
-        e.setHorasSemanais(40);
+        e.setHorasSemanais(new java.math.BigDecimal("40"));
+        e.setHoraEntrada(java.time.LocalTime.of(8, 0));
+        e.setHoraSaida(java.time.LocalTime.of(17, 0));
+        e.setPausaMinutos(60);
+        e.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.PRESENCIAL);
+        e.setLocal(new com.insutec.gestao_estagios.estagios.entity.LocalEstagio(-8.8147, 13.2302, 300));
         e.setDiasTrabalho(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
         return e;
     }

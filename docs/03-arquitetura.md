@@ -67,6 +67,7 @@ gestao-estagios/
     │   │   │   └── armazenamento/ Guardar/ler/apagar PDFs, validador de PDF, entidade Ficheiro
     │   │   ├── identity/         Utilizadores, papéis, login, troca/reposição de senha, gestão de contas
     │   │   ├── seguranca/        Bloqueio por falhas, limite por IP (429), registo de acessos (ADMIN)
+    │   │   ├── avaliacao/        Fase 5B: ficha da empresa, relatórios, classificação a)–h), fecho e reabertura
     │   │   ├── anoletivo/        Fase 3: calendário do ano letivo (etapas, etapa atual)
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, tarefas, observações, resumo, transições automáticas
@@ -82,8 +83,8 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V18 (esquema da base, Flyway)
-    └── test/java/…               Testes unitários (482) com JUnit 5 + Mockito
+    │       └── db/migration/     V1 … V20 (esquema da base, Flyway; V17/V18 vêm da fase 3 da coordenação)
+    └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
 Cada módulo de negócio segue o mesmo padrão:
@@ -115,6 +116,8 @@ flowchart LR
     ia --> estudantes & vagas & cursos & candidaturas & shared
     estudantes & vagas & cursos & candidaturas --> ia
     estagios --> candidaturas & estudantes & empresas & supervisores & orientadores & documentos & identity
+    avaliacao --> estagios & empresas & shared
+    estagios --> avaliacao
     candidaturas & ia --> estagios
 ```
 
@@ -124,6 +127,7 @@ flowchart LR
 - **`candidaturas/Candidatura.mudarPara()`** é o único sítio onde o estado de uma candidatura muda: valida a transição e grava o histórico.
 - **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
 - **`estagios/`** (Fase 4): `CriacaoEstagio` é chamada por `CandidaturaService.confirmar`; a regra "estágio não interrompido" (`EstagioRepository.existsByEstudante_IdAndEstadoNot`) é usada pelas candidaturas e pelas recomendações (daí `candidaturas & ia --> estagios`). `AcessoEstagio` decide quem vê o quê (404 fora do alcance); `Pendencias` e `ResumoEstagio` são classes puras; `TransicoesEstagioJob` inicia e conclui os estágios.
+- **`avaliacao/`** (Fase 5B): `AcessoAvaliacao` reutiliza o `AcessoEstagio`. `Prazos`, `SugestaoFicha` e `NotaFinal` são classes puras. A ficha usa o `ResumoService.calcular` da Fase 4/5A para as sugestões e a prova. `TransicoesEstagio` cria a avaliação no início do estágio (daí `estagios --> avaliacao`).
 - **`seguranca/`**: usado pelo `identity/` (login, troca e reposição de senha) e pelo `SecurityConfig` (filtro do limite por IP). Não depende de outros módulos de negócio.
 - **`ia/`** (Fase 3): `vetores/MarcadorVetores` é chamado pelos serviços de estudantes, vagas e cursos para marcar vetores pendentes (daí as setas para `ia`); `vetores/ProcessadorVetores` trata-os em segundo plano; `compatibilidade/CalculadoraCompatibilidade` compõe a pontuação sem aceder à base; `recomendacoes/RecomendacaoService` serve as rotas. As candidaturas usam `ServicoCompatibilidade` ao candidatar-se.
 
@@ -213,6 +217,8 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
 | `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
 | `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
+| `V20__avaliacao` | Fase 5B: `empresa.tipo`/`localidade`; `avaliacao` (uma por estágio: estado, nota, resultado, motivo, sem ficha, parecer, horas, fecho), `ficha_empresa` (8 critérios 1–5, sugestões, resultado, submissão), `relatorio_estagio` (final/intercalar, ficheiro, prazo, comentário), `classificacao_criterio` (A–G, 0–20), `avaliacao_historico`. Cria a avaliação dos estágios já iniciados |
+| `V19__presenca` | Fase 5A. Em `estagio`: `modalidade`, `dias_presenciais`, `local_*` (latitude, longitude, raio), `hora_entrada`, `hora_saida`, `pausa_minutos`; `horas_semanais` passa a decimal (calculado). Em `registo_diario`: `entrada_*`/`saida_*` (hora, coordenadas, distância), horário previsto copiado, `avisos`, `motivo_falta`; `horas` e `atividades` podem ser vazios enquanto o registo está `ABERTO` |
 | `V18__ano_letivo` | Fase 3: `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
 | `V17__documentos_institucionais` | Fase 3: `tipo_documento.origem` (rótulo "Emitido pelo INSUTEC") e `exige_validacao`; `origem_validacao` aceita `DISPENSADA` |
 | `V16__estagio_interrompido_em` | `estagio.interrompido_em`: os indicadores de um estágio interrompido param na véspera da interrupção |

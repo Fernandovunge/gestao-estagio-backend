@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 
 /** Início e conclusão automáticos de um estágio, cada um na sua transação (spec §8). */
@@ -21,13 +25,15 @@ public class TransicoesEstagio {
     private final EstagioRepository estagioRepository;
     private final DocumentacaoService documentacaoService;
     private final HistoricoEstagios historico;
+    private final AvaliacaoRepository avaliacaoRepository;
     private final Clock relogio;
 
     public TransicoesEstagio(EstagioRepository estagioRepository, DocumentacaoService documentacaoService,
-                             HistoricoEstagios historico, Clock relogio) {
+                             HistoricoEstagios historico, AvaliacaoRepository avaliacaoRepository, Clock relogio) {
         this.estagioRepository = estagioRepository;
         this.documentacaoService = documentacaoService;
         this.historico = historico;
+        this.avaliacaoRepository = avaliacaoRepository;
         this.relogio = relogio;
     }
 
@@ -51,6 +57,12 @@ public class TransicoesEstagio {
         e.setEstado(EstadoEstagio.EM_CURSO);
         e.setInicioEfetivo(hoje);
         historico.registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);
+        // Fase 5B: a avaliação nasce com o início (o relatório intercalar é entregue a meio).
+        Avaliacao avaliacao = new Avaliacao();
+        avaliacao.setEstagio(e);
+        avaliacao.setEstado(EstadoAvaliacao.EM_CURSO);
+        avaliacao.setCriadaEm(Instant.now(relogio));
+        avaliacaoRepository.save(avaliacao);
         return true;
     }
 

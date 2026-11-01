@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.estagios.controller;
 
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.SupervisorRequest;
@@ -85,6 +86,13 @@ public class EstagioController {
     public EstagioResponse trocarSupervisor(@PathVariable Long id, @Valid @RequestBody SupervisorRequest pedido,
                                             Authentication autor) {
         return estagioService.trocarSupervisor(id, pedido, autor);
+    }
+
+    @PatchMapping("/{id}/horario")
+    @PreAuthorize("hasAnyRole('EMPRESA','SUPERVISOR')")
+    public EstagioResponse alterarHorario(@PathVariable Long id, @Valid @RequestBody HorarioRequest pedido,
+                                          Authentication autor) {
+        return estagioService.alterarHorario(id, pedido, autor);
     }
 
     @PatchMapping("/{id}/data-fim")

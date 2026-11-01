@@ -11,9 +11,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -67,12 +69,34 @@ public class Estagio {
     @Column(name = "inicio_efetivo")
     private LocalDate inicioEfetivo;
 
-    @Column(name = "horas_semanais")
-    private Integer horasSemanais;
+    /** Calculadas a partir do horário (Fase 5); na Fase 4 eram escritas pela empresa. */
+    @Column(name = "horas_semanais", precision = 4, scale = 1)
+    private BigDecimal horasSemanais;
 
     @Convert(converter = DiasTrabalhoConverter.class)
     @Column(name = "dias_trabalho", length = 80)
     private Set<DayOfWeek> diasTrabalho = EnumSet.noneOf(DayOfWeek.class);
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private Modalidade modalidade;
+
+    /** Só em HIBRIDO: os dias em que a localização é verificada. */
+    @Convert(converter = DiasTrabalhoConverter.class)
+    @Column(name = "dias_presenciais", length = 80)
+    private Set<DayOfWeek> diasPresenciais = EnumSet.noneOf(DayOfWeek.class);
+
+    @Embedded
+    private LocalEstagio local;
+
+    @Column(name = "hora_entrada")
+    private LocalTime horaEntrada;
+
+    @Column(name = "hora_saida")
+    private LocalTime horaSaida;
+
+    @Column(name = "pausa_minutos")
+    private Integer pausaMinutos;
 
     /** Dia da interrupção; os indicadores contam só até à véspera. */
     @Column(name = "interrompido_em")

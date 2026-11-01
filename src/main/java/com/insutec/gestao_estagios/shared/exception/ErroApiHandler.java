@@ -119,7 +119,8 @@ public class ErroApiHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<MensagemErro> tratarFicheiroGrande(
             MaxUploadSizeExceededException excecao) {
-        return resposta(HttpStatus.CONTENT_TOO_LARGE, "O ficheiro excede o limite de 5 MB.");
+        // Limite do pedido HTTP (10 MB, para o relatório); CV e documentos têm 5 MB em ArmazenamentoFicheiros.
+        return resposta(HttpStatus.CONTENT_TOO_LARGE, "O ficheiro excede o limite de 10 MB.");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

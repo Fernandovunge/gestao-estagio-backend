@@ -1,4 +1,4 @@
-# Estágio e acompanhamento — `/api/estagios` (Fase 4)
+# Estágio e acompanhamento — `/api/estagios` (Fases 4 e 5A)
 
 [← Guia da API](README.md)
 
@@ -29,7 +29,8 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 - `Falta o supervisor.`
 - `Falta o orientador.`
 - `Faltam as datas de início e fim.`
-- `Faltam as horas semanais e os dias de trabalho.`
+- `Falta o horário e os dias de trabalho.`
+- `Falta o local do estágio.` (não aparece nos estágios `REMOTO`)
 - `Documentos por validar: …`
 
 **Atrasado** (`atrasado: true`): ainda em preparação, a data de início já passou e há pendências.
@@ -38,9 +39,9 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 
 | Perfil | Estágios que vê | Pode fazer |
 |---|---|---|
-| ESTUDANTE | O seu | Registos, concluir tarefas, pedir interrupção |
-| EMPRESA | Os da sua empresa | Preparação, trocar supervisor, data de fim, pedir interrupção |
-| SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar e devolver registos, dias especiais, tarefas |
+| ESTUDANTE | O seu | "Cheguei"/"Saí", registos, concluir tarefas, pedir interrupção |
+| EMPRESA | Os da sua empresa | Preparação, horário, trocar supervisor, data de fim, pedir interrupção |
+| SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar, devolver e marcar falta, dias especiais, tarefas, horário |
 | ORIENTADOR | Aqueles em que é o orientador atual | Observações |
 | INSTITUICAO | Os dos estudantes da sua instituição | Orientador, interromper, responder a pedidos |
 | ADMIN | Todos | Só leitura |
@@ -56,6 +57,11 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
 | PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
 | PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso) |
+| PATCH | `/api/estagios/{id}/horario` | EMPRESA, SUPERVISOR (em curso) |
+| GET | `/api/estagios/{id}/presenca/hoje` | ESTUDANTE |
+| POST | `/api/estagios/{id}/presenca/entrada` · `/presenca/saida` | ESTUDANTE |
+| PUT | `/api/registos/{id}/saida` | ESTUDANTE (saída esquecida) |
+| POST | `/api/registos/{id}/falta` | SUPERVISOR |
 | PATCH | `/api/estagios/{id}/orientador` | INSTITUICAO |
 | POST | `/api/estagios/{id}/interromper` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/pedidos-interrupcao` | ESTUDANTE, EMPRESA · todos |
@@ -86,7 +92,10 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
   "vaga": { "id": 5, "nome": "Backend Java" }, "empresa": { "id": 2, "nome": "Tech Angola" },
   "supervisor": { "id": 12, "nome": "Carlos Supervisor" }, "orientador": null,
   "dataInicio": "2026-11-02", "dataFim": "2027-01-29", "inicioEfetivo": null,
-  "horasSemanais": 40, "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"],
+  "horasSemanais": 40.0, "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"],
+  "horaEntrada": "08:00:00", "horaSaida": "17:00:00", "pausaMinutos": 60,
+  "modalidade": "PRESENCIAL", "diasPresenciais": [],
+  "local": { "latitude": -8.8147, "longitude": 13.2302, "raioMetros": 300 },
   "atrasado": false, "pendencias": ["Falta o orientador."],
   "pedidoInterrupcaoAberto": false, "motivoInterrupcao": null
 }
@@ -94,18 +103,40 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 
 `inicioEfetivo` é o dia em que passou a `EM_CURSO`. Os dias anteriores nunca contam como faltas.
 
+`local` só aparece à empresa, ao supervisor, à coordenação e ao ADMIN; para o estudante e o orientador vem `null`. `horasSemanais` é calculado a partir do horário.
+
 ### `PUT /api/estagios/{id}/preparacao` — Preparar (empresa)
 
 Só em `EM_PREPARACAO`; pode repetir-se.
 
 ```json
 { "supervisorId": 12, "dataInicio": "2026-11-02", "dataFim": "2027-01-29",
-  "horasSemanais": 40, "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"] }
+  "diasTrabalho": ["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY"],
+  "horaEntrada": "08:00", "horaSaida": "17:00", "pausaMinutos": 60,
+  "modalidade": "HIBRIDO", "diasPresenciais": ["MONDAY","WEDNESDAY"],
+  "local": { "latitude": -8.8147, "longitude": 13.2302, "raioMetros": 300 } }
 ```
+
+| Campo | Regras |
+|---|---|
+| `horaEntrada`, `horaSaida` | `HH:mm`; a saída tem de ser depois da entrada |
+| `pausaMinutos` | 0 a 180; por omissão 60 |
+| `modalidade` | `PRESENCIAL`, `HIBRIDO` ou `REMOTO` |
+| `diasPresenciais` | Só em `HIBRIDO`: dias de trabalho em que a localização é verificada |
+| `local` | Obrigatório se não for `REMOTO`. O frontend escolhe o ponto num mapa. `raioMetros` de 100 a 2000 (por omissão 300) |
+
+**Horas** (Fase 5A):
+- **Horas semanais:** horas diárias × dias de trabalho, entre 4 e 60. As horas diárias são saída − entrada, menos a pausa **só se passar de 6 h**, que é a mesma regra do dia marcado. Por exemplo, 09:00–13:00 dá 4 h.
+- **Horas previstas do estágio** (horas diárias × dias de trabalho do período): têm de ser **pelo menos 80**, como manda o regulamento do INSUTEC.
 
 | Código | Mensagem |
 |---|---|
-| 400 | Campo em falta; `As horas semanais devem estar entre 4 e 40.`; `Indique pelo menos um dia de trabalho.` |
+| 400 | Campo em falta; `Indique pelo menos um dia de trabalho.`; `A pausa deve estar entre 0 e 180 minutos.`; raio ou coordenadas fora dos limites |
+| 422 | `A hora de saída tem de ser depois da hora de entrada.` |
+| 422 | `O horário dá 2,5 horas semanais; deve estar entre 4 e 60.` |
+| 422 | `O estágio prevê 40 horas; o mínimo é 80.` |
+| 422 | `O local do estágio é obrigatório para estágios presenciais ou híbridos.` |
+| 422 | `Indique os dias presenciais do estágio híbrido.` / `Os dias presenciais têm de ser dias de trabalho.` |
 | 422 | `Só é possível preparar um estágio em preparação.` |
 | 422 | `O supervisor tem de ser um supervisor ativo da sua empresa.` |
 | 422 | `A data de fim tem de ser depois da data de início.` |
@@ -120,6 +151,7 @@ Só em `EM_PREPARACAO`; pode repetir-se.
 | `PATCH /{id}/supervisor` (empresa) | `{ "supervisorId": 13 }` | Só em curso; o supervisor anterior deixa de ver o estágio |
 | `PATCH /{id}/data-fim` (empresa) | `{ "dataFim": "2027-02-28" }` | Só em curso; não antes de hoje (`A data de fim não pode ser anterior a hoje.`) |
 | `PATCH /{id}/orientador` (coordenação) | `{ "orientadorId": 5 }` | Em preparação ou em curso; orientador ativo da instituição do estudante |
+| `PATCH /{id}/horario` (empresa ou supervisor) | `{ "horaEntrada": "07:30", "horaSaida": "16:30", "pausaMinutos": 60 }` | Só em curso; vale para os dias seguintes (o dia em curso fica com o horário que tinha na entrada). Histórico: `"08:00–17:00 → 07:30–16:30"` |
 
 Fora do estado certo a resposta é 422 `Esta alteração não é possível no estado atual do estágio.` Cada alteração fica no histórico (`GET /{id}/historico`), com evento, origem, autor e detalhe (por exemplo `"Ana → Carlos"`).
 
@@ -141,9 +173,59 @@ Fora do estado certo a resposta é 422 `Esta alteração não é possível no es
 
 ---
 
+## Presença: "Cheguei" e "Saí" (Fase 5A)
+
+O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sempre do servidor.
+
+| Passo | Rota | O que acontece |
+|---|---|---|
+| Estado do dia | `GET /{id}/presenca/hoje` | `{ data, diaDeTrabalho, diaEspecial, registo }`. `registo` é null se ainda não entrou |
+| **Cheguei** | `POST /{id}/presenca/entrada` com `{ "latitude": -8.81, "longitude": 13.23, "precisaoMetros": 10 }` (tudo opcional) | Cria o registo do dia em **`ABERTO`**, com a hora de entrada e o horário em vigor copiado. Responde **201** |
+| **Saí** | `POST /{id}/presenca/saida` com `{ "atividades": "…", "tarefaIds": [7], "latitude": …, "longitude": …, "precisaoMetros": … }` | Fecha o registo: horas = saída − entrada (menos a pausa se passar de 6 h), arredondadas à meia hora **para baixo**, no máximo 12. Fica **`SUBMETIDO`** |
+| **Saída esquecida** | `PUT /api/registos/{id}/saida` com `{ "horaSaida": "17:00", "atividades": "…" }` | Só para um registo `ABERTO`, dentro do prazo de 3 dias. Fica com o aviso `SAIDA_MANUAL` |
+| **Não marcou nada** | `POST /{id}/registos` (registo tardio, abaixo) | Só para dias passados. Fica com o aviso `SEM_MARCACAO` |
+
+**Localização** (só no momento dos botões; não há seguimento):
+- **O que fica guardado:** as coordenadas e a distância ao local, **só nos dias presenciais**. Num dia remoto (ou num dia não presencial de um estágio híbrido), as coordenadas enviadas são descartadas.
+- **Quem as vê:** **só** o supervisor do estágio, a coordenação e o ADMIN. O estudante, a empresa e o orientador veem só os avisos (`entrada`/`saida` vêm `null`).
+
+**Avisos** (`avisos`) — **não bloqueiam nada**; quem decide é o supervisor:
+
+| Aviso | Quando |
+|---|---|
+| `ATRASO` | "Cheguei" depois da hora de entrada + 15 min (`app.estagios.tolerancia-minutos`), num dia de trabalho |
+| `SAIDA_ANTECIPADA` | "Saí" antes da hora de saída − 15 min |
+| `FORA_DO_LOCAL` | Entrada ou saída a mais do que o raio + a precisão do GPS (no máximo 100 m de margem), num dia presencial |
+| `SEM_LOCALIZACAO` | O estudante não autorizou a localização, num dia presencial |
+| `SAIDA_MANUAL` | Hora de saída escrita à mão |
+| `SEM_MARCACAO` | Registo tardio |
+
+**Dias presenciais:**
+- **Quais são:** todos os dias de trabalho em `PRESENCIAL`; os `diasPresenciais` em `HIBRIDO`; nenhum em `REMOTO`.
+- **Estágios da Fase 4 sem modalidade:** não são verificados.
+
+**Erros:**
+- 422 `O estágio não está em curso.`
+- 422 `Hoje não está dentro do período do estágio.`
+- 422 `Hoje está marcado como dia especial.`
+- 409 `Já marcou a entrada hoje.`
+- 422 `Ainda não marcou a entrada hoje.` (também numa "Saí" depois da meia-noite: o dia anterior fica `ABERTO` e completa-se com a saída manual)
+- 422 `Esteve menos de meia hora; não é possível fechar o dia.`
+- 422 `Só é possível registar a saída de um dia em aberto.`
+- 422 `A hora de saída tem de ser depois da entrada.`
+- 422 `A hora de saída não pode ser no futuro.` (saída esquecida)
+
+**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Cheguei" muda só as atividades e as tarefas; o campo `horas` é ignorado.
+
+**Limitação:** a localização do telemóvel pode ser falsificada por quem souber. A garantia final é o supervisor, que está no local.
+
+---
+
 ## Registo diário
 
-### `POST /api/estagios/{id}/registos` — Registar um dia (estudante)
+### `POST /api/estagios/{id}/registos` — Registo tardio (estudante)
+
+Desde a Fase 5A, serve só para **dias passados sem marcação**: para hoje dá 422 `Para hoje use a marcação de entrada e saída.` Fica com o aviso `SEM_MARCACAO`.
 
 ```json
 { "data": "2026-11-10", "atividades": "Implementei o ecrã de login.", "horas": 7.5, "tarefaIds": [7] }
@@ -191,6 +273,11 @@ Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta com
 - **Validar em lote:** `POST /api/estagios/{id}/registos/validar-lote`, com `{ "ids": [21, 22] }` (até 100).
   - É **tudo ou nada**: se algum id não for um registo submetido deste estágio, nenhum é validado.
   - O erro é 422 `Alguns registos não podem ser validados: 22, 99.`
+- **Marcar falta** (Fase 5A): `POST /api/registos/{id}/falta`, com `{ "motivo": "…5 a 1000…" }`.
+  - Num registo `ABERTO` ou `SUBMETIDO`, passa a **`FALTA`**: é definitivo, o estudante já não o altera, e o dia conta como falta **logo**, no resumo, sem esperar pelo prazo de 3 dias. As horas desse registo deixam de contar.
+  - Serve para quando o estudante registou um dia em que não esteve; antes, o supervisor só o podia devolver.
+  - **Erros:** num `VALIDADO` dá 422 `Um registo validado não pode ser marcado como falta.`; noutros estados, 422 `Só é possível marcar falta em registos em aberto ou submetidos.`
+- **Editar com `PUT /api/registos/{id}`** (estudante): um registo `ABERTO` dá 422 `Feche o dia com a saída.`; um `FALTA` dá 422 `Um registo marcado como falta não pode ser alterado.`
 
 ---
 
@@ -267,6 +354,9 @@ O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois di
 | `pontualidade` | Registos feitos no prazo ÷ total de registos, em % |
 | `horasPrevistas` | `horasSemanais × dias decorridos ÷ 7` |
 | `horasExtra` | Horas validadas em dias fora dos dias de trabalho |
+| `pontualidadeChegada` (5A) | Registos com "Cheguei" sem `ATRASO` ÷ registos com "Cheguei", em %; `null` sem entradas |
+| `avisos` (5A) | Número de registos com cada aviso (todos os tipos, 0 quando não há) |
+| `registos.faltas`, `registos.abertos` (5A) | Registos `FALTA` e `ABERTO`. Nenhum dos dois conta como presença |
 
 ## Como testar (resumo)
 

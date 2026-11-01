@@ -25,7 +25,8 @@ class PendenciasTest {
                 "Falta o supervisor.",
                 "Falta o orientador.",
                 "Faltam as datas de início e fim.",
-                "Faltam as horas semanais e os dias de trabalho.",
+                "Falta o horário e os dias de trabalho.",
+                "Falta o local do estágio.",
                 "Documentos por validar: BI, Declaração com notas, Frequência");
     }
 
@@ -46,5 +47,21 @@ class PendenciasTest {
 
         e.setEstado(EstadoEstagio.EM_CURSO);
         assertThat(Pendencias.atrasado(e, pendentes, LocalDate.of(2026, 11, 3))).isFalse();
+    }
+
+    @Test
+    void remotoSemLocalNaoTemPendenciaDeLocal() {
+        Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO);
+        e.setLocal(null);
+        assertThat(Pendencias.de(e, VALIDADOS)).isEmpty();
+    }
+
+    @Test
+    void estagioDaFase4SemHorarioPrecisaDoHorario() {
+        Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.setHoraEntrada(null);
+        e.setHoraSaida(null);
+        assertThat(Pendencias.de(e, VALIDADOS)).containsExactly("Falta o horário e os dias de trabalho.");
     }
 }

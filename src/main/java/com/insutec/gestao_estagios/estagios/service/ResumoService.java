@@ -42,13 +42,18 @@ public class ResumoService {
 
     @Transactional(readOnly = true)
     public ResumoResponse resumo(Long estagioId, Authentication autor) {
-        Estagio e = acesso.paraLeitura(estagioId, autor);
+        return calcular(acesso.paraLeitura(estagioId, autor));
+    }
+
+    /** Sem verificação de acesso: quem chama já a fez (ex.: ficha da avaliação). */
+    @Transactional(readOnly = true)
+    public ResumoResponse calcular(Estagio e) {
         ResumoEstagio.Dados dados = new ResumoEstagio.Dados(
                 e.getInicioEfetivo(),
                 e.getDataFim(),
                 e.getInterrompidoEm(),
                 e.getDiasTrabalho(),
-                e.getHorasSemanais() == null ? 0 : e.getHorasSemanais(),
+                e.getHorasSemanais() == null ? java.math.BigDecimal.ZERO : e.getHorasSemanais(),
                 registoRepository.findByEstagio_Id(e.getId()),
                 diaRepository.findByEstagio_IdOrderByData(e.getId()),
                 tarefaRepository.findByEstagio_IdOrderByDataPrevista(e.getId()),
