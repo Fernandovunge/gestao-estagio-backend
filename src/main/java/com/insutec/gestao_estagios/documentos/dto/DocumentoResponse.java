@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.documentos.dto;
 
 import com.insutec.gestao_estagios.documentos.entity.DocumentoEstudante;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.OrigemValidacao;
 import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
 
 import java.time.Instant;
@@ -14,7 +15,8 @@ public record DocumentoResponse(
         String motivoRejeicao,
         Instant submetidoEm,
         Instant validadoEm,
-        FicheiroResponse ficheiro
+        FicheiroResponse ficheiro,
+        OrigemValidacao origemValidacao
 ) {
     public static DocumentoResponse de(DocumentoEstudante doc) {
         return doc == null ? null : new DocumentoResponse(
@@ -25,6 +27,7 @@ public record DocumentoResponse(
                 doc.getMotivoRejeicao(),
                 doc.getSubmetidoEm(),
                 doc.getValidadoEm(),
-                FicheiroResponse.de(doc.getFicheiro()));
+                FicheiroResponse.de(doc.getFicheiro()),
+                doc.getOrigemValidacao());
     }
 }

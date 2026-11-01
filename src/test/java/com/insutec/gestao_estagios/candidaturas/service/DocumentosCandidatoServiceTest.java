@@ -100,6 +100,18 @@ class DocumentosCandidatoServiceTest {
     }
 
     @Test
+    void indicaQueODocumentoFoiEmitidoPeloInsutec() {
+        DocumentoEstudante declaracao = doc(6, estudante, "Declaração com notas", true, true, EstadoDocumento.VALIDADO);
+        declaracao.getTipoDocumento().setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        when(documentoRepository.findByEstudante_Id(10L)).thenReturn(List.of(declaracao));
+
+        List<DocumentoVisivelResponse> lista = servico.listar(1L, rh);
+
+        assertThat(lista).extracting(DocumentoVisivelResponse::tipoNome).containsExactly("Declaração com notas");
+        assertThat(lista.get(0).origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+    }
+
+    @Test
     void ficheiroDeDocumentoVisivelEhDevolvido() {
         doc(1, estudante, "Declaração com notas", true, true, EstadoDocumento.VALIDADO);
 

@@ -211,6 +211,13 @@ Só contam os tipos **ativos**.
 - **Fase 2** (candidaturas) vai exigir `podeCandidatar = true`.
 - **Fase 4** (início do estágio) vai exigir `documentosValidados = true`.
 
+## 4.5.1 Declarações do INSUTEC e tipos sem validação (Fase 3)
+
+1. A coordenação marca o tipo como **emitido pelo INSUTEC** (`origem = INSTITUICAO`) ou do estudante, e diz se exige validação (o do INSUTEC nunca exige).
+2. O estudante envia o PDF como os outros. Num tipo sem validação fica logo `VALIDADO` (`origemValidacao = DISPENSADA`): conta para a candidatura e para o início do estágio, e não entra na fila.
+3. Enquanto não tiver estágio, o estudante pode substituir ou apagar estes documentos.
+4. Quando se candidata, a empresa vê os documentos visíveis; os do INSUTEC aparecem com o rótulo "Emitido pelo INSUTEC".
+
 ## 4.6 Vaga: ciclo de vida
 
 ```mermaid

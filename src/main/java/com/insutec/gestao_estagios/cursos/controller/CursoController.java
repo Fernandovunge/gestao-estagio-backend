@@ -22,8 +22,8 @@ public class CursoController {
     }
 
     @GetMapping
-    public List<CursoResponse> listar(Authentication autenticacao) {
-        return cursoService.listar(autenticacao);
+    public List<CursoResponse> listar(@RequestParam(defaultValue = "false") boolean todos, Authentication autenticacao) {
+        return cursoService.listar(autenticacao, todos);
     }
 
     @PostMapping

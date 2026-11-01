@@ -168,10 +168,10 @@ O limite de lugares garante que qualquer oferta pode mesmo ser confirmada.
 
 - `GET /{id}/candidato`: o perfil completo (competências, idiomas, completude, CV), **sem** a situação documental.
 - `GET /{id}/candidato/cv`: o PDF do CV.
-- `GET /{id}/candidato/documentos`: os documentos dos tipos marcados pela coordenação como **visíveis para a empresa**, por exemplo as declarações de frequência e de notas. Só aparecem tipos ativos, e nunca documentos rejeitados. Cada item mostra o estado (`PENDENTE` ou `VALIDADO`), para a empresa saber se a escola já o validou.
+- `GET /{id}/candidato/documentos`: os documentos dos tipos marcados pela coordenação como **visíveis para a empresa**, por exemplo as declarações de frequência e de notas. Só aparecem tipos ativos e documentos já submetidos pelo estudante (`PENDENTE` ou `VALIDADO`): nunca rejeitados, nem declarações do INSUTEC ainda por confirmar ou contestadas. Cada item mostra o estado, para a empresa saber se a escola já o validou, e a `origem` (`INSTITUICAO` = emitido pelo INSUTEC, carregado pela coordenação).
 
 ```json
-[ { "documentoId": 7, "tipoNome": "Declaração com notas", "estado": "VALIDADO", "submetidoEm": "2026-10-20T08:00:00Z" } ]
+[ { "documentoId": 7, "tipoNome": "Declaração com notas", "estado": "VALIDADO", "submetidoEm": "2026-10-20T08:00:00Z", "origem": "INSTITUICAO" } ]
 ```
 
 Pedir o ficheiro de um documento que não é visível para a empresa dá **404** "Documento não encontrado.".
