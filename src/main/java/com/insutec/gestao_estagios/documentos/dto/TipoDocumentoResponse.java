@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.documentos.dto;
 
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
 
 public record TipoDocumentoResponse(
@@ -9,7 +10,9 @@ public record TipoDocumentoResponse(
         boolean obrigatorio,
         boolean permiteValidacaoAutomatica,
         boolean visivelParaEmpresa,
-        boolean ativo
+        boolean ativo,
+        OrigemDocumento origem,
+        boolean exigeValidacao
 ) {
     public static TipoDocumentoResponse de(TipoDocumento tipo) {
         return new TipoDocumentoResponse(
@@ -17,6 +20,8 @@ public record TipoDocumentoResponse(
                 Boolean.TRUE.equals(tipo.getObrigatorio()),
                 Boolean.TRUE.equals(tipo.getPermiteValidacaoAutomatica()),
                 Boolean.TRUE.equals(tipo.getVisivelParaEmpresa()),
-                Boolean.TRUE.equals(tipo.getAtivo()));
+                Boolean.TRUE.equals(tipo.getAtivo()),
+                tipo.getOrigem(),
+                Boolean.TRUE.equals(tipo.getExigeValidacao()));
     }
 }

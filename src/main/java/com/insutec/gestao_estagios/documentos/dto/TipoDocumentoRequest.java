@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.documentos.dto;
 
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,6 +19,10 @@ public record TipoDocumentoRequest(
 
         // A empresa vê este tipo de documento dos seus candidatos.
         // Omitido: false ao criar; mantém o valor atual ao editar.
-        Boolean visivelParaEmpresa
+        Boolean visivelParaEmpresa,
+        // Omitida: ESTUDANTE ao criar; mantém a atual ao editar.
+        OrigemDocumento origem,
+        // Só para origem ESTUDANTE. Omitido: true ao criar; mantém o valor atual ao editar.
+        Boolean exigeValidacao
 ) {
 }

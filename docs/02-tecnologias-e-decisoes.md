@@ -132,6 +132,13 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Controlo de versão otimista no documento (`versao`, migration V10)** | Se um reenvio do estudante e uma validação acontecerem ao mesmo tempo, o segundo falha com 409 em vez de se sobrepor em silêncio. |
 | **Documento validado não pode ser substituído nem apagado pelo estudante** | Evita trocar o ficheiro depois de aprovado. Para corrigir, a coordenação rejeita-o primeiro (reabre-o). |
 
+### Documentos institucionais e painel (Fase 3)
+
+- **Declarações do INSUTEC enviadas pelo estudante, sem validação:** a declaração de frequência e a declaração com notas são enviadas pelo estudante e ficam logo entregues; a empresa vê-as com o rótulo "Emitido pelo INSUTEC". Porquê: validar um documento que a própria instituição emitiu era trabalho repetido, e pôr a coordenação a carregá-lo (com confirmação do estudante) acrescentava passos sem ganho claro. (Decisão de 2026-11-01; substituiu a do carregamento pela coordenação, que não chegou ao `main`.)
+- **Validação configurável por tipo:** o BI (do estudante) conta como entregue sem validação; só a carta de recomendação passa pela fila. Porquê: a fila fica com o que precisa mesmo de ser visto.
+- **Calendário do ano letivo informativo:** as etapas servem o painel; ainda não bloqueiam ações.
+- **Painel num só pedido com consultas agregadas:** nada de um pedido por estudante; um teste de integração corre cada consulta na base real.
+
 ### Organização do código
 
 | Decisão | Porquê |

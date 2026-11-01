@@ -74,7 +74,7 @@ class TipoDocumentoServiceTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> tipoService.criar(
-                new TipoDocumentoRequest(" Declaração com notas ", null, true, null), coordenacao))
+                new TipoDocumentoRequest(" Declaração com notas ", null, true, null, null, null), coordenacao))
                 .isInstanceOf(RecursoDuplicadoException.class);
     }
 
@@ -85,7 +85,7 @@ class TipoDocumentoServiceTest {
         when(tipoRepository.save(org.mockito.ArgumentMatchers.any(TipoDocumento.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
 
-        TipoDocumentoResponse r = tipoService.criar(new TipoDocumentoRequest("BI", null, true, null), coordenacao);
+        TipoDocumentoResponse r = tipoService.criar(new TipoDocumentoRequest("BI", null, true, null, null, null), coordenacao);
 
         assertThat(r.visivelParaEmpresa()).isFalse();
     }
@@ -100,7 +100,7 @@ class TipoDocumentoServiceTest {
         when(tipoRepository.save(notas)).thenReturn(notas);
 
         TipoDocumentoResponse r = tipoService.atualizar(2L,
-                new TipoDocumentoRequest("Declaração com notas", "Nova descrição", true, null), coordenacao);
+                new TipoDocumentoRequest("Declaração com notas", "Nova descrição", true, null, null, null), coordenacao);
 
         assertThat(r.visivelParaEmpresa()).isTrue();
         assertThat(r.descricao()).isEqualTo("Nova descrição");
@@ -116,7 +116,49 @@ class TipoDocumentoServiceTest {
         when(tipoRepository.save(notas)).thenReturn(notas);
 
         assertThat(tipoService.atualizar(2L,
-                new TipoDocumentoRequest("Declaração com notas", null, true, false), coordenacao)
+                new TipoDocumentoRequest("Declaração com notas", null, true, false, null, null), coordenacao)
                 .visivelParaEmpresa()).isFalse();
+    }
+
+    @Test
+    void criarSemOrigemFicaEstudanteComValidacao() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.save(org.mockito.ArgumentMatchers.any(TipoDocumento.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        TipoDocumentoResponse r = tipoService.criar(
+                new TipoDocumentoRequest("Carta", null, false, null, null, null), coordenacao);
+
+        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.ESTUDANTE);
+        assertThat(r.exigeValidacao()).isTrue();
+    }
+
+    @Test
+    void criarInstitucionalGuardaExigeValidacaoFalse() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.save(org.mockito.ArgumentMatchers.any(TipoDocumento.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        TipoDocumentoResponse r = tipoService.criar(new TipoDocumentoRequest("Declaração com notas", null, true, true,
+                com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, true), coordenacao);
+
+        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        assertThat(r.exigeValidacao()).isFalse();
+    }
+
+    @Test
+    void mudarOrigemPermite() {
+        Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+        TipoDocumento notas = tipo(2, "Declaração com notas", true, true, insutec);
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        when(tipoRepository.findByIdAndInstituicao_Id(2L, 1L)).thenReturn(java.util.Optional.of(notas));
+        when(tipoRepository.save(notas)).thenReturn(notas);
+
+        TipoDocumentoResponse r = tipoService.atualizar(2L, new TipoDocumentoRequest("Declaração com notas", null, true, null,
+                com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, null), coordenacao);
+
+        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
     }
 }

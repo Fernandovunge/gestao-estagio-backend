@@ -40,9 +40,20 @@ Estados e regras completas em [4. Fluxos](../04-fluxos.md#45-documentos-envio-va
   "obrigatorio": true,
   "permiteValidacaoAutomatica": false,
   "visivelParaEmpresa": true,
-  "ativo": true
+  "ativo": true,
+  "origem": "INSTITUICAO",
+  "exigeValidacao": false
 }
 ```
+
+**Origem e validação** (Fase 3 — ver a Parte 4):
+
+| Campo | Valores | Significado |
+|---|---|---|
+| `origem` | `ESTUDANTE` (por omissão) · `INSTITUICAO` | Quem emitiu o documento. `INSTITUICAO` = emitido pelo INSUTEC (rótulo para a empresa); quem envia é sempre o estudante |
+| `exigeValidacao` | `true` (por omissão) · `false` | `false`: o documento conta como validado assim que o estudante o envia (ex.: BI). Para `INSTITUICAO` é sempre `false` |
+
+No `POST`/`PUT`, os dois campos são opcionais (omitidos: valores por omissão ao criar; mantém-se o atual ao editar).
 
 `permiteValidacaoAutomatica` existe para a futura verificação por IA e está sempre `false` por agora.
 
@@ -283,6 +294,17 @@ Cada decisão (validar ou rejeitar) regista quem decidiu, quando, e a origem `MA
 
 ---
 
+## Parte 4 — Declarações do INSUTEC e tipos sem validação (Fase 3)
+
+> Decisão de 2026-11-01: as declarações do INSUTEC são **enviadas pelo estudante**, sem validação. A versão anterior (a coordenação carregava e o estudante confirmava) foi retirada antes de chegar ao `main`.
+
+- **Tipo sem validação** (`exigeValidacao = false`, por exemplo o BI): o envio fica logo `VALIDADO` com `origemValidacao = DISPENSADA` e **não entra na fila** de validação. Conta como entregue (candidatura) e como validado (início do estágio).
+- **Declaração do INSUTEC** (`origem = INSTITUICAO`, por exemplo a declaração de frequência ou com notas): é um tipo sem validação (`exigeValidacao` é sempre `false`). A `origem` é só um **rótulo**: a empresa vê-a como "Emitido pelo INSUTEC" nos documentos do candidato (`origem` em `GET /api/candidaturas/{id}/candidato/documentos`).
+- O estudante pode **substituir ou apagar** um documento sem validação enquanto não tiver um estágio (que não tenha sido interrompido): **422** `Já tem um estágio; contacte a coordenação para alterar este documento.`
+- `GET /api/estudantes/me/documentos` devolve em cada tipo `origem` e `exigeValidacao`; o documento traz `origemValidacao`.
+
+---
+
 ## Como testar (percurso completo)
 
 1. **Coordenação:** criar dois tipos obrigatórios ("Declaração de frequência", "Declaração com notas").
@@ -296,3 +318,5 @@ Cada decisão (validar ou rejeitar) regista quem decidiu, quando, e a origem `MA
 9. **Estudante:** reenviar o rejeitado → volta a PENDENTE.
 10. **Coordenação:** validar com o `ficheiroId` **antigo** → ignorado ("substituído entretanto"); com o novo → validado.
 11. **Estudante:** `GET /me/perfil` → `documentosValidados: true`.
+
+Percurso das declarações do INSUTEC: `bash scripts/e2e-fase3a.sh`.

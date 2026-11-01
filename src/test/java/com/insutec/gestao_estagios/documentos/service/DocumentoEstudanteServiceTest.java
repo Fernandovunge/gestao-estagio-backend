@@ -47,6 +47,7 @@ class DocumentoEstudanteServiceTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
     @InjectMocks private DocumentoEstudanteService servico;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -180,5 +181,87 @@ class DocumentoEstudanteServiceTest {
         assertThat(lista.get(0).documento().estado()).isEqualTo(EstadoDocumento.PENDENTE);
         assertThat(lista.get(1).documento()).isNull();
         assertThat(lista.get(1).obrigatorio()).isFalse();
+    }
+
+    // ---- Fase 3: tipos sem validação e documentos do INSUTEC (enviados pelo estudante, sem validação) ----
+
+
+    private void semValidacao() {
+        frequencia.setExigeValidacao(false);
+    }
+
+    private void institucional() {
+        frequencia.setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        frequencia.setExigeValidacao(false);
+    }
+
+    @Test
+    void enviarTipoSemValidacaoFicaValidadoDispensado() {
+        semValidacao();
+        when(armazenamento.guardarPdf(pdf, "documentos", estudante.getUsuario())).thenReturn(ficheiro(1));
+
+        servico.enviar(aluno, 5L, pdf);
+
+        org.mockito.ArgumentCaptor<DocumentoEstudante> c = org.mockito.ArgumentCaptor.forClass(DocumentoEstudante.class);
+        verify(documentoRepository).save(c.capture());
+        assertThat(c.getValue().getEstado()).isEqualTo(EstadoDocumento.VALIDADO);
+        assertThat(c.getValue().getOrigemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.DISPENSADA);
+        assertThat(c.getValue().getValidadoEm()).isNotNull();
+        assertThat(c.getValue().getValidadoPor()).isNull();
+    }
+
+    @Test
+    void substituirTipoSemValidacaoJaValidadoPermite() {
+        semValidacao();
+        documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+        when(armazenamento.guardarPdf(pdf, "documentos", estudante.getUsuario())).thenReturn(ficheiro(2));
+
+        servico.enviar(aluno, 5L, pdf);
+
+        verify(armazenamento).apagar(org.mockito.ArgumentMatchers.argThat(f -> f.getId() == 1L));
+    }
+
+    @Test
+    void apagarTipoSemValidacaoPermite() {
+        semValidacao();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+
+        servico.apagar(aluno, 5L);
+
+        verify(documentoRepository).delete(doc);
+    }
+
+    @Test
+    void substituirTipoSemValidacaoComEstagioDa422() {
+        semValidacao();
+        documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+        when(estagioRepository.existsByEstudante_IdAndEstadoNot(10L,
+                com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)).thenReturn(true);
+
+        assertThatThrownBy(() -> servico.enviar(aluno, 5L, pdf))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Já tem um estágio; contacte a coordenação para alterar este documento.");
+        verify(armazenamento, never()).guardarPdf(any(), any(), any());
+    }
+
+    @Test
+    void enviarTipoInstitucionalFicaEntregueSemValidacao() {
+        institucional();
+        when(armazenamento.guardarPdf(pdf, "documentos", estudante.getUsuario())).thenReturn(ficheiro(1));
+
+        DocumentoResponse resposta = servico.enviar(aluno, 5L, pdf);
+
+        assertThat(resposta.estado()).isEqualTo(EstadoDocumento.VALIDADO);
+        assertThat(resposta.origemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.DISPENSADA);
+    }
+
+    @Test
+    void apagarTipoInstitucionalPermite() {
+        institucional();
+        DocumentoEstudante doc = documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
+
+        servico.apagar(aluno, 5L);
+
+        verify(documentoRepository).delete(doc);
     }
 }
