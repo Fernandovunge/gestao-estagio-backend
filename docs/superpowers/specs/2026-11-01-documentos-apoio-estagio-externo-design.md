@@ -1,6 +1,6 @@
 # Documentos de apoio e estágio externo
 
-**Data:** 2026-11-01 · **Estado:** proposto (decisões tomadas em conversa) · **Migração:** V13
+**Data:** 2026-11-01 · **Estado:** aprovado pelo utilizador (2026-11-01) · **Migração:** V13
 
 ## Objetivo
 
@@ -83,7 +83,8 @@ Estudante: pedido (empresa + NIF + comprovativo + horário da empresa)
 Regras:
 - Um estudante só tem um pedido `PENDENTE` de cada vez. Não pode pedir se já tiver um estágio que não esteja interrompido: **422** `Já tem um estágio.`
 - **Não passa pelas candidaturas:** com um pedido `PENDENTE` ou `APROVADO`, o estudante não se pode candidatar a vagas: **422** `Tem um estágio externo em curso ou por aprovar.` Na **aprovação**, as candidaturas ativas que ainda tenha são retiradas, com o histórico `Retirada: o estudante tem um estágio externo.` (Se o pedido for rejeitado, as candidaturas continuam.)
-- O estudante pode **cancelar** o pedido enquanto estiver `PENDENTE`.
+- **Também não vê as vagas:** com um pedido `PENDENTE` ou `APROVADO`, as rotas de vagas e recomendações do estudante (`GET /api/vagas…` com o papel ESTUDANTE) respondem **422** com a mesma mensagem, e `GET /api/me` traz `estagioExterno: { "estado": "PENDENTE" | "APROVADO" }` para o frontend esconder "Vagas" e "Candidaturas" do menu.
+- O estudante pode **cancelar** o pedido enquanto estiver `PENDENTE` (e volta a ver as vagas).
 - Rejeitado: o estudante vê o motivo e pode fazer um pedido novo.
 - **NIF de empresa registada:** o pedido segue, mas a coordenação vê o aviso `Esta empresa já está registada no sistema (Nome).`
 - Os documentos obrigatórios continuam a contar: o estágio só começa com eles validados, como hoje.
@@ -136,7 +137,7 @@ As rotas atuais do diário, das tarefas e da ficha passam a aceitar o orientador
 ## Frontend (entregas seguintes)
 
 - **Coordenação:** página "Documentos de apoio" (publicar, editar destinatários, substituir, retirar); fila "Estágios externos" (comprovativo, aviso do NIF, aprovar com orientador, rejeitar).
-- **Estudante:** "Documentos de apoio" (ver/descarregar); "Estágio externo" (pedido com o comprovativo e o horário; estado do pedido); no estágio, enviar a ficha assinada.
+- **Estudante:** "Documentos de apoio" (ver/descarregar); com estágio externo, sem "Vagas" nem "Candidaturas" no menu; "Estágio externo" (pedido com o comprovativo e o horário; estado do pedido); no estágio, enviar a ficha assinada.
 - **Orientador e supervisor:** os documentos de apoio entram quando as suas áreas existirem no frontend.
 
 ## Testes
