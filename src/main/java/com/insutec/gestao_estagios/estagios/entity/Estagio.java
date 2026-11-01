@@ -19,7 +19,7 @@ import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.Set;
 
-/** Estágio nascido de uma candidatura confirmada (spec da Fase 4). */
+/** Estágio nascido de uma candidatura confirmada (spec da Fase 4) ou de um pedido de estágio externo aprovado. */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -31,17 +31,31 @@ public class Estagio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "candidatura_id", nullable = false, unique = true)
+    /** Nulo num estágio externo. */
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "candidatura_id", unique = true)
     private Candidatura candidatura;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "estudante_id", nullable = false)
     private Estudante estudante;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "vaga_id", nullable = false)
+    /** Nula num estágio externo. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vaga_id")
     private Vaga vaga;
+
+    /** Numa empresa fora do sistema: o orientador faz o papel da empresa (spec 2026-11-01). */
+    @Column(nullable = false)
+    private boolean externo;
+
+    /** Só no externo: quando o orientador confirmou o horário da empresa. */
+    @Column(name = "horario_confirmado_em")
+    private Instant horarioConfirmadoEm;
+
+    /** Só no externo: dias e horas do acompanhamento do orientador, ex.: "MONDAY,WEDNESDAY 17:00-18:00". */
+    @Column(length = 200)
+    private String acompanhamento;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "empresa_id", nullable = false)

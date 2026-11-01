@@ -35,5 +35,9 @@ public record EstagioResponse(
         boolean atrasado,
         List<String> pendencias,
         boolean pedidoInterrupcaoAberto,
-        String motivoInterrupcao) {
+        String motivoInterrupcao,
+        /** Estágio numa empresa fora do sistema (sem vaga; o orientador faz o papel da empresa). */
+        boolean externo,
+        java.time.Instant horarioConfirmadoEm,
+        String acompanhamento) {
 }

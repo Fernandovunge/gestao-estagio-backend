@@ -1,0 +1,35 @@
+package com.insutec.gestao_estagios.externos.repository;
+
+import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
+import com.insutec.gestao_estagios.externos.entity.PedidoEstagioExterno;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEstagioExterno, Long> {
+
+    boolean existsByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoPedidoExterno> estados);
+
+    Optional<PedidoEstagioExterno> findFirstByEstudante_IdAndEstadoInOrderByCriadoEmDesc(
+            Long estudanteId, Collection<EstadoPedidoExterno> estados);
+
+    List<PedidoEstagioExterno> findByEstudante_IdOrderByCriadoEmDesc(Long estudanteId);
+
+    /** Pedidos da instituição, os mais antigos primeiro (fila); estado opcional. */
+    @Query("""
+            select p from PedidoEstagioExterno p
+            where p.estudante.instituicao.id = :instituicaoId and (:estado is null or p.estado = :estado)
+            order by p.criadoEm asc""")
+    Page<PedidoEstagioExterno> daInstituicao(Long instituicaoId, EstadoPedidoExterno estado, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from PedidoEstagioExterno p where p.id = :id")
+    Optional<PedidoEstagioExterno> findByIdParaAtualizar(Long id);
+}

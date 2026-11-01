@@ -38,4 +38,15 @@ class ConsultasPainelTest {
             assertThat(consultas.estagiosPorCurso(1L, de, ate)).isNotNull();
         }).doesNotThrowAnyException();
     }
+
+    @Autowired private jakarta.persistence.EntityManager em;
+
+    @Test
+    void empresasExternasNaoContam() {
+        long antes = consultas.empresas();
+        em.createNativeQuery("""
+                insert into empresa (nome, nif, email_contacto, estado_aprovacao, conta_ativa)
+                values ('Externa Lda', '999000111', 'x@externa.ao', 'EXTERNA', false)""").executeUpdate();
+        assertThat(consultas.empresas()).isEqualTo(antes);
+    }
 }

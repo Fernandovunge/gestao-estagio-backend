@@ -88,6 +88,16 @@ public final class CenarioEstagio {
         return e;
     }
 
+    /** Estágio externo (sem vaga nem candidatura), orientador 30, horário seg–sex 09:00–17:00 por confirmar. */
+    public static Estagio estagioExterno(long id) {
+        Estagio e = estagioPronto(id, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 4, 30));
+        e.setVaga(null);
+        e.setSupervisor(null);
+        e.setExterno(true);
+        e.setHoraEntrada(java.time.LocalTime.of(9, 0));
+        return e;
+    }
+
     /** Estágio pronto: supervisor 20, orientador 30, datas, 40 h, seg–sex. */
     public static Estagio estagioPronto(long id, LocalDate inicio, LocalDate fim) {
         Estagio e = estagio(id);

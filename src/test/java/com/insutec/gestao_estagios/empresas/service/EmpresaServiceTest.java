@@ -191,4 +191,17 @@ class EmpresaServiceTest {
         assertThat(empresa.getContaAtiva()).isTrue();
         assertThat(responsavel.getContaAtiva()).isFalse();
     }
+
+    @Test
+    void listarEmpresasNaoMostraAsExternas() {
+        org.springframework.data.domain.Pageable pagina = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(empresaRepository.findByEstadoAprovacaoNot(
+                com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, pagina))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+
+        empresaService.listarEmpresas(pagina);
+
+        verify(empresaRepository).findByEstadoAprovacaoNot(
+                com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, pagina);
+    }
 }

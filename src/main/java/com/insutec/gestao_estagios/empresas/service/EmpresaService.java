@@ -708,7 +708,8 @@ public class EmpresaService {
     public Page<EmpresaResponse> listarEmpresas(
             Pageable pageable) {
 
-        return empresaRepository.findAll(pageable)
+        // As empresas dos estágios externos não são parceiras.
+        return empresaRepository.findByEstadoAprovacaoNot(EstadoAprovacaoEmpresa.EXTERNA, pageable)
                 .map(this::converterParaResponse);
     }
 

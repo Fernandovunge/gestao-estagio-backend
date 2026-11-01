@@ -27,5 +27,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
             Pageable pageable
     );
 
+    Page<Empresa> findByEstadoAprovacaoNot(
+            com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa estado,
+            Pageable pageable
+    );
+
     boolean existsByEmailContacto(String email);
 }
