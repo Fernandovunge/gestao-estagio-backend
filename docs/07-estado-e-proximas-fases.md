@@ -1,6 +1,6 @@
 # 7. Estado, limitações e próximas fases
 
-## 7.1 Estado atual (2026-10-29)
+## 7.1 Estado atual (2026-11-01)
 
 | Fase | Estado | Entregue |
 |---|---|---|
@@ -10,6 +10,7 @@
 | 3 — Compatibilidade (IA) | ✅ | Serviço Python `gestao-estagios-ia` (vetores com sentence-transformers, texto do CV com pypdf); migration V13 (pgvector `vetor_ia`, competências e cursos-alvo da vaga, `aceitaDeslocar`); vetores em segundo plano; compatibilidade em 4 componentes explicada; recomendações; ordenação dos candidatos; 325 testes unitários + 24 em Python; e2e `scripts/e2e-fase3.sh` |
 | Segurança do login | ✅ | Migration V14; bloqueio de 15 min após 5 falhas (por identificador, também inexistente); limite de 20 pedidos/min por IP (429); senha de 12+ para ADMIN e coordenação; registo de acessos para o ADMIN (`/api/seguranca/acessos`, 180 dias); e2e `scripts/e2e-seguranca.sh` |
 | 4 — Estágio | ✅ | Migrations V15 e V16; estágio criado na confirmação; preparação (empresa) e orientador (coordenação); início e conclusão automáticos; registo diário com prazos, devolução e validação em lote; dias especiais; tarefas com conclusão por silêncio; observações do orientador; interrupção e pedidos; resumo com indicadores; 482 testes unitários; e2e `scripts/e2e-fase4.sh` |
+| Coordenação (frontend Fase 3 A) | ✅ | Migrations V17 e V18; tipo de documento com `origem` (rótulo "Emitido pelo INSUTEC") e `exigeValidacao` (sem validação = `DISPENSADA`, fica logo entregue); declarações do INSUTEC enviadas pelo estudante; calendário do ano letivo (cinco etapas, etapa atual); resumo do painel da coordenação; cursos inativos (`?todos=true`); e2e `scripts/e2e-fase3a.sh` |
 | 5A — Presença | ✅ | Migration V19; horário, modalidade e local definidos pela empresa (mínimo 80 h previstas); "Cheguei"/"Saí" com a hora do servidor e a localização; avisos (atraso, saída antecipada, fora do local, sem localização, saída manual, sem marcação); "Marcar falta"; pontualidade de chegada no resumo; 542 testes unitários; e2e `scripts/e2e-fase5a.sh` |
 | 5B — Avaliação | ✅ | Migration V20; avaliação segundo o regulamento do INSUTEC: ficha oficial da empresa (8 critérios 1–5, sugestões de assiduidade e pontualidade com prova), relatório final em PDF (intercalar opcional), critérios a)–g) pelo orientador + h) = ficha × 4, fecho por regras (80 h, prazos, sem ficha, sem relatório), reabertura pela coordenação; 606 testes unitários; e2e `scripts/e2e-fase5b.sh` |
 
@@ -66,6 +67,8 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
+| Migrações em português | Reescrever V1–V20 de raiz, tudo em português e com tabelas no singular; recriar as bases (dados de teste) | — (aprovado 2026-11-01) |
+| Documentos de apoio e estágio externo | Documentos da coordenação (PDF/Word, destinatários por documento); estágio em empresa fora do sistema (comprovativo + NIF, aprovação da coordenação, orientador + ficha em PDF) | Especificação por escrever |
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
 
@@ -76,7 +79,8 @@ O frontend tem documentação própria em `../gestao-estagios-fd/docs/`. Estado:
 | Fase do frontend | Estado | Entregue |
 |---|---|---|
 | 1 — Autenticação e fundações | ✅ (2026-10-28) | Angular 22 (Node 22.23.4), CSS próprio + CDK, visual institucional; login, primeiro acesso, alterar senha, registo e ativação de empresa (`/ativar-conta?token=` — o link que este backend gera), casca com menu por papel, página inicial provisória, 404; 94 testes |
-| 2 — Estudante | Próxima | Perfil, documentos, vagas recomendadas, candidaturas e resposta a ofertas |
-| 3 — Coordenação/Admin, 4 — Empresa | Planeadas | — |
+| 2 — Estudante | ✅ (A 2026-10-29, B 2026-10-30) | **A:** O meu processo (carimbo e pendências), O meu perfil (ficha + painel lateral; idiomas, competências, CV), Documentos (lista de verificação, envio, rejeição com motivo); regra dos 12 caracteres para gestão e 429. **B:** Vagas (recomendadas com a compatibilidade explicada, todas, pesquisa e filtro locais, candidatar-se), Candidaturas (próximo passo, aceitar/recusar/desistir, histórico, entrevista em `.ics`), pendências da oferta e da entrevista e carimbo "Estágio confirmado"; 240 testes |
+| 3 — Coordenação/Admin | A ✅ (2026-11-01) · B e C por fazer | **A:** painel pelas etapas do ano letivo, validar cartas (V/R), estudantes (lista, registo com ficha de acesso, ficha), cursos, tipos de documento e ano letivo; tema azul do INSUTEC; 324 testes. **B:** empresas e ADMIN. **C:** orientadores, estágios, candidaturas |
+| 4 — Empresa | Planeada | — |
 
 Ao concluir cada fase, atualizar esta página e o histórico em [README.md](README.md#histórico-de-alterações).
