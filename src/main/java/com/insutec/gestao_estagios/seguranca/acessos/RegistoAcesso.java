@@ -33,7 +33,7 @@ public class RegistoAcesso {
     @Column(length = 45)
     private String ip;
 
-    @Column(name = "user_agent", length = 300)
+    @Column(name = "navegador", length = 300)
     private String userAgent;
 
     @Column(name = "criado_em", nullable = false)

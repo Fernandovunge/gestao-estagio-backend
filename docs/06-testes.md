@@ -163,8 +163,7 @@ Usa a base `gestao_estagios_e2e_f5b`. Para chegar às 80 h sem esperar dias reai
 - **Segundo estudante sem ficha nem relatório:** fecha como REPROVADO.
 - **Lista do orientador:** mostra as suas avaliações.
 
-**Testes unitários com a base de dados à parte:** enquanto a branch da coordenação (V17/V18) não estiver na
-`main`, os testes que arrancam a aplicação correm numa base própria, para a V19 não chegar à base de desenvolvimento antes delas:
+**Testes unitários com a base de dados à parte:** os testes que arrancam a aplicação podem correr numa base própria, para não mexerem na base de desenvolvimento:
 
 ```bash
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/gestao_estagios_fase5 ./mvnw -o test

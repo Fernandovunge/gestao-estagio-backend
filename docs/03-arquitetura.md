@@ -83,7 +83,7 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V20 (esquema da base, Flyway; V17/V18 vêm da fase 3 da coordenação)
+    │       └── db/migration/     V1 … V12 (esquema da base, Flyway, um ficheiro por módulo)
     └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
@@ -206,26 +206,20 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 
 | Migration | O que cria |
 |---|---|
-| `V1__enable_pgvector` | Extensão `vector` (para a Fase 3) |
-| `V2__create_identity_tables` | `usuario`, `papeis`, `usuario_papel` + papéis ADMIN, ESTUDANTE, INSTITUICAO, EMPRESA, SUPERVISOR |
-| `V3__create_student_profile` | `estudante` (nº de estudante) e `usuario.alteracao_senha_obrigatoria` |
-| `V4__create_institutions` | `instituicao` + ligação de `usuario` e `estudante` à instituição |
-| `V5__insert_insutec` | Regista o INSUTEC |
-| `V6__create_companies` | `empresa` (NIF único, estado de aprovação) |
-| `V7__create_vacancies` | `vaga` (modalidade, estado, data-limite) |
-| `V8__create_company_invites` | `convites_empresas` (token único, um convite por empresa) |
-| `V9__contas_e_perfis` | Fase 1: papel ORIENTADOR, `curso`, `ficheiro`, perfil do estudante, `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador`, `supervisor`, `tipo_documento`, `documento_estudante` |
-| `V10__versao_documento_estudante` | Coluna `versao` para o controlo de concorrência dos documentos |
-| `V11__marcar_contas_empresa_por_ativar` | Dados: contas de empresa que ainda não definiram a senha pelo convite ficam com `alteracao_senha_obrigatoria = true` (permite reativar só as contas já ativadas) |
-| `V20__avaliacao` | Fase 5B: `empresa.tipo`/`localidade`; `avaliacao` (uma por estágio: estado, nota, resultado, motivo, sem ficha, parecer, horas, fecho), `ficha_empresa` (8 critérios 1–5, sugestões, resultado, submissão), `relatorio_estagio` (final/intercalar, ficheiro, prazo, comentário), `classificacao_criterio` (A–G, 0–20), `avaliacao_historico`. Cria a avaliação dos estágios já iniciados |
-| `V19__presenca` | Fase 5A. Em `estagio`: `modalidade`, `dias_presenciais`, `local_*` (latitude, longitude, raio), `hora_entrada`, `hora_saida`, `pausa_minutos`; `horas_semanais` passa a decimal (calculado). Em `registo_diario`: `entrada_*`/`saida_*` (hora, coordenadas, distância), horário previsto copiado, `avisos`, `motivo_falta`; `horas` e `atividades` podem ser vazios enquanto o registo está `ABERTO` |
-| `V18__ano_letivo` | Fase 3: `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
-| `V17__documentos_institucionais` | Fase 3: `tipo_documento.origem` (rótulo "Emitido pelo INSUTEC") e `exige_validacao`; `origem_validacao` aceita `DISPENSADA` |
-| `V16__estagio_interrompido_em` | `estagio.interrompido_em`: os indicadores de um estágio interrompido param na véspera da interrupção |
-| `V15__estagios` | Fase 4: `estagio` (um por candidatura confirmada; supervisor, orientador, datas, início efetivo, horas e dias de trabalho, estado), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por data), `registo_tarefa`, `dia_especial`, `tarefa`, `tarefa_historico`, `observacao` |
-| `V14__seguranca_login` | Segurança do login: `tentativa_login` (falhas e fim do bloqueio por identificador escrito) e `registo_acesso` (evento, conta, identificador, IP, navegador, data) |
-| `V13__compatibilidade_ia` | Fase 3: `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo`, `estudante.aceita_deslocar` e `cv_texto*`, `vetor_ia` (um vetor `vector(384)` por estudante, vaga, área da vaga e curso, com estado, modelo, hash do texto e tentativas; índice HNSW para as vagas) |
-| `V12__candidaturas` | Fase 2: `candidatura` (um por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura`, `tipo_documento.visivel_para_empresa` |
+| `V1__extensoes` | Extensão `vector` (pgvector), para os vetores da IA |
+| `V2__instituicao_e_cursos` | `instituicao` (com o INSUTEC registado) e `curso` |
+| `V3__contas_e_papeis` | `usuario` (troca de senha obrigatória, instituição), `papel` (ADMIN, ESTUDANTE, INSTITUICAO, EMPRESA, SUPERVISOR, ORIENTADOR), `usuario_papel`, `tentativa_login` (falhas e bloqueio por identificador escrito), `registo_acesso` (evento, conta, identificador, IP, navegador, data) |
+| `V4__empresas` | `empresa` (NIF único, estado de aprovação, tipo e localidade para a ficha oficial), `convite_empresa` (token único, um por empresa), `supervisor` |
+| `V5__estudantes_e_orientadores` | `ficheiro` (metadados; o conteúdo fica no disco), `estudante` (perfil, CV e texto do CV para a IA), `estudante_idioma`, `competencia`, `estudante_competencia`, `orientador` |
+| `V6__documentos` | `tipo_documento` (obrigatório, visível para a empresa, `origem` "Emitido pelo INSUTEC", `exige_validacao`) e `documento_estudante` (estado, validação `MANUAL`/`AUTOMATICA`/`DISPENSADA`, campos da verificação automática, `versao`) |
+| `V7__vagas` | `vaga`, `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo` |
+| `V8__candidaturas` | `candidatura` (uma por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura` |
+| `V9__vetores_ia` | `vetor_ia` (um `vector(384)` por estudante, vaga, área da vaga e curso; índice HNSW para as vagas) |
+| `V10__estagios_e_presenca` | `estagio` (horário, modalidade, local e raio, interrupção), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por dia, com entrada/saída, localização, avisos e falta), `tarefa`, `tarefa_historico`, `registo_tarefa`, `dia_especial`, `observacao` |
+| `V11__avaliacao` | `avaliacao` (uma por estágio), `ficha_empresa` (8 critérios 1–5), `relatorio_estagio`, `classificacao_criterio` (a–h, 0–20), `avaliacao_historico` |
+| `V12__ano_letivo` | `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
+
+> **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre é a **V13**.
 
 ```mermaid
 erDiagram
