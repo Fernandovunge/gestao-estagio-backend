@@ -14,6 +14,8 @@
 | 5A — Presença | ✅ | Migration V19; horário, modalidade e local definidos pela empresa (mínimo 80 h previstas); "Cheguei"/"Saí" com a hora do servidor e a localização; avisos (atraso, saída antecipada, fora do local, sem localização, saída manual, sem marcação); "Marcar falta"; pontualidade de chegada no resumo; 542 testes unitários; e2e `scripts/e2e-fase5a.sh` |
 | 5B — Avaliação | ✅ | Migration V20; avaliação segundo o regulamento do INSUTEC: ficha oficial da empresa (8 critérios 1–5, sugestões de assiduidade e pontualidade com prova), relatório final em PDF (intercalar opcional), critérios a)–g) pelo orientador + h) = ficha × 4, fecho por regras (80 h, prazos, sem ficha, sem relatório), reabertura pela coordenação; 606 testes unitários; e2e `scripts/e2e-fase5b.sh` |
 
+> Os números das migrações nesta tabela são os da numeração antiga (V1–V20). Em 2026-11-01 as migrações foram reescritas de raiz, em português e por módulo (V1–V12); ver [3.6](03-arquitetura.md#36-modelo-de-dados).
+
 ## 7.2 Limitações conhecidas
 
 Comportamentos atuais que convém conhecer ao testar. Alguns foram adiados de propósito; outros são pequenas
@@ -67,7 +69,6 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
-| Migrações em português | Reescrever V1–V20 de raiz, tudo em português e com tabelas no singular; recriar as bases (dados de teste) | — (aprovado 2026-11-01) |
 | Documentos de apoio e estágio externo | Documentos da coordenação (PDF/Word, destinatários por documento); estágio em empresa fora do sistema (comprovativo + NIF, aprovação da coordenação, orientador + ficha em PDF) | Especificação por escrever |
 | 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |

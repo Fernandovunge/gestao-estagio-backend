@@ -414,7 +414,7 @@ flowchart TD
 
 1. Lê `application.yaml` e o `.env`.
 2. Valida a chave JWT (Base64, ≥ 32 bytes), senão não arranca.
-3. **Flyway** aplica as migrations em falta (V1…V10).
+3. **Flyway** aplica as migrations em falta (V1…V12).
 4. **Hibernate** valida que as entidades batem com o esquema (`ddl-auto: validate`), senão não arranca.
 5. **InicializadorAdministrador**: se as 3 variáveis `BOOTSTRAP_ADMIN_*` estiverem preenchidas e ainda não existir nenhum ADMIN, cria-o com troca de senha obrigatória. Se só algumas estiverem preenchidas, a aplicação não arranca.
 6. Fica à escuta na porta `SERVER_PORT` (8080 por omissão).

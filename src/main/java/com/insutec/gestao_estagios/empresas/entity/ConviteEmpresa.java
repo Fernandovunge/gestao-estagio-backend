@@ -10,7 +10,7 @@ import java.time.ZonedDateTime;
 @Setter
 @Entity
 @Table(
-        name = "convites_empresas",
+        name = "convite_empresa",
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_convite_empresa",

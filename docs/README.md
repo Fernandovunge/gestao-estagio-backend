@@ -84,4 +84,5 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-10-29 | Revisão | Visão geral (01) atualizada com as Fases 2, 3 e a segurança do login; roteiro com a Fase 4 em curso; migrations V1–V14 na estrutura de pastas (03); tabela de estado em 07 corrigida. |
 | 2026-10-29 | Frontend 2 (A) | Entrega A da área do estudante em [07](07-estado-e-proximas-fases.md#74-frontend-gestao-estagios-fd). Sem alterações à API. |
 | 2026-10-30 | Frontend 2 (B) | Entrega B da área do estudante (vagas e candidaturas) em [07](07-estado-e-proximas-fases.md#74-frontend-gestao-estagios-fd). Sem alterações à API. |
+| 2026-11-01 | Migrações | Reescritas de raiz em português, uma por módulo (V1–V12); `papeis` → `papel`, `convites_empresas` → `convite_empresa`, `user_agent` → `navegador`; tabela em [03](03-arquitetura.md#36-modelo-de-dados). As bases foram recriadas. |
 | 2026-11-01 | 3 (coordenação) | V17/V18, [api/anos-letivos.md](api/anos-letivos.md), [api/painel.md](api/painel.md), Parte 4 de [api/documentos.md](api/documentos.md) (declarações do INSUTEC enviadas pelo estudante, sem validação); estado e próximos passos em 07. |

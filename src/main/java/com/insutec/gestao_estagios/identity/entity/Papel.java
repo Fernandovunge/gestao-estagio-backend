@@ -7,7 +7,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "papeis")
+@Table(name = "papel")
 public class Papel {
 
         @Id

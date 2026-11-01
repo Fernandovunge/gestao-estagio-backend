@@ -66,7 +66,7 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | Decisão | Porquê |
 |---|---|
 | **Esquema da base gerido só pelo Flyway; Hibernate em modo `validate`** | O Hibernate nunca altera tabelas sozinho; só confirma que as entidades batem com o esquema. Se não baterem, a aplicação não arranca, e o erro aparece logo em desenvolvimento e não em produção. |
-| **`clean-disabled: true` e migrations nunca editadas depois de aplicadas** | Impede apagar a base por engano. Qualquer mudança é uma migration nova (`V11__…`). |
+| **`clean-disabled: true` e migrations nunca editadas depois de aplicadas** | Impede apagar a base por engano. Qualquer mudança é uma migration nova (`V13__…`). Exceção única: em 2026-11-01 reescreveram-se todas de raiz, em português, com as bases recriadas (eram dados de teste). |
 | **`open-in-view: false`** | A ligação à base fecha no fim do serviço. Os DTOs são montados dentro da transação, o que evita consultas escondidas durante a escrita da resposta e o erro `LazyInitializationException`. |
 | **DTOs (`record`) em vez de devolver entidades** | A API só mostra o que deve (ex.: nunca o hash da senha) e o formato da resposta não muda quando a tabela muda. |
 | **Normalização de emails (minúsculas, sem espaços)** | `Ana@INSUTEC.ao` e `ana@insutec.ao` são a mesma conta: evita duplicados e problemas no login. |
@@ -170,7 +170,7 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **A coordenação valida os documentos manualmente; a IA fica preparada mas desligada** | A IA não garante a autenticidade de um documento. A tabela já tem os campos `verificacao_auto_*` e `permite_validacao_automatica` para uma pré-verificação futura; as rejeições serão sempre humanas. |
 | **Candidatar exige obrigatórios entregues; iniciar estágio exige obrigatórios validados** | Evita que a validação da coordenação atrase as candidaturas. A validação só bloqueia mais tarde, no início do estágio (Fase 4). |
 | **Validar/rejeitar exige o `ficheiroId` que a coordenação abriu** | Se o estudante trocar o ficheiro enquanto a coordenação o está a ver, a validação não se aplica ao ficheiro novo, que ninguém viu. |
-| **Controlo de versão otimista no documento (`versao`, migration V10)** | Se um reenvio do estudante e uma validação acontecerem ao mesmo tempo, o segundo falha com 409 em vez de se sobrepor em silêncio. |
+| **Controlo de versão otimista no documento (`versao`, migration V6)** | Se um reenvio do estudante e uma validação acontecerem ao mesmo tempo, o segundo falha com 409 em vez de se sobrepor em silêncio. |
 | **Documento validado não pode ser substituído nem apagado pelo estudante** | Evita trocar o ficheiro depois de aprovado. Para corrigir, a coordenação rejeita-o primeiro (reabre-o). |
 
 ### Documentos institucionais e painel (Fase 3)

@@ -102,7 +102,7 @@ public class InicializadorAdministrador implements ApplicationRunner {
 
         Papel papelAdmin = papelRepository.findByNome("ADMIN")
                 .orElseThrow(() -> new IllegalStateException(
-                        "O papel ADMIN não existe na tabela papeis."));
+                        "O papel ADMIN não existe na tabela papel."));
 
         Usuario administrador = new Usuario();
         administrador.setNomeCompleto(nomeNormalizado);

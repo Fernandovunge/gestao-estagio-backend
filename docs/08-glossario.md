@@ -32,7 +32,7 @@
 | **Paginação** | Dividir uma lista grande em páginas: `?page=0&size=10` pede a primeira página com 10 itens. |
 | **DTO** | Objeto que define o formato de um pedido ou resposta da API. |
 | **Entidade** | Classe Java que corresponde a uma tabela da base de dados. |
-| **Migration** | Ficheiro SQL numerado que altera a estrutura da base de dados (`V9__contas_e_perfis.sql`). |
+| **Migration** | Ficheiro SQL numerado que altera a estrutura da base de dados (`V5__estudantes_e_orientadores.sql`). |
 | **Flyway** | Ferramenta que aplica as migrations por ordem e regista quais já foram aplicadas. |
 | **Transação** | Conjunto de operações que ou corre todo, ou não corre nada. |
 | **Hash** | "Impressão digital" irreversível de um texto. As senhas são guardadas como hash (BCrypt), nunca em texto. |
