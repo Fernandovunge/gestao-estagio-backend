@@ -94,7 +94,9 @@ public class EstagioService {
             throw new RegraNegocioException(ESTADO_INVALIDO);
         }
         if (correcoes != null) {
-            preparacao.aplicar(e, preparacao.validar(correcoes));
+            PreparacaoEstagio.Horario h = preparacao.validar(correcoes);
+            exigirSemChoqueComAcompanhamento(e, h.dias(), h.entrada(), h.saida());
+            preparacao.aplicar(e, h);
         }
         e.setHorarioConfirmadoEm(java.time.Instant.now(relogio));
         historico.registar(e, EventoEstagio.PREPARADO, OrigemEstagio.ORIENTADOR, usuarioAtual.usuario(autor),
@@ -113,15 +115,40 @@ public class EstagioService {
             throw new RegraNegocioException("O fim do acompanhamento tem de ser depois do início.");
         }
         EnumSet<DayOfWeek> dias = EnumSet.copyOf(r.dias());
-        boolean coincide = e.getHoraEntrada() != null && e.getHoraSaida() != null
-                && dias.stream().anyMatch(d -> e.getDiasTrabalho().contains(d))
-                && r.inicio().isBefore(e.getHoraSaida()) && r.fim().isAfter(e.getHoraEntrada());
-        if (coincide) {
-            throw new RegraNegocioException("O acompanhamento não pode coincidir com o horário na empresa.");
+        if (coincide(e.getDiasTrabalho(), e.getHoraEntrada(), e.getHoraSaida(), dias, r.inicio(), r.fim())) {
+            throw new RegraNegocioException(CHOQUE_ACOMPANHAMENTO);
         }
         e.setAcompanhamento(dias.stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","))
                 + " " + r.inicio() + "-" + r.fim());
         return consulta.paraResponse(e, autor);
+    }
+
+    static final String CHOQUE_ACOMPANHAMENTO = "O acompanhamento não pode coincidir com o horário na empresa.";
+
+    /** Algum dia nos dois e as horas sobrepõem-se (tocar só na fronteira não conta). */
+    static boolean coincide(Set<DayOfWeek> diasTrabalho, LocalTime entrada, LocalTime saida,
+                            Set<DayOfWeek> diasAcompanhamento, LocalTime inicio, LocalTime fim) {
+        return entrada != null && saida != null && diasTrabalho != null
+                && diasAcompanhamento.stream().anyMatch(diasTrabalho::contains)
+                && inicio.isBefore(saida) && fim.isAfter(entrada);
+    }
+
+    /** Ao mudar o horário de um externo, o acompanhamento já marcado continua fora dele. */
+    private static void exigirSemChoqueComAcompanhamento(Estagio e, Set<DayOfWeek> dias, LocalTime entrada,
+                                                         LocalTime saida) {
+        String a = e.getAcompanhamento();
+        if (!e.isExterno() || a == null || a.isBlank()) {
+            return;
+        }
+        String[] partes = a.split(" ");
+        Set<DayOfWeek> diasA = EnumSet.noneOf(DayOfWeek.class);
+        for (String d : partes[0].split(",")) {
+            diasA.add(DayOfWeek.valueOf(d));
+        }
+        String[] horas = partes[1].split("-");
+        if (coincide(dias, entrada, saida, diasA, LocalTime.parse(horas[0]), LocalTime.parse(horas[1]))) {
+            throw new RegraNegocioException(CHOQUE_ACOMPANHAMENTO);
+        }
     }
 
     /** O orientador do estágio, e só num estágio externo (senão 404). */
@@ -140,6 +167,7 @@ public class EstagioService {
         exigirEmCurso(e);
         int pausa = r.pausaMinutos() == null ? PreparacaoEstagio.PAUSA_POR_OMISSAO : r.pausaMinutos();
         BigDecimal semanais = PreparacaoEstagio.horasSemanais(r.horaEntrada(), r.horaSaida(), pausa, e.getDiasTrabalho());
+        exigirSemChoqueComAcompanhamento(e, e.getDiasTrabalho(), r.horaEntrada(), r.horaSaida());
         String antes = horario(e.getHoraEntrada(), e.getHoraSaida());
         e.setHoraEntrada(r.horaEntrada());
         e.setHoraSaida(r.horaSaida());
@@ -167,7 +195,9 @@ public class EstagioService {
 
     @Transactional
     public EstagioResponse mudarDataFim(Long id, DataFimRequest r, Authentication autor) {
-        Estagio e = acesso.daEmpresa(id, autor);
+        // No estágio externo a empresa não tem conta: é o orientador quem regista o prolongamento.
+        boolean orientador = UsuarioAtual.temPapel(autor, "ORIENTADOR");
+        Estagio e = orientador ? doOrientadorDoExterno(id, autor) : acesso.daEmpresa(id, autor);
         exigirEmCurso(e);
         if (r.dataFim().isBefore(hoje())) {
             throw new RegraNegocioException("A data de fim não pode ser anterior a hoje.");
@@ -175,7 +205,8 @@ public class EstagioService {
         preparacao.validarDatas(e.getDataInicio(), r.dataFim());
         LocalDate antes = e.getDataFim();
         e.setDataFim(r.dataFim());
-        historico.registar(e, EventoEstagio.DATA_FIM_ALTERADA, OrigemEstagio.EMPRESA, usuarioAtual.usuario(autor),
+        historico.registar(e, EventoEstagio.DATA_FIM_ALTERADA, orientador ? OrigemEstagio.ORIENTADOR : OrigemEstagio.EMPRESA,
+                usuarioAtual.usuario(autor),
                 antes + " → " + r.dataFim());
         return consulta.paraResponse(e, autor);
     }

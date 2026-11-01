@@ -354,4 +354,37 @@ class EstagioServicePreparacaoTest {
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("O fim do acompanhamento tem de ser depois do início.");
     }
+
+    @Test
+    void alterarHorarioQueChocaComOAcompanhamentoDa422() {
+        var e = externo();
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO);
+        e.setAcompanhamento("MONDAY 17:00-18:00");
+        when(acesso.daEmpresaOuSupervisor(2L, ori)).thenReturn(e);
+        assertThatThrownBy(() -> servico.alterarHorario(2L, new HorarioRequest(LocalTime.of(9, 0), LocalTime.of(18, 0), 60), ori))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O acompanhamento não pode coincidir com o horário na empresa.");
+    }
+
+    @Test
+    void confirmarComCorrecaoQueChocaComOAcompanhamentoDa422() {
+        var e = externo();
+        e.setAcompanhamento("MONDAY 17:00-18:00");
+        assertThatThrownBy(() -> servico.confirmarHorario(2L, new com.insutec.gestao_estagios.estagios.dto.HorarioEstagio(
+                java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 4, 30),
+                java.util.List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY),
+                java.time.LocalTime.of(10, 0), java.time.LocalTime.of(18, 0), 60,
+                com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO, null, null), ori))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O acompanhamento não pode coincidir com o horário na empresa.");
+    }
+
+    @Test
+    void orientadorMudaADataDeFimDoExterno() {
+        var e = externo();
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO);
+        e.setDataInicio(java.time.LocalDate.of(2026, 10, 1));
+        servico.mudarDataFim(2L, new com.insutec.gestao_estagios.estagios.dto.DataFimRequest(java.time.LocalDate.of(2027, 1, 15)), ori);
+        assertThat(e.getDataFim()).isEqualTo(java.time.LocalDate.of(2027, 1, 15));
+    }
 }

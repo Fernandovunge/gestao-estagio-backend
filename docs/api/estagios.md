@@ -42,7 +42,7 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 | ESTUDANTE | O seu | "Cheguei"/"Saí", registos, concluir tarefas, pedir interrupção |
 | EMPRESA | Os da sua empresa | Preparação, horário, trocar supervisor, data de fim, pedir interrupção |
 | SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar, devolver e marcar falta, dias especiais, tarefas, horário |
-| ORIENTADOR | Aqueles em que é o orientador atual | Observações; num **estágio externo**, também o que o supervisor e a empresa fariam (ver [estagios-externos.md](estagios-externos.md)) |
+| ORIENTADOR | Aqueles em que é o orientador atual | Observações; num **estágio externo**, também o que o supervisor faria, o horário e a data de fim (ver [estagios-externos.md](estagios-externos.md)) |
 | INSTITUICAO | Os dos estudantes da sua instituição | Orientador, interromper, responder a pedidos |
 | ADMIN | Todos | Só leitura |
 
@@ -56,7 +56,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | GET | `/api/estagios/meu` | ESTUDANTE |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
 | PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
-| PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso) |
+| PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso); a data de fim de um externo muda-a o ORIENTADOR |
 | PATCH | `/api/estagios/{id}/horario` | EMPRESA, SUPERVISOR (em curso); ORIENTADOR no externo |
 | PATCH | `/api/estagios/{id}/confirmar-horario` · `/{id}/acompanhamento` | ORIENTADOR de um estágio externo |
 | GET | `/api/estagios/{id}/presenca/hoje` | ESTUDANTE |

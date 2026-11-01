@@ -204,4 +204,23 @@ class EmpresaServiceTest {
         verify(empresaRepository).findByEstadoAprovacaoNot(
                 com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, pagina);
     }
+
+    @Test
+    void registarComNifDeEmpresaExternaAproveitaEssaEmpresa() {
+        Empresa externa = new Empresa();
+        externa.setId(9L);
+        externa.setNif("5417000009");
+        externa.setEmailContacto("rh@nova.ao");
+        externa.setEstadoAprovacao(EstadoAprovacaoEmpresa.EXTERNA);
+        externa.setContaAtiva(false);
+        when(empresaRepository.findByNif("5417000009")).thenReturn(Optional.of(externa));
+        when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        empresaService.registarEmpresa(new RegistrarEmpresaRequest(
+                "Nova, Lda", "5417000009", "rh@nova.ao", null, null, null, null), null);
+
+        assertThat(externa.getEstadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.PENDENTE);
+        assertThat(externa.getNome()).isEqualTo("Nova, Lda");
+        verify(empresaRepository, never()).existsByNif(any());
+    }
 }

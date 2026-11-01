@@ -105,18 +105,24 @@ public class EmpresaService {
 
         String email = normalizarEmail(request.emailContacto());
 
-        if (empresaRepository.existsByEmailContacto(email)) {
+        // Uma empresa que já estava registada como EXTERNA (de um estágio externo) passa a candidata a parceira.
+        Empresa externa = empresaRepository.findByNif(nif)
+                .filter(e -> e.getEstadoAprovacao() == EstadoAprovacaoEmpresa.EXTERNA)
+                .orElse(null);
+
+        if (empresaRepository.existsByEmailContacto(email)
+                && (externa == null || !email.equalsIgnoreCase(externa.getEmailContacto()))) {
             throw new RecursoDuplicadoException(
                     "Já existe uma empresa com este email.");
         }
 
-        if (empresaRepository.existsByNif(nif)) {
+        if (externa == null && empresaRepository.existsByNif(nif)) {
             throw new RecursoDuplicadoException(
                     "Já existe uma empresa com este NIF."
             );
         }
 
-        Empresa empresa = new Empresa();
+        Empresa empresa = externa == null ? new Empresa() : externa;
 
         empresa.setNome(request.nome().trim());
         empresa.setNif(nif);

@@ -112,7 +112,9 @@ public class ConsultaEstagioService {
         boolean pedidoAberto = !e.getEstado().finalizado()
                 && pedidoRepository.findByEstagio_IdAndEstado(e.getId(), EstadoPedido.ABERTO).isPresent();
         boolean verLocal = autor == null || UsuarioAtual.temPapel(autor, "EMPRESA") || UsuarioAtual.temPapel(autor, "SUPERVISOR")
-                || UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN");
+                || UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN")
+                // O orientador de um externo confirma o horário e o local.
+                || acesso.ehAcompanhante(e, autor);
         return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto,
                 verLocal);
     }

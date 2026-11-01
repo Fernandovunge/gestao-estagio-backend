@@ -162,4 +162,22 @@ class PedidoExternoServiceTest {
         p.setEstudante(estudante(11));
         assertThatThrownBy(() -> servico.cancelar(4L, aluno)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
+
+    @Test
+    void contactoQueNaoEEmailNemTelefoneDa422() {
+        PedidoExternoRequest r = pedido(horario(LocalDate.of(2027, 4, 30), Modalidade.PRESENCIAL, LOCAL));
+        PedidoExternoRequest longo = new PedidoExternoRequest(r.empresaNome(), r.empresaNif(),
+                "Sr. João Manuel — 923 456 789 / 222 333 444", null, null, null, null, null, r.horario());
+        assertThatThrownBy(() -> servico.criar(longo, comprovativo, aluno))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Indique um email ou um telefone (até 30 caracteres) da empresa.");
+    }
+
+    @Test
+    void emailDoContactoFicaEmMinusculas() {
+        PedidoExternoRequest r = pedido(horario(LocalDate.of(2027, 4, 30), Modalidade.PRESENCIAL, LOCAL));
+        PedidoExternoRequest maiusculas = new PedidoExternoRequest(r.empresaNome(), r.empresaNif(),
+                " RH@Familia.AO ", null, null, null, null, null, r.horario());
+        assertThat(servico.criar(maiusculas, comprovativo, aluno).empresaContacto()).isEqualTo("rh@familia.ao");
+    }
 }

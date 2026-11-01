@@ -257,4 +257,17 @@ class FichaServiceTest {
         em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
         falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Envie primeiro a ficha assinada pela empresa.");
     }
+
+    @Test
+    void trocarOPdfDepoisDeSubmetidaDa422() {
+        estagio.setExterno(true);
+        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
+        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70));
+        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
+        em("2027-01-03T10:00:00Z").submeter(1L, sup);
+
+        falha(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10),
+                "A ficha já foi submetida; já não se troca o PDF.");
+    }
 }

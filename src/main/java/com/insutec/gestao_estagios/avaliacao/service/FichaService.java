@@ -152,6 +152,9 @@ public class FichaService {
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
+        if (ficha.getSubmetidaEm() != null) {
+            throw new RegraNegocioException("A ficha já foi submetida; já não se troca o PDF.");
+        }
         var anterior = ficha.getFicheiro();
         ficha.setFicheiro(armazenamento.guardarPdf(ficheiro, "fichas", usuarioAtual.usuario(autor)));
         ficha.setAtualizadaEm(Instant.now(relogio));

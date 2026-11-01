@@ -246,4 +246,13 @@ class AprovacaoExternoServiceTest {
 
         assertThat(servico.listar(null, PageRequest.of(0, 20), coordenacao).getContent().get(0).avisoNif()).isNull();
     }
+
+    @Test
+    void aprovarComEstagioJaExistenteDa422() {
+        pedido(EstadoPedidoExterno.PENDENTE);
+        when(estagios.existsByEstudante_IdAndEstadoNot(10L, EstadoEstagio.INTERROMPIDO)).thenReturn(true);
+        assertThatThrownBy(() -> servico.aprovar(4L, 30L, coordenacao))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O estudante já tem um estágio.");
+        verify(estagios, never()).save(any());
+    }
 }

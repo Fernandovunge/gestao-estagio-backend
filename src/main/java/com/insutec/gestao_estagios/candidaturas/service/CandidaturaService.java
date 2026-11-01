@@ -91,6 +91,8 @@ public class CandidaturaService {
     @Transactional
     public CandidaturaResponse confirmar(Long id, Authentication autor) {
         Candidatura c = acesso.doEstudante(id, autor);
+        // Com um estágio externo pedido ou aprovado não se aceitam ofertas (um só estágio por estudante).
+        externo.exigirSemExterno(c.getEstudante().getId());
         Vaga vaga = vagaRepository.findByIdParaAtualizar(c.getVaga().getId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Vaga não encontrada."));
 

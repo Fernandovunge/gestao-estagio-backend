@@ -63,7 +63,7 @@ public class PedidoExternoService {
         p.setEstudante(estudante);
         p.setEmpresaNome(r.empresaNome().trim());
         p.setEmpresaNif(nif(r.empresaNif()));
-        p.setEmpresaContacto(r.empresaContacto().trim());
+        p.setEmpresaContacto(contacto(r.empresaContacto()));
         p.setEmpresaLocalidade(vazioANulo(r.empresaLocalidade()));
         p.setEmpresaSetor(vazioANulo(r.empresaSetor()));
         p.setEmpresaTipo(vazioANulo(r.empresaTipo()));
@@ -115,6 +115,21 @@ public class PedidoExternoService {
         return repositorio.findByIdParaAtualizar(id)
                 .filter(p -> p.getEstudante().getId().equals(estudanteId))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido não encontrado."));
+    }
+
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final java.util.regex.Pattern TELEFONE = java.util.regex.Pattern.compile("^\\+?[0-9 ()-]{6,30}$");
+
+    /** Email (em minúsculas) ou telefone até 30 caracteres: vai para a ficha da empresa externa. */
+    static String contacto(String c) {
+        String t = c.trim();
+        if (EMAIL.matcher(t).matches() && t.length() <= 254) {
+            return t.toLowerCase(java.util.Locale.ROOT);
+        }
+        if (TELEFONE.matcher(t).matches()) {
+            return t;
+        }
+        throw new RegraNegocioException("Indique um email ou um telefone (até 30 caracteres) da empresa.");
     }
 
     /** O NIF guarda-se sem espaços. */

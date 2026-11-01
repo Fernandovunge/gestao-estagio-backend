@@ -92,7 +92,8 @@ public class AcessoEstagio {
     }
 
     private boolean ehEmpresa(Estagio e, Authentication autor) {
-        return UsuarioAtual.temPapel(autor, "EMPRESA")
+        // Num estágio externo a empresa não tem papel no sistema, mesmo que o NIF seja de uma parceira.
+        return !e.isExterno() && UsuarioAtual.temPapel(autor, "EMPRESA")
                 && e.getEmpresa().getId().equals(empresaAtual.obter(autor).getId());
     }
 

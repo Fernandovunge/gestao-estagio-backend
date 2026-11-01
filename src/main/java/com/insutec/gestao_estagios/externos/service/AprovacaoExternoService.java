@@ -96,6 +96,9 @@ public class AprovacaoExternoService {
     @Transactional
     public PedidoExternoCoordResponse aprovar(Long id, Long orientadorId, Authentication autor) {
         PedidoEstagioExterno p = pendente(id, autor);
+        if (estagios.existsByEstudante_IdAndEstadoNot(p.getEstudante().getId(), EstadoEstagio.INTERROMPIDO)) {
+            throw new RegraNegocioException("O estudante já tem um estágio.");
+        }
         Orientador orientador = orientadores.findByIdAndUsuario_Instituicao_Id(orientadorId, instituicao(autor))
                 .filter(o -> Boolean.TRUE.equals(o.getUsuario().getContaAtiva()))
                 .orElseThrow(() -> new RegraNegocioException(

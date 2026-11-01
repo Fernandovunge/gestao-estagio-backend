@@ -113,7 +113,7 @@ public class EstagioController {
     }
 
     @PatchMapping("/{id}/data-fim")
-    @PreAuthorize("hasRole('EMPRESA')")
+    @PreAuthorize("hasAnyRole('EMPRESA','ORIENTADOR')")
     public EstagioResponse mudarDataFim(@PathVariable Long id, @Valid @RequestBody DataFimRequest pedido,
                                         Authentication autor) {
         return estagioService.mudarDataFim(id, pedido, autor);

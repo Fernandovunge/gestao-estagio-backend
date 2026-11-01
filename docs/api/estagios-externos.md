@@ -24,7 +24,7 @@ Para o estudante que conseguiu estágio numa empresa que **não está no sistema
 }
 ```
 
-O `horario` é o que a **empresa definiu**; segue as mesmas regras da preparação de um estágio (4–60 h semanais, mínimo de 80 h, local obrigatório em presencial e híbrido). O NIF guarda-se sem espaços.
+O `empresaContacto` tem de ser um email (guardado em minúsculas) ou um telefone até 30 caracteres: **422** `Indique um email ou um telefone (até 30 caracteres) da empresa.` O `horario` é o que a **empresa definiu**; segue as mesmas regras da preparação de um estágio (4–60 h semanais, mínimo de 80 h, local obrigatório em presencial e híbrido). O NIF guarda-se sem espaços.
 
 **Enquanto houver um pedido `PENDENTE` ou `APROVADO`** (com estágio não interrompido), o estudante não vê vagas nem se candidata: `GET /api/vagas…`, `/api/vagas/recomendadas` e `POST /api/vagas/{id}/candidaturas` respondem **422** `Tem um estágio externo em curso ou por aprovar.`; `GET /api/me` traz `"estagioExterno": { "estado": "PENDENTE" }`.
 
@@ -48,7 +48,11 @@ Cada pedido traz `pedido` (os dados acima, `estado`, `motivoRejeicao`, `estagioI
 2. Cria o estágio com `externo: true`, sem vaga nem candidatura, com o orientador e o horário do pedido, em `EM_PREPARACAO`.
 3. Retira as candidaturas ativas do estudante (`Retirada: o estudante tem um estágio externo.`).
 
-Erros: **422** `O pedido já foi decidido.` · `O orientador tem de ser um orientador ativo da instituição do estudante.`
+Erros: **422** `O pedido já foi decidido.` · `O estudante já tem um estágio.` · `O orientador tem de ser um orientador ativo da instituição do estudante.`
+
+A conta de uma empresa (mesmo parceira, com o mesmo NIF) **não tem acesso** a um estágio externo. Se a empresa externa se registar mais tarde pelo registo público (com o mesmo NIF), o registo aproveita-a e ela passa a `PENDENTE`, à espera da aprovação como as outras.
+
+Com um pedido pendente ou aprovado, o estudante também não aceita ofertas: `POST /api/candidaturas/{id}/confirmar` dá **422** `Tem um estágio externo em curso ou por aprovar.`
 
 ## No estágio (orientador)
 
@@ -59,6 +63,6 @@ Erros: **422** `O pedido já foi decidido.` · `O orientador tem de ser um orien
 
 O acompanhamento **não pode coincidir** com o horário na empresa: **422** `O acompanhamento não pode coincidir com o horário na empresa.` Tocar só na fronteira (empresa até às 17:00, acompanhamento a partir das 17:00) é aceite.
 
-No estágio externo, o orientador usa as rotas que o supervisor usaria: validar, devolver e marcar falta nos registos, tarefas, dias especiais, alterar o horário e preencher a ficha oficial. Num estágio normal essas rotas continuam só do supervisor (o orientador recebe **404**).
+No estágio externo, o orientador usa as rotas que o supervisor usaria: validar, devolver e marcar falta nos registos, tarefas, dias especiais, alterar o horário (sem chocar com o acompanhamento), mudar a data de fim (`PATCH /api/estagios/{id}/data-fim`) e preencher a ficha oficial. Vê também o local do estágio. Num estágio normal essas rotas continuam só do supervisor (o orientador recebe **404**).
 
-**Ficha oficial:** o estudante envia a ficha assinada e carimbada pela empresa, `POST /api/estagios/{id}/avaliacao/ficha/ficheiro` (multipart `ficheiro`, PDF). O orientador transcreve as 8 notas e submete; sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` Ver [avaliacoes.md](avaliacoes.md).
+**Ficha oficial:** o estudante envia a ficha assinada e carimbada pela empresa, `POST /api/estagios/{id}/avaliacao/ficha/ficheiro` (multipart `ficheiro`, PDF). O orientador transcreve as 8 notas e submete; sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` Depois de submetida, o PDF já não se troca. Ver [avaliacoes.md](avaliacoes.md).
