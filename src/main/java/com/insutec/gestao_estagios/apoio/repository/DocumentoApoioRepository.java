@@ -12,7 +12,6 @@ public interface DocumentoApoioRepository extends JpaRepository<DocumentoApoio, 
 
     List<DocumentoApoio> findByInstituicao_IdAndAtivoTrueOrderByCriadoEmDesc(Long instituicaoId);
 
-    List<DocumentoApoio> findByAtivoTrueOrderByCriadoEmDesc();
 
     Optional<DocumentoApoio> findByIdAndInstituicao_Id(Long id, Long instituicaoId);
 }

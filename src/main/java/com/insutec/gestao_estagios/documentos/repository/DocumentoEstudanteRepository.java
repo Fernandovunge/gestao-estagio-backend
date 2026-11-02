@@ -19,7 +19,7 @@ public interface DocumentoEstudanteRepository extends JpaRepository<DocumentoEst
 
     /**
      * Fila da coordenação: primeiro os estudantes com oferta aprovada ou
-     * confirmada (são os que vão começar o estágio), depois os mais antigos.
+     * confirmada, ou com estágio externo aprovado (são os que vão começar o estágio), depois os mais antigos.
      * tipoId null = todos os tipos.
      */
     @Query(value = """
@@ -32,6 +32,10 @@ public interface DocumentoEstudanteRepository extends JpaRepository<DocumentoEst
                          where c.estudante.id = d.estudante.id
                            and c.estado in (com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.APROVADA,
                                             com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.CONFIRMADA))
+                       or exists (
+                         select 1 from PedidoEstagioExterno p
+                         where p.estudante.id = d.estudante.id
+                           and p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.APROVADO)
                      then 0 else 1 end,
                      d.submetidoEm asc, d.id asc
             """,

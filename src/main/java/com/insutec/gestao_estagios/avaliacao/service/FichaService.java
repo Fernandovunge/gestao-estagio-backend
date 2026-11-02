@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.avaliacao.service;
 
+import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
+import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
+import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.DadosEmpresaRequest;
 import com.insutec.gestao_estagios.avaliacao.dto.FichaRequest;
@@ -47,14 +50,14 @@ public class FichaService {
     private final RegistoDiarioRepository registoRepository;
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties propriedades;
-    private final com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento;
+    private final ArmazenamentoFicheiros armazenamento;
     private final Clock relogio;
 
     public FichaService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio, FichaEmpresaRepository fichaRepository,
                         HistoricoAvaliacoes historico, ResumoService resumoService,
                         RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual,
                         AvaliacaoProperties propriedades,
-                        com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento,
+                        ArmazenamentoFicheiros armazenamento,
                         Clock relogio) {
         this.acesso = acesso;
         this.acessoEstagio = acessoEstagio;
@@ -173,7 +176,7 @@ public class FichaService {
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId())
                 .filter(f -> f.getFicheiro() != null)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("A ficha assinada ainda não foi enviada."));
-        return com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro.pdf(ficha.getFicheiro(),
+        return RespostaFicheiro.pdf(ficha.getFicheiro(),
                 armazenamento.ler(ficha.getFicheiro()));
     }
 
@@ -205,7 +208,7 @@ public class FichaService {
                 ficha != null && ficha.isForaDoPrazo(),
                 Prazos.ficha(e.getDataFim(), propriedades),
                 e.isExterno(),
-                ficha == null ? null : com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse.de(ficha.getFicheiro()));
+                ficha == null ? null : FicheiroResponse.de(ficha.getFicheiro()));
     }
 
     private FichaEmpresa nova(Avaliacao a) {

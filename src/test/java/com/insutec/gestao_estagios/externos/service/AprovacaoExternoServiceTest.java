@@ -225,8 +225,9 @@ class AprovacaoExternoServiceTest {
         PedidoEstagioExterno p = pedido(EstadoPedidoExterno.PENDENTE);
         Empresa parceira = new Empresa();
         parceira.setNome("Tech Angola");
+        parceira.setNif("5417000999");
         parceira.setEstadoAprovacao(EstadoAprovacaoEmpresa.APROVADA);
-        when(empresas.findByNif("5417000999")).thenReturn(Optional.of(parceira));
+        when(empresas.findByNifIn(java.util.Set.of("5417000999"))).thenReturn(List.of(parceira));
         when(pedidos.daInstituicao(1L, EstadoPedidoExterno.PENDENTE, PageRequest.of(0, 20)))
                 .thenReturn(new PageImpl<>(List.of(p)));
 
@@ -236,12 +237,41 @@ class AprovacaoExternoServiceTest {
     }
 
     @Test
+    void listaPedeAsEmpresasDeTodosOsNifsNumaSoConsulta() {
+        PedidoEstagioExterno a = pedido(EstadoPedidoExterno.PENDENTE);
+        PedidoEstagioExterno b = pedido(EstadoPedidoExterno.PENDENTE);
+        b.setEmpresaNif("5417000111");
+        when(empresas.findByNifIn(java.util.Set.of("5417000999", "5417000111"))).thenReturn(List.of());
+        when(pedidos.daInstituicao(1L, null, PageRequest.of(0, 20))).thenReturn(new PageImpl<>(List.of(a, b)));
+
+        servico.listar(null, PageRequest.of(0, 20), coordenacao);
+
+        verify(empresas, never()).findByNif(any());
+    }
+
+    @Test
+    void avisoDizQueORegistoEstaPorAprovarOuRejeitado() {
+        PedidoEstagioExterno p = pedido(EstadoPedidoExterno.PENDENTE);
+        Empresa e = new Empresa();
+        e.setNome("Tech Angola");
+        e.setNif("5417000999");
+        e.setEstadoAprovacao(EstadoAprovacaoEmpresa.PENDENTE);
+        when(empresas.findByNif("5417000999")).thenReturn(Optional.of(e));
+        assertThat(servico.obter(4L, coordenacao).avisoNif())
+                .isEqualTo("Esta empresa já está registada no sistema (Tech Angola), com o registo por aprovar.");
+        e.setEstadoAprovacao(EstadoAprovacaoEmpresa.REJEITADA);
+        assertThat(servico.obter(4L, coordenacao).avisoNif())
+                .isEqualTo("Esta empresa já está registada no sistema (Tech Angola), com o registo rejeitado.");
+    }
+
+    @Test
     void empresaExternaComOMesmoNifNaoGeraAviso() {
         PedidoEstagioExterno p = pedido(EstadoPedidoExterno.PENDENTE);
         Empresa externa = new Empresa();
         externa.setNome("Família & Filhos, Lda");
         externa.setEstadoAprovacao(EstadoAprovacaoEmpresa.EXTERNA);
-        when(empresas.findByNif("5417000999")).thenReturn(Optional.of(externa));
+        externa.setNif("5417000999");
+        when(empresas.findByNifIn(java.util.Set.of("5417000999"))).thenReturn(List.of(externa));
         when(pedidos.daInstituicao(1L, null, PageRequest.of(0, 20))).thenReturn(new PageImpl<>(List.of(p)));
 
         assertThat(servico.listar(null, PageRequest.of(0, 20), coordenacao).getContent().get(0).avisoNif()).isNull();

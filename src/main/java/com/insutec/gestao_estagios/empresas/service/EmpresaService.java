@@ -41,7 +41,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Service
 public class EmpresaService {
@@ -56,9 +55,6 @@ public class EmpresaService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private static final Pattern NIF_EMPRESA = Pattern.compile("^\\d{10}$");
-
-    private static final Pattern NIF_BI = Pattern.compile("^\\d{9}[A-Z]{2}\\d{3}$");
 
     private static final int TAMANHO_SENHA_MINIMO = 8;
 
@@ -100,8 +96,7 @@ public class EmpresaService {
         // O registo público não associa contas autenticadas.
         // A conta só será criada após a aprovação administrativa.
 
-        String nif = normalizarNif(request.nif());
-        validarFormatoNif(nif);
+        String nif = Nif.de(request.nif());
 
         String email = normalizarEmail(request.emailContacto());
 
@@ -730,13 +725,8 @@ public class EmpresaService {
 
         String pesquisa = termo.trim();
 
-        return empresaRepository
-                .findByNomeContainingIgnoreCaseOrNifContainingIgnoreCase(
-                        pesquisa,
-                        pesquisa,
-                        pageable
-                )
-                .map(this::converterParaResponse);
+        // Sem as empresas dos estágios externos, como em listarEmpresas.
+        return empresaRepository.pesquisarParceiras(pesquisa, pageable).map(this::converterParaResponse);
     }
 
     @Transactional(readOnly = true)
@@ -815,34 +805,6 @@ public class EmpresaService {
         }
 
         return administrador;
-    }
-
-    private String normalizarNif(String nif) {
-
-        if (nif == null || nif.isBlank()) {
-            throw new RegraNegocioException(
-                    "O NIF é obrigatório."
-            );
-        }
-
-        return nif.trim()
-                .toUpperCase(Locale.ROOT)
-                .replaceAll("\\s+", "");
-    }
-
-    private void validarFormatoNif(String nif) {
-
-        boolean valido =
-                NIF_EMPRESA.matcher(nif).matches()
-                        || NIF_BI.matcher(nif).matches();
-
-        if (!valido || "999999999".equals(nif)) {
-            throw new RegraNegocioException(
-                    "NIF inválido. Utilize 10 dígitos para uma " +
-                            "empresa ou o formato de BI aplicável ao " +
-                            "empresário em nome individual."
-            );
-        }
     }
 
     private String normalizarEmail(String email) {

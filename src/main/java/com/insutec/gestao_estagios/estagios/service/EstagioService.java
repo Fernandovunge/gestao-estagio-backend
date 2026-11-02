@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import java.util.stream.Collectors;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
 import com.insutec.gestao_estagios.estagios.entity.LocalEstagio;
 import com.insutec.gestao_estagios.estagios.entity.Modalidade;
@@ -118,8 +120,10 @@ public class EstagioService {
         if (coincide(e.getDiasTrabalho(), e.getHoraEntrada(), e.getHoraSaida(), dias, r.inicio(), r.fim())) {
             throw new RegraNegocioException(CHOQUE_ACOMPANHAMENTO);
         }
-        e.setAcompanhamento(dias.stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","))
+        e.setAcompanhamento(dias.stream().map(DayOfWeek::name).collect(Collectors.joining(","))
                 + " " + r.inicio() + "-" + r.fim());
+        historico.registar(e, EventoEstagio.ACOMPANHAMENTO_DEFINIDO, OrigemEstagio.ORIENTADOR, usuarioAtual.usuario(autor),
+                e.getAcompanhamento());
         return consulta.paraResponse(e, autor);
     }
 
@@ -155,7 +159,7 @@ public class EstagioService {
     private Estagio doOrientadorDoExterno(Long id, Authentication autor) {
         Estagio e = acesso.doOrientador(id, autor);
         if (!e.isExterno()) {
-            throw new com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException("Estágio não encontrado.");
+            throw new RecursoNaoEncontradoException("Estágio não encontrado.");
         }
         return e;
     }

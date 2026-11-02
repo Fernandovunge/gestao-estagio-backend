@@ -206,6 +206,16 @@ class EmpresaServiceTest {
     }
 
     @Test
+    void pesquisarEmpresasNaoMostraAsExternas() {
+        org.springframework.data.domain.Pageable pagina = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(empresaRepository.pesquisarParceiras("tech", pagina)).thenReturn(org.springframework.data.domain.Page.empty());
+
+        empresaService.pesquisarEmpresas(" tech ", pagina);
+
+        verify(empresaRepository).pesquisarParceiras("tech", pagina);
+    }
+
+    @Test
     void registarComNifDeEmpresaExternaAproveitaEssaEmpresa() {
         Empresa externa = new Empresa();
         externa.setId(9L);
