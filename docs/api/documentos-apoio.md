@@ -30,4 +30,4 @@ Os destinatários omitidos contam como `false`. Resposta: os mesmos campos, `id`
 | 413 | `O ficheiro excede o limite de 10 MB.` | Acima de 10 MB |
 | 404 | `Documento não encontrado.` | Retirado, ou não destinado a quem pede, ou de outra instituição |
 
-O `.docx` é verificado pelo conteúdo: tem de ser um ZIP com `word/document.xml`.
+O `.docx` é verificado pelo conteúdo: tem de ser um ZIP com `word/document.xml`. Se o browser enviar um tipo genérico (`application/octet-stream` ou nenhum), decide-se só pelo conteúdo (assinatura `%PDF-` ou o ZIP do Word).

@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.externos.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
 import com.insutec.gestao_estagios.externos.entity.PedidoEstagioExterno;
 import jakarta.persistence.LockModeType;
@@ -22,20 +23,22 @@ public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEsta
 
     List<PedidoEstagioExterno> findByEstudante_IdOrderByCriadoEmDesc(Long estudanteId);
 
-    /** Pedidos da instituição, os mais antigos primeiro (fila); estado opcional. */
+    /** Pedidos da instituição, os mais antigos primeiro (fila); estado opcional. Traz o estudante e o comprovativo. */
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "comprovativo"})
     @Query("""
             select p from PedidoEstagioExterno p
             where p.estudante.instituicao.id = :instituicaoId and (:estado is null or p.estado = :estado)
             order by p.criadoEm asc""")
     Page<PedidoEstagioExterno> daInstituicao(Long instituicaoId, EstadoPedidoExterno estado, Pageable pageable);
 
-    /** Pendente, ou aprovado com um estágio que não foi interrompido. */
+    /** Pendente, ou aprovado com um estágio ainda por terminar (nem interrompido nem concluído). */
     @Query("""
             select count(p) > 0 from PedidoEstagioExterno p left join p.estagio e
             where p.estudante.id = :estudanteId
               and (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE
                    or (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.APROVADO
-                       and (e is null or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)))""")
+                       and (e is null or e.estado not in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO,
+                                                          com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO))))""")
     boolean ativoDoEstudante(Long estudanteId);
 
     /** O estado dos pedidos ativos (no máximo um, na prática). */
@@ -44,7 +47,8 @@ public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEsta
             where p.estudante.id = :estudanteId
               and (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE
                    or (p.estado = com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.APROVADO
-                       and (e is null or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)))
+                       and (e is null or e.estado not in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO,
+                                                          com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO))))
             order by p.criadoEm desc""")
     List<EstadoPedidoExterno> ativosDoEstudante(Long estudanteId);
 

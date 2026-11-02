@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.controller;
 
+import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest;
+import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
@@ -99,7 +101,7 @@ public class EstagioController {
     @PatchMapping("/{id}/confirmar-horario")
     @PreAuthorize("hasRole('ORIENTADOR')")
     public EstagioResponse confirmarHorario(@PathVariable Long id,
-                                            @Valid @RequestBody(required = false) com.insutec.gestao_estagios.estagios.dto.HorarioEstagio correcoes,
+                                            @Valid @RequestBody(required = false) HorarioEstagio correcoes,
                                             Authentication autor) {
         return estagioService.confirmarHorario(id, correcoes, autor);
     }
@@ -107,7 +109,7 @@ public class EstagioController {
     @PatchMapping("/{id}/acompanhamento")
     @PreAuthorize("hasRole('ORIENTADOR')")
     public EstagioResponse definirAcompanhamento(@PathVariable Long id,
-                                                 @Valid @RequestBody com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest pedido,
+                                                 @Valid @RequestBody AcompanhamentoRequest pedido,
                                                  Authentication autor) {
         return estagioService.definirAcompanhamento(id, pedido, autor);
     }

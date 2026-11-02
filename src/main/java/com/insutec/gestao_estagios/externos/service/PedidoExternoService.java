@@ -1,5 +1,10 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import com.insutec.gestao_estagios.empresas.service.Nif;
+import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.service.PreparacaoEstagio;
@@ -57,12 +62,13 @@ public class PedidoExternoService {
         if (repositorio.existsByEstudante_IdAndEstadoIn(estudante.getId(), Set.of(EstadoPedidoExterno.PENDENTE))) {
             throw new RegraNegocioException("Já tem um pedido por decidir.");
         }
+        String nif = Nif.de(r.empresaNif());
         PreparacaoEstagio.Horario h = preparacao.validar(r.horario());
 
         PedidoEstagioExterno p = new PedidoEstagioExterno();
         p.setEstudante(estudante);
         p.setEmpresaNome(r.empresaNome().trim());
-        p.setEmpresaNif(nif(r.empresaNif()));
+        p.setEmpresaNif(nif);
         p.setEmpresaContacto(contacto(r.empresaContacto()));
         p.setEmpresaLocalidade(vazioANulo(r.empresaLocalidade()));
         p.setEmpresaSetor(vazioANulo(r.empresaSetor()));
@@ -80,7 +86,12 @@ public class PedidoExternoService {
         p.setLocal(h.local());
         p.setEstado(EstadoPedidoExterno.PENDENTE);
         p.setComprovativo(armazenamento.guardarPdf(comprovativo, PASTA, estudante.getUsuario()));
-        return PedidoExternoResponse.de(repositorio.save(p));
+        try {
+            // O índice único dos pendentes apanha dois pedidos ao mesmo tempo (o exists acima não chega).
+            return PedidoExternoResponse.de(repositorio.saveAndFlush(p));
+        } catch (DataIntegrityViolationException e) {
+            throw new RegraNegocioException("Já tem um pedido por decidir.");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -106,7 +117,7 @@ public class PedidoExternoService {
         PedidoEstagioExterno p = repositorio.findById(id)
                 .filter(x -> x.getEstudante().getId().equals(estudanteId))
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido não encontrado."));
-        return com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro.pdf(p.getComprovativo(),
+        return RespostaFicheiro.pdf(p.getComprovativo(),
                 armazenamento.ler(p.getComprovativo()));
     }
 
@@ -117,24 +128,19 @@ public class PedidoExternoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pedido não encontrado."));
     }
 
-    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
-    private static final java.util.regex.Pattern TELEFONE = java.util.regex.Pattern.compile("^\\+?[0-9 ()-]{6,30}$");
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern TELEFONE = Pattern.compile("^\\+?[0-9 ()-]{6,30}$");
 
     /** Email (em minúsculas) ou telefone até 30 caracteres: vai para a ficha da empresa externa. */
     static String contacto(String c) {
         String t = c.trim();
         if (EMAIL.matcher(t).matches() && t.length() <= 254) {
-            return t.toLowerCase(java.util.Locale.ROOT);
+            return t.toLowerCase(Locale.ROOT);
         }
         if (TELEFONE.matcher(t).matches()) {
             return t;
         }
         throw new RegraNegocioException("Indique um email ou um telefone (até 30 caracteres) da empresa.");
-    }
-
-    /** O NIF guarda-se sem espaços. */
-    static String nif(String nif) {
-        return nif.replaceAll("\\s+", "");
     }
 
     private static String vazioANulo(String s) {

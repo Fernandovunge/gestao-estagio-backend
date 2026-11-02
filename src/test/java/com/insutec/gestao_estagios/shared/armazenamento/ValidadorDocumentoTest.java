@@ -43,6 +43,16 @@ class ValidadorDocumentoTest {
     }
 
     @Test
+    void aceitaDocxEPdfEnviadosComoOctetStream() throws IOException {
+        var docx = new MockMultipartFile("ficheiro", "modelo.docx", "application/octet-stream", zip("[Content_Types].xml", "word/document.xml"));
+        assertThat(ValidadorDocumento.tipo(docx)).isEqualTo(DOCX);
+        var pdf = new MockMultipartFile("ficheiro", "regulamento.pdf", "application/octet-stream", ValidadorPdfTest.PDF);
+        assertThat(ValidadorDocumento.tipo(pdf)).isEqualTo("application/pdf");
+        var lixo = new MockMultipartFile("ficheiro", "x.bin", "application/octet-stream", "nada".getBytes());
+        assertThatThrownBy(() -> ValidadorDocumento.tipo(lixo)).hasMessage(MENSAGEM);
+    }
+
+    @Test
     void recusaZipSemWordDocument() throws IOException {
         var f = new MockMultipartFile("ficheiro", "falso.docx", DOCX, zip("xl/workbook.xml"));
         assertThatThrownBy(() -> ValidadorDocumento.tipo(f)).isInstanceOf(RegraNegocioException.class).hasMessage(MENSAGEM);

@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
@@ -75,7 +78,12 @@ public class AprovacaoExternoService {
     /** Fila da coordenação: os mais antigos primeiro; estado opcional. */
     @Transactional(readOnly = true)
     public Page<PedidoExternoCoordResponse> listar(EstadoPedidoExterno estado, Pageable pagina, Authentication autor) {
-        return pedidos.daInstituicao(instituicao(autor), estado, pagina).map(this::resposta);
+        Page<PedidoEstagioExterno> pagina2 = pedidos.daInstituicao(instituicao(autor), estado, pagina);
+        // Uma só consulta para as empresas de todos os NIFs da página.
+        Set<String> nifs = pagina2.stream().map(PedidoEstagioExterno::getEmpresaNif).collect(Collectors.toSet());
+        Map<String, Empresa> porNif = nifs.isEmpty() ? Map.of()
+                : empresas.findByNifIn(nifs).stream().collect(Collectors.toMap(Empresa::getNif, e -> e, (a, b) -> a));
+        return pagina2.map(p -> PedidoExternoCoordResponse.de(p, aviso(porNif.get(p.getEmpresaNif()))));
     }
 
     @Transactional(readOnly = true)
@@ -165,11 +173,20 @@ public class AprovacaoExternoService {
     }
 
     private PedidoExternoCoordResponse resposta(PedidoEstagioExterno p) {
-        String aviso = empresas.findByNif(p.getEmpresaNif())
-                .filter(e -> e.getEstadoAprovacao() != EstadoAprovacaoEmpresa.EXTERNA)
-                .map(e -> "Esta empresa já está registada no sistema (" + e.getNome() + ").")
-                .orElse(null);
-        return PedidoExternoCoordResponse.de(p, aviso);
+        return PedidoExternoCoordResponse.de(p, aviso(empresas.findByNif(p.getEmpresaNif()).orElse(null)));
+    }
+
+    /** Aviso quando o NIF já é de uma empresa registada (a aprovação liga o estágio a essa empresa). */
+    static String aviso(Empresa e) {
+        if (e == null || e.getEstadoAprovacao() == EstadoAprovacaoEmpresa.EXTERNA) {
+            return null;
+        }
+        String base = "Esta empresa já está registada no sistema (" + e.getNome() + ")";
+        return switch (e.getEstadoAprovacao()) {
+            case PENDENTE -> base + ", com o registo por aprovar.";
+            case REJEITADA -> base + ", com o registo rejeitado.";
+            default -> base + ".";
+        };
     }
 
     private PedidoEstagioExterno pendente(Long id, Authentication autor) {

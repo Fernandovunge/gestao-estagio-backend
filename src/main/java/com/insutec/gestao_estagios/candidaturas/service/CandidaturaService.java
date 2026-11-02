@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
 import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
@@ -40,7 +41,7 @@ import java.util.List;
 public class CandidaturaService {
 
     /** Quem regista um estágio externo não passa pelas candidaturas. */
-    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    private final EstagioExternoAtivo externo;
 
     static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
 
@@ -69,7 +70,7 @@ public class CandidaturaService {
                               ServicoCompatibilidade compatibilidade,
                               EstagioRepository estagios,
                               CriacaoEstagio criacaoEstagio,
-                              com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+                              EstagioExternoAtivo externo) {
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
         this.externo = externo;

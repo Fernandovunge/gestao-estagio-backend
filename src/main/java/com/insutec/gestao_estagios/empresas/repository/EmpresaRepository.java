@@ -5,6 +5,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
@@ -14,13 +19,17 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
 
     Optional<Empresa> findByNif(String nif);
 
-    Optional<Empresa> findByUsuarioResponsavel_Id(Long usuarioId);
+    /** Várias de uma vez (lista dos pedidos de estágio externo). */
+    List<Empresa> findByNifIn(Collection<String> nifs);
 
-    Page<Empresa> findByNomeContainingIgnoreCaseOrNifContainingIgnoreCase(
-            String nome,
-            String nif,
-            Pageable pageable
-    );
+    /** Pesquisa pelo nome ou NIF, sem as empresas dos estágios externos (não são parceiras). */
+    @Query("""
+            select e from Empresa e
+            where e.estadoAprovacao <> com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA
+              and (lower(e.nome) like lower(concat('%', :termo, '%')) or lower(e.nif) like lower(concat('%', :termo, '%')))""")
+    Page<Empresa> pesquisarParceiras(@Param("termo") String termo, Pageable pageable);
+
+    Optional<Empresa> findByUsuarioResponsavel_Id(Long usuarioId);
 
     Page<Empresa> findByEstadoAprovacao(
             com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa estado,

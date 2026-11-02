@@ -40,6 +40,7 @@ import static java.time.DayOfWeek.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -330,6 +331,25 @@ class EstagioServicePreparacaoTest {
         var e = externo();
         servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.WEDNESDAY, java.time.DayOfWeek.MONDAY), "17:00", "18:00"), ori);
         assertThat(e.getAcompanhamento()).isEqualTo("MONDAY,WEDNESDAY 17:00-18:00");
+    }
+
+    @Test
+    void acompanhamentoFicaNoHistorico() {
+        var e = externo();
+        servico.definirAcompanhamento(2L, acompanhamento(java.util.List.of(java.time.DayOfWeek.SATURDAY), "10:00", "11:00"), ori);
+        verify(historico).registar(eq(e), eq(EventoEstagio.ACOMPANHAMENTO_DEFINIDO), eq(OrigemEstagio.ORIENTADOR), any(),
+                eq("SATURDAY 10:00-11:00"));
+    }
+
+    @Test
+    void acompanhamentoComDiaNuloFalhaNaValidacao() {
+        java.util.List<java.time.DayOfWeek> dias = new java.util.ArrayList<>();
+        dias.add(null);
+        var r = new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(dias, java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 0));
+        try (var fabrica = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            assertThat(fabrica.getValidator().validate(r)).extracting(jakarta.validation.ConstraintViolation::getMessage)
+                    .contains("Os dias de acompanhamento não podem estar vazios.");
+        }
     }
 
     @Test

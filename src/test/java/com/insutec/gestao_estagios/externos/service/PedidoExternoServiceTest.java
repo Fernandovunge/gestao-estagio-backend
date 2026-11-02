@@ -67,6 +67,7 @@ class PedidoExternoServiceTest {
         estudante = estudante(10);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
         lenient().when(repositorio.save(any(PedidoEstagioExterno.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(repositorio.saveAndFlush(any(PedidoEstagioExterno.class))).thenAnswer(inv -> inv.getArgument(0));
         Ficheiro f = new Ficheiro();
         f.setId(7L);
         f.setNomeOriginal("declaracao.pdf");
@@ -179,5 +180,40 @@ class PedidoExternoServiceTest {
         PedidoExternoRequest maiusculas = new PedidoExternoRequest(r.empresaNome(), r.empresaNif(),
                 " RH@Familia.AO ", null, null, null, null, null, r.horario());
         assertThat(servico.criar(maiusculas, comprovativo, aluno).empresaContacto()).isEqualTo("rh@familia.ao");
+    }
+
+    private PedidoExternoRequest comNif(String nif) {
+        PedidoExternoRequest r = pedido(horario(LocalDate.of(2027, 4, 30), Modalidade.PRESENCIAL, LOCAL));
+        return new PedidoExternoRequest(r.empresaNome(), nif, r.empresaContacto(), null, null, null, null, null, r.horario());
+    }
+
+    @Test
+    void nifDeBiEmMinusculasFicaEmMaiusculas() {
+        assertThat(servico.criar(comNif(" 123456789la123 "), comprovativo, aluno).empresaNif()).isEqualTo("123456789LA123");
+    }
+
+    @Test
+    void nifComFormatoInvalidoDa422() {
+        assertThatThrownBy(() -> servico.criar(comNif("ABC"), comprovativo, aluno))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageStartingWith("NIF inválido.");
+        verify(armazenamento, never()).guardarPdf(any(), any(), any());
+    }
+
+    @Test
+    void nifComMaisDe30CaracteresFalhaNaValidacao() {
+        try (var fabrica = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var erros = fabrica.getValidator().validate(comNif("1".repeat(31)));
+            assertThat(erros).extracting(jakarta.validation.ConstraintViolation::getMessage)
+                    .contains("O NIF não pode exceder 30 caracteres.");
+        }
+    }
+
+    @Test
+    void doisPedidosAoMesmoTempoDao422EmVezDe409() {
+        when(repositorio.saveAndFlush(any(PedidoEstagioExterno.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uk_pedido_externo_pendente"));
+        assertThatThrownBy(() -> servico.criar(pedido(horario(LocalDate.of(2027, 4, 30), Modalidade.PRESENCIAL, LOCAL)), comprovativo, aluno))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Já tem um pedido por decidir.");
     }
 }

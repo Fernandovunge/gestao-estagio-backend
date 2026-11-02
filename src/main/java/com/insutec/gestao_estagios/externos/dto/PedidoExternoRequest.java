@@ -12,7 +12,7 @@ public record PedidoExternoRequest(
         @NotBlank(message = "Indique o nome da empresa.")
         @Size(max = 150, message = "O nome da empresa não pode exceder 150 caracteres.") String empresaNome,
         @NotBlank(message = "Indique o NIF da empresa.")
-        @Size(max = 40, message = "O NIF não pode exceder 30 caracteres.") String empresaNif,
+        @Size(max = 30, message = "O NIF não pode exceder 30 caracteres.") String empresaNif,
         @NotBlank(message = "Indique um contacto da empresa (email ou telefone).")
         @Size(max = 254, message = "O contacto não pode exceder 254 caracteres.") String empresaContacto,
         @Size(max = 120, message = "A localidade não pode exceder 120 caracteres.") String empresaLocalidade,

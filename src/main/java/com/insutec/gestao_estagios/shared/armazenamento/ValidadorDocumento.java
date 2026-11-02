@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.shared.armazenamento;
 
+import java.nio.charset.StandardCharsets;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,6 +17,7 @@ public final class ValidadorDocumento {
 
     public static final String PDF = "application/pdf";
     public static final String DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    private static final String GENERICO = "application/octet-stream";
     private static final String MENSAGEM = "Só são aceites ficheiros PDF ou Word (.docx).";
 
     private ValidadorDocumento() {
@@ -38,7 +40,25 @@ public final class ValidadorDocumento {
         if (DOCX.equalsIgnoreCase(declarado) && ehDocx(ficheiro)) {
             return DOCX;
         }
+        // Alguns browsers enviam um tipo genérico: decide-se pelo conteúdo.
+        if (declarado == null || declarado.isBlank() || GENERICO.equalsIgnoreCase(declarado)) {
+            if (comecaPorPdf(ficheiro)) {
+                return PDF;
+            }
+            if (ehDocx(ficheiro)) {
+                return DOCX;
+            }
+        }
         throw new RegraNegocioException(MENSAGEM);
+    }
+
+    private static boolean comecaPorPdf(MultipartFile ficheiro) {
+        try (InputStream entrada = ficheiro.getInputStream()) {
+            byte[] inicio = entrada.readNBytes(5);
+            return new String(inicio, StandardCharsets.US_ASCII).equals("%PDF-");
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static boolean ehDocx(MultipartFile ficheiro) {
