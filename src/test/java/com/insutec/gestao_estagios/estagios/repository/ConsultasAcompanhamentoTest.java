@@ -94,6 +94,9 @@ class ConsultasAcompanhamentoTest {
         em.createNativeQuery("update estagio set supervisor_id = " + sup + " where id = " + e1).executeUpdate();
         long av = id("insert into avaliacao (estagio_id, estado, criada_em) values (" + e1 + ", 'EM_CURSO', now()) returning id");
         em.createNativeQuery("insert into ficha_empresa (avaliacao_id, atualizada_em) values (" + av + ", now())").executeUpdate();
+        em.createNativeQuery("insert into registo_diario (estagio_id, data, atividades, horas, estado, no_prazo, submetido_em) values ("
+                + e1 + ", date '2027-02-02', 'Trabalho do dia.', 8, 'SUBMETIDO', true, now()), ("
+                + e1 + ", date '2027-02-03', 'Trabalho do dia.', 8, 'VALIDADO', true, now())").executeUpdate();
         em.flush();
         em.clear();
 
@@ -102,5 +105,13 @@ class ConsultasAcompanhamentoTest {
         assertThat(Hibernate.isInitialized(lista.get(0).getEstudante().getUsuario())).isTrue();
         assertThat(Hibernate.isInitialized(lista.get(0).getEmpresa())).isTrue();
         assertThat(fichas.findByAvaliacao_IdIn(List.of(av))).hasSize(1);
+        var fila = registos.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(
+                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, sup);
+        assertThat(fila).extracting(r -> r.getData()).containsExactly(java.time.LocalDate.of(2027, 2, 2));
+        assertThat(registos.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(
+                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).isEmpty();
+        // O estágio é externo: o orientador também o vê na sua fila.
+        assertThat(registos.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
+                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).hasSize(1);
     }
 }

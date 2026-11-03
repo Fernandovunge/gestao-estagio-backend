@@ -72,6 +72,8 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PUT | `/api/registos/{id}` | ESTUDANTE |
 | POST | `/api/registos/{id}/validar` · `/devolver` | SUPERVISOR |
 | POST | `/api/estagios/{id}/registos/validar-lote` | SUPERVISOR |
+| GET | `/api/registos/por-validar` | SUPERVISOR, ORIENTADOR (só externos) |
+| POST | `/api/registos/validar-lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/dias-especiais` | Todos · SUPERVISOR |
 | DELETE | `/api/dias-especiais/{id}` | SUPERVISOR |
 | GET · POST | `/api/estagios/{id}/tarefas` | Todos (`?estado=`) · SUPERVISOR |
@@ -282,6 +284,28 @@ Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta com
 - **Editar com `PUT /api/registos/{id}`** (estudante): um registo `ABERTO` dá 422 `Feche o dia com a saída.`; um `FALTA` dá 422 `Um registo marcado como falta não pode ser alterado.`
 
 ---
+
+## Fila "Por validar" (supervisor e orientador)
+
+### `GET /api/registos/por-validar`
+
+Os registos **submetidos** de todos os estagiários: para o supervisor, dos estágios em que é o supervisor atual; para o orientador, só dos seus estágios **externos**. Por data (o mais antigo primeiro) e depois pelo nome do estudante. Uma só consulta.
+
+```json
+[ { "registoId": 51, "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
+    "data": "2027-02-01", "entradaEm": "2027-02-01T07:02:00Z", "saidaEm": "2027-02-01T16:05:00Z", "pausaMinutos": 60,
+    "horas": 8.0, "avisos": ["ATRASO"], "atividades": "Testes do módulo de autenticação.",
+    "tarefas": ["Ecrã de login"], "submetidoEm": "2027-02-01T17:10:00Z" } ]
+```
+
+### `POST /api/registos/validar-lote`
+
+`{ "registoIds": [51, 52, 60] }` — de 1 a 100 registos, de estágios diferentes. **Tudo ou nada:** se algum não existir, não estiver submetido ou não for de um estágio que acompanha, nenhum é validado.
+
+| Código | Mensagem |
+|---|---|
+| 400 | `Indique os registos a validar.` · `No máximo 100 registos de cada vez.` |
+| 422 | `Alguns registos não podem ser validados: 52, 60.` |
 
 ## Dias especiais (supervisor)
 

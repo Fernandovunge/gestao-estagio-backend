@@ -2,7 +2,9 @@ package com.insutec.gestao_estagios.estagios.controller;
 
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
+import com.insutec.gestao_estagios.estagios.dto.LoteRegistosRequest;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.PorValidarResponse;
 import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
@@ -78,5 +80,19 @@ public class RegistoController {
     public List<RegistoResponse> validarLote(@PathVariable Long id, @Valid @RequestBody LoteRequest pedido,
                                              Authentication autor) {
         return registos.validarLote(id, pedido, autor);
+    }
+
+    /** Os registos submetidos de todos os estagiários (supervisor) ou dos externos (orientador). */
+    @GetMapping("/registos/por-validar")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
+    public List<PorValidarResponse> porValidar(Authentication autor) {
+        return registos.porValidar(autor);
+    }
+
+    /** Validar de uma vez registos de vários estágios (tudo ou nada). */
+    @PostMapping("/registos/validar-lote")
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
+    public List<RegistoResponse> validarEntreEstagios(@Valid @RequestBody LoteRegistosRequest pedido, Authentication autor) {
+        return registos.validarEntreEstagios(pedido, autor);
     }
 }
