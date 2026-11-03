@@ -2,13 +2,16 @@ package com.insutec.gestao_estagios.notificacao.controller;
 
 import com.insutec.gestao_estagios.notificacao.dto.ContagemResponse;
 import com.insutec.gestao_estagios.notificacao.dto.NotificacaoResponse;
+import com.insutec.gestao_estagios.notificacao.service.CanalTempoReal;
 import com.insutec.gestao_estagios.notificacao.service.NotificacaoService;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /** Avisos do utilizador autenticado (qualquer papel). */
 @RestController
@@ -17,11 +20,20 @@ import org.springframework.web.bind.annotation.*;
 public class NotificacaoController {
 
     private final NotificacaoService servico;
+    private final CanalTempoReal canal;
     private final UsuarioAtual usuarioAtual;
 
-    public NotificacaoController(NotificacaoService servico, UsuarioAtual usuarioAtual) {
+    public NotificacaoController(NotificacaoService servico, CanalTempoReal canal, UsuarioAtual usuarioAtual) {
         this.servico = servico;
+        this.canal = canal;
         this.usuarioAtual = usuarioAtual;
+    }
+
+    /** Ligação em tempo real: eventos contagem, notificacao e ping. O token vai no cabeçalho, nunca no URL. */
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter stream(Authentication autenticacao) {
+        Long id = usuarioAtual.id(autenticacao);
+        return canal.ligar(id, servico.contarNaoLidas(id));
     }
 
     @GetMapping
