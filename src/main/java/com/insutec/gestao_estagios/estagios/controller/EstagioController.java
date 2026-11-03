@@ -1,6 +1,8 @@
 package com.insutec.gestao_estagios.estagios.controller;
 
 import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest;
+import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoResponse;
+import com.insutec.gestao_estagios.estagios.service.AcompanhamentoService;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
@@ -40,13 +42,16 @@ public class EstagioController {
     private final EstagioService estagioService;
     private final InterrupcaoService interrupcao;
     private final ResumoService resumoService;
+    private final AcompanhamentoService acompanhamento;
 
     public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService,
-                             InterrupcaoService interrupcao, ResumoService resumoService) {
+                             InterrupcaoService interrupcao, ResumoService resumoService,
+                             AcompanhamentoService acompanhamento) {
         this.consulta = consulta;
         this.estagioService = estagioService;
         this.interrupcao = interrupcao;
         this.resumoService = resumoService;
+        this.acompanhamento = acompanhamento;
     }
 
     @GetMapping("/{id}/resumo")
@@ -135,6 +140,14 @@ public class EstagioController {
                                         @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                         Authentication autor) {
         return consulta.listar(autor, estado, atrasado, pageable);
+    }
+
+    /** Os estágios do orientador com o progresso e o que está pendente (painel). */
+    @GetMapping("/acompanhamento")
+    @PreAuthorize("hasRole('ORIENTADOR')")
+    public List<AcompanhamentoResponse> acompanhamento(@RequestParam(defaultValue = "false") boolean todos,
+                                                       Authentication autor) {
+        return acompanhamento.listar(todos, autor);
     }
 
     @GetMapping("/meu")

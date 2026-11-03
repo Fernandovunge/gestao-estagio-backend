@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.avaliacao.service;
 
+import com.insutec.gestao_estagios.avaliacao.entity.CriterioRelatorio;
+import java.util.Map;
+import java.util.EnumMap;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.AvaliacaoResponse;
 import com.insutec.gestao_estagios.avaliacao.dto.AvaliacaoResumoResponse;
@@ -136,6 +139,7 @@ public class ConsultaAvaliacaoService {
                         .map(c -> new CriterioResponse(c.getCriterio(), c.getNota(), c.getComentario())).toList() : null,
                 verNotas && fichaSubmetida ? ficha.getResultado().multiply(QUATRO) : null,
                 verNotas ? a.getNotaFinal() : null,
+                gestor ? notaPrevista(a, e, fichaSubmetida ? ficha.getResultado().multiply(QUATRO) : null) : null,
                 verNotas ? a.getResultado() : null,
                 verNotas ? a.getMotivoResultado() : null,
                 a.isSemFicha(),
@@ -145,6 +149,29 @@ public class ConsultaAvaliacaoService {
                 verNotas ? historicoRepository.findByAvaliacao_IdOrderByCriadoEmAscIdAsc(a.getId()).stream()
                         .map(h -> new HistoricoAvaliacaoResponse(h.getEvento(), Ref.de(h.getAutor()), h.getDetalhe(),
                                 h.getCriadoEm())).toList() : List.of());
+    }
+
+    /**
+     * A nota que o fecho daria agora: os 7 critérios a)–g) e h) (ou, depois do prazo da ficha, sem h),
+     * com os pesos configurados. null com a avaliação fechada ou com algo em falta.
+     */
+    private BigDecimal notaPrevista(Avaliacao a, Estagio e, BigDecimal h) {
+        if (a.getEstado() == EstadoAvaliacao.FECHADA) {
+            return null;
+        }
+        Map<CriterioRelatorio, BigDecimal> notas = new EnumMap<>(CriterioRelatorio.class);
+        for (var c : classificacaoRepository.findByAvaliacao_IdOrderByCriterio(a.getId())) {
+            if (c.getNota() != null) {
+                notas.put(c.getCriterio(), c.getNota());
+            }
+        }
+        if (notas.size() < CriterioRelatorio.values().length) {
+            return null;
+        }
+        if (h == null && !Prazos.passou(Prazos.ficha(e.getDataFim(), propriedades), Instant.now(relogio))) {
+            return null;
+        }
+        return NotaFinal.calcular(notas, h, propriedades.getPesos());
     }
 
     private AvaliacaoResumoResponse resumo(Avaliacao a) {

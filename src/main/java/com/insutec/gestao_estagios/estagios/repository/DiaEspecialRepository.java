@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.repository;
 
+import java.util.Collection;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -12,4 +13,7 @@ public interface DiaEspecialRepository extends JpaRepository<DiaEspecial, Long> 
     Optional<DiaEspecial> findByEstagio_IdAndData(Long estagioId, LocalDate data);
 
     List<DiaEspecial> findByEstagio_IdOrderByData(Long estagioId);
+
+    List<DiaEspecial> findByEstagio_IdIn(Collection<Long> estagioIds);
+
 }
