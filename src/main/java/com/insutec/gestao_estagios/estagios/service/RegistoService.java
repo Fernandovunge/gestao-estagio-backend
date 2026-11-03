@@ -6,6 +6,8 @@ import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
 import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import com.insutec.gestao_estagios.estagios.dto.PresencaLocal;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.PorValidarResponse;
+import com.insutec.gestao_estagios.estagios.dto.LoteRegistosRequest;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
 import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
@@ -225,6 +227,60 @@ public class RegistoService {
                 .sorted(Comparator.comparing(RegistoDiario::getData))
                 .map(x -> paraResponse(x, true))
                 .toList();
+    }
+
+    /** Os registos submetidos de todos os estagiários do supervisor (ou dos externos do orientador). */
+    @Transactional(readOnly = true)
+    public List<PorValidarResponse> porValidar(Authentication autor) {
+        Long id = usuarioAtual.id(autor);
+        List<RegistoDiario> lista = UsuarioAtual.temPapel(autor, "SUPERVISOR")
+                ? registoRepository.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(EstadoRegisto.SUBMETIDO, id)
+                : registoRepository.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
+                        EstadoRegisto.SUBMETIDO, id);
+        return lista.stream()
+                .sorted(Comparator.comparing(RegistoDiario::getData).thenComparing(r -> nomeEstudante(r.getEstagio())))
+                .map(RegistoService::paraFila)
+                .toList();
+    }
+
+    /** Lote de vários estágios. Tudo ou nada, como o lote por estágio. */
+    @Transactional
+    public List<RegistoResponse> validarEntreEstagios(LoteRegistosRequest r, Authentication autor) {
+        List<Long> ids = r.registoIds().stream().distinct().toList();
+        Map<Long, RegistoDiario> encontrados = registoRepository.findAllById(ids).stream()
+                .collect(Collectors.toMap(RegistoDiario::getId, Function.identity()));
+        List<Long> invalidos = ids.stream()
+                .filter(id -> {
+                    RegistoDiario x = encontrados.get(id);
+                    return x == null || x.getEstado() != EstadoRegisto.SUBMETIDO
+                            || !acesso.ehAcompanhante(x.getEstagio(), autor);
+                })
+                .sorted()
+                .toList();
+        if (!invalidos.isEmpty()) {
+            throw new RegraNegocioException("Alguns registos não podem ser validados: "
+                    + invalidos.stream().map(String::valueOf).collect(Collectors.joining(", ")) + ".");
+        }
+        return ids.stream()
+                .map(encontrados::get)
+                .peek(x -> validar(x, autor))
+                .map(registoRepository::save)
+                .sorted(Comparator.comparing(RegistoDiario::getData))
+                .map(x -> paraResponse(x, true))
+                .toList();
+    }
+
+    private static String nomeEstudante(Estagio e) {
+        var u = e.getEstudante().getUsuario();
+        return u == null || u.getNomeCompleto() == null ? "" : u.getNomeCompleto();
+    }
+
+    private static PorValidarResponse paraFila(RegistoDiario r) {
+        Estagio e = r.getEstagio();
+        return new PorValidarResponse(r.getId(), e.getId(), new Ref(e.getEstudante().getId(), nomeEstudante(e)),
+                e.getEstudante().getNumeroEstudante(), r.getData(), r.getEntradaEm(), r.getSaidaEm(), r.getPausaMinutos(),
+                r.getHoras(), r.getAvisos().stream().sorted().toList(), r.getAtividades(),
+                r.getTarefas().stream().map(t -> t.getTitulo()).sorted().toList(), r.getSubmetidoEm());
     }
 
     public RegistoResponse paraResponse(RegistoDiario r) {

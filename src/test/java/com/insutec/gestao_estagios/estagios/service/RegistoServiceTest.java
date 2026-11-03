@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.estagios.service;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
+import com.insutec.gestao_estagios.estagios.dto.LoteRegistosRequest;
 import com.insutec.gestao_estagios.estagios.dto.LoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
@@ -41,6 +42,7 @@ import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -409,5 +411,86 @@ class RegistoServiceTest {
 
         assertThat(r.getHoras()).isEqualByComparingTo("1.0");
         assertThat(r.getAtividades()).isEqualTo("Implementei o serviço de login.");
+    }
+
+    // ---------- fila "Por validar" e lote entre estágios ----------
+
+    private Estagio outroEstagio(long id, String nome) {
+        Estagio e = estagioEmCurso(id, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.getEstudante().getUsuario().setNomeCompleto(nome);
+        return e;
+    }
+
+    @Test
+    void porValidarDoSupervisorOrdenaPorDiaENome() {
+        estagio.getEstudante().getUsuario().setNomeCompleto("Carla Mendes");
+        Estagio b = outroEstagio(2, "Ana Silva");
+        RegistoDiario r1 = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario r2 = registo(6, DIA_10, EstadoRegisto.SUBMETIDO);
+        r2.setEstagio(b);
+        RegistoDiario r3 = registo(7, DIA_10.minusDays(1), EstadoRegisto.SUBMETIDO);
+        when(usuarioAtual.id(sup)).thenReturn(20L);
+        when(registoRepository.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(EstadoRegisto.SUBMETIDO, 20L))
+                .thenReturn(List.of(r3, r1, r2));
+
+        var fila = em("2026-11-12T10:00:00Z").porValidar(sup);
+
+        assertThat(fila).extracting(x -> x.registoId()).containsExactly(7L, 6L, 5L);
+        assertThat(fila.get(1).estudante().nome()).isEqualTo("Ana Silva");
+        assertThat(fila.get(1).estagioId()).isEqualTo(2L);
+        verify(registoRepository, never()).findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(any(), any());
+    }
+
+    @Test
+    void porValidarDoOrientadorSoExternos() {
+        Authentication ori = autenticacao(30, "ORIENTADOR");
+        when(usuarioAtual.id(ori)).thenReturn(30L);
+        when(registoRepository.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(EstadoRegisto.SUBMETIDO, 30L))
+                .thenReturn(List.of());
+        assertThat(em("2026-11-12T10:00:00Z").porValidar(ori)).isEmpty();
+    }
+
+    @Test
+    void loteEntreEstagios() {
+        Estagio b = outroEstagio(2, "Ana Silva");
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario c = registo(6, DIA_10, EstadoRegisto.SUBMETIDO);
+        c.setEstagio(b);
+        when(registoRepository.findAllById(List.of(5L, 6L))).thenReturn(List.of(a, c));
+        when(acesso.ehAcompanhante(any(Estagio.class), eq(sup))).thenReturn(true);
+
+        var r = em("2026-11-12T10:00:00Z").validarEntreEstagios(new LoteRegistosRequest(List.of(5L, 6L)), sup);
+
+        assertThat(r).hasSize(2);
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.VALIDADO);
+        assertThat(c.getEstado()).isEqualTo(EstadoRegisto.VALIDADO);
+    }
+
+    @Test
+    void loteComUmDecididoNaoValidaNenhum() {
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario c = registo(6, DIA_10, EstadoRegisto.VALIDADO);
+        when(registoRepository.findAllById(List.of(5L, 6L))).thenReturn(List.of(a, c));
+        when(acesso.ehAcompanhante(any(Estagio.class), eq(sup))).thenReturn(true);
+
+        falha(() -> em("2026-11-12T10:00:00Z").validarEntreEstagios(new LoteRegistosRequest(List.of(5L, 6L)), sup),
+                RegraNegocioException.class, "Alguns registos não podem ser validados: 6.");
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.SUBMETIDO);
+        verify(registoRepository, never()).save(any());
+    }
+
+    @Test
+    void loteComRegistoDeOutroSupervisor() {
+        Estagio alheio = outroEstagio(3, "Bruno Costa");
+        RegistoDiario a = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+        RegistoDiario c = registo(6, DIA_10, EstadoRegisto.SUBMETIDO);
+        c.setEstagio(alheio);
+        when(registoRepository.findAllById(List.of(5L, 6L))).thenReturn(List.of(a, c));
+        when(acesso.ehAcompanhante(estagio, sup)).thenReturn(true);
+        when(acesso.ehAcompanhante(alheio, sup)).thenReturn(false);
+
+        falha(() -> em("2026-11-12T10:00:00Z").validarEntreEstagios(new LoteRegistosRequest(List.of(5L, 6L)), sup),
+                RegraNegocioException.class, "Alguns registos não podem ser validados: 6.");
+        assertThat(a.getEstado()).isEqualTo(EstadoRegisto.SUBMETIDO);
     }
 }

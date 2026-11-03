@@ -4,7 +4,10 @@ import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import com.insutec.gestao_estagios.avaliacao.service.Prazos;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoResponse;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
@@ -38,7 +41,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Os estágios do orientador com o progresso e o que está pendente (painel do orientador).
+ * Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel).
  * Carrega os dados de todos os estágios com uma consulta por tabela e reutiliza o cálculo do resumo.
  */
 @Service
@@ -54,29 +57,41 @@ public class AcompanhamentoService {
     private final TarefaRepository tarefas;
     private final AvaliacaoRepository avaliacoes;
     private final RelatorioEstagioRepository relatorios;
+    private final FichaEmpresaRepository fichas;
     private final UsuarioAtual usuarioAtual;
     private final EstagiosProperties propriedades;
+    private final AvaliacaoProperties propriedadesAvaliacao;
     private final Clock relogio;
 
     public AcompanhamentoService(EstagioRepository estagios, RegistoDiarioRepository registos, DiaEspecialRepository dias,
                                  TarefaRepository tarefas, AvaliacaoRepository avaliacoes,
-                                 RelatorioEstagioRepository relatorios, UsuarioAtual usuarioAtual,
-                                 EstagiosProperties propriedades, Clock relogio) {
+                                 RelatorioEstagioRepository relatorios, FichaEmpresaRepository fichas,
+                                 UsuarioAtual usuarioAtual, EstagiosProperties propriedades,
+                                 AvaliacaoProperties propriedadesAvaliacao, Clock relogio) {
         this.estagios = estagios;
         this.registos = registos;
         this.dias = dias;
         this.tarefas = tarefas;
         this.avaliacoes = avaliacoes;
         this.relatorios = relatorios;
+        this.fichas = fichas;
         this.usuarioAtual = usuarioAtual;
         this.propriedades = propriedades;
+        this.propriedadesAvaliacao = propriedadesAvaliacao;
         this.relogio = relogio;
     }
 
-    /** todos = false: em preparação, em curso e concluídos com a avaliação por fechar. */
+    /**
+     * todos = false: em preparação, em curso e concluídos com a avaliação por fechar
+     * (para o supervisor, também com a ficha por submeter).
+     */
     @Transactional(readOnly = true)
     public List<AcompanhamentoResponse> listar(boolean todos, Authentication autor) {
-        List<Estagio> lista = estagios.findByOrientador_IdOrderByDataInicio(usuarioAtual.id(autor));
+        boolean supervisor = UsuarioAtual.temPapel(autor, "SUPERVISOR");
+        Long id = usuarioAtual.id(autor);
+        List<Estagio> lista = supervisor
+                ? estagios.findBySupervisor_IdOrderByDataInicio(id)
+                : estagios.findByOrientador_IdOrderByDataInicio(id);
         if (lista.isEmpty()) {
             return List.of();
         }
@@ -89,26 +104,39 @@ public class AcompanhamentoService {
         Set<Long> avaliacoesComRelatorio = avaliacaoPor.isEmpty() ? Set.of()
                 : relatorios.findByAvaliacao_IdInAndTipo(avaliacaoPor.values().stream().map(Avaliacao::getId).toList(),
                         TipoRelatorio.FINAL).stream().map(r -> r.getAvaliacao().getId()).collect(Collectors.toSet());
+        Map<Long, Boolean> fichaSubmetidaPor = avaliacaoPor.isEmpty() ? Map.of()
+                : fichas.findByAvaliacao_IdIn(avaliacaoPor.values().stream().map(Avaliacao::getId).toList()).stream()
+                        .collect(Collectors.toMap(f -> f.getAvaliacao().getId(), f -> f.getSubmetidaEm() != null, (a, b) -> a));
 
         Instant agora = Instant.now(relogio);
         LocalDate hoje = LocalDate.ofInstant(agora, RegrasVaga.LUANDA);
         return lista.stream()
-                .filter(e -> todos || visivelPorOmissao(e, avaliacaoPor.get(e.getId())))
+                .filter(e -> todos || visivelPorOmissao(e, avaliacaoPor.get(e.getId()),
+                        supervisor ? fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor) : null))
                 .map(e -> item(e, registosPor.getOrDefault(e.getId(), List.of()), diasPor.getOrDefault(e.getId(), List.of()),
                         tarefasPor.getOrDefault(e.getId(), List.of()), avaliacaoPor.get(e.getId()), avaliacoesComRelatorio,
-                        hoje, agora))
+                        fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor), supervisor, hoje, agora))
                 .toList();
     }
 
-    private static boolean visivelPorOmissao(Estagio e, Avaliacao a) {
+    private static Boolean fichaSubmetida(Avaliacao a, Map<Long, Boolean> submetidaPor) {
+        return a == null ? null : submetidaPor.getOrDefault(a.getId(), false);
+    }
+
+    /** fichaSubmetida só conta para o supervisor (null para o orientador): a sua parte acaba com a ficha. */
+    private static boolean visivelPorOmissao(Estagio e, Avaliacao a, Boolean fichaSubmetida) {
         if (e.getEstado() == EstadoEstagio.INTERROMPIDO) {
+            return false;
+        }
+        if (e.getEstado() == EstadoEstagio.CONCLUIDO && Boolean.TRUE.equals(fichaSubmetida)) {
             return false;
         }
         return !(e.getEstado() == EstadoEstagio.CONCLUIDO && a != null && a.getEstado() == EstadoAvaliacao.FECHADA);
     }
 
     private AcompanhamentoResponse item(Estagio e, List<RegistoDiario> regs, List<DiaEspecial> especiais, List<Tarefa> tars,
-                                        Avaliacao a, Set<Long> comRelatorio, LocalDate hoje, Instant agora) {
+                                        Avaliacao a, Set<Long> comRelatorio, Boolean fichaSubmetida,
+                                        boolean supervisor, LocalDate hoje, Instant agora) {
         BigDecimal semanais = e.getHorasSemanais() == null ? BigDecimal.ZERO : e.getHorasSemanais();
         ResumoResponse resumo = e.getDataFim() == null ? null : ResumoEstagio.calcular(new ResumoEstagio.Dados(
                 e.getInicioEfetivo(), e.getDataFim(), e.getInterrompidoEm(), e.getDiasTrabalho(), semanais,
@@ -125,7 +153,7 @@ public class AcompanhamentoService {
                 motivo = "ASSIDUIDADE";
             }
         }
-        int porValidar = e.isExterno()
+        int porValidar = supervisor || e.isExterno()
                 ? (int) regs.stream().filter(r -> r.getEstado() == EstadoRegisto.SUBMETIDO).count() : 0;
         var u = e.getEstudante().getUsuario();
         return new AcompanhamentoResponse(
@@ -143,11 +171,13 @@ public class AcompanhamentoService {
                 esperadas,
                 assiduidade,
                 porValidar,
-                e.isExterno() && e.getHorarioConfirmadoEm() == null,
+                e.isExterno() && e.getHorarioConfirmadoEm() == null && e.getEstado() == EstadoEstagio.EM_PREPARACAO,
                 a != null && comRelatorio.contains(a.getId()),
                 a == null ? null : a.getEstado(),
                 motivo != null,
-                motivo);
+                motivo,
+                fichaSubmetida,
+                e.getDataFim() == null ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao));
     }
 
     /** Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7. */

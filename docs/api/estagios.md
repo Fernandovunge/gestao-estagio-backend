@@ -54,7 +54,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 |---|---|---|
 | GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
-| GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR (os seus estágios, com o progresso; ver abaixo) |
+| GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
 | PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
 | PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso); a data de fim de um externo muda-a o ORIENTADOR |
@@ -72,8 +72,11 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PUT | `/api/registos/{id}` | ESTUDANTE |
 | POST | `/api/registos/{id}/validar` · `/devolver` | SUPERVISOR |
 | POST | `/api/estagios/{id}/registos/validar-lote` | SUPERVISOR |
+| GET | `/api/registos/por-validar` | SUPERVISOR, ORIENTADOR (só externos) |
+| POST | `/api/registos/validar-lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/dias-especiais` | Todos · SUPERVISOR |
 | DELETE | `/api/dias-especiais/{id}` | SUPERVISOR |
+| POST | `/api/dias-especiais/lote` · `/api/tarefas/lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/tarefas` | Todos (`?estado=`) · SUPERVISOR |
 | GET · PUT | `/api/tarefas/{id}` | Todos · SUPERVISOR |
 | POST | `/api/tarefas/{id}/concluir` | ESTUDANTE, SUPERVISOR |
@@ -283,6 +286,41 @@ Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta com
 
 ---
 
+## Fila "Por validar" (supervisor e orientador)
+
+### `GET /api/registos/por-validar`
+
+Os registos **submetidos** de todos os estagiários: para o supervisor, dos estágios em que é o supervisor atual; para o orientador, só dos seus estágios **externos**. Por data (o mais antigo primeiro) e depois pelo nome do estudante. Uma só consulta.
+
+```json
+[ { "registoId": 51, "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
+    "data": "2027-02-01", "entradaEm": "2027-02-01T07:02:00Z", "saidaEm": "2027-02-01T16:05:00Z", "pausaMinutos": 60,
+    "horas": 8.0, "avisos": ["ATRASO"], "atividades": "Testes do módulo de autenticação.",
+    "tarefas": ["Ecrã de login"], "submetidoEm": "2027-02-01T17:10:00Z" } ]
+```
+
+### `POST /api/registos/validar-lote`
+
+`{ "registoIds": [51, 52, 60] }` — de 1 a 100 registos, de estágios diferentes. **Tudo ou nada:** se algum não existir, não estiver submetido ou não for de um estágio que acompanha, nenhum é validado.
+
+| Código | Mensagem |
+|---|---|
+| 400 | `Indique os registos a validar.` · `No máximo 100 registos de cada vez.` |
+| 422 | `Alguns registos não podem ser validados: 52, 60.` |
+
+## Ações para vários estágios — `POST /api/tarefas/lote` e `POST /api/dias-especiais/lote`
+
+A mesma tarefa, ou o mesmo dia especial, em vários estágios de uma vez (de 1 a 50). O supervisor usa os seus estágios; o orientador, só os externos. Cada estágio segue as mesmas regras da criação individual.
+
+```json
+{ "estagioIds": [3, 4, 7], "titulo": "Relatório semanal", "descricao": "Resumo da semana.", "dataPrevista": "2027-02-12" }
+{ "estagioIds": [3, 4, 7], "data": "2027-02-15", "tipo": "FERIADO_DISPENSA", "nota": "Feriado municipal" }
+```
+
+- **201:** a lista do que foi criado (uma tarefa ou um dia em cada estágio).
+- **Tudo ou nada:** tenta todos; se algum falhar, nada é criado e o 422 traz uma linha por estudante, `"<nome>: <motivo>"` (por exemplo `Bruno Costa: A data está fora do período do estágio.`). Um estágio fora do alcance aparece como `Estágio <id>: Estágio não encontrado.`, sem revelar de quem é.
+- **400:** `Escolha pelo menos um estagiário.` · `No máximo 50 estágios de cada vez.` e as validações dos campos.
+
 ## Dias especiais (supervisor)
 
 `POST /api/estagios/{id}/dias-especiais`, com `{ "data": "2026-12-25", "tipo": "FERIADO_DISPENSA", "nota": "Natal" }`.
@@ -332,28 +370,33 @@ O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois di
 
 ---
 
-## Acompanhamento do orientador — `GET /api/estagios/acompanhamento`
+## Acompanhamento do orientador e do supervisor — `GET /api/estagios/acompanhamento`
 
-Só ORIENTADOR. Os estágios em que é o orientador atual, com o progresso e o que está pendente (o painel do orientador), numa só resposta. Por omissão: em preparação, em curso e concluídos com a avaliação por fechar; com `?todos=true`, também os interrompidos e os de avaliação fechada.
+ORIENTADOR e SUPERVISOR (os outros recebem 403). Os estágios em que é o orientador atual — ou, para o supervisor, o supervisor atual — com o progresso e o que está pendente (o painel), numa só resposta.
+
+- **Por omissão:** em preparação, em curso e concluídos com a avaliação por fechar. Para o supervisor, os concluídos saem também quando a ficha da empresa já foi submetida (a parte dele acabou).
+- **Com `?todos=true`:** também os interrompidos, os de avaliação fechada e os de ficha submetida.
 
 ```json
 [ { "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01", "cursoNome": "Eng. Informática",
     "empresa": { "id": 2, "nome": "Tech Angola" }, "externo": false, "estado": "EM_CURSO", "dataInicio": "2027-01-04", "dataFim": "2027-04-30",
     "horasValidadas": 40.0, "horasPrevistas": 664.3, "horasEsperadas": 177.1, "assiduidade": 100.0,
     "registosPorValidar": 0, "horarioPorConfirmar": false, "relatorioEntregue": false, "avaliacaoEstado": null,
-    "emRisco": true, "motivoRisco": "HORAS" } ]
+    "emRisco": true, "motivoRisco": "HORAS", "fichaSubmetida": null, "prazoFicha": "2027-05-07" } ]
 ```
 
 | Campo | Cálculo |
 |---|---|
 | `horasPrevistas` | Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7 |
 | `horasEsperadas` | As horas previstas até hoje (o `horasPrevistas` do resumo) |
-| `registosPorValidar` | Registos submetidos; só nos estágios externos (nos outros valida o supervisor e vem 0) |
-| `horarioPorConfirmar` | Estágio externo sem `horarioConfirmadoEm` |
+| `registosPorValidar` | Registos submetidos. Para o supervisor, em todos os seus estágios; para o orientador, só nos externos (nos outros valida o supervisor e vem 0) |
+| `horarioPorConfirmar` | Estágio externo em preparação sem `horarioConfirmadoEm` |
 | `relatorioEntregue`, `avaliacaoEstado` | Relatório final entregue e o estado da avaliação (null se ainda não há) |
+| `fichaSubmetida` | A ficha da empresa já foi submetida; `false` se não; `null` se ainda não há avaliação |
+| `prazoFicha` | Prazo da ficha da empresa (data de fim + `app.avaliacao.prazo-ficha-dias`); `null` sem data de fim |
 | `emRisco`, `motivoRisco` | Só em curso: `HORAS` se as horas validadas ficam abaixo de 80% das esperadas; senão `ASSIDUIDADE` se a assiduidade fica abaixo de 85% |
 
-Os dados de todos os estágios vêm com uma consulta por tabela (registos, dias especiais, tarefas, avaliações, relatórios).
+Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o estudante e a empresa, registos, dias especiais, tarefas, avaliações, relatórios, fichas).
 
 ## Resumo — `GET /api/estagios/{id}/resumo`
 

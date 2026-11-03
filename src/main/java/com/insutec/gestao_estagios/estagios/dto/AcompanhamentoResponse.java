@@ -23,12 +23,16 @@ public record AcompanhamentoResponse(
         /** Horas esperadas até hoje, pelo tempo decorrido. */
         BigDecimal horasEsperadas,
         Double assiduidade,
-        /** Submetidos à espera do orientador (só no externo; 0 nos outros). */
+        /** Submetidos por decidir: para o supervisor, todos; para o orientador, só no externo (0 nos outros). */
         int registosPorValidar,
         boolean horarioPorConfirmar,
         boolean relatorioEntregue,
         EstadoAvaliacao avaliacaoEstado,
         boolean emRisco,
         /** HORAS ou ASSIDUIDADE; null se não está em risco. */
-        String motivoRisco) {
+        String motivoRisco,
+        /** A ficha da empresa já foi submetida; null se ainda não há avaliação. */
+        Boolean fichaSubmetida,
+        /** Prazo da ficha da empresa; null sem data de fim. */
+        LocalDate prazoFicha) {
 }
