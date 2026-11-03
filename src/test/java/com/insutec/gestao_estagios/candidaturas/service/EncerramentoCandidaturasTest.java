@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.OrigemTransicao;
@@ -19,11 +21,14 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.candidaturas.service.Cenario.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class EncerramentoCandidaturasTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private CandidaturaRepository candidaturaRepository;
     @InjectMocks private EncerramentoCandidaturas encerramento;
 
@@ -92,5 +97,15 @@ class EncerramentoCandidaturasTest {
         encerramento.expirarEmNovaTransacao(2L);
 
         assertThat(c.getEstado()).isEqualTo(EstadoCandidatura.EXPIRADA);
+    }
+
+    @Test
+    void expirarPublicaEventoDoSistema() {
+        Candidatura c = candidatura(2, vagaA, estudante, EstadoCandidatura.APROVADA);
+        c.setPrazoResposta(Instant.now().minusSeconds(60));
+
+        encerramento.expirarSeVencida(c, Instant.now());
+
+        verify(eventos).publishEvent(new CandidaturaMudou(2L, EstadoCandidatura.EXPIRADA, null));
     }
 }

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
 import com.insutec.gestao_estagios.candidaturas.dto.DecisaoRequest;
@@ -28,6 +30,8 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.candidaturas.service.Cenario.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -35,6 +39,7 @@ import static org.mockito.Mockito.lenient;
 @ExtendWith(MockitoExtension.class)
 class SelecaoServiceEntrevistaTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private CandidaturaRepository candidaturaRepository;
     @Mock private EmpresaAtual empresaAtual;
     @Mock private UsuarioRepository usuarioRepository;
@@ -48,7 +53,7 @@ class SelecaoServiceEntrevistaTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new SelecaoService(acesso, candidaturaRepository, usuarioAtual, new CandidaturaMapper(),
-                new CandidaturasProperties(), new EncerramentoCandidaturas(candidaturaRepository));
+                new CandidaturasProperties(), new EncerramentoCandidaturas(candidaturaRepository, eventos), eventos);
         lenient().when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         lenient().when(usuarioRepository.findById(20L)).thenReturn(Optional.of(usuario(20, "rh@x.ao", "EMPRESA")));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -169,5 +174,32 @@ class SelecaoServiceEntrevistaTest {
         assertThatThrownBy(() -> servico.reprovar(1L, new DecisaoRequest(null), rh))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Não é possível reprovar uma candidatura no estado SUBMETIDA.");
+    }
+
+    @Test
+    void marcarEntrevistaPublicaEvento() {
+        existente(EstadoCandidatura.SUBMETIDA, 3);
+
+        servico.marcarEntrevista(1L, presencial(amanha(), "Sede"), rh);
+
+        verify(eventos).publishEvent(new CandidaturaMudou(1L, EstadoCandidatura.EM_ENTREVISTA, 20L));
+    }
+
+    @Test
+    void reagendarTambemPublicaEvento() {
+        existente(EstadoCandidatura.EM_ENTREVISTA, 3);
+
+        servico.marcarEntrevista(1L, presencial(amanha(), "Sede"), rh);
+
+        verify(eventos).publishEvent(new CandidaturaMudou(1L, EstadoCandidatura.EM_ENTREVISTA, 20L));
+    }
+
+    @Test
+    void naoSelecionarPublicaEvento() {
+        existente(EstadoCandidatura.SUBMETIDA, 3);
+
+        servico.naoSelecionar(1L, new DecisaoRequest(null), rh);
+
+        verify(eventos).publishEvent(new CandidaturaMudou(1L, EstadoCandidatura.NAO_SELECIONADA, 20L));
     }
 }

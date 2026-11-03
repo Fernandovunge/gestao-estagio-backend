@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
 import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
@@ -48,6 +50,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CandidaturaServiceCandidatarTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private CandidaturaRepository candidaturaRepository;
     @Mock private VagaRepository vagaRepository;
     @Mock private EstudanteAtual estudanteAtual;
@@ -65,7 +68,7 @@ class CandidaturaServiceCandidatarTest {
     void preparar() {
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, estudanteAtual,
                 documentacaoService, new CandidaturasProperties(), new CandidaturaMapper(), null, null, compatibilidade,
-                estagios, null, externo);
+                estagios, null, externo, eventos);
         estudante = estudante(10);
         vaga = vaga(5, empresa(3), 2);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
@@ -197,5 +200,13 @@ class CandidaturaServiceCandidatarTest {
                 .when(externo).exigirSemExterno(10L);
         assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Tem um estágio externo em curso ou por aprovar.");
+    }
+
+    @Test
+    void candidatarPublicaEvento() {
+        candidatar();
+
+        verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof CandidaturaMudou m
+                && m.estado() == EstadoCandidatura.SUBMETIDA && Long.valueOf(10L).equals(m.autorId())));
     }
 }

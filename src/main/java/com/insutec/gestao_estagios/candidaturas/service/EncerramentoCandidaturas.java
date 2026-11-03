@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.entity.OrigemTransicao;
@@ -21,9 +23,11 @@ public class EncerramentoCandidaturas {
     static final String EXPIRADA = "Expirada automaticamente: o prazo de resposta terminou.";
 
     private final CandidaturaRepository candidaturaRepository;
+    private final ApplicationEventPublisher eventos;
 
-    public EncerramentoCandidaturas(CandidaturaRepository candidaturaRepository) {
+    public EncerramentoCandidaturas(CandidaturaRepository candidaturaRepository, ApplicationEventPublisher eventos) {
         this.candidaturaRepository = candidaturaRepository;
+        this.eventos = eventos;
     }
 
     /** As outras candidaturas ativas do estudante deixam de ocupar as empresas. */
@@ -57,6 +61,7 @@ public class EncerramentoCandidaturas {
             return false;
         }
         c.mudarPara(EstadoCandidatura.EXPIRADA, "expirar", OrigemTransicao.SISTEMA, null, EXPIRADA);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), EstadoCandidatura.EXPIRADA, null));
         return true;
     }
 
