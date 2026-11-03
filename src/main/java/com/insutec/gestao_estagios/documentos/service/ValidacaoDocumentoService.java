@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.documentos.service;
 
+import com.insutec.gestao_estagios.documentos.eventos.DocumentosAvaliados;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.documentos.dto.DocumentoPendenteResponse;
 import com.insutec.gestao_estagios.documentos.dto.DocumentoResponse;
 import com.insutec.gestao_estagios.documentos.dto.RejeitarDocumentoRequest;
@@ -42,11 +44,14 @@ public class ValidacaoDocumentoService {
     private final ContaService contaService;
     private final UsuarioAtual usuarioAtual;
     private final ArmazenamentoFicheiros armazenamento;
+    private final ApplicationEventPublisher eventos;
 
     public ValidacaoDocumentoService(DocumentoEstudanteRepository documentoRepository,
                                      ContaService contaService,
                                      UsuarioAtual usuarioAtual,
-                                     ArmazenamentoFicheiros armazenamento) {
+                                     ArmazenamentoFicheiros armazenamento,
+                                     ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.documentoRepository = documentoRepository;
         this.contaService = contaService;
         this.usuarioAtual = usuarioAtual;
@@ -67,7 +72,7 @@ public class ValidacaoDocumentoService {
         Usuario validador = usuarioAtual.usuario(autor);
         Instant agora = Instant.now();
 
-        int validados = 0;
+        List<Long> validadosIds = new ArrayList<>();
         List<ResultadoLoteResponse.Ignorado> ignorados = new ArrayList<>();
 
         // Um pedido por documento (IDs repetidos contam uma vez).
@@ -96,12 +101,15 @@ public class ValidacaoDocumentoService {
                     documento.setEstado(EstadoDocumento.VALIDADO);
                     documento.setMotivoRejeicao(null);
                     registarDecisao(documento, validador, agora);
-                    validados++;
+                    validadosIds.add(id);
                 }
             }
         }
 
-        return new ResultadoLoteResponse(validados, List.copyOf(ignorados));
+        if (!validadosIds.isEmpty()) {
+            eventos.publishEvent(new DocumentosAvaliados(List.copyOf(validadosIds), true, validador.getId()));
+        }
+        return new ResultadoLoteResponse(validadosIds.size(), List.copyOf(ignorados));
     }
 
     /**
@@ -119,8 +127,11 @@ public class ValidacaoDocumentoService {
 
         documento.setEstado(EstadoDocumento.REJEITADO);
         documento.setMotivoRejeicao(request.motivo().trim());
-        registarDecisao(documento, usuarioAtual.usuario(autor), Instant.now());
-        return DocumentoResponse.de(documentoRepository.save(documento));
+        Usuario quem = usuarioAtual.usuario(autor);
+        registarDecisao(documento, quem, Instant.now());
+        DocumentoEstudante gravado = documentoRepository.save(documento);
+        eventos.publishEvent(new DocumentosAvaliados(List.of(documento.getId()), false, quem.getId()));
+        return DocumentoResponse.de(gravado);
     }
 
     @Transactional(readOnly = true)

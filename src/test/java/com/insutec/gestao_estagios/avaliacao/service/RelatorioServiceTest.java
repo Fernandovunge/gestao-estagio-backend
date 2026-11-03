@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.avaliacao.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.avaliacao.eventos.AvaliacaoRegistada;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.ComentarioRequest;
 import com.insutec.gestao_estagios.avaliacao.dto.RelatorioResponse;
@@ -44,6 +46,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class RelatorioServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private AcessoEstagio acessoEstagio;
     @Mock private AvaliacaoRepository avaliacaoRepository;
     @Mock private RelatorioEstagioRepository relatorioRepository;
@@ -90,7 +93,7 @@ class RelatorioServiceTest {
     private RelatorioService em(String instante) {
         return new RelatorioService(new AcessoAvaliacao(acessoEstagio, avaliacaoRepository), acessoEstagio,
                 relatorioRepository, classificacaoRepository, armazenamento, historico, usuarioAtual, props,
-                relogio(instante));
+                relogio(instante), eventos);
     }
 
     private static void falha(Runnable r, String mensagem) {
@@ -162,6 +165,7 @@ class RelatorioServiceTest {
         RelatorioResponse r = em("2026-12-05T10:00:00Z").comentarIntercalar(1L, new ComentarioRequest("Bom progresso."), ori);
 
         assertThat(r.comentarioOrientador()).isEqualTo("Bom progresso.");
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof AvaliacaoRegistada a && "INTERCALAR_COMENTADO".equals(a.evento())));
     }
 
     @Test

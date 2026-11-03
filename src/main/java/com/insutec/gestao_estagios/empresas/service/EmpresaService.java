@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.empresas.service;
 
+import com.insutec.gestao_estagios.empresas.eventos.EmpresaRegistada;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.empresas.dto.AtualizarEmpresaRequest;
 import com.insutec.gestao_estagios.empresas.dto.EmpresaConviteResponse;
 import com.insutec.gestao_estagios.empresas.dto.EmpresaResponse;
@@ -57,6 +59,7 @@ public class EmpresaService {
     private static final int TAMANHO_SENHA_MINIMO = 8;
 
     private final EmpresaRepository empresaRepository;
+    private final ApplicationEventPublisher eventos;
     private final UsuarioRepository usuarioRepository;
     private final PapelRepository papelRepository;
     private final PasswordEncoder passwordEncoder;
@@ -71,7 +74,9 @@ public class EmpresaService {
             PasswordEncoder passwordEncoder,
             ConviteEmpresaRepository conviteEmpresaRepository,
 
-            @Value("${app.frontend.url}") String urlFrontend)  {
+            @Value("${app.frontend.url}") String urlFrontend,
+            ApplicationEventPublisher eventos)  {
+        this.eventos = eventos;
 
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -147,7 +152,8 @@ public class EmpresaService {
             Empresa guardada =
                     empresaRepository.saveAndFlush(empresa);
 
-            return converterParaResponse(guardada);
+            eventos.publishEvent(new EmpresaRegistada(guardada.getId()));
+        return converterParaResponse(guardada);
 
         } catch (DataIntegrityViolationException ex) {
             throw new RecursoDuplicadoException(

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.avaliacao.service;
 
+import com.insutec.gestao_estagios.avaliacao.eventos.AvaliacaoRegistada;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.ComentarioRequest;
 import com.insutec.gestao_estagios.avaliacao.dto.RelatorioResponse;
@@ -48,12 +50,15 @@ public class RelatorioService {
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties propriedades;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     public RelatorioService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio,
                             RelatorioEstagioRepository relatorioRepository,
                             ClassificacaoCriterioRepository classificacaoRepository,
                             ArmazenamentoFicheiros armazenamento, HistoricoAvaliacoes historico,
-                            UsuarioAtual usuarioAtual, AvaliacaoProperties propriedades, Clock relogio) {
+                            UsuarioAtual usuarioAtual, AvaliacaoProperties propriedades, Clock relogio,
+                            ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.acesso = acesso;
         this.acessoEstagio = acessoEstagio;
         this.relatorioRepository = relatorioRepository;
@@ -99,7 +104,9 @@ public class RelatorioService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("O relatório intercalar ainda não foi entregue."));
         r.setComentarioOrientador(c.comentario().trim());
         r.setComentadoEm(Instant.now(relogio));
-        return paraResponse(relatorioRepository.save(r), prazo(a, TipoRelatorio.INTERCALAR));
+        RelatorioEstagio gravado = relatorioRepository.save(r);
+        eventos.publishEvent(new AvaliacaoRegistada(a.getId(), "INTERCALAR_COMENTADO", usuarioAtual.id(autor), null));
+        return paraResponse(gravado, prazo(a, TipoRelatorio.INTERCALAR));
     }
 
     /** O relatório é académico: o supervisor e a empresa não o descarregam. */

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.documentos.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.documentos.eventos.DocumentosAvaliados;
 import com.insutec.gestao_estagios.documentos.dto.RejeitarDocumentoRequest;
 import com.insutec.gestao_estagios.documentos.dto.ResultadoLoteResponse;
 import com.insutec.gestao_estagios.documentos.dto.ValidarLoteRequest;
@@ -39,6 +41,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ValidacaoDocumentoServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private DocumentoEstudanteRepository documentoRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
@@ -53,7 +56,7 @@ class ValidacaoDocumentoServiceTest {
     @BeforeEach
     void preparar() {
         servico = new ValidacaoDocumentoService(documentoRepository, contaService,
-                new UsuarioAtual(usuarioRepository), armazenamento);
+                new UsuarioAtual(usuarioRepository), armazenamento, eventos);
         tipo = tipo(5, "Declaração de frequência", true, true, insutec);
         lenient().when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
         lenient().when(usuarioRepository.findById(3L)).thenReturn(Optional.of(coordenador));
@@ -125,6 +128,7 @@ class ValidacaoDocumentoServiceTest {
         assertThat(pendente.getOrigemValidacao()).isEqualTo(OrigemValidacao.MANUAL);
         assertThat(pendente.getValidadoPor()).isSameAs(coordenador);
         assertThat(pendente.getValidadoEm()).isNotNull();
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(ev -> ev instanceof DocumentosAvaliados da && da.documentoIds().equals(java.util.List.of(1L)) && da.validados()));
     }
 
     @Test
@@ -136,6 +140,7 @@ class ValidacaoDocumentoServiceTest {
         assertThat(resultado.validados()).isZero();
         assertThat(resultado.ignorados()).extracting(ResultadoLoteResponse.Ignorado::motivo)
                 .containsExactly("Documento não encontrado.");
+        org.mockito.Mockito.verifyNoInteractions(eventos);
     }
 
     @Test
@@ -148,6 +153,7 @@ class ValidacaoDocumentoServiceTest {
         assertThat(d.getMotivoRejeicao()).isEqualTo("Documento ilegível, envie outra vez.");
         assertThat(d.getValidadoPor()).isSameAs(coordenador);
         assertThat(d.getOrigemValidacao()).isEqualTo(OrigemValidacao.MANUAL);
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(ev -> ev instanceof DocumentosAvaliados da && da.documentoIds().equals(java.util.List.of(1L)) && !da.validados()));
     }
 
     @Test

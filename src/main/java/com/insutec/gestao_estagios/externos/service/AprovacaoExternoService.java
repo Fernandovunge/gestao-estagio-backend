@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -56,12 +58,15 @@ public class AprovacaoExternoService {
     private final UsuarioAtual usuarioAtual;
     private final ArmazenamentoFicheiros armazenamento;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     public AprovacaoExternoService(PedidoEstagioExternoRepository pedidos, EmpresaRepository empresas,
                                    EstagioRepository estagios, OrientadorRepository orientadores,
                                    EncerramentoCandidaturas encerramento, HistoricoEstagios historico,
                                    PreparacaoEstagio preparacao, ContaService contaService, UsuarioAtual usuarioAtual,
-                                   ArmazenamentoFicheiros armazenamento, Clock relogio) {
+                                   ArmazenamentoFicheiros armazenamento, Clock relogio,
+                                   ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.pedidos = pedidos;
         this.empresas = empresas;
         this.estagios = estagios;
@@ -134,7 +139,10 @@ public class AprovacaoExternoService {
         p.setDecididoPor(quem);
         p.setDecididoEm(relogio.instant());
         p.setEstagio(guardado);
-        return resposta(pedidos.save(p));
+        PedidoEstagioExterno gravado = pedidos.save(p);
+        eventos.publishEvent(new PedidoExternoMudou(p.getId(),
+                p.getDecididoPor() == null ? null : p.getDecididoPor().getId()));
+        return resposta(gravado);
     }
 
     @Transactional
@@ -144,7 +152,10 @@ public class AprovacaoExternoService {
         p.setMotivoRejeicao(motivo.trim());
         p.setDecididoPor(usuarioAtual.usuario(autor));
         p.setDecididoEm(relogio.instant());
-        return resposta(pedidos.save(p));
+        PedidoEstagioExterno gravado = pedidos.save(p);
+        eventos.publishEvent(new PedidoExternoMudou(p.getId(),
+                p.getDecididoPor() == null ? null : p.getDecididoPor().getId()));
+        return resposta(gravado);
     }
 
     private static EnumSet<java.time.DayOfWeek> copia(PedidoEstagioExterno p) {
