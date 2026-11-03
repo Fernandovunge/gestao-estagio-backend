@@ -76,6 +76,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | POST | `/api/registos/validar-lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/dias-especiais` | Todos · SUPERVISOR |
 | DELETE | `/api/dias-especiais/{id}` | SUPERVISOR |
+| POST | `/api/dias-especiais/lote` · `/api/tarefas/lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/tarefas` | Todos (`?estado=`) · SUPERVISOR |
 | GET · PUT | `/api/tarefas/{id}` | Todos · SUPERVISOR |
 | POST | `/api/tarefas/{id}/concluir` | ESTUDANTE, SUPERVISOR |
@@ -306,6 +307,19 @@ Os registos **submetidos** de todos os estagiários: para o supervisor, dos est�
 |---|---|
 | 400 | `Indique os registos a validar.` · `No máximo 100 registos de cada vez.` |
 | 422 | `Alguns registos não podem ser validados: 52, 60.` |
+
+## Ações para vários estágios — `POST /api/tarefas/lote` e `POST /api/dias-especiais/lote`
+
+A mesma tarefa, ou o mesmo dia especial, em vários estágios de uma vez (de 1 a 50). O supervisor usa os seus estágios; o orientador, só os externos. Cada estágio segue as mesmas regras da criação individual.
+
+```json
+{ "estagioIds": [3, 4, 7], "titulo": "Relatório semanal", "descricao": "Resumo da semana.", "dataPrevista": "2027-02-12" }
+{ "estagioIds": [3, 4, 7], "data": "2027-02-15", "tipo": "FERIADO_DISPENSA", "nota": "Feriado municipal" }
+```
+
+- **201:** a lista do que foi criado (uma tarefa ou um dia em cada estágio).
+- **Tudo ou nada:** tenta todos; se algum falhar, nada é criado e o 422 traz uma linha por estudante, `"<nome>: <motivo>"` (por exemplo `Bruno Costa: A data está fora do período do estágio.`). Um estágio fora do alcance aparece como `Estágio <id>: Estágio não encontrado.`, sem revelar de quem é.
+- **400:** `Escolha pelo menos um estagiário.` · `No máximo 50 estágios de cada vez.` e as validações dos campos.
 
 ## Dias especiais (supervisor)
 

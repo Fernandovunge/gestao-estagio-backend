@@ -7,6 +7,8 @@ import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
 import com.insutec.gestao_estagios.estagios.service.TarefaService;
 import jakarta.validation.Valid;
+import com.insutec.gestao_estagios.estagios.dto.TarefaLoteRequest;
+import com.insutec.gestao_estagios.estagios.service.LoteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -20,9 +22,11 @@ import java.util.List;
 public class TarefaController {
 
     private final TarefaService tarefas;
+    private final LoteService lote;
 
-    public TarefaController(TarefaService tarefas) {
+    public TarefaController(TarefaService tarefas, LoteService lote) {
         this.tarefas = tarefas;
+        this.lote = lote;
     }
 
     @GetMapping("/estagios/{id}/tarefas")
@@ -69,5 +73,13 @@ public class TarefaController {
     public TarefaResponse cancelar(@PathVariable Long id, @Valid @RequestBody MotivoCurtoRequest pedido,
                                    Authentication autor) {
         return tarefas.cancelar(id, pedido, autor);
+    }
+
+    /** A mesma tarefa para vários estágios (tudo ou nada). */
+    @PostMapping("/tarefas/lote")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('SUPERVISOR','ORIENTADOR')")
+    public List<TarefaResponse> criarParaVarios(@Valid @RequestBody TarefaLoteRequest pedido, Authentication autor) {
+        return lote.tarefas(pedido, autor);
     }
 }
