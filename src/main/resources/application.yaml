@@ -134,3 +134,7 @@ management:
     web:
       exposure:
         include: health,info
+  # O email não entra na saúde da aplicação (evita ligar ao Gmail em cada /actuator/health).
+  health:
+    mail:
+      enabled: false

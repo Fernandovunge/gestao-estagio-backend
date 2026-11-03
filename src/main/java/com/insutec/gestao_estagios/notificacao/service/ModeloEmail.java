@@ -1,0 +1,72 @@
+package com.insutec.gestao_estagios.notificacao.service;
+
+import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+/** Texto dos emails: curto, com um botão para a aplicação. */
+@Component
+public class ModeloEmail {
+
+    private static final String SISTEMA = "Gestão de Estágios — INSUTEC";
+    private static final DateTimeFormatter DATA_HORA =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Africa/Luanda"));
+
+    private final String urlFrontend;
+
+    public ModeloEmail(@Value("${app.frontend.url}") String urlFrontend) {
+        this.urlFrontend = urlFrontend.endsWith("/") ? urlFrontend.substring(0, urlFrontend.length() - 1)
+                : urlFrontend;
+    }
+
+    public Email aviso(Notificacao n) {
+        String link = urlFrontend + (n.getLink() == null ? "/inicio" : n.getLink());
+        String texto = n.getMensagem() + "\n\nAbrir na aplicação: " + link + "\n\n" + SISTEMA;
+        return new Email(n.getDestinatario().getEmail(), n.getTitulo(), texto,
+                html(n.getTitulo(), "<p>" + e(n.getMensagem()) + "</p>", "Abrir na aplicação", link));
+    }
+
+    public Email senhaTemporaria(String para, String nome, String senha) {
+        String login = urlFrontend + "/login";
+        String texto = "Olá " + nome + ",\n\nA sua conta no sistema de gestão de estágios do INSUTEC está pronta.\n"
+                + "Email: " + para + "\nSenha temporária: " + senha + "\n\n"
+                + "No primeiro acesso vai ter de escolher uma senha nova.\nEntrar: " + login + "\n\n" + SISTEMA;
+        String corpo = "<p>Olá " + e(nome) + ",</p>"
+                + "<p>A sua conta no sistema de gestão de estágios do INSUTEC está pronta.</p>"
+                + "<p>Email: <strong>" + e(para) + "</strong><br>Senha temporária: <strong>" + e(senha)
+                + "</strong></p><p>No primeiro acesso vai ter de escolher uma senha nova.</p>";
+        return new Email(para, "A sua conta na Gestão de Estágios", texto,
+                html("A sua conta está pronta", corpo, "Entrar", login));
+    }
+
+    public Email conviteEmpresa(String para, String nomeEmpresa, String link, Instant expiraEm) {
+        String validade = DATA_HORA.format(expiraEm);
+        String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"
+                + "Defina a senha da conta neste link (válido até " + validade + "):\n" + link + "\n\n" + SISTEMA;
+        String corpo = "<p>O registo da <strong>" + e(nomeEmpresa)
+                + "</strong> na Gestão de Estágios do INSUTEC foi aprovado.</p>"
+                + "<p>Defina a senha da conta (link válido até " + validade + ").</p>";
+        return new Email(para, "Ative a conta da " + nomeEmpresa, texto,
+                html("Registo aprovado", corpo, "Definir a senha", link));
+    }
+
+    private static String html(String titulo, String corpo, String botao, String link) {
+        return "<!doctype html><html><body style=\"margin:0;background:#f4f5f7;font-family:Arial,sans-serif\">"
+                + "<div style=\"max-width:560px;margin:24px auto;background:#fff;border-radius:8px;padding:24px\">"
+                + "<p style=\"color:#6b7280;font-size:13px;margin:0 0 16px\">" + SISTEMA + "</p>"
+                + "<h2 style=\"color:#111827;font-size:20px;margin:0 0 12px\">" + e(titulo) + "</h2>"
+                + "<div style=\"color:#374151;font-size:15px;line-height:1.5\">" + corpo + "</div>"
+                + "<p style=\"margin:24px 0 0\"><a href=\"" + e(link) + "\" style=\"background:#1d4ed8;color:#fff;"
+                + "padding:10px 18px;border-radius:6px;text-decoration:none\">" + e(botao) + "</a></p>"
+                + "</div></body></html>";
+    }
+
+    private static String e(String texto) {
+        return HtmlUtils.htmlEscape(texto == null ? "" : texto, "UTF-8");
+    }
+}

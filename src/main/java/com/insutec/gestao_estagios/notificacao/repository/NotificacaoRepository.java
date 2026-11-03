@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -39,6 +40,7 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             """)
     List<Notificacao> pendentesDeEmail(@Param("agora") Instant agora, Pageable pageable);
 
+    @Transactional
     @Modifying
     @Query("""
             update Notificacao n
@@ -48,6 +50,7 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             """)
     int descartarPendentes();
 
+    @Transactional
     @Modifying
     @Query("delete from Notificacao n where n.lidaEm is not null and n.lidaEm < :limite")
     int apagarLidasAntesDe(@Param("limite") Instant limite);
