@@ -54,7 +54,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 |---|---|---|
 | GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
-| GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR (os seus estágios, com o progresso; ver abaixo) |
+| GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
 | PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
 | PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso); a data de fim de um externo muda-a o ORIENTADOR |
@@ -332,28 +332,33 @@ O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois di
 
 ---
 
-## Acompanhamento do orientador — `GET /api/estagios/acompanhamento`
+## Acompanhamento do orientador e do supervisor — `GET /api/estagios/acompanhamento`
 
-Só ORIENTADOR. Os estágios em que é o orientador atual, com o progresso e o que está pendente (o painel do orientador), numa só resposta. Por omissão: em preparação, em curso e concluídos com a avaliação por fechar; com `?todos=true`, também os interrompidos e os de avaliação fechada.
+ORIENTADOR e SUPERVISOR (os outros recebem 403). Os estágios em que é o orientador atual — ou, para o supervisor, o supervisor atual — com o progresso e o que está pendente (o painel), numa só resposta.
+
+- **Por omissão:** em preparação, em curso e concluídos com a avaliação por fechar. Para o supervisor, os concluídos saem também quando a ficha da empresa já foi submetida (a parte dele acabou).
+- **Com `?todos=true`:** também os interrompidos, os de avaliação fechada e os de ficha submetida.
 
 ```json
 [ { "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01", "cursoNome": "Eng. Informática",
     "empresa": { "id": 2, "nome": "Tech Angola" }, "externo": false, "estado": "EM_CURSO", "dataInicio": "2027-01-04", "dataFim": "2027-04-30",
     "horasValidadas": 40.0, "horasPrevistas": 664.3, "horasEsperadas": 177.1, "assiduidade": 100.0,
     "registosPorValidar": 0, "horarioPorConfirmar": false, "relatorioEntregue": false, "avaliacaoEstado": null,
-    "emRisco": true, "motivoRisco": "HORAS" } ]
+    "emRisco": true, "motivoRisco": "HORAS", "fichaSubmetida": null, "prazoFicha": "2027-05-07" } ]
 ```
 
 | Campo | Cálculo |
 |---|---|
 | `horasPrevistas` | Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7 |
 | `horasEsperadas` | As horas previstas até hoje (o `horasPrevistas` do resumo) |
-| `registosPorValidar` | Registos submetidos; só nos estágios externos (nos outros valida o supervisor e vem 0) |
-| `horarioPorConfirmar` | Estágio externo sem `horarioConfirmadoEm` |
+| `registosPorValidar` | Registos submetidos. Para o supervisor, em todos os seus estágios; para o orientador, só nos externos (nos outros valida o supervisor e vem 0) |
+| `horarioPorConfirmar` | Estágio externo em preparação sem `horarioConfirmadoEm` |
 | `relatorioEntregue`, `avaliacaoEstado` | Relatório final entregue e o estado da avaliação (null se ainda não há) |
+| `fichaSubmetida` | A ficha da empresa já foi submetida; `false` se não; `null` se ainda não há avaliação |
+| `prazoFicha` | Prazo da ficha da empresa (data de fim + `app.avaliacao.prazo-ficha-dias`); `null` sem data de fim |
 | `emRisco`, `motivoRisco` | Só em curso: `HORAS` se as horas validadas ficam abaixo de 80% das esperadas; senão `ASSIDUIDADE` se a assiduidade fica abaixo de 85% |
 
-Os dados de todos os estágios vêm com uma consulta por tabela (registos, dias especiais, tarefas, avaliações, relatórios).
+Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o estudante e a empresa, registos, dias especiais, tarefas, avaliações, relatórios, fichas).
 
 ## Resumo — `GET /api/estagios/{id}/resumo`
 

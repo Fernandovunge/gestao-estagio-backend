@@ -26,6 +26,7 @@ class ConsultasAcompanhamentoTest {
     @Autowired private TarefaRepository tarefas;
     @Autowired private AvaliacaoRepository avaliacoes;
     @Autowired private RelatorioEstagioRepository relatorios;
+    @Autowired private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
 
     private long id(String sql) {
         return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();
@@ -80,5 +81,26 @@ class ConsultasAcompanhamentoTest {
         assertThat(tarefas.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
         assertThat(avaliacoes.findByEstagio_IdIn(List.of(e1, e2))).hasSize(1);
         assertThat(relatorios.findByAvaliacao_IdInAndTipo(List.of(av), TipoRelatorio.FINAL)).hasSize(1);
+    }
+
+    @Test
+    void consultasDoSupervisor() {
+        long ori = usuario("ACOMP-O2");
+        em.createNativeQuery("insert into orientador (usuario_id) values (" + ori + ")").executeUpdate();
+        long e1 = estagio(estudante("ACOMP-C1"), ori, "2027-02-01");
+        long empresa = id("select empresa_id from estagio where id = " + e1);
+        long sup = usuario("ACOMP-S1");
+        em.createNativeQuery("insert into supervisor (usuario_id, empresa_id) values (" + sup + ", " + empresa + ")").executeUpdate();
+        em.createNativeQuery("update estagio set supervisor_id = " + sup + " where id = " + e1).executeUpdate();
+        long av = id("insert into avaliacao (estagio_id, estado, criada_em) values (" + e1 + ", 'EM_CURSO', now()) returning id");
+        em.createNativeQuery("insert into ficha_empresa (avaliacao_id, atualizada_em) values (" + av + ", now())").executeUpdate();
+        em.flush();
+        em.clear();
+
+        var lista = estagios.findBySupervisor_IdOrderByDataInicio(sup);
+        assertThat(lista).extracting(e -> e.getId()).containsExactly(e1);
+        assertThat(Hibernate.isInitialized(lista.get(0).getEstudante().getUsuario())).isTrue();
+        assertThat(Hibernate.isInitialized(lista.get(0).getEmpresa())).isTrue();
+        assertThat(fichas.findByAvaliacao_IdIn(List.of(av))).hasSize(1);
     }
 }

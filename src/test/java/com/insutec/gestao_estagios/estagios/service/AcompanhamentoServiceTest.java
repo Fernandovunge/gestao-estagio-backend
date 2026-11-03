@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,18 +53,23 @@ class AcompanhamentoServiceTest {
     @Mock private AvaliacaoRepository avaliacoes;
     @Mock private RelatorioEstagioRepository relatorios;
     @Mock private UsuarioAtual usuarioAtual;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
 
     private AcompanhamentoService servico;
     private final Authentication orientador = autenticacao(30, "ORIENTADOR");
+    private final Authentication supervisor = autenticacao(40, "SUPERVISOR");
+    private final com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties propsAvaliacao = new com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties();
     private final List<RegistoDiario> lista = new ArrayList<>();
     // hoje = quarta 3 fev. 2027 (Luanda)
     private static final LocalDate INICIO = LocalDate.of(2027, 1, 4);
 
     @BeforeEach
     void preparar() {
-        servico = new AcompanhamentoService(estagios, registos, dias, tarefas, avaliacoes, relatorios, usuarioAtual,
-                new EstagiosProperties(), relogio("2027-02-03T10:00:00Z"));
+        servico = new AcompanhamentoService(estagios, registos, dias, tarefas, avaliacoes, relatorios, fichas, usuarioAtual,
+                new EstagiosProperties(), propsAvaliacao, relogio("2027-02-03T10:00:00Z"));
         lenient().when(usuarioAtual.id(orientador)).thenReturn(30L);
+        lenient().when(usuarioAtual.id(supervisor)).thenReturn(40L);
+        lenient().when(fichas.findByAvaliacao_IdIn(anyCollection())).thenReturn(List.of());
         lenient().when(registos.findByEstagio_IdIn(anyCollection())).thenReturn(lista);
         lenient().when(dias.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
         lenient().when(tarefas.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
@@ -113,7 +119,8 @@ class AcompanhamentoServiceTest {
 
         assertThat(a.externo()).isTrue();
         assertThat(a.registosPorValidar()).isEqualTo(2);
-        assertThat(a.horarioPorConfirmar()).isTrue();
+        // Em curso, o horário já não está "por confirmar" (só em preparação).
+        assertThat(a.horarioPorConfirmar()).isFalse();
         assertThat(a.estudante().id()).isEqualTo(10L);
     }
 
@@ -225,5 +232,94 @@ class AcompanhamentoServiceTest {
     void semEstagiosDevolveListaVazia() {
         when(estagios.findByOrientador_IdOrderByDataInicio(30L)).thenReturn(List.of());
         assertThat(servico.listar(false, orientador)).isEmpty();
+    }
+
+    // ---------- supervisor ----------
+
+    private Avaliacao avaliacao(Estagio e, long id, EstadoAvaliacao estado) {
+        Avaliacao av = new Avaliacao();
+        av.setId(id);
+        av.setEstagio(e);
+        av.setEstado(estado);
+        return av;
+    }
+
+    private com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa ficha(Avaliacao av, boolean submetida) {
+        var f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+        f.setAvaliacao(av);
+        if (submetida) f.setSubmetidaEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
+        return f;
+    }
+
+    @Test
+    void supervisorVeOsSeus() {
+        when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(estagioEmCurso(20, INICIO, LocalDate.of(2027, 4, 30))));
+        assertThat(servico.listar(false, supervisor)).extracting(AcompanhamentoResponse::estagioId).containsExactly(20L);
+        verify(estagios, never()).findByOrientador_IdOrderByDataInicio(any());
+    }
+
+    @Test
+    void supervisorContaPorValidarNoNormal() {
+        Estagio e = estagioEmCurso(21, INICIO, LocalDate.of(2027, 4, 30));
+        when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(e));
+        lista.add(registo(e, LocalDate.of(2027, 2, 1), EstadoRegisto.SUBMETIDO, "8"));
+        lista.add(registo(e, LocalDate.of(2027, 2, 2), EstadoRegisto.SUBMETIDO, "8"));
+        assertThat(servico.listar(false, supervisor).get(0).registosPorValidar()).isEqualTo(2);
+    }
+
+    @Test
+    void orientadorContinuaSoNoExterno() {
+        Estagio e = estagioEmCurso(22, INICIO, LocalDate.of(2027, 4, 30));
+        comEstagios(e);
+        lista.add(registo(e, LocalDate.of(2027, 2, 1), EstadoRegisto.SUBMETIDO, "8"));
+        assertThat(servico.listar(false, orientador).get(0).registosPorValidar()).isZero();
+    }
+
+    @Test
+    void fichaSubmetidaEPrazo() {
+        LocalDate fim = LocalDate.of(2027, 1, 29);
+        Estagio semAv = estagioEmCurso(23, INICIO, LocalDate.of(2027, 4, 30));
+        Estagio porSubmeter = estagioEmCurso(24, INICIO, fim);
+        porSubmeter.setEstado(EstadoEstagio.CONCLUIDO);
+        Estagio submetida = estagioEmCurso(25, INICIO, fim);
+        submetida.setEstado(EstadoEstagio.CONCLUIDO);
+        Avaliacao a24 = avaliacao(porSubmeter, 240, EstadoAvaliacao.EM_CURSO);
+        Avaliacao a25 = avaliacao(submetida, 250, EstadoAvaliacao.EM_CURSO);
+        when(avaliacoes.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(a24, a25));
+        when(fichas.findByAvaliacao_IdIn(anyCollection())).thenReturn(List.of(ficha(a24, false), ficha(a25, true)));
+        when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(semAv, porSubmeter, submetida));
+
+        var r = servico.listar(true, supervisor);
+        assertThat(r.get(0).fichaSubmetida()).isNull();
+        assertThat(r.get(1).fichaSubmetida()).isFalse();
+        assertThat(r.get(2).fichaSubmetida()).isTrue();
+        assertThat(r.get(1).prazoFicha()).isEqualTo(com.insutec.gestao_estagios.avaliacao.service.Prazos.ficha(fim, propsAvaliacao));
+        verify(fichas, times(1)).findByAvaliacao_IdIn(anyCollection());
+    }
+
+    @Test
+    void supervisorEscondeFichaSubmetida() {
+        Estagio feito = estagioEmCurso(26, INICIO, LocalDate.of(2027, 1, 29));
+        feito.setEstado(EstadoEstagio.CONCLUIDO);
+        Estagio porFazer = estagioEmCurso(27, INICIO, LocalDate.of(2027, 1, 29));
+        porFazer.setEstado(EstadoEstagio.CONCLUIDO);
+        Avaliacao a26 = avaliacao(feito, 260, EstadoAvaliacao.EM_CURSO);
+        Avaliacao a27 = avaliacao(porFazer, 270, EstadoAvaliacao.EM_CURSO);
+        when(avaliacoes.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(a26, a27));
+        when(fichas.findByAvaliacao_IdIn(anyCollection())).thenReturn(List.of(ficha(a26, true), ficha(a27, false)));
+        when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(feito, porFazer));
+
+        assertThat(servico.listar(false, supervisor)).extracting(AcompanhamentoResponse::estagioId).containsExactly(27L);
+        assertThat(servico.listar(true, supervisor)).extracting(AcompanhamentoResponse::estagioId).containsExactly(26L, 27L);
+    }
+
+    @Test
+    void horarioPorConfirmarSoEmPreparacao() {
+        Estagio prep = estagioExterno(28);
+        Estagio curso = externoEmCurso(29);
+        comEstagios(prep, curso);
+        var r = servico.listar(false, orientador);
+        assertThat(r.get(0).horarioPorConfirmar()).isTrue();
+        assertThat(r.get(1).horarioPorConfirmar()).isFalse();
     }
 }

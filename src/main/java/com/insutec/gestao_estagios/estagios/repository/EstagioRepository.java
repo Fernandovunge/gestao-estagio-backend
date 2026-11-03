@@ -60,4 +60,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
     List<Estagio> findByOrientador_IdOrderByDataInicio(Long orientadorId);
 
+    /** Os estágios em que é o supervisor atual, com o estudante, o curso e a empresa na mesma consulta. */
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
+    List<Estagio> findBySupervisor_IdOrderByDataInicio(Long supervisorId);
+
 }
