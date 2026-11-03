@@ -1,6 +1,6 @@
 # 7. Estado, limitações e próximas fases
 
-## 7.1 Estado atual (2026-11-01)
+## 7.1 Estado atual (2026-11-03)
 
 | Fase | Estado | Entregue |
 |---|---|---|
@@ -14,6 +14,7 @@
 | 5A — Presença | ✅ | Migration V19; horário, modalidade e local definidos pela empresa (mínimo 80 h previstas); "Cheguei"/"Saí" com a hora do servidor e a localização; avisos (atraso, saída antecipada, fora do local, sem localização, saída manual, sem marcação); "Marcar falta"; pontualidade de chegada no resumo; 542 testes unitários; e2e `scripts/e2e-fase5a.sh` |
 | Documentos de apoio e estágio externo | ✅ (2026-11-01) | Migration V13; documentos de apoio da coordenação (PDF/Word até 10 MB, destinatários por documento); estágio em empresa fora do sistema (pedido com comprovativo e NIF, aprovação da coordenação com orientador, empresa EXTERNA, sem vagas nem candidaturas; o orientador confirma o horário, marca o acompanhamento, valida o diário e transcreve a ficha assinada em PDF); 701 testes unitários; e2e `scripts/e2e-externo.sh` |
 | 5B — Avaliação | ✅ | Migration V20; avaliação segundo o regulamento do INSUTEC: ficha oficial da empresa (8 critérios 1–5, sugestões de assiduidade e pontualidade com prova), relatório final em PDF (intercalar opcional), critérios a)–g) pelo orientador + h) = ficha × 4, fecho por regras (80 h, prazos, sem ficha, sem relatório), reabertura pela coordenação; 606 testes unitários; e2e `scripts/e2e-fase5b.sh` |
+| Acompanhamento do orientador | ✅ (2026-11-03) | Sem migração; `GET /api/estagios/acompanhamento` (só ORIENTADOR; `?todos=true` inclui interrompidos e fechados): por estágio, horas validadas, previstas e esperadas até hoje, assiduidade, registos por validar (externo), horário por confirmar, relatório entregue, estado da avaliação e risco (`HORAS` abaixo de 80 % do esperado ou `ASSIDUIDADE` abaixo de 85 %), com uma consulta por tabela; `notaPrevista` na avaliação para orientador, coordenação e ADMIN, com os pesos configurados; 741 testes unitários; passos novos no e2e `scripts/e2e-externo.sh` |
 
 > Os números das migrações nesta tabela são os da numeração antiga (V1–V20). Em 2026-11-01 as migrações foram reescritas de raiz, em português e por módulo (V1–V12); ver [3.6](03-arquitetura.md#36-modelo-de-dados).
 
@@ -83,6 +84,6 @@ O frontend tem documentação própria em `../gestao-estagios-fd/docs/`. Estado:
 | 2 — Estudante | ✅ (A 2026-10-29, B 2026-10-30) | **A:** O meu processo (carimbo e pendências), O meu perfil (ficha + painel lateral; idiomas, competências, CV), Documentos (lista de verificação, envio, rejeição com motivo); regra dos 12 caracteres para gestão e 429. **B:** Vagas (recomendadas com a compatibilidade explicada, todas, pesquisa e filtro locais, candidatar-se), Candidaturas (próximo passo, aceitar/recusar/desistir, histórico, entrevista em `.ics`), pendências da oferta e da entrevista e carimbo "Estágio confirmado"; 240 testes |
 | 3 — Coordenação/Admin | A ✅ (2026-11-01) · B e C por fazer | **A:** painel pelas etapas do ano letivo, validar cartas (V/R), estudantes (lista, registo com ficha de acesso, ficha), cursos, tipos de documento e ano letivo; tema azul do INSUTEC; 324 testes. **Documentos de apoio e estágio externo** (2026-11-01): publicar com destinatários (coordenação) e abrir/descarregar (estudante); pedido de estágio externo do estudante e fila da coordenação (aprovar com orientador, rejeitar); 371 testes. **B:** empresas e ADMIN. **C:** orientadores, estágios, candidaturas |
 | 4 — Empresa | Planeada | — |
-| 5 — Estágio (estudante e orientador) | A ✅ (2026-11-02) · B por fazer | **A:** O meu estágio do estudante — Hoje (Cheguei/Saí com localização, saída esquecida, pedido de interrupção), Diário, Tarefas e Avaliação (relatório final, ficha assinada no externo, pauta); 462 testes. **B:** área do orientador (validar, confirmar horário, acompanhamento, observações, ficha, classificação) |
+| 5 — Estágio (estudante e orientador) | A ✅ (2026-11-02) · B ✅ (2026-11-03) | **A:** O meu estágio do estudante — Hoje (Cheguei/Saí com localização, saída esquecida, pedido de interrupção), Diário, Tarefas e Avaliação (relatório final, ficha assinada no externo, pauta); 462 testes. **B:** área do orientador (tema índigo) — Painel (Por validar, Por classificar, Em risco; próximo passo), Os meus estágios, Avaliações e a página do estágio com Resumo, Diário (validar, devolver, falta, em lote), Tarefas e Avaliação (ficha do externo, classificação, nota prevista, fecho, pauta); 522 testes |
 
 Ao concluir cada fase, atualizar esta página e o histórico em [README.md](README.md#histórico-de-alterações).
