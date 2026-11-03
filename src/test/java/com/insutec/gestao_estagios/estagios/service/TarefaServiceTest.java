@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
+import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.MotivoCurtoRequest;
 import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
@@ -48,6 +51,7 @@ class TarefaServiceTest {
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private RegistoService registoService;
     @Mock private UsuarioAtual usuarioAtual;
+    @Mock private ApplicationEventPublisher eventos;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
@@ -78,7 +82,7 @@ class TarefaServiceTest {
 
     private TarefaService em(String instante) {
         return new TarefaService(acesso, tarefaRepository, historicoRepository, registoRepository, registoService,
-                usuarioAtual, new EstagiosProperties(), relogio(instante));
+                usuarioAtual, new EstagiosProperties(), relogio(instante), eventos);
     }
 
     private static void falha(Runnable r, String mensagem) {
@@ -233,5 +237,28 @@ class TarefaServiceTest {
         assertThat(h.getAllValues()).extracting(HistoricoTarefa::getEvento)
                 .containsExactly("CONCLUIDA", "REABERTA", "CANCELADA");
         assertThat(h.getAllValues().get(1).getDetalhe()).isEqualTo("Faltam os testes.");
+    }
+
+    @Test
+    void criarPublicaEvento() {
+        when(usuarioAtual.usuario(sup)).thenReturn(usuario(20, "s@x.ao", "SUPERVISOR"));
+        when(tarefaRepository.save(any(Tarefa.class))).thenAnswer(inv -> {
+            Tarefa t = inv.getArgument(0);
+            t.setId(8L);
+            return t;
+        });
+
+        em("2026-11-12T10:00:00Z").criar(1L, new TarefaRequest("Testes", null, PREVISTA), sup);
+
+        verify(eventos).publishEvent(new TarefaAtribuida(8L, false, 20L));
+    }
+
+    @Test
+    void reabrirPublicaEvento() {
+        em("2026-11-12T10:00:00Z").concluir(7L, aluno);
+
+        em("2026-11-13T10:00:00Z").reabrir(7L, MOTIVO, sup);
+
+        verify(eventos).publishEvent(new TarefaAtribuida(7L, true, 20L));
     }
 }

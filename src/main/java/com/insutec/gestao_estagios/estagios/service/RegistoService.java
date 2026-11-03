@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
@@ -63,10 +65,13 @@ public class RegistoService {
     private final UsuarioAtual usuarioAtual;
     private final EstagiosProperties propriedades;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     public RegistoService(AcessoEstagio acesso, RegistoDiarioRepository registoRepository,
                           DiaEspecialRepository diaEspecialRepository, TarefaRepository tarefaRepository,
-                          UsuarioAtual usuarioAtual, EstagiosProperties propriedades, Clock relogio) {
+                          UsuarioAtual usuarioAtual, EstagiosProperties propriedades, Clock relogio,
+                          ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.acesso = acesso;
         this.registoRepository = registoRepository;
         this.diaEspecialRepository = diaEspecialRepository;
@@ -182,7 +187,9 @@ public class RegistoService {
         registo.setMotivoFalta(f.motivo().trim());
         registo.setDecididoPor(usuarioAtual.usuario(autor));
         registo.setValidadoEm(null);
-        return paraResponse(registoRepository.save(registo), true);
+        RegistoDiario gravado = registoRepository.save(registo);
+        eventos.publishEvent(new RegistoAvaliado(registo.getId(), true, registo.getDecididoPor().getId()));
+        return paraResponse(gravado, true);
     }
 
     /** Coordenadas só para o supervisor do estágio, a coordenação e o ADMIN. */
@@ -199,7 +206,9 @@ public class RegistoService {
         registo.setComentarioDevolucao(r.comentario().trim());
         registo.setDevolvidoEm(Instant.now(relogio));
         registo.setDecididoPor(usuarioAtual.usuario(autor));
-        return paraResponse(registoRepository.save(registo), true);
+        RegistoDiario gravado = registoRepository.save(registo);
+        eventos.publishEvent(new RegistoAvaliado(registo.getId(), false, registo.getDecididoPor().getId()));
+        return paraResponse(gravado, true);
     }
 
     /** Tudo ou nada: se algum id não for um registo submetido deste estágio, nenhum é validado. */

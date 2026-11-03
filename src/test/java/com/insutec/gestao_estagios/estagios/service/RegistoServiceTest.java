@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
+import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.estagios.dto.FaltaRequest;
@@ -52,6 +55,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class RegistoServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private AcessoEstagio acesso;
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private DiaEspecialRepository diaEspecialRepository;
@@ -79,7 +83,7 @@ class RegistoServiceTest {
 
     private RegistoService em(String instante) {
         return new RegistoService(acesso, registoRepository, diaEspecialRepository, tarefaRepository, usuarioAtual,
-                new EstagiosProperties(), relogio(instante));
+                new EstagiosProperties(), relogio(instante), eventos);
     }
 
     private static RegistoRequest pedido(LocalDate data, String horas, List<Long> tarefas) {
@@ -492,5 +496,23 @@ class RegistoServiceTest {
         falha(() -> em("2026-11-12T10:00:00Z").validarEntreEstagios(new LoteRegistosRequest(List.of(5L, 6L)), sup),
                 RegraNegocioException.class, "Alguns registos não podem ser validados: 6.");
         assertThat(a.getEstado()).isEqualTo(EstadoRegisto.SUBMETIDO);
+    }
+
+    @Test
+    void devolverPublicaEvento() {
+        registo(6, DIA_10, EstadoRegisto.SUBMETIDO);
+
+        em("2026-11-12T10:00:00Z").devolver(6L, new DevolucaoRequest("Falta detalhe."), sup);
+
+        verify(eventos).publishEvent(new RegistoAvaliado(6L, false, 20L));
+    }
+
+    @Test
+    void marcarFaltaPublicaEvento() {
+        registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
+
+        em("2026-11-11T10:00:00Z").marcarFalta(5L, new FaltaRequest("Não compareceu."), sup);
+
+        verify(eventos).publishEvent(new RegistoAvaliado(5L, true, 20L));
     }
 }
