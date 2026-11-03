@@ -173,11 +173,13 @@ Depois de fechada, a avaliação **não se altera** (422 `A avaliação está fe
 
 | Quem | Vê |
 |---|---|
-| Orientador, coordenação, ADMIN | Tudo: prazos, ficha submetida?, relatórios, critérios, h, nota, resultado, parecer, histórico |
+| Orientador, coordenação, ADMIN | Tudo: prazos, ficha submetida?, relatórios, critérios, h, nota, resultado, parecer, histórico e **`notaPrevista`** (abaixo) |
 | Estudante | Prazos e relatórios. Os critérios, a nota, o resultado, o parecer e o histórico **só depois de `FECHADA`** |
 | Supervisor, empresa | Prazos e se a ficha foi submetida. **Nunca** a nota nem os relatórios |
 
 `GET /api/avaliacoes?pendentes=true` lista as avaliações por fechar que já têm a ficha e o relatório, ou cujo prazo do relatório já passou.
+
+**`notaPrevista`** (só para o orientador, a coordenação e o ADMIN, com a avaliação por fechar): a nota que o fecho daria agora, com os pesos configurados (`app.avaliacao.pesos`). Vem `null` enquanto faltar algum critério a)–g), ou a ficha antes do prazo dela (depois do prazo, conta sem h), como no fecho com `semFicha`).
 
 ## Como testar (resumo)
 

@@ -77,10 +77,14 @@ class ConsultaAvaliacaoServiceTest {
     }
 
     private ConsultaAvaliacaoService servico() {
+        return servico("2027-01-05T10:00:00Z");
+    }
+
+    private ConsultaAvaliacaoService servico(String agora) {
         return new ConsultaAvaliacaoService(new AcessoAvaliacao(acessoEstagio, avaliacaoRepository), acessoEstagio,
                 avaliacaoRepository, classificacaoRepository, fichaRepository, relatorioRepository, historicoRepository,
                 relatorioService, usuarioAtual, contaService, new AvaliacaoProperties(),
-                relogio("2027-01-05T10:00:00Z"));
+                relogio(agora));
     }
 
     @Test
@@ -130,5 +134,63 @@ class ConsultaAvaliacaoServiceTest {
 
         var todas = servico().listar(ori, null, false, PageRequest.of(0, 20));
         assertThat(todas.getTotalElements()).isEqualTo(2);
+    }
+
+    private final Authentication orientador = autenticacao(30, "ORIENTADOR");
+
+    /** Os 7 critérios a)–g) com a nota 14. */
+    private void todosOsCriterios() {
+        List<ClassificacaoCriterio> l = new java.util.ArrayList<>();
+        for (CriterioRelatorio c : CriterioRelatorio.values()) {
+            ClassificacaoCriterio x = new ClassificacaoCriterio();
+            x.setCriterio(c);
+            x.setNota(new BigDecimal("14"));
+            l.add(x);
+        }
+        lenient().when(classificacaoRepository.findByAvaliacao_IdOrderByCriterio(9L)).thenReturn(l);
+    }
+
+    private void fichaSubmetida(String resultado) {
+        com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+        f.setSubmetidaEm(Instant.parse("2027-01-03T10:00:00Z"));
+        f.setResultado(new BigDecimal(resultado));
+        when(fichaRepository.findByAvaliacao_Id(9L)).thenReturn(Optional.of(f));
+    }
+
+    @Test
+    void notaPrevistaComTudo() {
+        todosOsCriterios();
+        fichaSubmetida("4.0");
+        // (14 × 7 + 16) ÷ 8 = 14,25 → 14,3
+        assertThat(servico().detalhe(1L, orientador).notaPrevista()).isEqualByComparingTo("14.3");
+    }
+
+    @Test
+    void notaPrevistaNulaComCriterioEmFalta() {
+        fichaSubmetida("4.0");
+        assertThat(servico().detalhe(1L, orientador).notaPrevista()).isNull();
+    }
+
+    @Test
+    void notaPrevistaSemFichaDepoisDoPrazo() {
+        todosOsCriterios();
+        assertThat(servico().detalhe(1L, orientador).notaPrevista()).isNull();
+        // prazo da ficha: 31 dez. + 7 = 7 jan.
+        assertThat(servico("2027-01-10T10:00:00Z").detalhe(1L, orientador).notaPrevista()).isEqualByComparingTo("14.0");
+    }
+
+    @Test
+    void notaPrevistaNulaParaOEstudante() {
+        todosOsCriterios();
+        fichaSubmetida("4.0");
+        assertThat(servico().detalhe(1L, aluno).notaPrevista()).isNull();
+    }
+
+    @Test
+    void notaPrevistaNulaComAvaliacaoFechada() {
+        todosOsCriterios();
+        fichaSubmetida("4.0");
+        avaliacao.setEstado(EstadoAvaliacao.FECHADA);
+        assertThat(servico().detalhe(1L, orientador).notaPrevista()).isNull();
     }
 }

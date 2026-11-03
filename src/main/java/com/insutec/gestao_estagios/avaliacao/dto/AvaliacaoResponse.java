@@ -25,6 +25,8 @@ public record AvaliacaoResponse(
         List<CriterioResponse> criterios,
         BigDecimal h,
         BigDecimal notaFinal,
+        /** Só para o orientador, a coordenação e o ADMIN, com a avaliação aberta: a nota com os pesos configurados (null se falta algo). */
+        BigDecimal notaPrevista,
         ResultadoAvaliacao resultado,
         String motivoResultado,
         boolean semFicha,
