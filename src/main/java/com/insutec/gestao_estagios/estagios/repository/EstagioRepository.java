@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -55,7 +56,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("hoje") LocalDate hoje,
                             Pageable pageable);
 
-    /** Os estágios em que é o orientador atual. */
+    /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
     List<Estagio> findByOrientador_IdOrderByDataInicio(Long orientadorId);
 
 }

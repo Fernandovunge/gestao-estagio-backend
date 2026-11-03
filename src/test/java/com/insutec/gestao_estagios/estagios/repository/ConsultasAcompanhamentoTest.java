@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import jakarta.persistence.EntityManager;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -66,7 +67,14 @@ class ConsultasAcompanhamentoTest {
         em.flush();
         em.clear();
 
-        assertThat(estagios.findByOrientador_IdOrderByDataInicio(ori)).extracting(e -> e.getId()).containsExactly(e2, e1);
+        var lista = estagios.findByOrientador_IdOrderByDataInicio(ori);
+        assertThat(lista).extracting(e -> e.getId()).containsExactly(e2, e1);
+        // Sem uma consulta por estágio: o estudante, a conta, o curso e a empresa vêm na mesma consulta.
+        assertThat(lista).allSatisfy(e -> {
+            assertThat(Hibernate.isInitialized(e.getEstudante())).isTrue();
+            assertThat(Hibernate.isInitialized(e.getEstudante().getUsuario())).isTrue();
+            assertThat(Hibernate.isInitialized(e.getEmpresa())).isTrue();
+        });
         assertThat(registos.findByEstagio_IdIn(List.of(e1, e2))).hasSize(2);
         assertThat(dias.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
         assertThat(tarefas.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
