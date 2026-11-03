@@ -1,0 +1,46 @@
+package com.insutec.gestao_estagios.notificacao.entity;
+
+/** Catálogo dos avisos (spec da Fase 6, Parte 2). email = também vai por email. */
+public enum TipoNotificacao {
+    // Candidaturas
+    CANDIDATURA_NOVA(false),
+    ENTREVISTA_MARCADA(true),
+    OFERTA_RECEBIDA(true),
+    OFERTA_A_EXPIRAR(true),
+    OFERTA_EXPIRADA(false),
+    CANDIDATURA_NAO_SELECIONADA(false),
+    OFERTA_RESPONDIDA(false),
+    // Documentos e empresas
+    DOCUMENTO_REJEITADO(true),
+    DOCUMENTO_VALIDADO(false),
+    EMPRESA_REGISTADA(false),
+    // Estágio
+    ESTAGIO_INICIADO(true),
+    ORIENTADOR_ATRIBUIDO(false),
+    SUPERVISOR_ATRIBUIDO(false),
+    ESTAGIO_ALTERADO(false),
+    TAREFA_NOVA(false),
+    REGISTO_DEVOLVIDO(true),
+    FALTA_MARCADA(false),
+    INTERRUPCAO_PEDIDA(false),
+    INTERRUPCAO_RESPONDIDA(false),
+    ESTAGIO_INTERROMPIDO(true),
+    ESTAGIO_CONCLUIDO(true),
+    // Avaliação e estágio externo
+    FICHA_SUBMETIDA(false),
+    RELATORIO_ENTREGUE(false),
+    RELATORIO_COMENTADO(false),
+    NOTA_FECHADA(true),
+    EXTERNO_PEDIDO(false),
+    EXTERNO_RESPONDIDO(true);
+
+    private final boolean email;
+
+    TipoNotificacao(boolean email) {
+        this.email = email;
+    }
+
+    public boolean email() {
+        return email;
+    }
+}

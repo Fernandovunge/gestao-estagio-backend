@@ -1,0 +1,22 @@
+package com.insutec.gestao_estagios.notificacao.entity;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.EnumSet;
+
+import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class TipoNotificacaoTest {
+
+    @Test
+    void soOsImportantesVaoPorEmail() {
+        assertThat(Arrays.stream(TipoNotificacao.values()).filter(TipoNotificacao::email))
+                .containsExactlyInAnyOrderElementsOf(EnumSet.of(
+                        ENTREVISTA_MARCADA, OFERTA_RECEBIDA, OFERTA_A_EXPIRAR, DOCUMENTO_REJEITADO,
+                        ESTAGIO_INICIADO, REGISTO_DEVOLVIDO, ESTAGIO_INTERROMPIDO, ESTAGIO_CONCLUIDO,
+                        NOTA_FECHADA, EXTERNO_RESPONDIDO));
+        assertThat(TipoNotificacao.values()).hasSize(27);
+    }
+}

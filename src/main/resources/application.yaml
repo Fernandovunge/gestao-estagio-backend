@@ -32,6 +32,20 @@ spring:
     validate-on-migrate: true
     baseline-on-migrate: true
 
+  # Fase 6: email por SMTP (Gmail com senha de aplicação). Sem MAIL_HOST o email fica desligado.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
 logging:
   level:
     org.springframework.security: INFO
@@ -44,6 +58,10 @@ app:
 
   frontend:
     url: ${FRONTEND_URL:http://localhost:4200}
+
+  # Fase 6: remetente dos emails (vazio = o MAIL_USERNAME).
+  email:
+    remetente: ${APP_EMAIL_REMETENTE:}
 
   candidaturas:
     max-ativas: 5
