@@ -1,6 +1,6 @@
 # Fase 6 — Notificações (aplicação e email)
 
-**Data:** 2026-11-04 · **Estado:** desenho aprovado em conversa (2026-11-04), à espera da revisão escrita · **Migração:** V15
+**Data:** 2026-11-04 · **Estado:** aprovado pelo utilizador (2026-11-04) · **Migração:** V15
 
 ## Objetivo
 
@@ -43,7 +43,9 @@
 
 ### Eventos
 
-Cada módulo publica *records* simples com `ApplicationEventPublisher` dentro da sua transação. Os eventos vivem num pacote do próprio módulo que os produz (por exemplo `candidaturas.eventos`); o módulo `notificacao` depende deles, nunca o contrário. Cada evento leva os ids necessários, o **id do utilizador que fez a ação** (ou `null` se foi o sistema) e os textos curtos de que o aviso precisa (nome da vaga, empresa, data), para o ouvinte não ter de ler outras tabelas.
+Cada módulo publica *records* **curtos** com `ApplicationEventPublisher` dentro da sua transação: só ids (o objeto, o tipo do acontecimento e o **id do utilizador que fez a ação**, ou `null` se foi o sistema). Os eventos vivem num pacote `eventos` do módulo que os produz (por exemplo `candidaturas.eventos`); o módulo `notificacao` depende deles, nunca o contrário. O ouvinte lê o resto (destinatários, nome da vaga, empresa, datas) numa **transação nova** depois do *commit*.
+
+Pontos centrais aproveitados: `HistoricoEstagios.registar` e `HistoricoAvaliacoes.registar` publicam um evento por linha de histórico; o ouvinte ignora os acontecimentos que não estão no catálogo.
 
 ### Tabela `notificacao` (V15)
 
@@ -54,6 +56,7 @@ Cada módulo publica *records* simples com `ApplicationEventPublisher` dentro da
 | `tipo` | `varchar(50)`, valor do enum `TipoNotificacao` |
 | `titulo` (até 150), `mensagem` (até 500) | Texto já montado, em português |
 | `link` | Caminho no frontend, até 300 (pode ser nulo) |
+| `referencia` | Objeto do aviso, por exemplo `candidatura:42` (até 60, pode ser nulo); evita repetir `OFERTA_A_EXPIRAR` |
 | `lida_em` | Nulo enquanto não lida |
 | `criada_em` | |
 | `email_estado` | `NAO_APLICAVEL`, `PENDENTE`, `ENVIADO`, `FALHOU` |
@@ -84,7 +87,7 @@ Os avisos **lidos há mais de 90 dias** são apagados pelo job de limpeza de mad
 | `CANDIDATURA_NAO_SELECIONADA` | Não selecionado ou reprovado | Estudante |
 | `OFERTA_RESPONDIDA` | Confirmada, recusada ou desistência | Empresa |
 
-`OFERTA_A_EXPIRAR` é criado por uma verificação **de hora a hora** (novo método no `ExpiracaoOfertasJob` ou job vizinho). Para não repetir, o ouvinte verifica se já existe um aviso desse tipo para a mesma candidatura (o `link` identifica-a).
+`OFERTA_A_EXPIRAR` é criado por uma verificação **de hora a hora** (novo método no `ExpiracaoOfertasJob` ou job vizinho). Para não repetir, verifica se já existe um aviso desse tipo com a mesma `referencia` (`candidatura:<id>`).
 
 ### Documentos e empresas
 
@@ -92,7 +95,7 @@ Os avisos **lidos há mais de 90 dias** são apagados pelo job de limpeza de mad
 |---|---|---|
 | `DOCUMENTO_REJEITADO` ★ | Documento rejeitado (com o motivo) | Estudante |
 | `DOCUMENTO_VALIDADO` | Documento validado (um aviso por lote) | Estudante |
-| `EMPRESA_REGISTADA` | Nova empresa à espera de aprovação | Coordenação |
+| `EMPRESA_REGISTADA` | Nova empresa à espera de aprovação | Administradores (quem aprova empresas é o ADMIN) |
 
 ### Estágio
 
@@ -166,7 +169,7 @@ Todas as rotas exigem autenticação (qualquer papel) e atuam **só sobre os avi
 | `MAIL_USERNAME` | `spring.mail.username` | a conta Gmail |
 | `MAIL_PASSWORD` | `spring.mail.password` | **senha de aplicação** do Gmail |
 | `APP_EMAIL_REMETENTE` | `app.email.remetente` | `Gestão de Estágios INSUTEC <conta@gmail.com>` |
-| `APP_FRONTEND_URL` | `app.frontend-url` | `http://localhost:4200` |
+| `FRONTEND_URL` (já existe) | `app.frontend.url` | `http://localhost:4200` |
 
 STARTTLS obrigatório; tempos de ligação e de leitura de **10 s**. Dependência nova: `spring-boot-starter-mail`.
 
@@ -176,7 +179,7 @@ STARTTLS obrigatório; tempos de ligação e de leitura de **10 s**. Dependênci
 - `FilaEmailJob` (cada 30 s) envia até 20 pendentes por ronda.
 - Falha → `email_tentativas + 1` e nova tentativa após **1 min, 5 min, 30 min**; depois da **3.ª falha** fica `FALHOU`.
 - Email desligado → os pendentes passam a `NAO_APLICAVEL` (não ficam presos na fila).
-- O conteúdo: HTML simples (nome do INSUTEC, título, mensagem, botão para `APP_FRONTEND_URL + link`) e versão só texto. Sem notas, documentos nem textos longos.
+- O conteúdo: HTML simples (nome do INSUTEC, título, mensagem, botão para `app.frontend.url + link`) e versão só texto. Sem notas, documentos nem textos longos.
 
 ### Credenciais (envio imediato)
 
@@ -212,6 +215,7 @@ STARTTLS obrigatório; tempos de ligação e de leitura de **10 s**. Dependênci
 - **Unitários:** destinatários e textos de cada tipo; "quem fez não recebe"; conta desativada sem email; fila (tentativas e intervalos, desligado → `NAO_APLICAVEL`); canal SSE (5 ligações, ping, remoção das quebradas); `EntregaCredenciais` (enviado esconde, falha/desligado mostra).
 - **Integração:** aviso só depois do *commit*; *rollback* não gera aviso; rotas só veem os avisos do próprio (404 para os de outro).
 - **E2e** `scripts/e2e-fase6.sh`: candidatura → entrevista → oferta → confirmação → estágio iniciado → registo devolvido → concluído, verificando os avisos de cada pessoa, a contagem, marcar como lido, o bloqueio aos avisos de outros e o SSE com `curl -N`. Email desligado (sem servidor SMTP falso disponível offline).
+- **Os scripts e2e e o `demo-dados.sh`** arrancam a aplicação com `--spring.mail.host=` (email desligado), para nunca enviarem emails reais mesmo com o Gmail configurado no `.env`.
 - **Regressão:** os 10 e2e e os 757 testes unitários atuais continuam verdes; com o email desligado as respostas mantêm a senha, por isso os scripts atuais não mudam.
 
 ## Limitações (para o docs/07)
