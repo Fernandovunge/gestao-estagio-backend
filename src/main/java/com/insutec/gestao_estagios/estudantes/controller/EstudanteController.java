@@ -1,6 +1,7 @@
 
 package com.insutec.gestao_estagios.estudantes.controller;
 
+import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
 import com.insutec.gestao_estagios.estudantes.dto.AtualizarPerfilRequest;
 import com.insutec.gestao_estagios.estudantes.dto.PerfilEstudanteResponse;
@@ -35,15 +36,18 @@ import java.util.List;
 @RequestMapping("/api/estudantes")
 public class EstudanteController {
 
+    private final EntregaCredenciais entrega;
+
     private final EstudanteService estudanteService;
     private final EstudanteCompetenciaService competenciaService;
     private final CvService cvService;
     private final PerfilEstudanteService perfilService;
 
-    public EstudanteController(EstudanteService estudanteService,
+    public EstudanteController(EntregaCredenciais entrega, EstudanteService estudanteService,
                                EstudanteCompetenciaService competenciaService,
                                CvService cvService,
                                PerfilEstudanteService perfilService) {
+        this.entrega = entrega;
         this.estudanteService = estudanteService;
         this.competenciaService = competenciaService;
         this.cvService = cvService;
@@ -115,8 +119,10 @@ public class EstudanteController {
     public ResponseEntity<EstudanteRegistadoResponse> registarEstudante(
             @Valid @RequestBody ResgistroEstudanteRequest request,
             Authentication autenticacao) {
-        EstudanteRegistadoResponse resposta =
+        EstudanteRegistadoResponse registado =
                 estudanteService.registarEstudante(request, autenticacao);
+        EstudanteRegistadoResponse resposta = registado.entregue(
+                entrega.senha(registado.email(), registado.nomeCompleto(), registado.senhaTemporaria()));
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(resposta);

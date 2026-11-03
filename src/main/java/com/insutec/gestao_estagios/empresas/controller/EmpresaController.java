@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.empresas.controller;
 
+import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.empresas.dto.*;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.empresas.service.EmpresaService;
@@ -19,9 +20,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/empresas")
 public class EmpresaController {
 
+    private final EntregaCredenciais entrega;
+
     private final EmpresaService empresaService;
 
-    public EmpresaController(EmpresaService empresaService) {
+    public EmpresaController(EntregaCredenciais entrega, EmpresaService empresaService) {
+        this.entrega = entrega;
         this.empresaService = empresaService;
     }
 
@@ -100,7 +104,7 @@ public class EmpresaController {
         EmpresaConviteResponse resposta =
                 empresaService.aprovarEmpresa(id, autenticacao);
 
-        return ResponseEntity.ok(resposta);
+        return ResponseEntity.ok(entregar(resposta));
     }
 
 
@@ -112,7 +116,7 @@ public class EmpresaController {
     public ResponseEntity<EmpresaConviteResponse> reenviarConvite(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(empresaService.reenviarConvite(id));
+        return ResponseEntity.ok(entregar(empresaService.reenviarConvite(id)));
     }
 
     /**
@@ -154,5 +158,11 @@ public class EmpresaController {
         return ResponseEntity.ok(
                 empresaService.desativarEmpresa(id)
         );
+    }
+
+    /** Envia o link de ativação por email; só fica na resposta se o email não seguiu. */
+    private EmpresaConviteResponse entregar(EmpresaConviteResponse convite) {
+        return convite.entregue(entrega.convite(convite.emailDestino(), convite.nomeEmpresa(),
+                convite.linkAtivacao(), convite.expiraEm()));
     }
 }

@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.identity.controller;
 
+import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.identity.dto.ContaResumoResponse;
 import com.insutec.gestao_estagios.identity.dto.CriarContaRequest;
@@ -19,10 +20,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
 
+    private final EntregaCredenciais entrega;
+
     private final ContaService contaService;
     private final GestaoContasService gestaoContas;
 
-    public UsuarioController(ContaService contaService, GestaoContasService gestaoContas) {
+    public UsuarioController(EntregaCredenciais entrega, ContaService contaService, GestaoContasService gestaoContas) {
+        this.entrega = entrega;
         this.contaService = contaService;
         this.gestaoContas = gestaoContas;
     }
@@ -67,7 +71,8 @@ public class UsuarioController {
                 request.nomeCompleto(), request.email(), "INSTITUICAO",
                 contaService.instituicaoDoAutor(autenticacao)));
 
-        return ContaCriadaResponse.de(criada, "INSTITUICAO");
+        ContaCriadaResponse resposta = ContaCriadaResponse.de(criada, "INSTITUICAO");
+        return resposta.entregue(entrega.senha(resposta.email(), resposta.nomeCompleto(), resposta.senhaTemporaria()));
     }
 
     @PostMapping("/{id}/repor-senha")
@@ -76,6 +81,7 @@ public class UsuarioController {
             @PathVariable Long id,
             Authentication autenticacao) {
 
-        return new SenhaRepostaResponse(id, contaService.reporSenha(id, autenticacao));
+        String senha = contaService.reporSenha(id, autenticacao);
+        return new SenhaRepostaResponse(id, senha).entregue(entrega.senhaReposta(id, senha));
     }
 }

@@ -29,8 +29,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -330,26 +328,6 @@ public class EmpresaService {
         }
     }
 
-
-    private void executarDepoisDoCommit(Runnable tarefa) {
-
-        if (!TransactionSynchronizationManager
-                .isSynchronizationActive()) {
-
-            throw new IllegalStateException(
-                    "Não existe uma transação ativa para agendar o email."
-            );
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        tarefa.run();
-                    }
-                }
-        );
-    }
 
     private String gerarTokenSeguro() {
 

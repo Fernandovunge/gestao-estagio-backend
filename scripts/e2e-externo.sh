@@ -59,7 +59,7 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
   -c "drop database if exists $BASE" -c "create database $BASE" >/dev/null 2>&1
 ./mvnw -o -q package -DskipTests || { echo "A compilação falhou"; exit 1; }
 
-STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
+STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 \
   "--app.estagios.transicoes-cron=*/5 * * * * *" >"$LOG" 2>&1 &

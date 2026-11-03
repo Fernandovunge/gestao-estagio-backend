@@ -81,7 +81,7 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
     --host 127.0.0.1 --port $PORTA_IA ) >"$LOG_IA" 2>&1 &
 PID_IA=$!
 
-STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
+STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 \
   --app.ia.url=http://127.0.0.1:$PORTA_IA --app.ia.chave=$CHAVE_IA --app.ia.intervalo-ms=1000 >"$LOG" 2>&1 &
