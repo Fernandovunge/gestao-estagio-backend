@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -55,4 +56,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
                             @Param("termo") String termo,
                             @Param("ativa") Boolean ativa,
                             Pageable pageable);
+
+    /** Contas ativas de um papel numa instituição (por exemplo a coordenação, INSTITUICAO). */
+    List<Usuario> findByInstituicao_IdAndPapeis_NomeAndContaAtivaTrue(Long instituicaoId, String papel);
+
+    /** Contas ativas de um papel (por exemplo ADMIN). */
+    List<Usuario> findByPapeis_NomeAndContaAtivaTrue(String papel);
 }
