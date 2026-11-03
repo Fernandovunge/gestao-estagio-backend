@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.avaliacao.repository;
 
+import java.util.List;
+import java.util.Collection;
 import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
 import jakarta.persistence.LockModeType;
@@ -32,4 +34,7 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, Long> {
                               @Param("instituicaoId") Long instituicaoId,
                               @Param("estado") EstadoAvaliacao estado,
                               Pageable pageable);
+
+    List<Avaliacao> findByEstagio_IdIn(Collection<Long> estagioIds);
+
 }

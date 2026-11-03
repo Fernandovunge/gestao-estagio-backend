@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.repository;
 
+import java.util.Collection;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
 import org.springframework.data.domain.Page;
@@ -38,4 +39,8 @@ public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Lo
                                   @Param("ate") LocalDate ate,
                                   @Param("estado") EstadoRegisto estado,
                                   Pageable pageable);
+
+    /** Os registos de vários estágios numa só consulta (acompanhamento do orientador). */
+    List<RegistoDiario> findByEstagio_IdIn(Collection<Long> estagioIds);
+
 }

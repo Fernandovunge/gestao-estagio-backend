@@ -1,0 +1,76 @@
+package com.insutec.gestao_estagios.estagios.repository;
+
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** As consultas em lote do acompanhamento do orientador, na base de teste (cada teste desfaz o que insere). */
+@SpringBootTest
+@Transactional
+class ConsultasAcompanhamentoTest {
+
+    @Autowired private EntityManager em;
+    @Autowired private EstagioRepository estagios;
+    @Autowired private RegistoDiarioRepository registos;
+    @Autowired private DiaEspecialRepository dias;
+    @Autowired private TarefaRepository tarefas;
+    @Autowired private AvaliacaoRepository avaliacoes;
+    @Autowired private RelatorioEstagioRepository relatorios;
+
+    private long id(String sql) {
+        return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();
+    }
+
+    private long usuario(String n) {
+        return id("insert into usuario (email, hash_senha, nome_completo, instituicao_id) values ('" + n
+                + "@acomp.ao', 'x', 'Pessoa " + n + "', 1) returning id");
+    }
+
+    private long estudante(String n) {
+        long u = usuario(n);
+        em.createNativeQuery("insert into estudante (usuario_id, numero_estudante, instituicao_id) values (" + u + ", '" + n + "', 1)").executeUpdate();
+        return u;
+    }
+
+    private long estagio(long estudante, long orientador, String inicio) {
+        long empresa = id("insert into empresa (nome, nif, email_contacto, estado_aprovacao, conta_ativa) values ('Externa', '"
+                + (5100000000L + System.nanoTime() % 899999999L) + "', 'x@e.ao', 'EXTERNA', false) returning id");
+        return id("insert into estagio (estudante_id, empresa_id, orientador_id, estado, externo, data_inicio, data_fim, confirmado_em, criado_em, atualizado_em)"
+                + " values (" + estudante + ", " + empresa + ", " + orientador + ", 'EM_CURSO', true, date '" + inicio
+                + "', date '2027-06-30', now(), now(), now()) returning id");
+    }
+
+    @Test
+    void consultasEmLoteDoOrientador() {
+        long ori = usuario("ACOMP-O1");
+        em.createNativeQuery("insert into orientador (usuario_id) values (" + ori + ")").executeUpdate();
+        long e1 = estagio(estudante("ACOMP-A1"), ori, "2027-02-01");
+        long e2 = estagio(estudante("ACOMP-B1"), ori, "2027-01-04");
+        em.createNativeQuery("insert into registo_diario (estagio_id, data, atividades, horas, estado, no_prazo, submetido_em) values ("
+                + e1 + ", date '2027-02-02', 'Trabalho do dia.', 8, 'SUBMETIDO', true, now()), ("
+                + e2 + ", date '2027-01-05', 'Trabalho do dia.', 8, 'VALIDADO', true, now())").executeUpdate();
+        long av = id("insert into avaliacao (estagio_id, estado, criada_em) values (" + e2 + ", 'EM_CURSO', now()) returning id");
+        long f = id("insert into ficheiro (caminho_relativo, dono_usuario_id, hash_sha256, nome_original, tamanho_bytes, tipo_conteudo)"
+                + " values ('t/acomp.pdf', " + ori + ", 'h', 'r.pdf', 1, 'application/pdf') returning id");
+        em.createNativeQuery("insert into relatorio_estagio (avaliacao_id, tipo, ficheiro_id, entregue_em, no_prazo) values ("
+                + av + ", 'FINAL', " + f + ", now(), true)").executeUpdate();
+        em.flush();
+        em.clear();
+
+        assertThat(estagios.findByOrientador_IdOrderByDataInicio(ori)).extracting(e -> e.getId()).containsExactly(e2, e1);
+        assertThat(registos.findByEstagio_IdIn(List.of(e1, e2))).hasSize(2);
+        assertThat(dias.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
+        assertThat(tarefas.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
+        assertThat(avaliacoes.findByEstagio_IdIn(List.of(e1, e2))).hasSize(1);
+        assertThat(relatorios.findByAvaliacao_IdInAndTipo(List.of(av), TipoRelatorio.FINAL)).hasSize(1);
+    }
+}

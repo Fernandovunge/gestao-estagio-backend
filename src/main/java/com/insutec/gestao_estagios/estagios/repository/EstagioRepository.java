@@ -54,4 +54,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("atrasado") boolean atrasado,
                             @Param("hoje") LocalDate hoje,
                             Pageable pageable);
+
+    /** Os estágios em que é o orientador atual. */
+    List<Estagio> findByOrientador_IdOrderByDataInicio(Long orientadorId);
+
 }

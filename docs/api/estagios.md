@@ -54,6 +54,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 |---|---|---|
 | GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
+| GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
 | PUT | `/api/estagios/{id}/preparacao` | EMPRESA |
 | PATCH | `/api/estagios/{id}/supervisor` · `/{id}/data-fim` | EMPRESA (em curso); a data de fim de um externo muda-a o ORIENTADOR |
@@ -330,6 +331,29 @@ Assim o supervisor **não precisa de aprovar todas as tarefas**: só intervém q
 O autor pode editar ou apagar durante **24 horas** (`podeAlterarAte`). Depois disso dá 422 `Só pode alterar as suas observações nas primeiras 24 horas.`
 
 ---
+
+## Acompanhamento do orientador — `GET /api/estagios/acompanhamento`
+
+Só ORIENTADOR. Os estágios em que é o orientador atual, com o progresso e o que está pendente (o painel do orientador), numa só resposta. Por omissão: em preparação, em curso e concluídos com a avaliação por fechar; com `?todos=true`, também os interrompidos e os de avaliação fechada.
+
+```json
+[ { "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01", "cursoNome": "Eng. Informática",
+    "empresa": { "id": 2, "nome": "Tech Angola" }, "externo": false, "estado": "EM_CURSO", "dataInicio": "2027-01-04", "dataFim": "2027-04-30",
+    "horasValidadas": 40.0, "horasPrevistas": 664.3, "horasEsperadas": 177.1, "assiduidade": 100.0,
+    "registosPorValidar": 0, "horarioPorConfirmar": false, "relatorioEntregue": false, "avaliacaoEstado": null,
+    "emRisco": true, "motivoRisco": "HORAS" } ]
+```
+
+| Campo | Cálculo |
+|---|---|
+| `horasPrevistas` | Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7 |
+| `horasEsperadas` | As horas previstas até hoje (o `horasPrevistas` do resumo) |
+| `registosPorValidar` | Registos submetidos; só nos estágios externos (nos outros valida o supervisor e vem 0) |
+| `horarioPorConfirmar` | Estágio externo sem `horarioConfirmadoEm` |
+| `relatorioEntregue`, `avaliacaoEstado` | Relatório final entregue e o estado da avaliação (null se ainda não há) |
+| `emRisco`, `motivoRisco` | Só em curso: `HORAS` se as horas validadas ficam abaixo de 80% das esperadas; senão `ASSIDUIDADE` se a assiduidade fica abaixo de 85% |
+
+Os dados de todos os estágios vêm com uma consulta por tabela (registos, dias especiais, tarefas, avaliações, relatórios).
 
 ## Resumo — `GET /api/estagios/{id}/resumo`
 
