@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.identity.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+
+import jakarta.persistence.LockModeType;
+
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -62,4 +66,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     /** Contas ativas de um papel (por exemplo ADMIN). */
     List<Usuario> findByPapeis_NomeAndContaAtivaTrue(String papel);
+
+    /**
+     * ADMIN ativos, bloqueados até ao fim da transação: duas desativações simultâneas
+     * passam uma de cada vez e a segunda já vê a primeira (nunca ficam zero ADMIN).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from Usuario u join u.papeis p where p.nome = 'ADMIN' and u.contaAtiva = true order by u.id")
+    List<Usuario> adminsAtivosParaAtualizar();
 }

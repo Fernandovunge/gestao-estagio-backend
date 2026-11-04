@@ -79,8 +79,8 @@ class GestaoContasServiceTest {
     @Test
     void naoDesativaOUltimoAdminAtivo() {
         conta(1, "ADMIN");
-        conta(2, "ADMIN");
-        when(usuarioRepository.countByPapeis_NomeAndContaAtivaTrue("ADMIN")).thenReturn(1L);
+        Usuario ultimo = conta(2, "ADMIN");
+        when(usuarioRepository.adminsAtivosParaAtualizar()).thenReturn(List.of(ultimo));
 
         assertThatThrownBy(() -> servico.definirAtiva(2L, false, admin))
                 .isInstanceOf(RegraNegocioException.class)
@@ -90,9 +90,9 @@ class GestaoContasServiceTest {
 
     @Test
     void desativaOutroAdminQuandoHaMaisAtivos() {
-        conta(1, "ADMIN");
+        Usuario autor = conta(1, "ADMIN");
         Usuario outro = conta(2, "ADMIN");
-        when(usuarioRepository.countByPapeis_NomeAndContaAtivaTrue("ADMIN")).thenReturn(2L);
+        when(usuarioRepository.adminsAtivosParaAtualizar()).thenReturn(List.of(autor, outro));
 
         servico.definirAtiva(2L, false, admin);
 

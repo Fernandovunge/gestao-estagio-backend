@@ -59,6 +59,25 @@ public class UsuarioController {
         return gestaoContas.definirAtiva(id, false, autenticacao);
     }
 
+    /**
+     * Cria outro administrador. A senha temporária vai por email (ou aparece na resposta se o email falhar);
+     * no primeiro acesso o dono escolhe uma senha de 12 ou mais caracteres.
+     */
+    @PostMapping("/admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContaCriadaResponse criarAdmin(
+            @Valid @RequestBody CriarContaRequest request,
+            Authentication autenticacao) {
+
+        ContaService.ContaCriada criada = contaService.criarConta(new ContaService.NovaConta(
+                request.nomeCompleto(), request.email(), "ADMIN",
+                contaService.instituicaoDoAutor(autenticacao)));
+
+        ContaCriadaResponse resposta = ContaCriadaResponse.de(criada, "ADMIN");
+        return resposta.entregue(entrega.senha(resposta.email(), resposta.nomeCompleto(), resposta.senhaTemporaria()));
+    }
+
     /** Cria uma conta da coordenação de estágios (papel INSTITUICAO). */
     @PostMapping("/instituicao")
     @ResponseStatus(HttpStatus.CREATED)

@@ -71,9 +71,11 @@ public class GestaoContasService {
             if (conta.getId().equals(usuarioAtual.id(autor))) {
                 throw new RegraNegocioException("Não pode desativar a sua própria conta.");
             }
-            boolean ehAdminAtivo = Boolean.TRUE.equals(conta.getContaAtiva())
-                    && conta.getPapeis().stream().anyMatch(p -> ADMIN.equals(p.getNome()));
-            if (ehAdminAtivo && usuarioRepository.countByPapeis_NomeAndContaAtivaTrue(ADMIN) <= 1) {
+            boolean ehAdmin = conta.getPapeis().stream().anyMatch(p -> ADMIN.equals(p.getNome()));
+            // Bloqueia os ADMIN ativos: um pedido simultâneo espera e depois vê este estado.
+            List<Usuario> adminsAtivos = ehAdmin ? usuarioRepository.adminsAtivosParaAtualizar() : List.of();
+            boolean ehAdminAtivo = adminsAtivos.stream().anyMatch(u -> u.getId().equals(conta.getId()));
+            if (ehAdminAtivo && adminsAtivos.size() <= 1) {
                 throw new RegraNegocioException("Não é possível desativar o último administrador ativo.");
             }
         }
