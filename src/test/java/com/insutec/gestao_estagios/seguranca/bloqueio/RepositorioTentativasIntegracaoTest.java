@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Consultas da tabela tentativa_login e do registo de acessos contra a base do .env (apaga o que cria). */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
-class RepositorioTentativasIT {
+class RepositorioTentativasIntegracaoTest {
 
     private static final String EMAIL = "teste-tentativas-it@x.ao";
     private static final String NUMERO = "TESTEIT01";
