@@ -82,10 +82,11 @@ gestao-estagios/
     │   │   ├── empresas/         Registo, aprovação, convites, ativação
     │   │   ├── supervisores/     Supervisores da empresa
     │   │   ├── vagas/            Vagas de estágio
+    │   │   ├── notificacao/      Fase 6: avisos (sino), tempo real (SSE), email (fila e credenciais), ouvintes dos eventos
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V14 (esquema da base, Flyway)
+    │       └── db/migration/     V1 … V15 (esquema da base, Flyway)
     └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
@@ -121,6 +122,8 @@ flowchart LR
     avaliacao --> estagios & empresas & shared
     estagios --> avaliacao
     candidaturas & ia --> estagios
+    notificacao --> candidaturas & estagios & avaliacao & documentos & empresas & externos & identity
+    identity & estudantes & empresas & orientadores & supervisores -. controllers .-> notificacao
 ```
 
 - **`identity/ContaService`** é o ponto único de criação de contas com senha temporária. É usado pelos estudantes, orientadores, supervisores e pelas contas da coordenação.
@@ -130,6 +133,7 @@ flowchart LR
 - **`candidaturas/EncerramentoCandidaturas`** concentra as mudanças automáticas (retiradas, vaga preenchida/encerrada, expiração). `VagaService.encerrarVaga` usa-o, daí a seta `vagas --> candidaturas`.
 - **`estagios/`** (Fase 4): `CriacaoEstagio` é chamada por `CandidaturaService.confirmar`; a regra "estágio não interrompido" (`EstagioRepository.existsByEstudante_IdAndEstadoNot`) é usada pelas candidaturas e pelas recomendações (daí `candidaturas & ia --> estagios`). `AcessoEstagio` decide quem vê o quê (404 fora do alcance); `Pendencias` e `ResumoEstagio` são classes puras; `TransicoesEstagioJob` inicia e conclui os estágios.
 - **`avaliacao/`** (Fase 5B): `AcessoAvaliacao` reutiliza o `AcessoEstagio`. `Prazos`, `SugestaoFicha` e `NotaFinal` são classes puras. A ficha usa o `ResumoService.calcular` da Fase 4/5A para as sugestões e a prova. `TransicoesEstagio` cria a avaliação no início do estágio (daí `estagios --> avaliacao`).
+- **`notificacao/`** (Fase 6): os módulos publicam eventos curtos (pacotes `*/eventos`, por exemplo `CandidaturaMudou`, `EstagioRegistado`, `AvaliacaoRegistada`) e **não dependem** de `notificacao`. Os ouvintes (`notificacao/ouvintes/Avisos*`) correm depois do commit, leem os dados e chamam o `NotificacaoService`. `HistoricoEstagios.registar` e `HistoricoAvaliacoes.registar` publicam um evento por linha de histórico. Só os controllers que devolvem senhas ou convites usam `EntregaCredenciais` (seta tracejada). As ligações SSE (`CanalTempoReal`) ficam em memória: funciona com **uma** instância do backend.
 - **`seguranca/`**: usado pelo `identity/` (login, troca e reposição de senha) e pelo `SecurityConfig` (filtro do limite por IP). Não depende de outros módulos de negócio.
 - **`ia/`** (Fase 3): `vetores/MarcadorVetores` é chamado pelos serviços de estudantes, vagas e cursos para marcar vetores pendentes (daí as setas para `ia`); `vetores/ProcessadorVetores` trata-os em segundo plano; `compatibilidade/CalculadoraCompatibilidade` compõe a pontuação sem aceder à base; `recomendacoes/RecomendacaoService` serve as rotas. As candidaturas usam `ServicoCompatibilidade` ao candidatar-se.
 
@@ -222,6 +226,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V12__ano_letivo` | `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
 | `V13__documentos_apoio_e_estagio_externo` | `documento_apoio` (destinatários), `pedido_estagio_externo` (um pendente por estudante); `estagio.externo`, `horario_confirmado_em`, `acompanhamento`, sem vaga nem candidatura no externo; `empresa` aceita `EXTERNA`; `ficha_empresa.ficheiro_id` |
 | `V14__estagio_normal_com_vaga` | `ck_estagio_origem`: um estágio normal tem candidatura **e** vaga; só o externo dispensa as duas |
+| `V15__notificacoes` | `notificacao` (destinatário, tipo, título, mensagem, link, `referencia` para não repetir lembretes, `lida_em`; fila do email: `email_estado` NAO_APLICAVEL/PENDENTE/ENVIADO/FALHOU, `email_tentativas`, `email_proxima_tentativa`) |
 
 > **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre era a **V13** (depois usada pelos documentos de apoio e o estágio externo).
 

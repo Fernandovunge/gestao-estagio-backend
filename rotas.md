@@ -287,7 +287,7 @@ Curso · Ano curricular · Resumo · Localização · Disponibilidade · Pelo me
 
 Fluxo: **registo → aprovar → copiar o `token` do `linkAtivacao` → ativar-conta → login com `emailContacto` + senha definida.**
 
-Ainda não há envio de email (entra na Fase 6). Por agora, o link de convite só aparece na resposta da aprovação.
+Fase 6: o link de convite vai por email à empresa; só aparece na resposta da aprovação se o email estiver desligado ou falhar (`credenciaisEnviadas: false`).
 
 ## 17. Supervisores (área da empresa) — `/api/empresas/me/supervisores`
 
@@ -355,6 +355,17 @@ Sem ele, tudo responde, mas a compatibilidade fica `A_CALCULAR`. Detalhe em [doc
 Para testar: preencher o perfil, competências e CV do estudante; criar a vaga com competências; esperar que
 `GET /api/ia/estado` mostre `PENDENTE: 0` (segundos); depois `GET /api/vagas/recomendadas`.
 Teste automático: `bash scripts/e2e-fase3.sh`.
+
+## 19-B. Notificações (Fase 6) — `/api/notificacoes`
+
+| Método | Rota | Acesso | Notas |
+|---|---|---|---|
+| GET | `/api/notificacoes?apenasNaoLidas=&page=&size=` | Qualquer papel | Os avisos de quem pede; `size` até 50 |
+| GET | `/api/notificacoes/contagem` | Qualquer papel | `{ "naoLidas": n }` |
+| PATCH | `/api/notificacoes/{id}/lida` · `/api/notificacoes/lidas` | Qualquer papel | 204; aviso de outra pessoa → 404 |
+| GET | `/api/notificacoes/stream` | Qualquer papel | SSE: `contagem`, `notificacao`, `ping` (token no cabeçalho) |
+
+Detalhe em [docs/api/notificacoes.md](docs/api/notificacoes.md).
 
 ## 20. Outros
 

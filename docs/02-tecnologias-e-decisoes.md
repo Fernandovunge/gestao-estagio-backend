@@ -27,13 +27,14 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Python + FastAPI + sentence-transformers** | 3.12 · 0.143 · 6.1 | Serviço de IA separado (`../gestao-estagios-ia`): transforma textos em vetores | As bibliotecas de IA estão no ecossistema Python. O modelo `paraphrase-multilingual-MiniLM-L12-v2` (384 números por texto) entende português, é pequeno e corre na GPU ou no processador. |
 | **pypdf** | 6.21 | Extrair o texto dos CVs em PDF (no serviço Python) | Puro Python, sem programas externos. Um CV digitalizado (imagem) não tem texto; ler esses exigiria OCR. |
 | **RestClient** (Spring) | (do Boot) | O Spring chamar o serviço Python | Já vem com o Spring; com tempos-limite curtos para nunca prender a aplicação. |
+| **Spring Mail** (Jakarta Mail) | (do Boot) | Enviar emails por SMTP (Fase 6) | O SMTP é um padrão: o mesmo código serve para o Gmail (escolhido) ou para o Brevo, mudando só o `.env`. Sem `MAIL_HOST` o email fica desligado. |
+| **SSE** (`SseEmitter`, do Spring MVC) | (do Boot) | Avisos em tempo real (Fase 6) | Já vem com o Spring MVC: uma ligação HTTP normal que o servidor mantém aberta. Não precisa de WebSocket nem de biblioteca nova. |
 | **Bash + curl + Python 3** | — | Scripts de teste de ponta a ponta (`scripts/`) | Ferramentas que existem em qualquer Linux; os scripts testam a API como um cliente real. |
 
 ### Planeadas (ainda não presentes neste repositório)
 
 | Tecnologia | Fase | Para quê |
 |---|---|---|
-| Serviço de email (EmailJS, Brevo, Resend ou Gmail SMTP) | 6 | Enviar senhas temporárias, convites e notificações. Não há servidor de email próprio; a escolha fica para a Fase 6. |
 | Angular | — | Frontend, em projeto separado (`../gestao-estagios-fd`). |
 
 ## 2.2 Decisões de desenho (e porquê)
@@ -48,7 +49,7 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **O token leva o ID do utilizador, os papéis e a marca `alteracaoSenhaObrigatoria`** | O servidor sabe quem é e o que pode fazer sem ir à base de dados para cada verificação de papel. |
 | **Mesmo com token válido, cada pedido confirma na base de dados que a conta está ativa** | Desativar uma conta tem efeito imediato. Sem esta verificação, a pessoa continuaria a usar o sistema até o token expirar. |
 | **Senha temporária aleatória (12 caracteres, sem `0 O o 1 l I`) em vez do nº de estudante** | O nº de estudante é conhecido por colegas, por isso não serve de senha. Os caracteres ambíguos foram retirados porque a senha pode ser ditada ou copiada à mão. |
-| **Senha temporária mostrada uma única vez, na resposta** | Ainda não há envio de email (Fase 6). Quem cria a conta entrega a senha ao dono. A base de dados guarda só o hash. |
+| **Senha temporária enviada por email; na resposta só se o email falhar** (Fase 6) | Antes da Fase 6 a senha aparecia sempre na resposta e quem criava a conta entregava-a. Agora vai por email ao dono (`credenciaisEnviadas: true`); se o email estiver desligado ou falhar, volta a aparecer na resposta, uma única vez. A base de dados guarda só o hash. |
 | **Troca de senha obrigatória no primeiro acesso** | Quem criou a conta viu a senha temporária; só o dono deve conhecer a senha final. Enquanto não a trocar, todas as rotas (exceto a troca) dão 403. |
 | **Empresas ativam a conta por um link com token de 48 h** | A empresa regista-se sozinha e é o ADMIN que a aprova. O link prova que quem define a senha recebeu o convite. O token é aleatório (32 bytes) e é apagado depois de usado. |
 | **ADMIN inicial criado a partir do `.env`, só se ainda não existir nenhum ADMIN** | Resolve o "ovo e galinha" (é preciso um admin para criar os outros) sem deixar senhas no código. Exige senha com 12+ caracteres. |
@@ -157,6 +158,23 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | — | **O relatório só se substitui até começar a classificação** | Substituir até ao fecho | O orientador não deve classificar um ficheiro que muda entretanto |
 | — | **Relatório até 10 MB; CV e documentos continuam até 5 MB** | Um limite único de 10 MB para tudo | Um relatório com imagens passa facilmente dos 5 MB, mas não havia razão para aceitar CV e documentos maiores. O pedido HTTP aceita até 10 MB, e cada uso tem o seu limite em `ArmazenamentoFicheiros` (413 com a mensagem do limite certo) |
 | — | **Só se classifica com o relatório final entregue** | Classificar a qualquer momento | Depois da 1.ª classificação o relatório já não se substitui; classificar antes da entrega bloquearia o estudante |
+
+### Notificações (Fase 6)
+
+| Decisão | Alternativas consideradas | Porquê |
+|---|---|---|
+| **Email por SMTP com uma conta Gmail e senha de aplicação** | **Brevo** (300/dia, exige conta e verificação do remetente); **EmailJS** (feito para o browser: no backend obriga à API REST com chave privada, cerca de 200/mês, e prende o código ao serviço); **Resend** (sem domínio próprio só envia para o dono da conta) | Não há servidor de email próprio nem domínio. O Gmail não exige conta nova e dá cerca de 500 emails por dia. Como o código é SMTP padrão, mudar para o Brevo é só mudar o `.env` |
+| **Senha/link na resposta só se o email falhar** | Nunca mostrar (um email falhado obrigaria a gerar nova senha); mostrar sempre (a senha continuaria visível para quem cria a conta) | É o mais seguro sem deixar ninguém bloqueado. Por isso as credenciais saem **logo**, no pedido, para se saber o resultado |
+| **Avisos na aplicação para tudo; email só para o importante** (★ no catálogo) | Tudo nos dois canais (emails a mais, gastaria o limite diário); preferências por utilizador (mais trabalho, sem pedido real) | O email fica para o que pede ação ou tem prazo: entrevista, oferta, início e fim do estágio, devoluções, nota |
+| **Tempo real com SSE** | Consulta periódica a cada 60 s (mais simples, mas com atraso); WebSocket (mais pesado, bidirecional sem necessidade) | Decisão do utilizador. O SSE é HTTP normal, vem com o Spring e chega para avisos num só sentido |
+| **O frontend liga o SSE com `fetch` e o token no cabeçalho** | `EventSource` com o token no URL | O token no URL ficaria nos registos do servidor e dos proxies |
+| **Módulos ligados por eventos internos do Spring, ouvidos depois do commit** | Chamadas diretas ao serviço de avisos (liga todos os módulos ao de notificações; avisos de operações desfeitas; um email lento atrasaria a resposta); ler os históricos com uma tarefa agendada (atraso, anula o SSE, e nem tudo está no histórico) | Cada módulo só anuncia o que aconteceu e não sabe nada de avisos. Uma operação desfeita não gera aviso, e uma falha nos avisos nunca estraga a operação |
+| **Eventos curtos (só ids)**; o ouvinte lê o resto numa transação nova | Eventos com os textos já montados | O histórico do estágio e o da avaliação já eram pontos centrais: publicar um evento por linha de histórico cobre quase tudo sem mexer em vinte métodos |
+| **O ouvinte apanha os erros fora da sua transação** | `@Transactional` no próprio ouvinte | Um erro dentro de um ouvinte transacional chegaria ao pedido original como 500, depois de os dados já estarem gravados |
+| **Fila de email na base** (`email_estado`), tratada de 30 em 30 s, 3 tentativas (novas tentativas após 1 e 5 min) | Envio assíncrono em memória (`@Async`) | A fila sobrevive a um reinício e fica registado o que falhou (útil para as métricas da Fase 7) |
+| **Ligações SSE em memória** (até 5 por utilizador, 30 min, ping de 25 s) | Canal partilhado (por exemplo `LISTEN/NOTIFY` do PostgreSQL) | Há uma só instância do backend. A limitação está no [07](07-estado-e-proximas-fases.md) |
+| **Avisos lidos apagados ao fim de 90 dias** | Guardar para sempre | Limita os dados guardados; os não lidos ficam sempre |
+| **A verificação de saúde do email está desligada** (`management.health.mail.enabled=false`) | Deixá-la ligada | Cada `/actuator/health` tentaria ligar ao Gmail; com o email desligado a saúde ficaria `DOWN` |
 
 ### Documentos e ficheiros
 

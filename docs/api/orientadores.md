@@ -39,8 +39,10 @@ Para repor a senha de um orientador: `POST /api/usuarios/{id}/repor-senha` ([con
 **Resposta `201 Created`**
 
 ```json
-{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "papel": "ORIENTADOR", "senhaTemporaria": "Hk7mPq2xZt9a" }
+{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "papel": "ORIENTADOR", "senhaTemporaria": "Hk7mPq2xZt9a", "credenciaisEnviadas": false }
 ```
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 | Código | Mensagem | Quando |
 |---|---|---|

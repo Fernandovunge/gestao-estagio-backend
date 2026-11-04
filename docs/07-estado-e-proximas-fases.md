@@ -1,6 +1,6 @@
 # 7. Estado, limitações e próximas fases
 
-## 7.1 Estado atual (2026-11-03)
+## 7.1 Estado atual (2026-11-04)
 
 | Fase | Estado | Entregue |
 |---|---|---|
@@ -16,6 +16,7 @@
 | 5B — Avaliação | ✅ | Migration V20; avaliação segundo o regulamento do INSUTEC: ficha oficial da empresa (8 critérios 1–5, sugestões de assiduidade e pontualidade com prova), relatório final em PDF (intercalar opcional), critérios a)–g) pelo orientador + h) = ficha × 4, fecho por regras (80 h, prazos, sem ficha, sem relatório), reabertura pela coordenação; 606 testes unitários; e2e `scripts/e2e-fase5b.sh` |
 | Acompanhamento do orientador | ✅ (2026-11-03) | Sem migração; `GET /api/estagios/acompanhamento` (só ORIENTADOR; `?todos=true` inclui interrompidos e fechados): por estágio, horas validadas, previstas e esperadas até hoje, assiduidade, registos por validar (externo), horário por confirmar, relatório entregue, estado da avaliação e risco (`HORAS` abaixo de 80 % do esperado ou `ASSIDUIDADE` abaixo de 85 %), com uma consulta por tabela; `notaPrevista` na avaliação para orientador, coordenação e ADMIN, com os pesos configurados; 741 testes unitários; passos novos no e2e `scripts/e2e-externo.sh` |
 | Supervisor e ações de grupo | ✅ (2026-11-03) | Sem migração; `GET /api/estagios/acompanhamento` também para o SUPERVISOR (os seus estágios; `fichaSubmetida`, `prazoFicha`; por omissão sem as fichas já submetidas); fila `GET /api/registos/por-validar` (supervisor: todos os seus; orientador: só os externos) e `POST /api/registos/validar-lote` entre estágios; `POST /api/tarefas/lote` e `POST /api/dias-especiais/lote` (até 50 estágios, tudo ou nada, o 422 diz em quem); `horarioPorConfirmar` só em preparação; 757 testes unitários; e2e `scripts/e2e-supervisor.sh` |
+| 6 — Notificações | ✅ backend (2026-11-04) | Migração V15 (`notificacao`); avisos na aplicação para 27 tipos de acontecimento (candidaturas, documentos, empresas, estágio, avaliação, estágio externo), com quem fez a ação de fora; tempo real por SSE (`/api/notificacoes/stream`, 5 ligações por utilizador, ping 25 s); email por SMTP (Gmail com senha de aplicação) só para os importantes, por uma fila na base com 3 tentativas; senhas temporárias e links de convite por email, na resposta só se o email falhar (`credenciaisEnviadas`); lembrete 24 h antes de a oferta expirar; limpeza dos lidos ao fim de 90 dias; 865 testes unitários; e2e `scripts/e2e-fase6.sh` |
 
 > Os números das migrações nesta tabela são os da numeração antiga (V1–V20). Em 2026-11-01 as migrações foram reescritas de raiz, em português e por módulo (V1–V12); ver [3.6](03-arquitetura.md#36-modelo-de-dados).
 
@@ -28,17 +29,19 @@ inconsistências a corrigir numa fase próxima.
 
 | Limitação | Efeito hoje | Quando se resolve |
 |---|---|---|
-| Sem envio de email | Senhas temporárias e links de convite aparecem **só na resposta da API**; quem cria a conta tem de os entregar | Fase 6 |
 | Âmbito por instituição em algumas rotas de estudantes | `GET /api/estudantes`, `/{id}`, `/{id}/perfil`, `/{id}/cv` e `/{id}/documentos` não filtram pela instituição de quem pede. Com uma só instituição (INSUTEC) não tem efeito prático | Quando houver mais de uma instituição |
 | Verificação automática (IA) de documentos | Os campos `verificacao_auto_*` e `permiteValidacaoAutomatica` existem, mas estão sempre vazios / `false`. Precisa de OCR | A decidir |
 | Motivo de rejeição | Ao validar um documento rejeitado e reaberto, o motivo anterior é limpo; não há histórico de decisões | A decidir |
 | Competências da vaga só do catálogo | A empresa só pode pedir competências que já existam no catálogo (criadas por estudantes). Uma competência nova tem de ser escrita nos `requisitos` (entra só na semelhança semântica) | A decidir |
 | Procura de talentos | A empresa só vê a compatibilidade de quem se candidatou; ver estudantes recomendados (com consentimento) ficou adiado | A decidir |
 | CV digitalizado | Um CV que é só imagem não tem texto: a compatibilidade usa apenas o resto do perfil | Com OCR |
-| Notificações das candidaturas | Entrevista marcada, oferta aprovada, prazo e expiração aparecem só na candidatura (`GET /api/candidaturas/minhas`); o histórico já guarda os acontecimentos | Fase 6 |
 | Desativar uma empresa ou um estudante | As candidaturas em curso não mudam automaticamente | A decidir |
 | Estado `CANCELADA` da vaga | Existe na base, mas não há rota para cancelar | A decidir |
-| Notificações do estágio | Início, conclusão, devoluções, tarefas e pedidos de interrupção aparecem só na API e no histórico | Fase 6 |
+| Tempo real com várias instâncias | As ligações SSE ficam na memória de **uma** instância do backend; com várias, um aviso só chegaria em tempo real a quem estivesse ligado à mesma instância (os outros veem-no ao abrir a aplicação) | Canal partilhado (ex.: `LISTEN/NOTIFY` do PostgreSQL) quando houver mais de uma instância |
+| Limite do Gmail | Cerca de 500 emails por dia; acima disso o Gmail recusa e os emails ficam `FALHOU` (os avisos continuam no sino) | Mudar para o Brevo (só `.env`) se for preciso |
+| Preferências de notificação | Não se pode desligar o email de um tipo de aviso | A decidir |
+| Avisos de presenças validadas e lembretes de prazos do relatório | Não existem (seriam diários) | A decidir |
+| Frontend das notificações | O sino, a página de avisos e a mensagem "Enviado para …" (`credenciaisEnviadas: true`) ainda não existem no frontend: com o email ligado, o ecrã de criar conta deixa de mostrar a senha | Plano do frontend |
 | Lugar da vaga depois de uma interrupção | Continua ocupado; a vaga não reabre sozinha | A decidir |
 | Mudar a data de início depois de começar | Só a data de fim muda durante o estágio | A decidir |
 | Segundo fator (TOTP) para ADMIN e coordenação | Só senha. Desenho já pensado: código de uma aplicação (Google/Microsoft Authenticator), obrigatório, ativado por QR no primeiro acesso, 10 códigos de recuperação, outro ADMIN repõe | Melhoria posterior |
@@ -72,7 +75,7 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
-| 6 — Notificações | Notificações na aplicação e por email (senhas, convites, decisões) | Fornecedor de email: EmailJS, Brevo, Resend ou Gmail SMTP |
+| 6 — Notificações (frontend) | Sino com a contagem e o SSE, página de avisos, mensagem "Enviado para …" ao criar contas | — |
 | 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
 
 ## 7.4 Frontend (`../gestao-estagios-fd`)
