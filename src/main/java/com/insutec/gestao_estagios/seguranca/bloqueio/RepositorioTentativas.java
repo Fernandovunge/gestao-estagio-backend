@@ -6,6 +6,12 @@ import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Acesso à tabela tentativa_login (uma linha por identificador escrito). */
 @Repository
@@ -72,5 +78,32 @@ public class RepositorioTentativas {
                   union
                   select lower(numero_estudante) from estudante where usuario_id = ?)
                 """, usuarioId, usuarioId);
+    }
+
+    /**
+     * Bloqueios em curso das contas dadas. A linha guarda o que foi escrito no login
+     * (email ou nº de estudante, em minúsculas); se houver os dois, fica o mais tardio.
+     */
+    public Map<Long, Instant> bloqueiosDasContas(Collection<Long> usuarioIds, Instant agora) {
+        Map<Long, Instant> resultado = new HashMap<>();
+        if (usuarioIds.isEmpty()) {
+            return resultado;
+        }
+        String marcas = String.join(",", Collections.nCopies(usuarioIds.size(), "?"));
+        List<Object> parametros = new ArrayList<>(usuarioIds);
+        parametros.addAll(usuarioIds);
+        parametros.add(Timestamp.from(agora));
+        jdbc.query("""
+                select c.usuario_id, max(t.bloqueado_ate) from tentativa_login t
+                join (select id as usuario_id, lower(email) as identificador from usuario where id in (%s)
+                      union all
+                      select usuario_id, lower(numero_estudante) from estudante where usuario_id in (%s)) c
+                  on c.identificador = t.identificador
+                where t.bloqueado_ate > ?
+                group by c.usuario_id
+                """.formatted(marcas, marcas),
+                rs -> { resultado.put(rs.getLong(1), rs.getTimestamp(2).toInstant()); },
+                parametros.toArray());
+        return resultado;
     }
 }

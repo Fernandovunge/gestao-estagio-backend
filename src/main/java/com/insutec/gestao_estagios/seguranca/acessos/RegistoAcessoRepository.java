@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
 public interface RegistoAcessoRepository extends JpaRepository<RegistoAcesso, Long> {
 
@@ -45,4 +46,12 @@ public interface RegistoAcessoRepository extends JpaRepository<RegistoAcesso, Lo
                                           @Param("desde") Instant desde,
                                           @Param("ate") Instant ate,
                                           Pageable pageable);
+
+    /** Último login certo de cada conta dada: {usuarioId, criadoEm}. */
+    @Query("""
+            select r.usuarioId, max(r.criadoEm) from RegistoAcesso r
+            where r.usuarioId in :ids and r.evento = com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso.LOGIN_SUCESSO
+            group by r.usuarioId
+            """)
+    List<Object[]> ultimosLogins(@Param("ids") java.util.Collection<Long> ids);
 }

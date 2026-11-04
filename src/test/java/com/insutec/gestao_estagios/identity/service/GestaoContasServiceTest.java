@@ -6,6 +6,11 @@ import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.seguranca.acessos.SituacaoAcessoContas;
+import java.time.Instant;
+import java.util.Map;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.Mockito.times;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,12 +38,13 @@ import static org.mockito.Mockito.when;
 class GestaoContasServiceTest {
 
     @Mock private UsuarioRepository usuarioRepository;
+    @Mock private SituacaoAcessoContas situacao;
     private GestaoContasService servico;
     private final Authentication admin = autenticacao(1, "ADMIN");
 
     @BeforeEach
     void preparar() {
-        servico = new GestaoContasService(usuarioRepository, new UsuarioAtual(usuarioRepository));
+        servico = new GestaoContasService(usuarioRepository, new UsuarioAtual(usuarioRepository), situacao);
         lenient().when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -126,5 +132,46 @@ class GestaoContasServiceTest {
         when(usuarioRepository.pesquisar(null, "", null, pagina)).thenReturn(new PageImpl<>(List.of()));
 
         assertThat(servico.listar(null, null, null, pagina)).isEmpty();
+    }
+
+    @Test
+    void listarPreencheBloqueioEUltimoAcesso() {
+        Usuario a = conta(5, "ESTUDANTE");
+        Usuario b = conta(6, "ORIENTADOR");
+        Instant ate = Instant.parse("2026-11-04T10:19:00Z");
+        Instant login = Instant.parse("2026-11-04T08:55:00Z");
+        when(usuarioRepository.pesquisar(any(), any(), any(), any())).thenReturn(new PageImpl<>(List.of(a, b)));
+        when(situacao.bloqueadasAte(anyCollection())).thenReturn(Map.of(5L, ate));
+        when(situacao.ultimosAcessos(anyCollection())).thenReturn(Map.of(6L, login));
+
+        List<ContaResumoResponse> r = servico.listar(null, null, null, PageRequest.of(0, 20)).getContent();
+
+        assertThat(r.get(0).bloqueadaAte()).isEqualTo(ate);
+        assertThat(r.get(0).ultimoAcesso()).isNull();
+        assertThat(r.get(1).bloqueadaAte()).isNull();
+        assertThat(r.get(1).ultimoAcesso()).isEqualTo(login);
+    }
+
+    @Test
+    void listarFazUmaConsultaPorCampo() {
+        List<Usuario> contas = List.of(conta(5, "ESTUDANTE"), conta(6, "ESTUDANTE"), conta(7, "ESTUDANTE"));
+        when(usuarioRepository.pesquisar(any(), any(), any(), any())).thenReturn(new PageImpl<>(contas));
+        when(situacao.bloqueadasAte(anyCollection())).thenReturn(Map.of());
+        when(situacao.ultimosAcessos(anyCollection())).thenReturn(Map.of());
+
+        servico.listar(null, null, null, PageRequest.of(0, 20));
+
+        verify(situacao, times(1)).bloqueadasAte(List.of(5L, 6L, 7L));
+        verify(situacao, times(1)).ultimosAcessos(List.of(5L, 6L, 7L));
+    }
+
+    @Test
+    void obterTambemPreencheOsCampos() {
+        conta(5, "ESTUDANTE");
+        Instant ate = Instant.parse("2026-11-04T10:19:00Z");
+        when(situacao.bloqueadasAte(List.of(5L))).thenReturn(Map.of(5L, ate));
+        when(situacao.ultimosAcessos(List.of(5L))).thenReturn(Map.of());
+
+        assertThat(servico.obter(5L).bloqueadaAte()).isEqualTo(ate);
     }
 }
