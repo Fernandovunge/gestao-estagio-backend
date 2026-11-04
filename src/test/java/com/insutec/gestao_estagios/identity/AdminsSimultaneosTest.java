@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.identity;
 
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.identity.service.GestaoContasService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -9,11 +10,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,43 +27,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdminsSimultaneosTest {
 
     private static final String BASE = "gestao_estagios_it_admins";
-    private static final Properties ENV = lerEnv();
-
     @Autowired private GestaoContasService servico;
     @Autowired private JdbcTemplate jdbc;
 
-    private static Properties lerEnv() {
-        Properties p = new Properties();
-        try (var r = Files.newBufferedReader(Path.of(".env"))) {
-            p.load(r);
-        } catch (Exception e) {
-            throw new IllegalStateException("Sem .env para criar a base de teste", e);
-        }
-        return p;
-    }
-
-    private static String url(String base) {
-        return "jdbc:postgresql://" + ENV.getProperty("DB_HOST") + ":" + ENV.getProperty("DB_PORT") + "/" + base;
-    }
-
-    private static void executar(String sql) throws Exception {
-        try (Connection c = DriverManager.getConnection(url("postgres"), ENV.getProperty("DB_USER"), ENV.getProperty("DB_PASSWORD"))) {
-            c.createStatement().execute(sql);
-        }
-    }
-
     @DynamicPropertySource
-    static void baseTemporaria(DynamicPropertyRegistry registo) throws Exception {
-        executar("drop database if exists " + BASE);
-        executar("create database " + BASE);
-        registo.add("spring.datasource.url", () -> url(BASE));
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
     }
 
     @AfterAll
-    static void apagarBase() throws Exception {
-        // As ligações do pool fecham com o contexto; forçar o fim das que restarem.
-        executar("select pg_terminate_backend(pid) from pg_stat_activity where datname = '" + BASE + "' and pid <> pg_backend_pid()");
-        executar("drop database if exists " + BASE);
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
     }
 
     private long criarAdmin(String email) {
