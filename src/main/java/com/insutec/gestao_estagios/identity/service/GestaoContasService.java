@@ -12,7 +12,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.insutec.gestao_estagios.seguranca.acessos.SituacaoAcessoContas;
+
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Vista central de todas as contas para o administrador.
@@ -26,23 +31,31 @@ public class GestaoContasService {
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioAtual usuarioAtual;
+    private final SituacaoAcessoContas situacao;
 
-    public GestaoContasService(UsuarioRepository usuarioRepository, UsuarioAtual usuarioAtual) {
+    public GestaoContasService(UsuarioRepository usuarioRepository, UsuarioAtual usuarioAtual,
+                               SituacaoAcessoContas situacao) {
         this.usuarioRepository = usuarioRepository;
         this.usuarioAtual = usuarioAtual;
+        this.situacao = situacao;
     }
 
     @Transactional(readOnly = true)
     public Page<ContaResumoResponse> listar(String papel, String termo, Boolean ativa, Pageable pageable) {
         String papelFiltro = papel == null || papel.isBlank() ? null : papel.trim().toUpperCase(Locale.ROOT);
         String termoFiltro = termo == null ? "" : termo.trim();
-        return usuarioRepository.pesquisar(papelFiltro, termoFiltro, ativa, pageable)
-                .map(ContaResumoResponse::de);
+        Page<Usuario> pagina = usuarioRepository.pesquisar(papelFiltro, termoFiltro, ativa, pageable);
+        List<Long> ids = pagina.getContent().stream().map(Usuario::getId).toList();
+        Map<Long, Instant> bloqueios = situacao.bloqueadasAte(ids);
+        Map<Long, Instant> acessos = situacao.ultimosAcessos(ids);
+        return pagina.map(u -> ContaResumoResponse.de(u, bloqueios.get(u.getId()), acessos.get(u.getId())));
     }
 
     @Transactional(readOnly = true)
     public ContaResumoResponse obter(Long id) {
-        return ContaResumoResponse.de(obterEntidade(id));
+        Usuario u = obterEntidade(id);
+        List<Long> ids = List.of(u.getId());
+        return ContaResumoResponse.de(u, situacao.bloqueadasAte(ids).get(u.getId()), situacao.ultimosAcessos(ids).get(u.getId()));
     }
 
     /**
@@ -58,9 +71,11 @@ public class GestaoContasService {
             if (conta.getId().equals(usuarioAtual.id(autor))) {
                 throw new RegraNegocioException("Não pode desativar a sua própria conta.");
             }
-            boolean ehAdminAtivo = Boolean.TRUE.equals(conta.getContaAtiva())
-                    && conta.getPapeis().stream().anyMatch(p -> ADMIN.equals(p.getNome()));
-            if (ehAdminAtivo && usuarioRepository.countByPapeis_NomeAndContaAtivaTrue(ADMIN) <= 1) {
+            boolean ehAdmin = conta.getPapeis().stream().anyMatch(p -> ADMIN.equals(p.getNome()));
+            // Bloqueia os ADMIN ativos: um pedido simultâneo espera e depois vê este estado.
+            List<Usuario> adminsAtivos = ehAdmin ? usuarioRepository.adminsAtivosParaAtualizar() : List.of();
+            boolean ehAdminAtivo = adminsAtivos.stream().anyMatch(u -> u.getId().equals(conta.getId()));
+            if (ehAdminAtivo && adminsAtivos.size() <= 1) {
                 throw new RegraNegocioException("Não é possível desativar o último administrador ativo.");
             }
         }

@@ -6,6 +6,7 @@ import com.insutec.gestao_estagios.identity.dto.LoginRequest;
 import com.insutec.gestao_estagios.identity.dto.LoginResponse;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
+import com.insutec.gestao_estagios.identity.repository.RedefinicaoSenhaRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.seguranca.SegurancaProperties;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
@@ -22,6 +23,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Locale;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -40,6 +42,7 @@ public class AutenticacaoService {
     private final EstudanteRepository estudanteRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RedefinicaoSenhaRepository redefinicoes;
     private final JwtProperties propriedades;
     private final ProtecaoLogin protecaoLogin;
     private final RegistoAcessosService registoAcessos;
@@ -63,8 +66,10 @@ public class AutenticacaoService {
             ProtecaoLogin protecaoLogin,
             RegistoAcessosService registoAcessos,
             SegurancaProperties seguranca,
-            PlatformTransactionManager transacoes
+            PlatformTransactionManager transacoes,
+            RedefinicaoSenhaRepository redefinicoes
     ){
+        this.redefinicoes = redefinicoes;
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
         this.passwordEncoder = passwordEncoder;
@@ -163,6 +168,8 @@ public class AutenticacaoService {
 
         usuarioRepository.atualizarSenha(usuario.getId(), passwordEncoder.encode(novaSenha));
         usuario.setAlteracaoSenhaObrigatoria(false);
+        // Links de redefinição ainda por usar deixam de valer: a pessoa já escolheu a senha.
+        redefinicoes.anularPendentes(usuario.getId(), Instant.now());
         registoAcessos.registar(EventoAcesso.SENHA_ALTERADA, usuario.getId(), usuario.getEmail());
 
         return new LoginResponse(

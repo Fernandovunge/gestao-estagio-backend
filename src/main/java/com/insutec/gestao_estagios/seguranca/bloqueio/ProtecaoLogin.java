@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * Bloqueio por falhas seguidas no mesmo identificador (email ou nº de
@@ -65,5 +66,16 @@ public class ProtecaoLogin {
     @Transactional
     public void limparConta(Long usuarioId) {
         repositorio.apagarDaConta(usuarioId);
+    }
+
+    /**
+     * Bloqueios em curso. A contagem guardada recomeça a 0 quando o bloqueio é ativado:
+     * nesse caso mostra-se o limite que o causou.
+     */
+    public List<BloqueioAtivo> bloqueiosEmCurso() {
+        return repositorio.emCurso(Instant.now(relogio)).stream()
+                .map(b -> b.falhas() > 0 ? b : new BloqueioAtivo(b.identificador(), b.usuarioId(), b.nomeUsuario(),
+                        propriedades.getMaxFalhasLogin(), b.bloqueadoAte(), b.ultimoIp(), b.navegador()))
+                .toList();
     }
 }

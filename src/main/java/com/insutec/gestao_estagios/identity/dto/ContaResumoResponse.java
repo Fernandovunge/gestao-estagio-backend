@@ -16,14 +16,24 @@ public record ContaResumoResponse(
         Set<String> papeis,
         boolean contaAtiva,
         boolean alteracaoSenhaObrigatoria,
-        Instant criadoEm
+        Instant criadoEm,
+        /** Fim do bloqueio por falhas de login em curso, ou null. */
+        Instant bloqueadaAte,
+        /** Último login certo, ou null. */
+        Instant ultimoAcesso
 ) {
     public static ContaResumoResponse de(Usuario u) {
+        return de(u, null, null);
+    }
+
+    public static ContaResumoResponse de(Usuario u, Instant bloqueadaAte, Instant ultimoAcesso) {
         return new ContaResumoResponse(
                 u.getId(), u.getNomeCompleto(), u.getEmail(),
                 u.getPapeis().stream().map(Papel::getNome).collect(Collectors.toCollection(TreeSet::new)),
                 Boolean.TRUE.equals(u.getContaAtiva()),
                 Boolean.TRUE.equals(u.getAlteracaoSenhaObrigatoria()),
-                u.getCriadoEm());
+                u.getCriadoEm(),
+                bloqueadaAte,
+                ultimoAcesso);
     }
 }

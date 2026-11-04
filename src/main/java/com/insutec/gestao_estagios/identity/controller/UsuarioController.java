@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.identity.dto.CriarContaRequest;
 import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.identity.service.GestaoContasService;
+import com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,8 +25,11 @@ public class UsuarioController {
 
     private final ContaService contaService;
     private final GestaoContasService gestaoContas;
+    private final RedefinicaoSenhaService redefinicao;
 
-    public UsuarioController(EntregaCredenciais entrega, ContaService contaService, GestaoContasService gestaoContas) {
+    public UsuarioController(EntregaCredenciais entrega, ContaService contaService, GestaoContasService gestaoContas,
+                             RedefinicaoSenhaService redefinicao) {
+        this.redefinicao = redefinicao;
         this.entrega = entrega;
         this.contaService = contaService;
         this.gestaoContas = gestaoContas;
@@ -59,6 +63,25 @@ public class UsuarioController {
         return gestaoContas.definirAtiva(id, false, autenticacao);
     }
 
+    /**
+     * Cria outro administrador. A senha temporária vai por email (ou aparece na resposta se o email falhar);
+     * no primeiro acesso o dono escolhe uma senha de 12 ou mais caracteres.
+     */
+    @PostMapping("/admin")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ContaCriadaResponse criarAdmin(
+            @Valid @RequestBody CriarContaRequest request,
+            Authentication autenticacao) {
+
+        ContaService.ContaCriada criada = contaService.criarConta(new ContaService.NovaConta(
+                request.nomeCompleto(), request.email(), "ADMIN",
+                contaService.instituicaoDoAutor(autenticacao)));
+
+        ContaCriadaResponse resposta = ContaCriadaResponse.de(criada, "ADMIN");
+        return resposta.entregue(entrega.senha(resposta.email(), resposta.nomeCompleto(), resposta.senhaTemporaria()));
+    }
+
     /** Cria uma conta da coordenação de estágios (papel INSTITUICAO). */
     @PostMapping("/instituicao")
     @ResponseStatus(HttpStatus.CREATED)
@@ -81,6 +104,10 @@ public class UsuarioController {
             @PathVariable Long id,
             Authentication autenticacao) {
 
+        // A senha de um ADMIN nunca aparece a quem a repõe: o dono recebe um link por email.
+        if (redefinicao.ehAdmin(id)) {
+            return redefinicao.pedir(id, autenticacao);
+        }
         String senha = contaService.reporSenha(id, autenticacao);
         return new SenhaRepostaResponse(id, senha).entregue(entrega.senhaReposta(id, senha));
     }

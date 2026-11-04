@@ -103,6 +103,7 @@ Esta ordem testa tudo de ponta a ponta, e cada passo usa o anterior:
 |---|---|---|---|
 | POST | `/api/auth/login` | Público | `{"identificador":"email ou nº estudante","senha":"..."}` |
 | POST | `/api/auth/alterar-senha` | Autenticado | `{"senhaAtual":"...","novaSenha":"..."}` (8 a 72 caracteres) |
+| POST | `/api/auth/redefinir-senha` | Público | `{"token":"...","novaSenha":"..."}` — link de redefinição recebido por email (ADMIN), uso único, 24 h |
 
 A resposta das duas é `{token, tipoToken, expiracaoEmSegundos, alteracaoSenhaObrigatoria, papeis}`.
 
@@ -124,9 +125,10 @@ A resposta das duas é `{token, tipoToken, expiracaoEmSegundos, alteracaoSenhaOb
 | GET | `/api/usuarios?papel=&termo=&ativa=` | ADMIN | Lista paginada de todas as contas. `papel` ex.: `ESTUDANTE`; `termo` procura no nome/email; `ativa` = `true`/`false` |
 | GET | `/api/usuarios/{id}` | ADMIN | Detalhe de uma conta |
 | PATCH | `/api/usuarios/{id}/ativar` | ADMIN | |
-| PATCH | `/api/usuarios/{id}/desativar` | ADMIN | Não pode desativar-se a si próprio nem o último admin ativo (422) |
-| POST | `/api/usuarios/instituicao` | ADMIN | Cria conta da coordenação: `{"nomeCompleto":"...","email":"..."}` → devolve `senhaTemporaria` |
-| POST | `/api/usuarios/{id}/repor-senha` | ADMIN, INSTITUICAO | Gera nova senha temporária. ADMIN: qualquer conta exceto ADMIN. INSTITUICAO: estudantes e orientadores da sua instituição |
+| PATCH | `/api/usuarios/{id}/desativar` | ADMIN | Não pode desativar-se a si próprio nem o último admin ativo (422), mesmo com pedidos simultâneos |
+| POST | `/api/usuarios/instituicao` | ADMIN | Cria conta da coordenação: `{"nomeCompleto":"...","email":"..."}` → `senhaTemporaria` por email (ou na resposta se o email falhar) |
+| POST | `/api/usuarios/admin` | ADMIN | Cria outro administrador (mesmo corpo) |
+| POST | `/api/usuarios/{id}/repor-senha` | ADMIN, INSTITUICAO | Nova senha temporária. Alvo ADMIN (só por outro ADMIN): link de redefinição por email, exige o email ligado. INSTITUICAO: estudantes e orientadores da sua instituição |
 
 ---
 
@@ -366,6 +368,16 @@ Teste automático: `bash scripts/e2e-fase3.sh`.
 | GET | `/api/notificacoes/stream` | Qualquer papel | SSE: `contagem`, `notificacao`, `ping` (token no cabeçalho) |
 
 Detalhe em [docs/api/notificacoes.md](docs/api/notificacoes.md).
+
+## 19-C. Área do ADMIN — painel e segurança
+
+| Método | Rota | Acesso | Notas |
+|---|---|---|---|
+| GET | `/api/painel/admin` | ADMIN | Empresas, contas, acessos (24 h e 7 dias), email e IA numa chamada |
+| GET | `/api/painel/admin/emails-falhados` | ADMIN | Emails de aviso falhados nos últimos 7 dias |
+| GET | `/api/seguranca/bloqueios` | ADMIN | Bloqueios por falhas de login em curso |
+
+Detalhe em [docs/api/painel-admin.md](docs/api/painel-admin.md) e [docs/api/seguranca.md](docs/api/seguranca.md).
 
 ## 20. Outros
 

@@ -72,4 +72,15 @@ class ModeloEmailTest {
         assertThat(e.texto()).contains("Nova#123abc").contains("foi reposta").doesNotContain("está pronta");
         assertThat(e.html()).contains("Nova#123abc").contains("http://localhost:4200/login");
     }
+
+    @Test
+    void linkRedefinicaoLevaOLinkEAValidade() {
+        Email e = modelo.linkRedefinicao("admin2@insutec.ao", "Ana", "http://localhost:4200/redefinir-senha?token=xyz",
+                Instant.parse("2026-11-05T09:00:00Z"));
+
+        assertThat(e.para()).isEqualTo("admin2@insutec.ao");
+        assertThat(e.assunto()).isEqualTo("Definir uma nova senha");
+        assertThat(e.texto()).contains("http://localhost:4200/redefinir-senha?token=xyz").contains("05/11/2026 10:00");
+        assertThat(e.html()).contains("href=\"http://localhost:4200/redefinir-senha?token=xyz\"");
+    }
 }

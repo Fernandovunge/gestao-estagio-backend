@@ -1,5 +1,10 @@
 package com.insutec.gestao_estagios.painel.controller;
 
+import com.insutec.gestao_estagios.painel.dto.EmailFalhadoResponse;
+import com.insutec.gestao_estagios.painel.dto.PainelAdminResponse;
+import com.insutec.gestao_estagios.painel.service.PainelAdminService;
+import java.util.List;
+
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse;
 import com.insutec.gestao_estagios.painel.service.PainelCoordenacaoService;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,9 +18,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class PainelController {
 
     private final PainelCoordenacaoService coordenacao;
+    private final PainelAdminService admin;
 
-    public PainelController(PainelCoordenacaoService coordenacao) {
+    public PainelController(PainelCoordenacaoService coordenacao, PainelAdminService admin) {
         this.coordenacao = coordenacao;
+        this.admin = admin;
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PainelAdminResponse admin() {
+        return admin.resumo();
+    }
+
+    @GetMapping("/admin/emails-falhados")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<EmailFalhadoResponse> emailsFalhados() {
+        return admin.emailsFalhados();
     }
 
     @GetMapping("/coordenacao")

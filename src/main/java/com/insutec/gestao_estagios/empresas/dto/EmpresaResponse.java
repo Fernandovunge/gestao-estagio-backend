@@ -19,6 +19,10 @@ public record EmpresaResponse(
         String nomeAprovador,
         Instant aprovadaEm,
         Instant criadoEm,
-        Instant atualizadoEm
+        Instant atualizadoEm,
+        /** Aprovada, mas o responsável ainda não definiu a senha pelo convite. */
+        boolean contaPorAtivar,
+        /** Validade do convite pendente, ou null. */
+        Instant conviteExpiraEm
 ) {
 }

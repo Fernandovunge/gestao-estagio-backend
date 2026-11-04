@@ -5,6 +5,7 @@
 | Verbo | Rota | Acesso | Para quê |
 |---|---|---|---|
 | GET | `/api/seguranca/acessos` | ADMIN | Consultar o registo de logins, falhas, bloqueios e trocas de senha |
+| GET | `/api/seguranca/bloqueios` | ADMIN | Bloqueios por falhas de login em curso |
 
 O registo é escrito automaticamente pelo login, pela troca de senha e pela reposição de senha (ver [autenticacao.md](autenticacao.md)). Os registos com mais de **180 dias** são apagados todas as noites às 03:00; na mesma altura saem as tentativas de login que já não contam (última falha com mais de 15 minutos e sem bloqueio em curso).
 
@@ -85,3 +86,23 @@ A ordem é sempre do mais recente para o mais antigo.
 2. Como ADMIN: `GET /api/seguranca/acessos?evento=BLOQUEIO_ATIVADO` → aparece o bloqueio com o IP.
 3. `GET /api/seguranca/acessos?identificador=<parte do email>` → aparecem as 5 falhas.
 4. A mesma rota com o token da coordenação → 403.
+
+---
+
+## `GET /api/seguranca/bloqueios` — Bloqueios em curso
+
+**Acesso:** só ADMIN. Os que terminam mais tarde primeiro.
+
+```json
+[ { "identificador": "coord@insutec.ao", "usuarioId": 2, "nomeUsuario": "Coordenação de Estágios",
+    "falhas": 5, "bloqueadoAte": "2026-11-04T09:19:00Z", "ultimoIp": "10.0.0.7", "navegador": "Firefox/140.0" } ]
+```
+
+| Campo | Significado |
+|---|---|
+| `identificador` | O que foi escrito no login (email ou nº de estudante, em minúsculas) |
+| `usuarioId`, `nomeUsuario` | A conta encontrada pelo email ou pelo nº de estudante; `null` se não houver |
+| `falhas` | Falhas que causaram o bloqueio (a contagem guardada recomeça quando o bloqueio é ativado; nesse caso mostra o limite, 5) |
+| `ultimoIp`, `navegador` | Do registo de acessos mais recente desse identificador |
+
+O bloqueio termina sozinho na hora indicada; repor a senha termina-o já.

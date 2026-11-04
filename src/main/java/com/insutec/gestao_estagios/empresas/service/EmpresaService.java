@@ -1,6 +1,10 @@
 
 package com.insutec.gestao_estagios.empresas.service;
 
+import java.util.stream.Collectors;
+
+import java.util.Map;
+
 import com.insutec.gestao_estagios.empresas.eventos.EmpresaRegistada;
 import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.empresas.dto.AtualizarEmpresaRequest;
@@ -694,8 +698,7 @@ public class EmpresaService {
             Pageable pageable) {
 
         // As empresas dos estágios externos não são parceiras.
-        return empresaRepository.findByEstadoAprovacaoNot(EstadoAprovacaoEmpresa.EXTERNA, pageable)
-                .map(this::converterParaResponse);
+        return converterPagina(empresaRepository.findByEstadoAprovacaoNot(EstadoAprovacaoEmpresa.EXTERNA, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -710,7 +713,7 @@ public class EmpresaService {
         String pesquisa = termo.trim();
 
         // Sem as empresas dos estágios externos, como em listarEmpresas.
-        return empresaRepository.pesquisarParceiras(pesquisa, pageable).map(this::converterParaResponse);
+        return converterPagina(empresaRepository.pesquisarParceiras(pesquisa, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -718,9 +721,7 @@ public class EmpresaService {
             EstadoAprovacaoEmpresa estado,
             Pageable pageable) {
 
-        return empresaRepository
-                .findByEstadoAprovacao(estado, pageable)
-                .map(this::converterParaResponse);
+        return converterPagina(empresaRepository.findByEstadoAprovacao(estado, pageable));
     }
 
     @Transactional(readOnly = true)
@@ -838,8 +839,21 @@ public class EmpresaService {
         return prefixo + "@" + partes[1];
     }
 
+    /** Uma página de empresas com os convites lidos numa só consulta. */
+    private Page<EmpresaResponse> converterPagina(Page<Empresa> pagina) {
+        List<Long> ids = pagina.getContent().stream().map(Empresa::getId).toList();
+        Map<Long, ConviteEmpresa> convites = ids.isEmpty() ? Map.of()
+                : conviteEmpresaRepository.findByEmpresa_IdIn(ids).stream()
+                .collect(Collectors.toMap(c -> c.getEmpresa().getId(), c -> c, (a, b) -> a));
+        return pagina.map(e -> converterParaResponse(e, convites.get(e.getId())));
+    }
+
+    private EmpresaResponse converterParaResponse(Empresa empresa) {
+        return converterParaResponse(empresa, conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
+    }
+
     private EmpresaResponse converterParaResponse(
-            Empresa empresa) {
+            Empresa empresa, ConviteEmpresa convite) {
 
         Usuario responsavel = empresa.getUsuarioResponsavel();
         Usuario aprovador = empresa.getAprovadaPor();
@@ -863,7 +877,13 @@ public class EmpresaService {
                         : null,
                 empresa.getAprovadaEm(),
                 empresa.getCriadoEm(),
-                empresa.getAtualizadoEm()
+                empresa.getAtualizadoEm(),
+                empresa.getEstadoAprovacao() == EstadoAprovacaoEmpresa.APROVADA
+                        && responsavel != null
+                        && Boolean.TRUE.equals(responsavel.getAlteracaoSenhaObrigatoria()),
+                convite != null && convite.getDataExpiracao() != null
+                        ? convite.getDataExpiracao().toInstant()
+                        : null
         );
     }
 }

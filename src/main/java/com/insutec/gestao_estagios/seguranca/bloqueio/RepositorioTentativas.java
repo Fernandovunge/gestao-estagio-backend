@@ -6,6 +6,12 @@ import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Acesso à tabela tentativa_login (uma linha por identificador escrito). */
 @Repository
@@ -72,5 +78,53 @@ public class RepositorioTentativas {
                   union
                   select lower(numero_estudante) from estudante where usuario_id = ?)
                 """, usuarioId, usuarioId);
+    }
+
+    /**
+     * Bloqueios em curso das contas dadas. A linha guarda o que foi escrito no login
+     * (email ou nº de estudante, em minúsculas); se houver os dois, fica o mais tardio.
+     */
+    public Map<Long, Instant> bloqueiosDasContas(Collection<Long> usuarioIds, Instant agora) {
+        Map<Long, Instant> resultado = new HashMap<>();
+        if (usuarioIds.isEmpty()) {
+            return resultado;
+        }
+        String marcas = String.join(",", Collections.nCopies(usuarioIds.size(), "?"));
+        List<Object> parametros = new ArrayList<>(usuarioIds);
+        parametros.addAll(usuarioIds);
+        parametros.add(Timestamp.from(agora));
+        jdbc.query("""
+                select c.usuario_id, max(t.bloqueado_ate) from tentativa_login t
+                join (select id as usuario_id, lower(email) as identificador from usuario where id in (%s)
+                      union all
+                      select usuario_id, lower(numero_estudante) from estudante where usuario_id in (%s)) c
+                  on c.identificador = t.identificador
+                where t.bloqueado_ate > ?
+                group by c.usuario_id
+                """.formatted(marcas, marcas),
+                rs -> { resultado.put(rs.getLong(1), rs.getTimestamp(2).toInstant()); },
+                parametros.toArray());
+        return resultado;
+    }
+
+    /** Bloqueios em curso, com a conta (pelo email ou pelo nº de estudante) e o último acesso registado. */
+    public List<BloqueioAtivo> emCurso(Instant agora) {
+        return jdbc.query("""
+                select t.identificador, coalesce(u.id, e.usuario_id) as usuario_id,
+                       coalesce(u.nome_completo, ue.nome_completo) as nome, t.falhas, t.bloqueado_ate,
+                       r.ip, r.navegador
+                from tentativa_login t
+                left join usuario u on lower(u.email) = t.identificador
+                left join estudante e on lower(e.numero_estudante) = t.identificador
+                left join usuario ue on ue.id = e.usuario_id
+                left join lateral (select ra.ip, ra.navegador from registo_acesso ra
+                                   where lower(ra.identificador) = t.identificador
+                                   order by ra.criado_em desc limit 1) r on true
+                where t.bloqueado_ate > ?
+                order by t.bloqueado_ate desc
+                """,
+                (rs, n) -> new BloqueioAtivo(rs.getString(1), (Long) rs.getObject(2), rs.getString(3), rs.getInt(4),
+                        rs.getTimestamp(5).toInstant(), rs.getString(6), rs.getString(7)),
+                Timestamp.from(agora));
     }
 }
