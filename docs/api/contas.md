@@ -103,11 +103,14 @@ A conta desativada fica bloqueada **no pedido seguinte**, mesmo que tenha um tok
   "nomeCompleto": "Coordenação de Estágios",
   "email": "coord@insutec.ao",
   "papel": "INSTITUICAO",
-  "senhaTemporaria": "aB3dEf7hJk9m"
+  "senhaTemporaria": "aB3dEf7hJk9m",
+  "credenciaisEnviadas": false
 }
 ```
 
 > A `senhaTemporaria` aparece **só nesta resposta**. Se se perder, usa-se `repor-senha`.
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 A conta fica ligada à instituição do autor (INSUTEC, no caso do ADMIN) e com troca de senha obrigatória.
 
@@ -134,8 +137,10 @@ Para supervisores, a empresa usa a sua própria rota ([supervisores.md](supervis
 **Resposta `200 OK`**
 
 ```json
-{ "usuarioId": 7, "senhaTemporaria": "Xy4mN8pQr2sT" }
+{ "usuarioId": 7, "senhaTemporaria": "Xy4mN8pQr2sT", "credenciaisEnviadas": false }
 ```
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 A conta volta a ter troca de senha obrigatória. A senha anterior deixa de funcionar.
 

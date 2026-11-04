@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
@@ -56,6 +58,7 @@ public class CandidaturaService {
     private final ServicoCompatibilidade compatibilidade;
     private final EstagioRepository estagios;
     private final CriacaoEstagio criacaoEstagio;
+    private final ApplicationEventPublisher eventos;
 
     static final String VAGA_PREENCHIDA = "Encerrada automaticamente: a vaga foi preenchida.";
 
@@ -70,7 +73,9 @@ public class CandidaturaService {
                               ServicoCompatibilidade compatibilidade,
                               EstagioRepository estagios,
                               CriacaoEstagio criacaoEstagio,
-                              EstagioExternoAtivo externo) {
+                              EstagioExternoAtivo externo,
+                              ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.candidaturaRepository = candidaturaRepository;
         this.vagaRepository = vagaRepository;
         this.externo = externo;
@@ -110,6 +115,7 @@ public class CandidaturaService {
         Usuario estudante = c.getEstudante().getUsuario();
         c.mudarPara(EstadoCandidatura.CONFIRMADA, "confirmar", OrigemTransicao.ESTUDANTE, estudante, null);
         candidaturaRepository.save(c);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), EstadoCandidatura.CONFIRMADA, estudante.getId()));
         // Fase 4: o estágio nasce aqui; se falhar, a confirmação desfaz-se.
         criacaoEstagio.criar(c);
         encerramento.retirarOutras(c);
@@ -133,8 +139,11 @@ public class CandidaturaService {
 
     private CandidaturaResponse responder(Long id, EstadoCandidatura destino, String acao, Authentication autor) {
         Candidatura c = acesso.doEstudante(id, autor);
-        c.mudarPara(destino, acao, OrigemTransicao.ESTUDANTE, c.getEstudante().getUsuario(), null);
-        return mapper.paraEstudante(candidaturaRepository.save(c));
+        Usuario estudante = c.getEstudante().getUsuario();
+        c.mudarPara(destino, acao, OrigemTransicao.ESTUDANTE, estudante, null);
+        Candidatura gravada = candidaturaRepository.save(c);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), destino, estudante.getId()));
+        return mapper.paraEstudante(gravada);
     }
 
     private long confirmadas(Vaga vaga) {
@@ -174,7 +183,10 @@ public class CandidaturaService {
         // Fica null se os vetores ainda não estiverem prontos; a tarefa da IA preenche-a depois.
         candidatura.definirCompatibilidade(ServicoCompatibilidade.valorParaGravar(
                 compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)));
-        return mapper.paraEstudante(candidaturaRepository.save(candidatura));
+        Candidatura gravada = candidaturaRepository.save(candidatura);
+        eventos.publishEvent(new CandidaturaMudou(gravada.getId(), EstadoCandidatura.SUBMETIDA,
+                estudante.getUsuario().getId()));
+        return mapper.paraEstudante(gravada);
     }
 
     private static boolean aberta(Vaga vaga) {

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.empresas.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.empresas.eventos.EmpresaRegistada;
 import com.insutec.gestao_estagios.empresas.dto.AtualizarEmpresaRequest;
 import com.insutec.gestao_estagios.empresas.dto.RegistrarEmpresaRequest;
 import com.insutec.gestao_estagios.empresas.entity.ConviteEmpresa;
@@ -43,6 +45,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class EmpresaServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private EmpresaRepository empresaRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private PapelRepository papelRepository;
@@ -58,7 +61,7 @@ class EmpresaServiceTest {
         empresaService = new EmpresaService(
                 empresaRepository, usuarioRepository, papelRepository,
                 passwordEncoder, conviteEmpresaRepository,
-                "http://localhost:4200/");
+                "http://localhost:4200/", eventos);
 
         Papel papelEmpresa = criarPapel("EMPRESA");
 
@@ -232,5 +235,6 @@ class EmpresaServiceTest {
         assertThat(externa.getEstadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.PENDENTE);
         assertThat(externa.getNome()).isEqualTo("Nova, Lda");
         verify(empresaRepository, never()).existsByNif(any());
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof EmpresaRegistada));
     }
 }

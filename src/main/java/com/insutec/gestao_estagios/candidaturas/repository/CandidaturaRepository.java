@@ -86,4 +86,12 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
     @Modifying
     @Query("update Candidatura c set c.compatibilidade = :valor where c.id = :id")
     int gravarCompatibilidade(@Param("id") Long id, @Param("valor") BigDecimal valor);
+
+    /** Ofertas por responder cujo prazo termina entre agora e o limite (lembrete das 24 h). */
+    @Query("""
+            select c from Candidatura c join fetch c.estudante e join fetch e.usuario join fetch c.vaga
+            where c.estado = com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.APROVADA
+              and c.prazoResposta > :agora and c.prazoResposta <= :limite
+            """)
+    List<Candidatura> ofertasAExpirar(@Param("agora") Instant agora, @Param("limite") Instant limite);
 }

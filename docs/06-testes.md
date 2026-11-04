@@ -163,6 +163,24 @@ Usa a base `gestao_estagios_e2e_f5b`. Para chegar às 80 h sem esperar dias reai
 - **Segundo estudante sem ficha nem relatório:** fecha como REPROVADO.
 - **Lista do orientador:** mostra as suas avaliações.
 
+## 6.3.6 Percurso da Fase 6 (notificações)
+
+```bash
+bash scripts/e2e-fase6.sh
+```
+
+Usa a base `gestao_estagios_e2e_f6` e a porta 8093, com o **email desligado** (`--spring.mail.host=`). Verifica:
+- **Credenciais:** com o email desligado, a senha e o link de ativação vêm na resposta (`credenciaisEnviadas: false`).
+- **Avisos de cada pessoa:** empresa registada (ADMIN), documentos validados, candidatura nova (empresa), entrevista, oferta, resposta à oferta, orientador atribuído, estágio iniciado (estudante, supervisor e orientador), registo devolvido com o motivo.
+- **Quem faz a ação não recebe aviso dela** (o estudante não é avisado da sua candidatura; a empresa não é avisada da entrevista que marcou).
+- **Contagem e lidos:** a contagem desce ao marcar um aviso; "marcar todos" põe-na a zero; o aviso de outra pessoa dá 404; a página tem no máximo 50.
+- **Tempo real:** a ligação SSE recebe `contagem` ao ligar e a tarefa nova (`event:notificacao`) no momento; sem token dá 401.
+- **Email desligado:** não ficam emails pendentes na fila; o log não tem erros.
+
+O teste `AvisoDepoisDoCommitTest` (unitário, com a base do `.env`) confirma que uma operação desfeita não gera aviso.
+
+> Todos os scripts `e2e-*.sh` arrancam a aplicação com `--spring.mail.host=`: mesmo com o Gmail configurado no `.env`, nunca enviam emails reais e continuam a ver as senhas nas respostas.
+
 **Testes unitários com a base de dados à parte:** os testes que arrancam a aplicação podem correr numa base própria, para não mexerem na base de desenvolvimento:
 
 ```bash

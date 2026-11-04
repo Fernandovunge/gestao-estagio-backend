@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoTarefaResponse;
 import com.insutec.gestao_estagios.estagios.dto.MotivoCurtoRequest;
@@ -49,11 +51,13 @@ public class TarefaService {
     private final UsuarioAtual usuarioAtual;
     private final EstagiosProperties propriedades;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     public TarefaService(AcessoEstagio acesso, TarefaRepository tarefaRepository,
                          HistoricoTarefaRepository historicoRepository, RegistoDiarioRepository registoRepository,
                          RegistoService registoService, UsuarioAtual usuarioAtual,
-                         EstagiosProperties propriedades, Clock relogio) {
+                         EstagiosProperties propriedades, Clock relogio, ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.acesso = acesso;
         this.tarefaRepository = tarefaRepository;
         this.historicoRepository = historicoRepository;
@@ -77,6 +81,7 @@ public class TarefaService {
         t.setCriadoEm(Instant.now(relogio));
         t = tarefaRepository.save(t);
         historico(t, "CRIADA", t.getCriadoPor(), null);
+        eventos.publishEvent(new TarefaAtribuida(t.getId(), false, t.getCriadoPor().getId()));
         return paraResponse(t);
     }
 
@@ -153,8 +158,11 @@ public class TarefaService {
         t.setConcluidaPor(null);
         t.setNoPrazo(null);
         t.setConclusaoPeloEstudante(false);
-        historico(t, "REABERTA", usuarioAtual.usuario(autor), r.motivo().trim());
-        return paraResponse(tarefaRepository.save(t));
+        Usuario quem = usuarioAtual.usuario(autor);
+        historico(t, "REABERTA", quem, r.motivo().trim());
+        Tarefa gravada = tarefaRepository.save(t);
+        eventos.publishEvent(new TarefaAtribuida(t.getId(), true, quem.getId()));
+        return paraResponse(gravada);
     }
 
     @Transactional

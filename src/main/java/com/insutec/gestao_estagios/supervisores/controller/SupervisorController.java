@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.supervisores.controller;
 
+import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.supervisores.dto.CriarSupervisorRequest;
@@ -19,9 +20,12 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasRole('EMPRESA')")
 public class SupervisorController {
 
+    private final EntregaCredenciais entrega;
+
     private final SupervisorService supervisorService;
 
-    public SupervisorController(SupervisorService supervisorService) {
+    public SupervisorController(EntregaCredenciais entrega, SupervisorService supervisorService) {
+        this.entrega = entrega;
         this.supervisorService = supervisorService;
     }
 
@@ -29,7 +33,8 @@ public class SupervisorController {
     @ResponseStatus(HttpStatus.CREATED)
     public ContaCriadaResponse criar(@Valid @RequestBody CriarSupervisorRequest request,
                                      Authentication autenticacao) {
-        return supervisorService.criar(request, autenticacao);
+        ContaCriadaResponse r = supervisorService.criar(request, autenticacao);
+        return r.entregue(entrega.senha(r.email(), r.nomeCompleto(), r.senhaTemporaria()));
     }
 
     @GetMapping
@@ -50,6 +55,7 @@ public class SupervisorController {
 
     @PostMapping("/{id}/repor-senha")
     public SenhaRepostaResponse reporSenha(@PathVariable Long id, Authentication autenticacao) {
-        return supervisorService.reporSenha(id, autenticacao);
+        SenhaRepostaResponse r = supervisorService.reporSenha(id, autenticacao);
+        return r.entregue(entrega.senhaReposta(r.usuarioId(), r.senhaTemporaria()));
     }
 }

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
@@ -49,6 +51,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PedidoExternoServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private PedidoEstagioExternoRepository repositorio;
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstagioRepository estagioRepository;
@@ -63,7 +66,7 @@ class PedidoExternoServiceTest {
     @BeforeEach
     void preparar() {
         servico = new PedidoExternoService(repositorio, estudanteAtual, estagioRepository, armazenamento,
-                new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), relogio("2026-11-01T10:00:00Z"));
+                new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), relogio("2026-11-01T10:00:00Z"), eventos);
         estudante = estudante(10);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
         lenient().when(repositorio.save(any(PedidoEstagioExterno.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -97,6 +100,7 @@ class PedidoExternoServiceTest {
         assertThat(r.empresaNif()).isEqualTo("5417000999");
         assertThat(r.comprovativo().id()).isEqualTo(7L);
         assertThat(r.horaEntrada()).isEqualTo(LocalTime.of(9, 0));
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(ev -> ev instanceof PedidoExternoMudou));
     }
 
     @Test

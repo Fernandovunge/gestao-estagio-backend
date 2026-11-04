@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.candidaturas.dto.AprovarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
@@ -35,10 +37,13 @@ public class SelecaoService {
     private final CandidaturaMapper mapper;
     private final CandidaturasProperties propriedades;
     private final EncerramentoCandidaturas encerramento;
+    private final ApplicationEventPublisher eventos;
 
     public SelecaoService(AcessoCandidatura acesso, CandidaturaRepository candidaturaRepository,
                           UsuarioAtual usuarioAtual, CandidaturaMapper mapper,
-                          CandidaturasProperties propriedades, EncerramentoCandidaturas encerramento) {
+                          CandidaturasProperties propriedades, EncerramentoCandidaturas encerramento,
+                          ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.acesso = acesso;
         this.candidaturaRepository = candidaturaRepository;
         this.usuarioAtual = usuarioAtual;
@@ -77,7 +82,9 @@ public class SelecaoService {
         } else {
             c.registarNota("Entrevista reagendada.", OrigemTransicao.EMPRESA, autorUsuario);
         }
-        return mapper.completa(candidaturaRepository.save(c));
+        Candidatura gravada = candidaturaRepository.save(c);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), EstadoCandidatura.EM_ENTREVISTA, autorUsuario.getId()));
+        return mapper.completa(gravada);
     }
 
     /**
@@ -115,11 +122,13 @@ public class SelecaoService {
         }
 
         String observacoes = opcional(request == null ? null : request.observacoes());
-        c.mudarPara(EstadoCandidatura.APROVADA, "aprovar", OrigemTransicao.EMPRESA,
-                usuarioAtual.usuario(autor), observacoes);
+        Usuario quem = usuarioAtual.usuario(autor);
+        c.mudarPara(EstadoCandidatura.APROVADA, "aprovar", OrigemTransicao.EMPRESA, quem, observacoes);
         c.setObservacoesInternas(observacoes);
         c.setPrazoResposta(prazo.atTime(23, 59, 59).atZone(LUANDA).toInstant());
-        return mapper.completa(candidaturaRepository.save(c));
+        Candidatura gravada = candidaturaRepository.save(c);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), EstadoCandidatura.APROVADA, quem.getId()));
+        return mapper.completa(gravada);
     }
 
     @Transactional
@@ -136,9 +145,12 @@ public class SelecaoService {
                                         DecisaoRequest request, Authentication autor) {
         Candidatura c = acesso.daEmpresa(id, autor);
         String observacoes = opcional(request == null ? null : request.observacoes());
-        c.mudarPara(destino, acao, OrigemTransicao.EMPRESA, usuarioAtual.usuario(autor), observacoes);
+        Usuario quem = usuarioAtual.usuario(autor);
+        c.mudarPara(destino, acao, OrigemTransicao.EMPRESA, quem, observacoes);
         c.setObservacoesInternas(observacoes);
-        return mapper.completa(candidaturaRepository.save(c));
+        Candidatura gravada = candidaturaRepository.save(c);
+        eventos.publishEvent(new CandidaturaMudou(c.getId(), destino, quem.getId()));
+        return mapper.completa(gravada);
     }
 
     private static void validar(EntrevistaRequest r) {

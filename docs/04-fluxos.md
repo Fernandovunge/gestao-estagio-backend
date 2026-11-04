@@ -79,7 +79,7 @@ Aplica-se a coordenação (INSTITUICAO), orientadores, estudantes e supervisores
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SenhaTemporaria: criada (POST) → senhaTemporaria na resposta
+    [*] --> SenhaTemporaria: criada (POST) → senha por email (ou na resposta, se o email falhar)
     SenhaTemporaria --> Ativa: POST /auth/alterar-senha
     Ativa --> SenhaTemporaria: repor-senha (nova senha temporária)
     Ativa --> Desativada: desativar
@@ -88,7 +88,7 @@ stateDiagram-v2
 ```
 
 1. Quem tem permissão cria a conta. O sistema gera a senha temporária, guarda só o **hash** BCrypt e marca `alteracaoSenhaObrigatoria = true`.
-2. A senha temporária aparece **uma vez** na resposta. Quem criou entrega-a ao dono (ainda não há email).
+2. Depois de gravar a conta, o sistema envia a senha temporária **por email** ao dono (Fase 6) e a resposta traz `credenciaisEnviadas: true` sem a senha. Se o email estiver desligado ou falhar, a senha aparece **uma vez** na resposta (`credenciaisEnviadas: false`) e quem criou entrega-a ao dono.
 3. O dono faz login → recebe um token com `alteracaoSenhaObrigatoria: true` → só consegue chamar `alterar-senha`.
 4. Depois de trocar, recebe um **token novo**, sem a marca, e passa a usar o sistema normalmente.
 
@@ -107,8 +107,8 @@ sequenceDiagram
     A->>API: GET /api/empresas/estado/PENDENTE
     A->>API: POST /api/empresas/{id}/aprovar
     API->>API: Cria utilizador EMPRESA inativo (senha aleatória desconhecida)<br/>estado APROVADA · gera token de convite (48 h)
-    API-->>A: 200 · linkAtivacao = FRONTEND_URL/ativar-conta?token=…
-    A-->>E: Entrega o link (por agora, manualmente)
+    API-->>E: Email com o link FRONTEND_URL/ativar-conta?token=… (Fase 6)
+    API-->>A: 200 · credenciaisEnviadas true (se o email falhar: linkAtivacao na resposta e o ADMIN entrega-o)
     E->>API: POST /api/empresas/ativar-conta {token, definirSenha}
     API->>API: Token existe e não expirou? Empresa aprovada e ativa?<br/>Conta ainda não ativada?
     API->>API: Define a senha · ativa a conta · apaga o convite
@@ -408,6 +408,44 @@ stateDiagram-v2
 3. O orientador confirma o horário (sem isso o estágio não começa) e marca os seus horários de acompanhamento, fora do horário na empresa.
 4. O estágio começa e termina como os outros. O orientador faz o papel do supervisor: valida o diário, gere tarefas e dias especiais.
 5. No fim, o estudante envia a ficha oficial assinada pela empresa (PDF); o orientador transcreve as notas e submete. Relatório, classificação e fecho seguem como nos outros estágios.
+
+## 4.6.7 Notificações: como nasce um aviso (Fase 6)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Supervisor
+    participant Serv as RegistoService
+    participant BD as Base de dados
+    participant Ouv as AvisosEstagio (ouvinte)
+    participant Not as NotificacaoService
+    participant SSE as CanalTempoReal
+    participant Fila as FilaEmailJob
+    actor E as Estudante
+
+    S->>Serv: POST /registos/{id}/devolver
+    Serv->>BD: grava o registo DEVOLVIDO
+    Serv->>Serv: publica RegistoAvaliado(id, falta=false, autor)
+    Serv-->>S: 200
+    Note over Serv,BD: commit
+    BD-->>Ouv: só depois do commit
+    Ouv->>BD: lê o registo, o estágio e o estudante (transação nova)
+    Ouv->>Not: REGISTO_DEVOLVIDO para o estudante (★ email)
+    Not->>BD: grava o aviso (email PENDENTE)
+    Not->>SSE: depois do commit do aviso
+    SSE-->>E: event: notificacao
+    Fila->>BD: de 30 em 30 s, pendentes
+    Fila-->>E: email (Gmail)
+```
+
+1. **Cada módulo só anuncia o que aconteceu.** O serviço publica um evento curto (os ids e quem fez a ação) e não sabe nada de avisos nem de emails. O histórico do estágio e o da avaliação publicam um evento por cada linha que escrevem, por isso quase todos os acontecimentos do estágio ficam cobertos de uma vez.
+2. **O ouvinte só corre depois do commit.** Se a operação for desfeita (por exemplo, um erro a meio), o evento desaparece com ela e ninguém é avisado de uma coisa que não aconteceu.
+3. **O ouvinte trabalha numa transação nova e apanha os seus erros.** A operação original já está gravada e a resposta já foi enviada; um problema a montar o aviso fica só no log.
+4. **O serviço de avisos** retira quem fez a ação, junta os repetidos, grava o aviso e, se o tipo for importante (★) e a conta estiver ativa, deixa o email `PENDENTE`.
+5. **Tempo real:** depois do commit do aviso, o `CanalTempoReal` envia-o às ligações SSE abertas desse utilizador (até 5 abas). Quem não estiver ligado vê-o ao abrir a aplicação, porque está na base.
+6. **Email:** o `FilaEmailJob` envia os pendentes de 30 em 30 s. Se o Gmail falhar, tenta de novo ao fim de 1 e de 5 minutos; à terceira falha marca `FALHOU`. Com o email desligado, os pendentes passam a `NAO_APLICAVEL`.
+7. **Credenciais** são a exceção: saem logo, no próprio pedido, depois de a conta ficar gravada, porque a resposta precisa de saber se o email seguiu (se não seguiu, mostra a senha).
+8. **Lembrete das ofertas:** de hora a hora, o `LembreteOfertasJob` avisa o estudante das ofertas que expiram nas próximas 24 h. A `referencia` (`candidatura:42`) garante um só lembrete por oferta.
 
 ## 4.7 Gravação de ficheiros (CV e documentos)
 

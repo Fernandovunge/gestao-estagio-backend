@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
 import com.insutec.gestao_estagios.candidaturas.dto.AprovarRequest;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
@@ -28,6 +30,8 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.candidaturas.service.Cenario.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,6 +41,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SelecaoServiceAprovarTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private CandidaturaRepository candidaturaRepository;
     @Mock private EmpresaAtual empresaAtual;
     @Mock private UsuarioRepository usuarioRepository;
@@ -51,7 +56,7 @@ class SelecaoServiceAprovarTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         servico = new SelecaoService(new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService),
                 candidaturaRepository, usuarioAtual, new CandidaturaMapper(), new CandidaturasProperties(),
-                new EncerramentoCandidaturas(candidaturaRepository));
+                new EncerramentoCandidaturas(candidaturaRepository, eventos), eventos);
         lenient().when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         lenient().when(usuarioRepository.findById(20L)).thenReturn(Optional.of(usuario(20, "rh@x.ao", "EMPRESA")));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -135,5 +140,13 @@ class SelecaoServiceAprovarTest {
 
         assertThat(vencida.getEstado()).isEqualTo(EstadoCandidatura.EXPIRADA);
         assertThat(candidatura.getEstado()).isEqualTo(EstadoCandidatura.APROVADA);
+    }
+
+    @Test
+    void aprovarPublicaEvento() {
+        aprovar(null);
+
+        verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof CandidaturaMudou m
+                && m.estado() == EstadoCandidatura.APROVADA && Long.valueOf(20L).equals(m.autorId())));
     }
 }

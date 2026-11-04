@@ -69,7 +69,7 @@ class PresencaServiceTest {
         EstagiosProperties props = new EstagiosProperties();
         var clock = relogio(instante);
         RegistoService registos = new RegistoService(acesso, registoRepository, diaRepository, tarefaRepository,
-                usuarioAtual, props, clock);
+                usuarioAtual, props, clock, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
         return new PresencaService(acesso, registoRepository, diaRepository, registos, props, clock);
     }
 

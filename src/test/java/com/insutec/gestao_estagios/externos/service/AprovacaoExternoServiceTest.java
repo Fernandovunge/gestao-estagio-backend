@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
@@ -62,6 +64,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AprovacaoExternoServiceTest {
 
+    @Mock private ApplicationEventPublisher eventos;
     @Mock private PedidoEstagioExternoRepository pedidos;
     @Mock private EmpresaRepository empresas;
     @Mock private EstagioRepository estagios;
@@ -79,7 +82,7 @@ class AprovacaoExternoServiceTest {
     void preparar() {
         servico = new AprovacaoExternoService(pedidos, empresas, estagios, orientadores, encerramento, historico,
                 new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), contaService, usuarioAtual,
-                armazenamento, relogio("2026-11-01T10:00:00Z"));
+                armazenamento, relogio("2026-11-01T10:00:00Z"), eventos);
         lenient().when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(INSUTEC);
         lenient().when(usuarioAtual.usuario(coordenacao)).thenReturn(usuario(3, "coord@x.ao", "INSTITUICAO"));
         lenient().when(empresas.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -146,6 +149,7 @@ class AprovacaoExternoServiceTest {
         assertThat(p.getEstado()).isEqualTo(EstadoPedidoExterno.APROVADO);
         assertThat(r.pedido().estagioId()).isEqualTo(50L);
         verify(historico).registar(eq(e), eq(EventoEstagio.CRIADO), eq(OrigemEstagio.COORDENACAO), any(), any());
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(ev -> ev instanceof PedidoExternoMudou m && m.pedidoId() == 4L && m.autorId() == 3L));
     }
 
     @Test
@@ -218,6 +222,7 @@ class AprovacaoExternoServiceTest {
         assertThat(p.getEstado()).isEqualTo(EstadoPedidoExterno.REJEITADO);
         assertThat(p.getMotivoRejeicao()).isEqualTo("O comprovativo não tem carimbo.");
         assertThat(p.getDecididoEm()).isNotNull();
+        org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(ev -> ev instanceof PedidoExternoMudou m && m.pedidoId() == 4L));
     }
 
     @Test

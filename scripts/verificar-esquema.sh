@@ -14,7 +14,7 @@ LOG=$(mktemp)
 psql -q -h "$H" -p "$PT" -U "$U" -d postgres -c "drop database if exists $BASE" -c "create database $BASE" >/dev/null 2>&1
 ./mvnw -o -q package -DskipTests || exit 1
 
-java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --server.port=8099 \
+java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= --server.port=8099 \
   --spring.datasource.url="jdbc:postgresql://$H:$PT/$BASE" >"$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 1 60); do

@@ -60,7 +60,7 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
 ./mvnw -o -q package -DskipTests || { echo "A compilação falhou"; exit 1; }
 
 # A tarefa automática corre de 5 em 5 segundos (em produção é de hora a hora).
-STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar \
+STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 \
   "--app.estagios.transicoes-cron=*/5 * * * * *" >"$LOG" 2>&1 &

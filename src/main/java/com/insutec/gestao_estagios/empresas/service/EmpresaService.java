@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.empresas.service;
 
+import com.insutec.gestao_estagios.empresas.eventos.EmpresaRegistada;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.empresas.dto.AtualizarEmpresaRequest;
 import com.insutec.gestao_estagios.empresas.dto.EmpresaConviteResponse;
 import com.insutec.gestao_estagios.empresas.dto.EmpresaResponse;
@@ -29,8 +31,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -59,6 +59,7 @@ public class EmpresaService {
     private static final int TAMANHO_SENHA_MINIMO = 8;
 
     private final EmpresaRepository empresaRepository;
+    private final ApplicationEventPublisher eventos;
     private final UsuarioRepository usuarioRepository;
     private final PapelRepository papelRepository;
     private final PasswordEncoder passwordEncoder;
@@ -73,7 +74,9 @@ public class EmpresaService {
             PasswordEncoder passwordEncoder,
             ConviteEmpresaRepository conviteEmpresaRepository,
 
-            @Value("${app.frontend.url}") String urlFrontend)  {
+            @Value("${app.frontend.url}") String urlFrontend,
+            ApplicationEventPublisher eventos)  {
+        this.eventos = eventos;
 
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -149,7 +152,8 @@ public class EmpresaService {
             Empresa guardada =
                     empresaRepository.saveAndFlush(empresa);
 
-            return converterParaResponse(guardada);
+            eventos.publishEvent(new EmpresaRegistada(guardada.getId()));
+        return converterParaResponse(guardada);
 
         } catch (DataIntegrityViolationException ex) {
             throw new RecursoDuplicadoException(
@@ -330,26 +334,6 @@ public class EmpresaService {
         }
     }
 
-
-    private void executarDepoisDoCommit(Runnable tarefa) {
-
-        if (!TransactionSynchronizationManager
-                .isSynchronizationActive()) {
-
-            throw new IllegalStateException(
-                    "Não existe uma transação ativa para agendar o email."
-            );
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        tarefa.run();
-                    }
-                }
-        );
-    }
 
     private String gerarTokenSeguro() {
 

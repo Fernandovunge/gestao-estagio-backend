@@ -73,9 +73,12 @@ Para repor a senha de um estudante: `POST /api/usuarios/{id}/repor-senha` ([cont
   "cursoId": 1,
   "cursoNome": "Engenharia Informática",
   "anoCurricular": 3,
-  "senhaTemporaria": "k7Pq2xRmZt9a"
+  "senhaTemporaria": "k7Pq2xRmZt9a",
+  "credenciaisEnviadas": false
 }
 ```
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 O estudante entra com o `numeroEstudante` (ou o email) e a `senhaTemporaria`, e tem de trocar a senha no primeiro acesso.
 

@@ -103,12 +103,13 @@ marca a empresa como APROVADA e ativa, e gera um **convite válido 48 horas**.
   "nomeEmpresa": "Tech Angola",
   "emailDestino": "rh@techangola.ao",
   "linkAtivacao": "http://localhost:4200/ativar-conta?token=Q2x4b3l...",
-  "expiraEm": "2026-10-29T12:30:00Z"
+  "expiraEm": "2026-10-29T12:30:00Z",
+  "credenciaisEnviadas": false
 }
 ```
 
 O link aponta para o frontend (`FRONTEND_URL`). Para testar só a API, copiar o valor depois de `token=`.
-Enquanto não houver email (Fase 6), o ADMIN entrega este link à empresa.
+**Fase 6:** com o email ligado, o link vai por email para o `emailDestino` e a resposta traz `"linkAtivacao": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, o link vem na resposta (como acima) e o ADMIN entrega-o à empresa. O mesmo vale para `reenviar-convite`.
 
 | Código | Mensagem | Quando |
 |---|---|---|

@@ -101,6 +101,11 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O orientador classifica os critérios **a) a g)** do art. 5.º. O critério **h)** é a ficha da empresa. A nota final é a média, e o estudante é aprovado com 10 ou mais.
 - É preciso ter pelo menos **80 horas** validadas. A coordenação pode **reabrir** uma avaliação fechada.
 
+### Notificações (Fase 6)
+- Cada pessoa recebe **avisos na aplicação**, em tempo real, sobre o que lhe diz respeito: entrevista marcada, oferta recebida, estágio iniciado, registo devolvido, nota disponível, entre outros (27 tipos).
+- Os avisos que pedem ação ou têm prazo seguem também **por email** (Gmail).
+- As **senhas temporárias** e os **links de ativação** das empresas vão por email ao dono; só aparecem no ecrã de quem cria a conta se o email falhar.
+
 ## Roteiro por fases
 
 | Fase | Conteúdo | Estado |
@@ -111,8 +116,8 @@ Cada conta tem um **papel**, que define o que pode fazer.
 | 3 | IA em Python: compatibilidade estudante ↔ vaga e recomendações | ✅ Concluída |
 | — | Segurança do login (bloqueio, limite por IP, registo de acessos) | ✅ Concluída |
 | 4 | Estágio: supervisor + orientador, atividades diárias | ✅ Concluída |
-| 5 | Presença (5A) e avaliação segundo o regulamento (5B) | ✅ Concluída (à espera da junção) |
-| 6 | Notificações (na aplicação e por email) | Planeada |
+| 5 | Presença (5A) e avaliação segundo o regulamento (5B) | ✅ Concluída |
+| 6 | Notificações (na aplicação e por email) | ✅ Concluída no backend (falta o frontend) |
 | 7 | Métricas e dashboards | Planeada |
 
 Detalhes e limitações conhecidas em [7. Estado e próximas fases](07-estado-e-proximas-fases.md).

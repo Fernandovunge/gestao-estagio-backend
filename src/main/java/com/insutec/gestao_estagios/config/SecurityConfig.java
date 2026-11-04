@@ -63,8 +63,9 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(autorizacao -> autorizacao
-                        // A página de erro interna (ex.: 404) não exige token.
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        // A página de erro interna (ex.: 404) não exige token. O despacho ASYNC é a
+                        // continuação de um pedido já autenticado (SSE das notificações, Fase 6).
+                        .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.ASYNC).permitAll()
                         .requestMatchers(rotaInexistente).permitAll()
                 .requestMatchers(
                         "/api/auth/login").permitAll()

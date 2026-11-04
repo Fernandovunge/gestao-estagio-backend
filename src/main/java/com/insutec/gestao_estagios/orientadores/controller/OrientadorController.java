@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.orientadores.controller;
 
+import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.orientadores.dto.CriarOrientadorRequest;
 import com.insutec.gestao_estagios.orientadores.dto.OrientadorResponse;
@@ -18,9 +19,12 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
 public class OrientadorController {
 
+    private final EntregaCredenciais entrega;
+
     private final OrientadorService orientadorService;
 
-    public OrientadorController(OrientadorService orientadorService) {
+    public OrientadorController(EntregaCredenciais entrega, OrientadorService orientadorService) {
+        this.entrega = entrega;
         this.orientadorService = orientadorService;
     }
 
@@ -28,7 +32,8 @@ public class OrientadorController {
     @ResponseStatus(HttpStatus.CREATED)
     public ContaCriadaResponse criar(@Valid @RequestBody CriarOrientadorRequest request,
                                      Authentication autenticacao) {
-        return orientadorService.criar(request, autenticacao);
+        ContaCriadaResponse r = orientadorService.criar(request, autenticacao);
+        return r.entregue(entrega.senha(r.email(), r.nomeCompleto(), r.senhaTemporaria()));
     }
 
     @GetMapping

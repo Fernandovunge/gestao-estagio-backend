@@ -1,0 +1,276 @@
+package com.insutec.gestao_estagios.notificacao.ouvintes;
+
+import com.insutec.gestao_estagios.estagios.entity.*;
+import com.insutec.gestao_estagios.estagios.eventos.EstagioRegistado;
+import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
+import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
+import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
+import com.insutec.gestao_estagios.notificacao.service.Aviso;
+import com.insutec.gestao_estagios.notificacao.service.NotificacaoService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+class AvisosEstagioTest {
+
+    private final EstagioRepository estagios = mock(EstagioRepository.class);
+    private final TarefaRepository tarefas = mock(TarefaRepository.class);
+    private final RegistoDiarioRepository registos = mock(RegistoDiarioRepository.class);
+    private final PedidoInterrupcaoRepository pedidos = mock(PedidoInterrupcaoRepository.class);
+    private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
+    private final NotificacaoService notificacoes = mock(NotificacaoService.class);
+    private final AvisosEstagio ouvinte = new AvisosEstagio(mock(PlatformTransactionManager.class), estagios, tarefas,
+            registos, pedidos, usuarios, notificacoes);
+
+    private Estagio e;
+
+    @BeforeEach
+    void preparar() {
+        e = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.getEstudante().getUsuario().setNomeCompleto("Ana Silva");
+        e.getEmpresa().setNome("Empresa X");
+        when(estagios.findById(1L)).thenReturn(Optional.of(e));
+    }
+
+    private List<Aviso> avisos(Runnable acao, Long autor) {
+        acao.run();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<Aviso>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificacoes).notificar(captor.capture(), eq(autor));
+        return captor.getValue();
+    }
+
+    private List<Aviso> doEstagio(EventoEstagio evento, Long autor, String detalhe) {
+        return avisos(() -> ouvinte.aoRegistar(new EstagioRegistado(1L, evento, autor, detalhe)), autor);
+    }
+
+    @Test
+    void iniciadoAvisaEstudanteSupervisorEOrientador() {
+        List<Aviso> a = doEstagio(EventoEstagio.INICIADO, null, null);
+
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(10L, 20L, 30L);
+        assertThat(a).extracting(Aviso::tipo).containsOnly(TipoNotificacao.ESTAGIO_INICIADO);
+        assertThat(a).extracting(Aviso::link)
+                .containsExactly("/estudante/estagio", "/supervisor/estagios/1", "/orientador/estagios/1");
+        assertThat(a.getFirst().mensagem()).isEqualTo("O estágio de Ana Silva na Empresa X começou hoje.");
+        assertThat(a).allMatch(Aviso::email);
+    }
+
+    @Test
+    void semSupervisorNemOrientadorSoAvisaOEstudante() {
+        e.setSupervisor(null);
+        e.setOrientador(null);
+
+        assertThat(doEstagio(EventoEstagio.INICIADO, null, null)).extracting(Aviso::destinatarioId)
+                .containsExactly(10L);
+    }
+
+    @Test
+    void orientadorAtribuido() {
+        assertThat(doEstagio(EventoEstagio.ORIENTADOR_ATRIBUIDO, 40L, null)).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(30L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.ORIENTADOR_ATRIBUIDO);
+            assertThat(x.mensagem())
+                    .isEqualTo("Foi atribuído como orientador do estágio de Ana Silva na Empresa X.");
+        });
+    }
+
+    @Test
+    void supervisorTrocado() {
+        assertThat(doEstagio(EventoEstagio.SUPERVISOR_TROCADO, 50L, null)).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(20L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.SUPERVISOR_ATRIBUIDO);
+            assertThat(x.mensagem()).isEqualTo("Passou a supervisionar o estágio de Ana Silva.");
+        });
+    }
+
+    @Test
+    void horarioEDataFimAlterados() {
+        assertThat(doEstagio(EventoEstagio.HORARIO_ALTERADO, 20L, null)).singleElement().satisfies(x -> {
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.ESTAGIO_ALTERADO);
+            assertThat(x.mensagem()).isEqualTo("O horário do seu estágio foi alterado.");
+        });
+        reset(notificacoes);
+        assertThat(doEstagio(EventoEstagio.DATA_FIM_ALTERADA, 20L, null).getFirst().mensagem())
+                .isEqualTo("A data de fim do seu estágio passou para 29/01/2027.");
+    }
+
+    @Test
+    void pedidoDeInterrupcaoAvisaACoordenacao() {
+        when(usuarios.findByInstituicao_IdAndPapeis_NomeAndContaAtivaTrue(1L, "INSTITUICAO"))
+                .thenReturn(List.of(usuario(60, "c1@x.ao", "INSTITUICAO"), usuario(61, "c2@x.ao", "INSTITUICAO")));
+
+        List<Aviso> a = doEstagio(EventoEstagio.PEDIDO_INTERRUPCAO, 20L, "Mudou de cidade");
+
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(60L, 61L);
+        assertThat(a.getFirst().tipo()).isEqualTo(TipoNotificacao.INTERRUPCAO_PEDIDA);
+        assertThat(a.getFirst().mensagem()).isEqualTo("Pedido de interrupção do estágio de Ana Silva.");
+        assertThat(a.getFirst().link()).isEqualTo("/coordenacao");
+    }
+
+    private static PedidoInterrupcao pedido(long usuarioId, String papel, EstadoPedido estado) {
+        PedidoInterrupcao p = new PedidoInterrupcao();
+        p.setPedidoPor(usuario(usuarioId, "p@x.ao", papel));
+        p.setEstado(estado);
+        return p;
+    }
+
+    private void pedidos(PedidoInterrupcao... maisRecentesPrimeiro) {
+        when(pedidos.findByEstagio_IdOrderByCriadoEmDesc(1L)).thenReturn(List.of(maisRecentesPrimeiro));
+    }
+
+    @Test
+    void interrupcaoDiretaNaoDizQueUmPedidoRecusadoFoiAceite() {
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
+
+        assertThat(doEstagio(EventoEstagio.INTERROMPIDO, 60L, "Decisão da coordenação"))
+                .extracting(Aviso::destinatarioId).containsExactly(10L);
+    }
+
+    @Test
+    void recusaVaiParaQuemFezOPedidoRecusado() {
+        pedidos(pedido(30, "ORIENTADOR", EstadoPedido.ABERTO), pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
+
+        assertThat(doEstagio(EventoEstagio.PEDIDO_RECUSADO, 60L, "Não")).extracting(Aviso::destinatarioId)
+                .containsExactly(20L);
+    }
+
+    @Test
+    void pedidoRecusadoAvisaQuemPediu() {
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
+
+        assertThat(doEstagio(EventoEstagio.PEDIDO_RECUSADO, 60L, "Não")).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(20L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.INTERRUPCAO_RESPONDIDA);
+            assertThat(x.mensagem()).isEqualTo("O pedido de interrupção do estágio de Ana Silva foi recusado.");
+        });
+    }
+
+    @Test
+    void interrompidoAvisaEstudanteEQuemPediu() {
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.ACEITE));
+
+        List<Aviso> a = doEstagio(EventoEstagio.INTERROMPIDO, 60L, "Mudou de cidade");
+
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(10L, 20L);
+        assertThat(a).extracting(Aviso::tipo)
+                .containsExactly(TipoNotificacao.ESTAGIO_INTERROMPIDO, TipoNotificacao.INTERRUPCAO_RESPONDIDA);
+        assertThat(a.get(0).mensagem()).isEqualTo("O seu estágio na Empresa X foi interrompido.");
+        assertThat(a.get(1).mensagem()).isEqualTo("O pedido de interrupção do estágio de Ana Silva foi aceite.");
+    }
+
+    @Test
+    void interrompidoPorPedidoDoEstudanteNaoDuplica() {
+        pedidos(pedido(10, "ESTUDANTE", EstadoPedido.ACEITE));
+
+        assertThat(doEstagio(EventoEstagio.INTERROMPIDO, 60L, "x")).extracting(Aviso::destinatarioId)
+                .containsExactly(10L);
+    }
+
+    @Test
+    void concluidoOrientadorSemEmail() {
+        List<Aviso> a = doEstagio(EventoEstagio.CONCLUIDO, null, null);
+
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(10L, 30L);
+        assertThat(a).extracting(Aviso::email).containsExactly(true, false);
+        assertThat(a.getFirst().mensagem()).isEqualTo("O estágio de Ana Silva na Empresa X terminou.");
+    }
+
+    @Test
+    void eventosForaDoCatalogoIgnorados() {
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.CRIADO, null, null));
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 20L, null));
+
+        verify(notificacoes, never()).notificar(anyList(), any());
+    }
+
+    @Test
+    void tarefaNovaEReaberta() {
+        Tarefa t = new Tarefa();
+        t.setId(7L);
+        t.setEstagio(e);
+        t.setTitulo("Ecrã de login");
+        when(tarefas.findById(7L)).thenReturn(Optional.of(t));
+
+        assertThat(avisos(() -> ouvinte.aoAtribuirTarefa(new TarefaAtribuida(7L, false, 20L)), 20L))
+                .singleElement().satisfies(x -> {
+                    assertThat(x.destinatarioId()).isEqualTo(10L);
+                    assertThat(x.tipo()).isEqualTo(TipoNotificacao.TAREFA_NOVA);
+                    assertThat(x.titulo()).isEqualTo("Nova tarefa");
+                    assertThat(x.mensagem()).isEqualTo("«Ecrã de login»");
+                    assertThat(x.referencia()).isEqualTo("tarefa:7");
+                });
+        reset(notificacoes);
+        assertThat(avisos(() -> ouvinte.aoAtribuirTarefa(new TarefaAtribuida(7L, true, 20L)), 20L).getFirst().titulo())
+                .isEqualTo("Tarefa reaberta");
+    }
+
+    private void registo(String comentario) {
+        RegistoDiario r = new RegistoDiario();
+        r.setId(5L);
+        r.setEstagio(e);
+        r.setData(LocalDate.of(2026, 11, 10));
+        r.setComentarioDevolucao(comentario);
+        when(registos.findById(5L)).thenReturn(Optional.of(r));
+    }
+
+    @Test
+    void registoDevolvidoLevaOMotivo() {
+        registo("Falta detalhe.");
+
+        assertThat(avisos(() -> ouvinte.aoAvaliarRegisto(new RegistoAvaliado(5L, false, 20L)), 20L))
+                .singleElement().satisfies(x -> {
+                    assertThat(x.tipo()).isEqualTo(TipoNotificacao.REGISTO_DEVOLVIDO);
+                    assertThat(x.mensagem()).isEqualTo("O registo de 10/11/2026 foi devolvido: Falta detalhe.");
+                    assertThat(x.email()).isTrue();
+                });
+    }
+
+    @Test
+    void motivoLongoECortadoA200() {
+        registo("x".repeat(500));
+
+        String m = avisos(() -> ouvinte.aoAvaliarRegisto(new RegistoAvaliado(5L, false, 20L)), 20L)
+                .getFirst().mensagem();
+        assertThat(m.length()).isLessThanOrEqualTo(500);
+        assertThat(m).endsWith("…");
+    }
+
+    @Test
+    void faltaMarcada() {
+        registo(null);
+
+        assertThat(avisos(() -> ouvinte.aoAvaliarRegisto(new RegistoAvaliado(5L, true, 20L)), 20L))
+                .singleElement().satisfies(x -> {
+                    assertThat(x.tipo()).isEqualTo(TipoNotificacao.FALTA_MARCADA);
+                    assertThat(x.mensagem()).isEqualTo("Foi marcada falta no dia 10/11/2026.");
+                });
+    }
+
+    @Test
+    void ouvinteEngoleErros() {
+        when(estagios.findById(1L)).thenThrow(new IllegalStateException("base em baixo"));
+
+        assertThatCode(() -> ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.INICIADO, null, null)))
+                .doesNotThrowAnyException();
+    }
+}

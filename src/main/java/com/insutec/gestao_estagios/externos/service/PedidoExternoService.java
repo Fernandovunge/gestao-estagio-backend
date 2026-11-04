@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.externos.service;
 
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
+import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.empresas.service.Nif;
 import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -41,10 +43,12 @@ public class PedidoExternoService {
     private final ArmazenamentoFicheiros armazenamento;
     private final PreparacaoEstagio preparacao;
     private final Clock relogio;
+    private final ApplicationEventPublisher eventos;
 
     public PedidoExternoService(PedidoEstagioExternoRepository repositorio, EstudanteAtual estudanteAtual,
                                 EstagioRepository estagioRepository, ArmazenamentoFicheiros armazenamento,
-                                PreparacaoEstagio preparacao, Clock relogio) {
+                                PreparacaoEstagio preparacao, Clock relogio, ApplicationEventPublisher eventos) {
+        this.eventos = eventos;
         this.repositorio = repositorio;
         this.estudanteAtual = estudanteAtual;
         this.estagioRepository = estagioRepository;
@@ -88,7 +92,9 @@ public class PedidoExternoService {
         p.setComprovativo(armazenamento.guardarPdf(comprovativo, PASTA, estudante.getUsuario()));
         try {
             // O índice único dos pendentes apanha dois pedidos ao mesmo tempo (o exists acima não chega).
-            return PedidoExternoResponse.de(repositorio.saveAndFlush(p));
+            PedidoEstagioExterno gravado = repositorio.saveAndFlush(p);
+            eventos.publishEvent(new PedidoExternoMudou(gravado.getId(), estudante.getUsuario().getId()));
+            return PedidoExternoResponse.de(gravado);
         } catch (DataIntegrityViolationException e) {
             throw new RegraNegocioException("Já tem um pedido por decidir.");
         }

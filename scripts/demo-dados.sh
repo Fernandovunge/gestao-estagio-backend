@@ -10,6 +10,7 @@
 #   DEMO_ADMIN_SENHA='a sua senha' bash scripts/demo-dados.sh   # se já trocou a senha do admin
 #   DEMO_BASE=outra_base DEMO_API=http://... bash scripts/demo-dados.sh
 # A senha do admin nunca é escrita no ficheiro de credenciais.
+# A aplicação tem de correr com o email desligado (--spring.mail.host=), para as senhas virem na resposta.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -76,6 +77,10 @@ echo "ok  admin"
 # ---------- coordenação, tipos de documento, orientador ----------
 json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação de Estágios (demo)","email":"coord.demo@insutec.ao"}'
 exigir 201 "conta da coordenação"; TMPC=$(campo "d['senhaTemporaria']")
+if [ "$TMPC" = "None" ]; then
+  echo "A senha foi enviada por email e não veio na resposta. Arranque a aplicação com o email desligado"
+  echo "(--spring.mail.host= ou MAIL_HOST vazio) para usar este script."; exit 1
+fi
 COORD=$(entrar_com_troca coord.demo@insutec.ao "$TMPC" "$S_COORD")
 json POST /tipos-documento "$COORD" '{"nome":"Declaração de frequência","obrigatorio":true,"visivelParaEmpresa":true}'; exigir 201 "tipo: declaração de frequência"; T_FREQ=$(campo "d['id']")
 json POST /tipos-documento "$COORD" '{"nome":"Declaração com notas","obrigatorio":true}'; exigir 201 "tipo: declaração com notas"; T_NOTAS=$(campo "d['id']")

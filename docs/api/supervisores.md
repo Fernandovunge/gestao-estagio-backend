@@ -47,8 +47,10 @@ Um supervisor de outra empresa dá **404** (para não revelar que existe).
 **Resposta `201 Created`**
 
 ```json
-{ "id": 12, "nomeCompleto": "Carlos Supervisor", "email": "sup@techangola.ao", "papel": "SUPERVISOR", "senhaTemporaria": "Pq7mHk2xZt9a" }
+{ "id": 12, "nomeCompleto": "Carlos Supervisor", "email": "sup@techangola.ao", "papel": "SUPERVISOR", "senhaTemporaria": "Pq7mHk2xZt9a", "credenciaisEnviadas": false }
 ```
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 O supervisor entra com o email e a senha temporária, e tem de a trocar no primeiro acesso.
 
@@ -76,8 +78,10 @@ O supervisor entra com o email e a senha temporária, e tem de a trocar no prime
 **Corpo:** nenhum. **Resposta `200 OK`**
 
 ```json
-{ "usuarioId": 12, "senhaTemporaria": "Zt9aPq7mHk2x" }
+{ "usuarioId": 12, "senhaTemporaria": "Zt9aPq7mHk2x", "credenciaisEnviadas": false }
 ```
+
+> **Fase 6:** com o email ligado, a senha vai por email ao dono e a resposta traz `"senhaTemporaria": null` e `"credenciaisEnviadas": true`. Com o email desligado ou em falha, vem como acima, com `"credenciaisEnviadas": false`. Ver [notificacoes.md](notificacoes.md#credenciais-por-email).
 
 A conta volta a ter troca de senha obrigatória. **Erro:** 404 `Supervisor não encontrado.`
 
