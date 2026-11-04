@@ -22,6 +22,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Documentos de apoio | [documentos-apoio.md](documentos-apoio.md) | `/api/documentos-apoio` |
 | Estágio externo | [estagios-externos.md](estagios-externos.md) | `/api/estagios-externos/pedidos` |
 | Painel da coordenação | [painel.md](painel.md) | `/api/painel/coordenacao` |
+| Painel do ADMIN | [painel-admin.md](painel-admin.md) | `/api/painel/admin`, `/api/painel/admin/emails-falhados` |
 | Empresas | [empresas.md](empresas.md) | `/api/empresas` |
 | Supervisores | [supervisores.md](supervisores.md) | `/api/empresas/me/supervisores` |
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |
@@ -30,7 +31,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Avaliação do estágio | [avaliacoes.md](avaliacoes.md) | `/api/estagios/{id}/avaliacao/...`, `/api/avaliacoes` |
 | Estágio e acompanhamento | [estagios.md](estagios.md) | `/api/estagios`, `/api/registos`, `/api/tarefas`, `/api/dias-especiais`, `/api/observacoes`, `/api/pedidos-interrupcao` |
 | Notificações | [notificacoes.md](notificacoes.md) | `/api/notificacoes` (avisos, contagem, lidos, tempo real), credenciais por email |
-| Segurança: registo de acessos (admin) | [seguranca.md](seguranca.md) | `/api/seguranca/acessos` |
+| Segurança: registo de acessos e bloqueios (admin) | [seguranca.md](seguranca.md) | `/api/seguranca/acessos`, `/api/seguranca/bloqueios` |
 | Saúde da aplicação | — | `GET /actuator/health` (público) → `{"status":"UP"}` |
 
 ---

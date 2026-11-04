@@ -6,6 +6,7 @@
 |---|---|---|---|
 | POST | `/api/auth/login` | Público | Entrar e obter o token |
 | POST | `/api/auth/alterar-senha` | Qualquer conta autenticada (mesmo com senha por trocar) | Trocar a senha e obter um token novo |
+| POST | `/api/auth/redefinir-senha` | Público | Definir a senha nova com o link recebido por email |
 
 ---
 
@@ -132,3 +133,24 @@
 4. `GET /api/me` com o novo token → 200.
 5. Repetir `alterar-senha` com `novaSenha` igual à atual → 422.
 6. Com uma conta da coordenação, `novaSenha` = `Curta#2026` (10 caracteres) → 422; com um estudante → 200.
+
+---
+
+## `POST /api/auth/redefinir-senha` — Definir a senha com o link
+
+**Acesso:** público (o link prova quem é). Conta no limite de 20 pedidos por minuto por IP, como o login.
+
+O link chega por email quando um administrador repõe a senha de **outro administrador** ([contas.md](contas.md#alvo-admin-link-de-redefinição)): `FRONTEND_URL/redefinir-senha?token=…`.
+
+```json
+{ "token": "Q2x4b3l9…", "novaSenha": "UmaSenhaNova#2026" }
+```
+
+**Resposta `204 No Content`.** A senha nova fica ativa, a troca obrigatória é desligada, o link deixa de valer, um bloqueio por falhas em curso termina e fica `SENHA_ALTERADA` no registo de acessos.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 400 | `Este link já não é válido. Peça outro a um administrador.` | Token inexistente, já usado, anulado por um pedido mais novo ou com mais de 24 horas |
+| 400 | `A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.` | Senha curta |
+| 400 | `Uma senha válida deve conter entre 8 a 72 caracteres.` | Validação |
+| 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos por minuto do mesmo IP |

@@ -86,7 +86,7 @@ gestao-estagios/
     │   │   └── perfil/           /api/me (dados do utilizador autenticado)
     │   └── resources/
     │       ├── application.yaml  Configuração (lê valores do .env)
-    │       └── db/migration/     V1 … V15 (esquema da base, Flyway)
+    │       └── db/migration/     V1 … V16 (esquema da base, Flyway)
     └── test/java/…               Testes unitários com JUnit 5 + Mockito
 ```
 
@@ -227,6 +227,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V13__documentos_apoio_e_estagio_externo` | `documento_apoio` (destinatários), `pedido_estagio_externo` (um pendente por estudante); `estagio.externo`, `horario_confirmado_em`, `acompanhamento`, sem vaga nem candidatura no externo; `empresa` aceita `EXTERNA`; `ficha_empresa.ficheiro_id` |
 | `V14__estagio_normal_com_vaga` | `ck_estagio_origem`: um estágio normal tem candidatura **e** vaga; só o externo dispensa as duas |
 | `V15__notificacoes` | `notificacao` (destinatário, tipo, título, mensagem, link, `referencia` para não repetir lembretes, `lida_em`; fila do email: `email_estado` NAO_APLICAVEL/PENDENTE/ENVIADO/FALHOU, `email_tentativas`, `email_proxima_tentativa`) |
+| `V16__redefinicao_senha` | `redefinicao_senha` (link de redefinição da senha de um ADMIN: `token_hash` SHA-256 único, `criado_por_id`, `expira_em` 24 h, `usado_em`, `anulado_em`) |
 
 > **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre era a **V13** (depois usada pelos documentos de apoio e o estágio externo).
 

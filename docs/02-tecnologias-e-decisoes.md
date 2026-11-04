@@ -53,7 +53,7 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **Troca de senha obrigatória no primeiro acesso** | Quem criou a conta viu a senha temporária; só o dono deve conhecer a senha final. Enquanto não a trocar, todas as rotas (exceto a troca) dão 403. |
 | **Empresas ativam a conta por um link com token de 48 h** | A empresa regista-se sozinha e é o ADMIN que a aprova. O link prova que quem define a senha recebeu o convite. O token é aleatório (32 bytes) e é apagado depois de usado. |
 | **ADMIN inicial criado a partir do `.env`, só se ainda não existir nenhum ADMIN** | Resolve o "ovo e galinha" (é preciso um admin para criar os outros) sem deixar senhas no código. Exige senha com 12+ caracteres. |
-| **O ADMIN não se pode desativar, e o último ADMIN ativo não pode ser desativado** | Evita que o sistema fique sem ninguém para o administrar. |
+| **O ADMIN não se pode desativar, e o último ADMIN ativo não pode ser desativado** | Evita que o sistema fique sem ninguém para o administrar. Desde a área do ADMIN (2026-11-04) a verificação bloqueia as contas ADMIN ativas (`SELECT … FOR UPDATE`): dois administradores a desativarem-se um ao outro ao mesmo tempo não deixam zero. Antes, as duas contagens passavam ao mesmo tempo (reproduzido num teste). |
 | **5 falhas seguidas bloqueiam o identificador 15 min, mesmo que a conta não exista** | Trava quem tenta adivinhar senhas. Contar por identificador escrito (e não por conta) faz com que um email inexistente se comporte como um real: não se descobre que emails têm conta. Pelo mesmo motivo, o login verifica a senha contra um hash falso quando a conta não existe, para demorar o mesmo. |
 | **Contador de falhas na base de dados; limite por IP em memória** | O bloqueio tem de sobreviver a um reinício (senão bastava reiniciar para desbloquear). O limite por IP é só um travão de volume: perder a contagem ao reiniciar não tem importância, e assim não é preciso Redis nem biblioteca nova. |
 | **Limite de 20 pedidos/minuto por IP ao login e à troca de senha (429)** | Trava ataques automáticos que mudam de identificador a cada tentativa, que o bloqueio por identificador não apanharia. 20 chega para uma sala de aula atrás do mesmo router. |
@@ -175,6 +175,19 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Ligações SSE em memória** (até 5 por utilizador, 30 min, ping de 25 s) | Canal partilhado (por exemplo `LISTEN/NOTIFY` do PostgreSQL) | Há uma só instância do backend. A limitação está no [07](07-estado-e-proximas-fases.md) |
 | **Avisos lidos apagados ao fim de 90 dias** | Guardar para sempre | Limita os dados guardados; os não lidos ficam sempre |
 | **A verificação de saúde do email está desligada** (`management.health.mail.enabled=false`) | Deixá-la ligada | Cada `/actuator/health` tentaria ligar ao Gmail; com o email desligado a saúde ficaria `DOWN` |
+
+### Área do ADMIN (2026-11-04)
+
+| Decisão | Alternativas consideradas | Porquê |
+|---|---|---|
+| **Repor a senha de outro ADMIN = link de redefinição por email**, uso único, 24 h, só o hash guardado; a senha antiga vale até o link ser usado | Senha temporária como nas outras contas (com o email desligado, quem repõe ficaria a saber a senha e podia entrar como o outro); só com o email ligado mas com senha temporária; nunca permitir | Proposta do utilizador. Quem repõe nunca vê senha nem link. Sem email, o pedido é recusado (422), porque o link nunca pode aparecer a quem o pede |
+| **Falha do email ao pedir o link = a transação é desfeita** (o link novo não fica, os anteriores continuam válidos) | Anular os anteriores mesmo assim | Não deixa o dono sem um link que talvez já tenha recebido |
+| **Criar ADMIN** pela API (`POST /api/usuarios/admin`), com senha temporária como as outras contas de gestão | Só pelo `.env` (só cria o primeiro) | O INSUTEC precisa de mais do que um administrador; o painel avisa quando só há um |
+| **Painel numa só rota** (`/api/painel/admin`) com uma consulta agregada por tabela | O frontend juntar 6+ rotas existentes | Uma chamada por visita e métricas que não existiam (bloqueios agora, emails falhados) |
+| **Séries por dias de Luanda** (`generate_series` em SQL) | Dias UTC | Um registo às 23:30 UTC é de madrugada em Luanda: conta no dia seguinte |
+| **Séries de empresas por aprovar e de contas ativas são aproximações** | Guardar histórico diário | Não há histórico de aprovações nem de ativações; para uma tendência chega |
+| **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
+| **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
 ### Documentos e ficheiros
 

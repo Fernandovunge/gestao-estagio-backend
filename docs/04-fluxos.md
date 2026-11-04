@@ -447,6 +447,28 @@ sequenceDiagram
 7. **Credenciais** são a exceção: saem logo, no próprio pedido, depois de a conta ficar gravada, porque a resposta precisa de saber se o email seguiu (se não seguiu, mostra a senha).
 8. **Lembrete das ofertas:** de hora a hora, o `LembreteOfertasJob` avisa o estudante das ofertas que expiram nas próximas 24 h. A `referencia` (`candidatura:42`) garante um só lembrete por oferta.
 
+## 4.6.8 Repor a senha de um ADMIN (link de redefinição)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as ADMIN A
+    participant API as Backend
+    actor B as ADMIN B
+    A->>API: POST /api/usuarios/{B}/repor-senha
+    API->>API: É ADMIN? Não é o próprio? Email ligado?
+    API->>API: Anula links pendentes de B · gera token (32 bytes) · guarda só o SHA-256 (24 h)
+    API-->>B: Email com FRONTEND_URL/redefinir-senha?token=…
+    API-->>A: 200 · senhaTemporaria null · credenciaisEnviadas true
+    Note over B: A senha antiga continua a funcionar
+    B->>API: POST /api/auth/redefinir-senha {token, novaSenha}
+    API->>API: Hash existe, não usado, não anulado, não expirado? Senha com 12+?
+    API-->>B: 204 · link usado · bloqueio limpo · SENHA_ALTERADA
+```
+
+- Quem repõe nunca vê senha nem link. Sem email ligado → 422; se o email falhar → 502 e nada fica gravado.
+- As outras contas continuam com a senha temporária ([4.2](#42-ciclo-de-vida-de-uma-conta-criada-por-outra-pessoa)).
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

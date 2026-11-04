@@ -38,7 +38,9 @@ Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login)
   "nomeAprovador": "Administrador",
   "aprovadaEm": "2026-10-27T12:30:00Z",
   "criadoEm": "2026-10-27T12:00:00Z",
-  "atualizadoEm": "2026-10-27T12:30:00Z"
+  "atualizadoEm": "2026-10-27T12:30:00Z",
+  "contaPorAtivar": false,
+  "conviteExpiraEm": null
 }
 ```
 
@@ -47,6 +49,8 @@ Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login)
 | `estadoAprovacao` | `PENDENTE`, `APROVADA` ou `REJEITADA` |
 | `contaAtiva` | Estado administrativo da empresa (não é o mesmo que a conta de login do responsável) |
 | `emailResponsavel` | Email da conta de login (`null` até à aprovação) |
+| `contaPorAtivar` | Aprovada, mas o responsável ainda não definiu a senha pelo convite |
+| `conviteExpiraEm` | Validade do convite pendente, ou `null` |
 
 ---
 

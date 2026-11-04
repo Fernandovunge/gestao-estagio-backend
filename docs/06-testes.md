@@ -181,6 +181,18 @@ O teste `AvisoDepoisDoCommitTest` (unitário, com a base do `.env`) confirma que
 
 > Todos os scripts `e2e-*.sh` arrancam a aplicação com `--spring.mail.host=`: mesmo com o Gmail configurado no `.env`, nunca enviam emails reais e continuam a ver as senhas nas respostas.
 
+## 6.3.7 Percurso da área do ADMIN
+
+```bash
+bash scripts/e2e-admin.sh
+```
+
+Usa a base `gestao_estagios_e2e_admin` e a porta 8092, com o email desligado. Verifica o painel (e o 403 da coordenação), a empresa por aprovar e a "conta por ativar", criar um segundo ADMIN, as proteções (própria conta, último ADMIN), repor a senha de um ADMIN sem email (422) e pela coordenação (403), os bloqueios em curso depois de 5 falhas (também em "bloqueada até" e no painel), o link inventado (400) e os emails falhados.
+
+Dois testes unitários correm numa **base temporária vazia** (`apoio/BaseTemporaria`, credenciais do `.env`, criada e apagada pelo próprio teste): `AdminsSimultaneosTest` (20 rondas de dois ADMIN a desativarem-se ao mesmo tempo) e `PainelAdminIntegracaoTest` (números exatos com relógio fixo). O utilizador da base precisa de poder criar bases.
+
+> Os testes de integração chamam-se `*IntegracaoTest` (e não `*IT`): o Maven só corre automaticamente as classes que terminam em `Test`.
+
 **Testes unitários com a base de dados à parte:** os testes que arrancam a aplicação podem correr numa base própria, para não mexerem na base de desenvolvimento:
 
 ```bash

@@ -13,7 +13,8 @@ da coordenação, criada aqui.
 | PATCH | `/api/usuarios/{id}/ativar` | ADMIN | Ativar uma conta |
 | PATCH | `/api/usuarios/{id}/desativar` | ADMIN | Desativar uma conta |
 | POST | `/api/usuarios/instituicao` | ADMIN | Criar uma conta da coordenação (papel INSTITUICAO) |
-| POST | `/api/usuarios/{id}/repor-senha` | ADMIN, INSTITUICAO | Gerar uma nova senha temporária |
+| POST | `/api/usuarios/admin` | ADMIN | Criar outro administrador |
+| POST | `/api/usuarios/{id}/repor-senha` | ADMIN, INSTITUICAO | Gerar uma nova senha temporária (alvo ADMIN: enviar um link de redefinição) |
 
 ### Formato de uma conta (`ContaResumo`)
 
@@ -25,11 +26,16 @@ da coordenação, criada aqui.
   "papeis": ["ESTUDANTE"],
   "contaAtiva": true,
   "alteracaoSenhaObrigatoria": false,
-  "criadoEm": "2026-10-27T10:15:00Z"
+  "criadoEm": "2026-10-27T10:15:00Z",
+  "bloqueadaAte": "2026-11-04T09:19:00Z",
+  "ultimoAcesso": "2026-11-04T07:55:00Z"
 }
 ```
 
 Nunca inclui a senha nem o hash.
+
+- `bloqueadaAte`: fim do bloqueio por falhas de login em curso (procurado pelo email e pelo nº de estudante), ou `null`.
+- `ultimoAcesso`: último login certo, ou `null`.
 
 ---
 
@@ -76,6 +82,8 @@ A conta desativada fica bloqueada **no pedido seguinte**, mesmo que tenha um tok
 | 422 | `Não pode desativar a sua própria conta.` | O ADMIN tenta desativar-se |
 | 422 | `Não é possível desativar o último administrador ativo.` | Só resta um ADMIN ativo |
 
+A verificação bloqueia as contas ADMIN ativas na base de dados até ao fim do pedido: dois administradores a desativarem-se um ao outro ao mesmo tempo nunca deixam o sistema sem ADMIN (o segundo pedido recebe o 422).
+
 **Como testar:** desativar um supervisor → `GET /api/me` com o token dele → 403 → ativar → 200.
 
 ---
@@ -121,13 +129,26 @@ A conta fica ligada à instituição do autor (INSUTEC, no caso do ADMIN) e com 
 
 ---
 
+## `POST /api/usuarios/admin` — Criar outro administrador
+
+**Acesso:** ADMIN. **Corpo:** igual a `/instituicao` (`nomeCompleto`, `email`). **Resposta `201 Created`:** como acima, com `"papel": "ADMIN"`.
+
+A senha temporária vai por email (`credenciaisEnviadas: true`); se o email falhar, vem na resposta. No primeiro acesso o dono escolhe uma senha de **12 ou mais caracteres**. A conta fica ligada à instituição de quem a cria.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 403 | `Não tem permissão para executar esta operação.` | Quem pede não é ADMIN |
+| 409 | `Já existe uma conta associada a este email.` | Email repetido |
+
+---
+
 ## `POST /api/usuarios/{id}/repor-senha` — Repor senha
 
 **Acesso:** ADMIN e INSTITUICAO, com estas regras:
 
 | Quem repõe | De quem pode repor |
 |---|---|
-| ADMIN | Qualquer conta **exceto** contas ADMIN |
+| ADMIN | Qualquer conta. Para outro **ADMIN**, envia um link de redefinição (abaixo) em vez de uma senha temporária |
 | INSTITUICAO | Só ESTUDANTES e ORIENTADORES **da sua instituição** |
 
 Para supervisores, a empresa usa a sua própria rota ([supervisores.md](supervisores.md)).
@@ -144,7 +165,25 @@ Para supervisores, a empresa usa a sua própria rota ([supervisores.md](supervis
 
 A conta volta a ter troca de senha obrigatória. A senha anterior deixa de funcionar.
 
+### Alvo ADMIN: link de redefinição
+
+A senha de um administrador nunca aparece a quem a repõe. Em vez disso:
+
+1. É gerado um link de **uso único**, válido **24 horas** (só o hash do token fica guardado; um pedido novo anula os anteriores).
+2. O link vai **por email** para o ADMIN alvo: `FRONTEND_URL/redefinir-senha?token=…`.
+3. O dono define a senha nova nessa página (`POST /api/auth/redefinir-senha`, ver [autenticacao.md](autenticacao.md)).
+4. Até lá, **a senha atual continua a funcionar**.
+
+Resposta `200 OK`: `{ "usuarioId": 2, "senhaTemporaria": null, "credenciaisEnviadas": true }`. Fica `SENHA_REPOSTA` no [registo de acessos](seguranca.md).
+
 | Código | Mensagem | Quando |
 |---|---|---|
-| 403 | `Não tem permissão para repor a senha desta conta.` | Alvo é ADMIN, ou a coordenação tenta uma conta que não é estudante/orientador da sua instituição |
+| 403 | `Não tem permissão para repor a senha desta conta.` | Quem pede não é ADMIN |
+| 422 | `Use "Alterar senha" para a sua própria conta.` | O alvo é o próprio |
+| 422 | `O email não está ligado: não é possível enviar o link de redefinição.` | `MAIL_HOST` vazio |
+| 502 | `Não foi possível enviar o email. Tente mais tarde.` | O email falhou (o link não fica criado) |
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 403 | `Não tem permissão para repor a senha desta conta.` | A coordenação tenta um ADMIN ou uma conta que não é estudante/orientador da sua instituição |
 | 404 | `Utilizador não encontrado.` | ID inexistente |
