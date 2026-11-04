@@ -57,6 +57,23 @@ public class ModeloEmail {
         return new Email(para, "Nova senha temporária", texto, html("A sua senha foi reposta", corpo, "Entrar", login));
     }
 
+    /** Base do frontend, para links criados fora deste modelo. */
+    public String urlFrontend() {
+        return urlFrontend;
+    }
+
+    public Email linkRedefinicao(String para, String nome, String link, Instant expiraEm) {
+        String validade = DATA_HORA.format(expiraEm);
+        String texto = "Olá " + nome + ",\n\nFoi pedida uma nova senha para a sua conta de administração na Gestão de Estágios do INSUTEC.\n"
+                + "Defina-a neste link (uso único, válido até " + validade + "):\n" + link + "\n\n"
+                + "Até lá, a senha atual continua a funcionar. Se não esperava este email, avise outro administrador.\n\n" + SISTEMA;
+        String corpo = "<p>Olá " + e(nome) + ",</p>"
+                + "<p>Foi pedida uma nova senha para a sua conta de administração na Gestão de Estágios do INSUTEC.</p>"
+                + "<p>O link é de uso único e vale até " + validade + ". Até lá, a senha atual continua a funcionar.</p>"
+                + "<p>Se não esperava este email, avise outro administrador.</p>";
+        return new Email(para, "Definir uma nova senha", texto, html("Definir uma nova senha", corpo, "Definir a senha", link));
+    }
+
     public Email conviteEmpresa(String para, String nomeEmpresa, String link, Instant expiraEm) {
         String validade = DATA_HORA.format(expiraEm);
         String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"

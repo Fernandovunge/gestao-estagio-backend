@@ -21,7 +21,9 @@ class UsuarioControllerTest {
 
     private final EntregaCredenciais entrega = mock(EntregaCredenciais.class);
     private final ContaService contas = mock(ContaService.class);
-    private final UsuarioController controller = new UsuarioController(entrega, contas, mock(GestaoContasService.class));
+    private final com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService redefinicao =
+            mock(com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService.class);
+    private final UsuarioController controller = new UsuarioController(entrega, contas, mock(GestaoContasService.class), redefinicao);
     private final Authentication admin = autenticacao(1, "ADMIN");
 
     @Test
@@ -40,5 +42,24 @@ class UsuarioControllerTest {
         assertThat(r.papel()).isEqualTo("ADMIN");
         assertThat(r.credenciaisEnviadas()).isTrue();
         assertThat(r.senhaTemporaria()).isNull();
+    }
+
+    @Test
+    void reporSenhaDeAdminEnviaOLink() {
+        var resposta = new com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse(2L, null, true);
+        when(redefinicao.ehAdmin(2L)).thenReturn(true);
+        when(redefinicao.pedir(2L, admin)).thenReturn(resposta);
+
+        assertThat(controller.reporSenha(2L, admin)).isSameAs(resposta);
+        verify(contas, never()).reporSenha(any(), any());
+    }
+
+    @Test
+    void reporSenhaDeOutraContaContinuaComSenhaTemporaria() {
+        when(redefinicao.ehAdmin(5L)).thenReturn(false);
+        when(contas.reporSenha(5L, admin)).thenReturn("Tmp#1");
+
+        assertThat(controller.reporSenha(5L, admin).senhaTemporaria()).isEqualTo("Tmp#1");
+        verify(redefinicao, never()).pedir(any(), any());
     }
 }

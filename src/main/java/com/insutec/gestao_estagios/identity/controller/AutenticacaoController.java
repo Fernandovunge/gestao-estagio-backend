@@ -4,7 +4,9 @@ import com.insutec.gestao_estagios.identity.dto.AlteracaoSenhaRequest;
 import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
 import com.insutec.gestao_estagios.identity.dto.LoginRequest;
 import com.insutec.gestao_estagios.identity.dto.LoginResponse;
+import com.insutec.gestao_estagios.identity.dto.RedefinirSenhaRequest;
 import com.insutec.gestao_estagios.identity.service.AutenticacaoService;
+import com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,11 +18,12 @@ import org.springframework.web.bind.annotation.*;
 public class AutenticacaoController {
 
     private final AutenticacaoService autenticacaoService;
-
+    private final RedefinicaoSenhaService redefinicaoSenha;
 
     public AutenticacaoController(
-            AutenticacaoService autenticacaoService) {
+            AutenticacaoService autenticacaoService, RedefinicaoSenhaService redefinicaoSenha) {
         this.autenticacaoService = autenticacaoService;
+        this.redefinicaoSenha = redefinicaoSenha;
     }
 
     @PostMapping("/login")
@@ -41,4 +44,11 @@ public class AutenticacaoController {
                 request.novaSenha());
     }
 
+
+    /** Público: o dono define a senha nova com o link recebido por email (uso único). */
+    @PostMapping("/redefinir-senha")
+    public ResponseEntity<Void> redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request) {
+        redefinicaoSenha.usar(request.token(), request.novaSenha());
+        return ResponseEntity.noContent().build();
+    }
 }
