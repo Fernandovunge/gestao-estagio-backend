@@ -153,10 +153,14 @@ public class PainelAdminService {
                 rs.getShort(6)), Timestamp.from(desde));
     }
 
-    /** Uma contagem por dia de Luanda (6 dias atrás … hoje); a subconsulta usa d.dia (timestamp sem fuso). */
+    /**
+     * Uma contagem por dia de Luanda (6 dias atrás … hoje). d.dia é um timestamp SEM fuso (meia-noite local),
+     * convertido com "at time zone 'Africa/Luanda'": assim não depende do fuso da sessão nem do servidor.
+     */
     private List<Long> serieDiaria(LocalDate hoje, String contagemDoDia) {
         List<Long> serie = new ArrayList<>(jdbc.queryForList("""
-                select (%s) from generate_series(?::date - 6, ?::date, interval '1 day') as d(dia) order by d.dia
+                select (%s) from generate_series(cast(?::date - 6 as timestamp), cast(?::date as timestamp),
+                                                  interval '1 day') as d(dia) order by d.dia
                 """.formatted(contagemDoDia), Long.class, Date.valueOf(hoje), Date.valueOf(hoje)));
         return List.copyOf(serie);
     }

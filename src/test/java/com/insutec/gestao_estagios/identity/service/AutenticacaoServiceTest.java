@@ -49,6 +49,7 @@ class AutenticacaoServiceTest {
     @Mock private ProtecaoLogin protecaoLogin;
     @Mock private RegistoAcessosService registoAcessos;
     @Mock private PlatformTransactionManager transacoes;
+    @Mock private com.insutec.gestao_estagios.identity.repository.RedefinicaoSenhaRepository redefinicoes;
 
     private AutenticacaoService autenticacaoService;
 
@@ -57,7 +58,7 @@ class AutenticacaoServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hash-falso");
         autenticacaoService = new AutenticacaoService(
                 usuarioRepository, estudanteRepository, passwordEncoder, jwtService,
-                propriedades, protecaoLogin, registoAcessos, new SegurancaProperties(), transacoes);
+                propriedades, protecaoLogin, registoAcessos, new SegurancaProperties(), transacoes, redefinicoes);
         lenient().when(jwtService.gerarToken(any())).thenReturn("token");
     }
 
@@ -238,6 +239,19 @@ class AutenticacaoServiceTest {
 
         verify(usuarioRepository).atualizarSenha(10L, "hash-falso");
         verify(registoAcessos).registar(EventoAcesso.SENHA_ALTERADA, 10L, "est@insutec.ao");
+    }
+
+    @Test
+    void trocarASenhaAnulaOsLinksDeRedefinicaoPendentes() {
+        Usuario est = usuario(10L, "est@insutec.ao", "ESTUDANTE");
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(est));
+        when(passwordEncoder.matches("Atual#2026", "hash-antigo")).thenReturn(true);
+        when(passwordEncoder.matches("Curta#2026", "hash-antigo")).thenReturn(false);
+
+        autenticacaoService.alterarSenha(10L, "Atual#2026", "Curta#2026");
+
+        // Um link enviado antes (por exemplo para um email comprometido) deixa de valer.
+        verify(redefinicoes).anularPendentes(org.mockito.ArgumentMatchers.eq(10L), any());
     }
 
     @Test

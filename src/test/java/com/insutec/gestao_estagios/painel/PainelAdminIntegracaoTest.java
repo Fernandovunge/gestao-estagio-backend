@@ -28,7 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Resumo do painel do ADMIN sobre uma base vazia e um relógio fixo (2026-11-04 10:00 UTC = 11:00 em Luanda).
  * Os dias das séries vão de 29/10 a 04/11 (dias de Luanda).
  */
-@SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
+// A sessão da base em UTC, como num servidor real (Docker, nuvem): os dias de Luanda não podem depender do fuso da máquina.
+@SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha=",
+        "spring.datasource.hikari.connection-init-sql=SET TIME ZONE 'UTC'"})
 class PainelAdminIntegracaoTest {
 
     private static final String BASE = "gestao_estagios_it_painel_admin";
