@@ -237,4 +237,63 @@ class EmpresaServiceTest {
         verify(empresaRepository, never()).existsByNif(any());
         org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof EmpresaRegistada));
     }
+
+    private ConviteEmpresa convite(String expira) {
+        ConviteEmpresa c = new ConviteEmpresa();
+        c.setEmpresa(empresa);
+        c.setDataExpiracao(java.time.ZonedDateTime.parse(expira));
+        return c;
+    }
+
+    @Test
+    void aprovadaSemSenhaDefinidaFicaPorAtivar() {
+        responsavel.setAlteracaoSenhaObrigatoria(true);
+        when(empresaRepository.findById(3L)).thenReturn(java.util.Optional.of(empresa));
+
+        assertThat(empresaService.obterPorId(3L).contaPorAtivar()).isTrue();
+    }
+
+    @Test
+    void aprovadaComSenhaDefinidaNaoFicaPorAtivar() {
+        responsavel.setAlteracaoSenhaObrigatoria(false);
+        when(empresaRepository.findById(3L)).thenReturn(java.util.Optional.of(empresa));
+
+        assertThat(empresaService.obterPorId(3L).contaPorAtivar()).isFalse();
+    }
+
+    @Test
+    void pendenteNaoFicaPorAtivar() {
+        empresa.setEstadoAprovacao(EstadoAprovacaoEmpresa.PENDENTE);
+        empresa.setUsuarioResponsavel(null);
+        when(empresaRepository.findById(3L)).thenReturn(java.util.Optional.of(empresa));
+
+        assertThat(empresaService.obterPorId(3L).contaPorAtivar()).isFalse();
+    }
+
+    @Test
+    void conviteExpiraEmVemDoConvite() {
+        responsavel.setAlteracaoSenhaObrigatoria(true);
+        when(empresaRepository.findById(3L)).thenReturn(java.util.Optional.of(empresa));
+        when(conviteEmpresaRepository.findByEmpresa_Id(3L)).thenReturn(java.util.Optional.of(convite("2026-11-06T10:00:00Z")));
+
+        assertThat(empresaService.obterPorId(3L).conviteExpiraEm()).isEqualTo(java.time.Instant.parse("2026-11-06T10:00:00Z"));
+    }
+
+    @Test
+    void listaUsaUmaConsultaDeConvites() {
+        Empresa outra = new Empresa();
+        outra.setId(4L);
+        outra.setNome("Empresa Y");
+        outra.setEstadoAprovacao(EstadoAprovacaoEmpresa.APROVADA);
+        when(empresaRepository.findByEstadoAprovacao(EstadoAprovacaoEmpresa.APROVADA, org.springframework.data.domain.PageRequest.of(0, 20)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(empresa, outra)));
+        when(conviteEmpresaRepository.findByEmpresa_IdIn(List.of(3L, 4L))).thenReturn(List.of(convite("2026-11-06T10:00:00Z")));
+
+        var pagina = empresaService.listarPorEstado(EstadoAprovacaoEmpresa.APROVADA, org.springframework.data.domain.PageRequest.of(0, 20));
+
+        verify(conviteEmpresaRepository, times(1)).findByEmpresa_IdIn(List.of(3L, 4L));
+        verify(conviteEmpresaRepository, never()).findByEmpresa_Id(org.mockito.ArgumentMatchers.anyLong());
+        assertThat(pagina.getContent().get(0).conviteExpiraEm()).isEqualTo(java.time.Instant.parse("2026-11-06T10:00:00Z"));
+        assertThat(pagina.getContent().get(1).conviteExpiraEm()).isNull();
+    }
 }

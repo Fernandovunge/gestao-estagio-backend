@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -20,4 +21,8 @@ public interface ConviteEmpresaRepository extends JpaRepository<ConviteEmpresa, 
     @Modifying(flushAutomatically = true)
     @Query("delete from ConviteEmpresa c where c.empresa.id = :empresaId")
     void deleteByEmpresaId(@Param("empresaId") Long empresaId);
+
+    Optional<ConviteEmpresa> findByEmpresa_Id(Long empresaId);
+
+    List<ConviteEmpresa> findByEmpresa_IdIn(java.util.Collection<Long> empresaIds);
 }
