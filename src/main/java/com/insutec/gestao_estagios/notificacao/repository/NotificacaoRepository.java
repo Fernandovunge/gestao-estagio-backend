@@ -40,6 +40,17 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             """)
     List<Notificacao> pendentesDeEmail(@Param("agora") Instant agora, Pageable pageable);
 
+    /** Só os campos do email: não toca em lida_em (o utilizador pode ler o aviso durante o envio). */
+    @Transactional
+    @Modifying
+    @Query("""
+            update Notificacao n
+            set n.emailEstado = :estado, n.emailTentativas = :tentativas, n.emailProximaTentativa = :proxima
+            where n.id = :id
+            """)
+    int registarEmail(@Param("id") Long id, @Param("estado") com.insutec.gestao_estagios.notificacao.entity.EstadoEmail estado,
+                      @Param("tentativas") short tentativas, @Param("proxima") Instant proxima);
+
     @Transactional
     @Modifying
     @Query("""

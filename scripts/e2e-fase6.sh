@@ -63,7 +63,7 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
 # Email desligado; a fila de email e as transições correm de poucos em poucos segundos.
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
-  --app.seguranca.limite-ip-por-minuto=1000 --app.email.intervalo-ms=2000 \
+  --app.seguranca.limite-ip-por-minuto=1000 --app.email.intervalo-ms=2000 --app.email.atraso-inicial-ms=1000 \
   "--app.estagios.transicoes-cron=*/5 * * * * *" >"$LOG" 2>&1 &
 PID=$!
 for _ in $(seq 1 60); do

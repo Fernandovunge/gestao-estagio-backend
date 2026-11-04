@@ -35,6 +35,7 @@ class FilaEmailJobTest {
 
     private Notificacao pendente(int tentativas) {
         Notificacao n = new Notificacao();
+        n.setId(1L);
         n.setEmailEstado(EstadoEmail.PENDENTE);
         n.setEmailTentativas((short) tentativas);
         n.setEmailProximaTentativa(AGORA);
@@ -49,9 +50,7 @@ class FilaEmailJobTest {
 
         job.processar();
 
-        assertThat(n.getEmailEstado()).isEqualTo(EstadoEmail.ENVIADO);
-        assertThat(n.getEmailProximaTentativa()).isNull();
-        verify(repositorio).save(n);
+        verify(repositorio).registarEmail(1L, EstadoEmail.ENVIADO, (short) 0, null);
     }
 
     @Test
@@ -60,9 +59,7 @@ class FilaEmailJobTest {
 
         job.processar();
 
-        assertThat(n.getEmailEstado()).isEqualTo(EstadoEmail.PENDENTE);
-        assertThat(n.getEmailTentativas()).isEqualTo((short) 1);
-        assertThat(n.getEmailProximaTentativa()).isEqualTo(AGORA.plus(Duration.ofMinutes(1)));
+        verify(repositorio).registarEmail(1L, EstadoEmail.PENDENTE, (short) 1, AGORA.plus(Duration.ofMinutes(1)));
     }
 
     @Test
@@ -71,8 +68,7 @@ class FilaEmailJobTest {
 
         job.processar();
 
-        assertThat(n.getEmailTentativas()).isEqualTo((short) 2);
-        assertThat(n.getEmailProximaTentativa()).isEqualTo(AGORA.plus(Duration.ofMinutes(5)));
+        verify(repositorio).registarEmail(1L, EstadoEmail.PENDENTE, (short) 2, AGORA.plus(Duration.ofMinutes(5)));
     }
 
     @Test
@@ -81,9 +77,7 @@ class FilaEmailJobTest {
 
         job.processar();
 
-        assertThat(n.getEmailEstado()).isEqualTo(EstadoEmail.FALHOU);
-        assertThat(n.getEmailTentativas()).isEqualTo((short) 3);
-        assertThat(n.getEmailProximaTentativa()).isNull();
+        verify(repositorio).registarEmail(1L, EstadoEmail.FALHOU, (short) 3, null);
     }
 
     @Test
@@ -93,6 +87,17 @@ class FilaEmailJobTest {
         job.processar();
 
         verify(repositorio).pendentesDeEmail(eq(AGORA), argThat(p -> p.getPageSize() == 20));
+    }
+
+    @Test
+    void naoGravaOAvisoInteiro() {
+        pendente(0);
+        when(envio.enviar(any())).thenReturn(true);
+
+        job.processar();
+
+        // Gravar a entidade inteira desfaria uma leitura feita durante o envio (lida_em voltava a NULL).
+        verify(repositorio, never()).save(any());
     }
 
     @Test
@@ -108,8 +113,10 @@ class FilaEmailJobTest {
     @Test
     void erroAMontarUmEmailNaoParaOsOutros() {
         Notificacao a = new Notificacao();
+        a.setId(1L);
         a.setEmailEstado(EstadoEmail.PENDENTE);
         Notificacao b = new Notificacao();
+        b.setId(2L);
         b.setEmailEstado(EstadoEmail.PENDENTE);
         when(repositorio.pendentesDeEmail(eq(AGORA), any())).thenReturn(List.of(a, b));
         when(modelo.aviso(a)).thenThrow(new IllegalStateException("sem destinatário"));
@@ -118,7 +125,7 @@ class FilaEmailJobTest {
 
         job.processar();
 
-        assertThat(a.getEmailTentativas()).isEqualTo((short) 1);
-        assertThat(b.getEmailEstado()).isEqualTo(EstadoEmail.ENVIADO);
+        verify(repositorio).registarEmail(eq(1L), eq(EstadoEmail.PENDENTE), eq((short) 1), any());
+        verify(repositorio).registarEmail(2L, EstadoEmail.ENVIADO, (short) 0, null);
     }
 }

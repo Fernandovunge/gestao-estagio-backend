@@ -31,8 +31,11 @@ public class EntregaCredenciais {
     }
 
     public boolean senhaReposta(Long usuarioId, String senha) {
+        if (senha == null) {
+            return false;
+        }
         return usuarios.findById(usuarioId)
-                .map(u -> senha(u.getEmail(), u.getNomeCompleto(), senha))
+                .map(u -> envio.enviar(modelo.senhaReposta(u.getEmail(), u.getNomeCompleto(), senha)))
                 .orElse(false);
     }
 

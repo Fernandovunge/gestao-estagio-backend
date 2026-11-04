@@ -38,7 +38,8 @@ public class FilaEmailJob {
         this.relogio = relogio;
     }
 
-    @Scheduled(fixedDelayString = "${app.email.intervalo-ms:30000}")
+    @Scheduled(fixedDelayString = "${app.email.intervalo-ms:30000}",
+            initialDelayString = "${app.email.atraso-inicial-ms:30000}")
     public void processar() {
         if (!envio.ligado()) {
             repositorio.descartarPendentes();
@@ -54,23 +55,21 @@ public class FilaEmailJob {
                 enviado = false;
             }
             registar(n, enviado, agora);
-            repositorio.save(n);
         }
     }
 
-    private static void registar(Notificacao n, boolean enviado, Instant agora) {
+    /** Atualiza só os campos do email, para não desfazer uma leitura feita entretanto. */
+    private void registar(Notificacao n, boolean enviado, Instant agora) {
         if (enviado) {
-            n.setEmailEstado(EstadoEmail.ENVIADO);
-            n.setEmailProximaTentativa(null);
+            repositorio.registarEmail(n.getId(), EstadoEmail.ENVIADO, n.getEmailTentativas(), null);
             return;
         }
-        int tentativas = n.getEmailTentativas() + 1;
-        n.setEmailTentativas((short) tentativas);
+        short tentativas = (short) (n.getEmailTentativas() + 1);
         if (tentativas > ESPERAS.size()) {
-            n.setEmailEstado(EstadoEmail.FALHOU);
-            n.setEmailProximaTentativa(null);
+            repositorio.registarEmail(n.getId(), EstadoEmail.FALHOU, tentativas, null);
         } else {
-            n.setEmailProximaTentativa(agora.plus(ESPERAS.get(tentativas - 1)));
+            repositorio.registarEmail(n.getId(), EstadoEmail.PENDENTE, tentativas,
+                    agora.plus(ESPERAS.get(tentativas - 1)));
         }
     }
 }

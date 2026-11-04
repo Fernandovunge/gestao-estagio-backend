@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.notificacao.ouvintes;
 
+import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao;
 import com.insutec.gestao_estagios.estagios.eventos.EstagioRegistado;
@@ -114,14 +115,15 @@ public class AvisosEstagio extends OuvinteAvisos {
             case PEDIDO_INTERRUPCAO -> coordenacao(e).stream().map(u -> Aviso.de(u.getId(), INTERRUPCAO_PEDIDA,
                     "Pedido de interrupção", "Pedido de interrupção do estágio de " + nome + ".",
                     LINK_COORDENACAO, ref)).toList();
-            case PEDIDO_RECUSADO -> semNulos(List.of(Aviso.de(quemPediu(e), INTERRUPCAO_RESPONDIDA,
+            case PEDIDO_RECUSADO -> semNulos(List.of(Aviso.de(quemPediu(e, EstadoPedido.RECUSADO), INTERRUPCAO_RESPONDIDA,
                     "Pedido de interrupção recusado",
                     "O pedido de interrupção do estágio de " + nome + " foi recusado.", null, ref)));
             case INTERROMPIDO -> {
                 List<Aviso> a = new ArrayList<>();
                 a.add(Aviso.de(estudante, ESTAGIO_INTERROMPIDO, "Estágio interrompido",
                         "O seu estágio na " + empresa + " foi interrompido.", LINK_ESTUDANTE, ref));
-                Long pediu = quemPediu(e);
+                // Só há pedido ACEITE quando a interrupção veio dele (depois de interrompido nada mais se aceita).
+                Long pediu = quemPediu(e, EstadoPedido.ACEITE);
                 if (pediu != null && !Objects.equals(pediu, estudante)) {
                     a.add(Aviso.de(pediu, INTERRUPCAO_RESPONDIDA, "Pedido de interrupção aceite",
                             "O pedido de interrupção do estágio de " + nome + " foi aceite.", null, ref));
@@ -142,10 +144,13 @@ public class AvisosEstagio extends OuvinteAvisos {
         };
     }
 
-    /** Quem fez o pedido de interrupção mais recente deste estágio. */
-    private Long quemPediu(Estagio e) {
-        List<PedidoInterrupcao> doEstagio = pedidos.findByEstagio_IdOrderByCriadoEmDesc(e.getId());
-        return doEstagio.isEmpty() ? null : id(doEstagio.getFirst().getPedidoPor());
+    /** Quem fez o pedido de interrupção mais recente deste estágio com o estado dado (ou null). */
+    private Long quemPediu(Estagio e, EstadoPedido estado) {
+        return pedidos.findByEstagio_IdOrderByCriadoEmDesc(e.getId()).stream()
+                .filter(p -> p.getEstado() == estado)
+                .findFirst()
+                .map(p -> id(p.getPedidoPor()))
+                .orElse(null);
     }
 
     private List<Usuario> coordenacao(Estagio e) {

@@ -127,16 +127,36 @@ class AvisosEstagioTest {
         assertThat(a.getFirst().link()).isEqualTo("/coordenacao");
     }
 
-    private PedidoInterrupcao pedidoDe(long usuarioId, String papel) {
+    private static PedidoInterrupcao pedido(long usuarioId, String papel, EstadoPedido estado) {
         PedidoInterrupcao p = new PedidoInterrupcao();
         p.setPedidoPor(usuario(usuarioId, "p@x.ao", papel));
-        when(pedidos.findByEstagio_IdOrderByCriadoEmDesc(1L)).thenReturn(List.of(p));
+        p.setEstado(estado);
         return p;
+    }
+
+    private void pedidos(PedidoInterrupcao... maisRecentesPrimeiro) {
+        when(pedidos.findByEstagio_IdOrderByCriadoEmDesc(1L)).thenReturn(List.of(maisRecentesPrimeiro));
+    }
+
+    @Test
+    void interrupcaoDiretaNaoDizQueUmPedidoRecusadoFoiAceite() {
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
+
+        assertThat(doEstagio(EventoEstagio.INTERROMPIDO, 60L, "Decisão da coordenação"))
+                .extracting(Aviso::destinatarioId).containsExactly(10L);
+    }
+
+    @Test
+    void recusaVaiParaQuemFezOPedidoRecusado() {
+        pedidos(pedido(30, "ORIENTADOR", EstadoPedido.ABERTO), pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
+
+        assertThat(doEstagio(EventoEstagio.PEDIDO_RECUSADO, 60L, "Não")).extracting(Aviso::destinatarioId)
+                .containsExactly(20L);
     }
 
     @Test
     void pedidoRecusadoAvisaQuemPediu() {
-        pedidoDe(20, "SUPERVISOR");
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.RECUSADO));
 
         assertThat(doEstagio(EventoEstagio.PEDIDO_RECUSADO, 60L, "Não")).singleElement().satisfies(x -> {
             assertThat(x.destinatarioId()).isEqualTo(20L);
@@ -147,7 +167,7 @@ class AvisosEstagioTest {
 
     @Test
     void interrompidoAvisaEstudanteEQuemPediu() {
-        pedidoDe(20, "SUPERVISOR");
+        pedidos(pedido(20, "SUPERVISOR", EstadoPedido.ACEITE));
 
         List<Aviso> a = doEstagio(EventoEstagio.INTERROMPIDO, 60L, "Mudou de cidade");
 
@@ -160,7 +180,7 @@ class AvisosEstagioTest {
 
     @Test
     void interrompidoPorPedidoDoEstudanteNaoDuplica() {
-        pedidoDe(10, "ESTUDANTE");
+        pedidos(pedido(10, "ESTUDANTE", EstadoPedido.ACEITE));
 
         assertThat(doEstagio(EventoEstagio.INTERROMPIDO, 60L, "x")).extracting(Aviso::destinatarioId)
                 .containsExactly(10L);

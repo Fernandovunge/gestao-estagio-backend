@@ -63,4 +63,13 @@ class ModeloEmailTest {
         assertThat(e.texto()).contains("http://localhost:4200/ativar-conta?token=abc").contains("06/11/2026 10:00");
         assertThat(e.html()).contains("Empresa X");
     }
+
+    @Test
+    void senhaRepostaNaoDizQueAContaENova() {
+        Email e = modelo.senhaReposta("sup@x.ao", "Carlos", "Nova#123abc");
+
+        assertThat(e.assunto()).isEqualTo("Nova senha temporária");
+        assertThat(e.texto()).contains("Nova#123abc").contains("foi reposta").doesNotContain("está pronta");
+        assertThat(e.html()).contains("Nova#123abc").contains("http://localhost:4200/login");
+    }
 }

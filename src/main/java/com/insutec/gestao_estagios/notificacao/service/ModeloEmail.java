@@ -44,6 +44,19 @@ public class ModeloEmail {
                 html("A sua conta está pronta", corpo, "Entrar", login));
     }
 
+    public Email senhaReposta(String para, String nome, String senha) {
+        String login = urlFrontend + "/login";
+        String texto = "Olá " + nome + ",\n\nA sua senha na Gestão de Estágios do INSUTEC foi reposta.\n"
+                + "Nova senha temporária: " + senha + "\n\n"
+                + "A senha anterior deixou de funcionar. No próximo acesso vai ter de escolher uma senha nova.\n"
+                + "Entrar: " + login + "\n\n" + SISTEMA;
+        String corpo = "<p>Olá " + e(nome) + ",</p>"
+                + "<p>A sua senha na Gestão de Estágios do INSUTEC foi reposta.</p>"
+                + "<p>Nova senha temporária: <strong>" + e(senha) + "</strong></p>"
+                + "<p>A senha anterior deixou de funcionar. No próximo acesso vai ter de escolher uma senha nova.</p>";
+        return new Email(para, "Nova senha temporária", texto, html("A sua senha foi reposta", corpo, "Entrar", login));
+    }
+
     public Email conviteEmpresa(String para, String nomeEmpresa, String link, Instant expiraEm) {
         String validade = DATA_HORA.format(expiraEm);
         String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"

@@ -51,7 +51,7 @@ class EntregaCredenciaisTest {
         when(envio.enviar(any())).thenReturn(true);
 
         assertThat(entrega.senhaReposta(7L, "Nova#1")).isTrue();
-        verify(envio).enviar(argThat(e -> e.para().equals("sup@x.ao")));
+        verify(envio).enviar(argThat(e -> e.para().equals("sup@x.ao") && e.assunto().equals("Nova senha temporária")));
     }
 
     @Test

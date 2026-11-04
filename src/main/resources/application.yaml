@@ -32,6 +32,13 @@ spring:
     validate-on-migrate: true
     baseline-on-migrate: true
 
+  # Várias threads para as tarefas agendadas: uma ronda de email lenta não atrasa o ping do SSE,
+  # a expiração das ofertas nem as transições dos estágios.
+  task:
+    scheduling:
+      pool:
+        size: 4
+
   # Fase 6: email por SMTP (Gmail com senha de aplicação). Sem MAIL_HOST o email fica desligado.
   mail:
     host: ${MAIL_HOST:}
