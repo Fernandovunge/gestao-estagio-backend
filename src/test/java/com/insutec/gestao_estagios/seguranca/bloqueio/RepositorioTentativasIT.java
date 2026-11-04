@@ -24,6 +24,7 @@ class RepositorioTentativasIT {
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private SituacaoAcessoContas situacao;
+    @Autowired private ProtecaoLogin protecao;
 
     private Long conta;
 
@@ -78,5 +79,45 @@ class RepositorioTentativasIT {
                 conta, EMAIL);
 
         assertThat(situacao.ultimosAcessos(List.of(conta))).containsEntry(conta, depois);
+    }
+
+    private BloqueioAtivo doTeste() {
+        return protecao.bloqueiosEmCurso().stream()
+                .filter(b -> b.identificador().equals(EMAIL) || b.identificador().equals(NUMERO.toLowerCase()))
+                .findFirst().orElse(null);
+    }
+
+    @Test
+    void emCursoSoOsAtivos() {
+        bloquear(EMAIL, Instant.now().minus(1, ChronoUnit.MINUTES));
+        assertThat(doTeste()).isNull();
+
+        jdbc.update("delete from tentativa_login where identificador = ?", EMAIL);
+        bloquear(EMAIL, Instant.now().plus(10, ChronoUnit.MINUTES));
+        assertThat(doTeste()).isNotNull();
+    }
+
+    @Test
+    void emCursoResolveContaPeloNumeroETrazOUltimoIp() {
+        bloquear(NUMERO.toLowerCase(), Instant.now().plus(10, ChronoUnit.MINUTES));
+        jdbc.update("insert into registo_acesso (usuario_id, identificador, evento, ip, navegador, criado_em) values (?, ?, 'LOGIN_SENHA_ERRADA', '10.0.0.1', 'antigo', now() - interval '5 minutes')",
+                conta, NUMERO.toLowerCase());
+        jdbc.update("insert into registo_acesso (usuario_id, identificador, evento, ip, navegador, criado_em) values (?, ?, 'BLOQUEIO_ATIVADO', '10.0.0.7', 'Firefox', now())",
+                conta, NUMERO.toLowerCase());
+
+        BloqueioAtivo b = doTeste();
+
+        assertThat(b.usuarioId()).isEqualTo(conta);
+        assertThat(b.nomeUsuario()).isEqualTo("Estudante IT");
+        assertThat(b.ultimoIp()).isEqualTo("10.0.0.7");
+        assertThat(b.navegador()).isEqualTo("Firefox");
+        assertThat(b.falhas()).isEqualTo(5); // o bloqueio recomeça a contagem: mostra o limite configurado
+    }
+
+    @Test
+    void emCursoResolveContaPeloEmail() {
+        bloquear(EMAIL, Instant.now().plus(10, ChronoUnit.MINUTES));
+
+        assertThat(doTeste().usuarioId()).isEqualTo(conta);
     }
 }

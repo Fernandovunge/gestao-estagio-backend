@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.seguranca.acessos;
 
+import com.insutec.gestao_estagios.seguranca.bloqueio.BloqueioAtivo;
+import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -17,9 +21,18 @@ import java.time.OffsetDateTime;
 public class SegurancaController {
 
     private final RegistoAcessosService registoAcessos;
+    private final ProtecaoLogin protecaoLogin;
 
-    public SegurancaController(RegistoAcessosService registoAcessos) {
+    public SegurancaController(RegistoAcessosService registoAcessos, ProtecaoLogin protecaoLogin) {
         this.registoAcessos = registoAcessos;
+        this.protecaoLogin = protecaoLogin;
+    }
+
+    /** Bloqueios por falhas de login em curso, os que terminam mais tarde primeiro. */
+    @GetMapping("/bloqueios")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<BloqueioAtivo> bloqueios() {
+        return protecaoLogin.bloqueiosEmCurso();
     }
 
     @GetMapping("/acessos")

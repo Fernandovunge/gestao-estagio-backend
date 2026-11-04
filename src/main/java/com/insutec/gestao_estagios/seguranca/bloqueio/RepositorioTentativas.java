@@ -106,4 +106,25 @@ public class RepositorioTentativas {
                 parametros.toArray());
         return resultado;
     }
+
+    /** Bloqueios em curso, com a conta (pelo email ou pelo nº de estudante) e o último acesso registado. */
+    public List<BloqueioAtivo> emCurso(Instant agora) {
+        return jdbc.query("""
+                select t.identificador, coalesce(u.id, e.usuario_id) as usuario_id,
+                       coalesce(u.nome_completo, ue.nome_completo) as nome, t.falhas, t.bloqueado_ate,
+                       r.ip, r.navegador
+                from tentativa_login t
+                left join usuario u on lower(u.email) = t.identificador
+                left join estudante e on lower(e.numero_estudante) = t.identificador
+                left join usuario ue on ue.id = e.usuario_id
+                left join lateral (select ra.ip, ra.navegador from registo_acesso ra
+                                   where lower(ra.identificador) = t.identificador
+                                   order by ra.criado_em desc limit 1) r on true
+                where t.bloqueado_ate > ?
+                order by t.bloqueado_ate desc
+                """,
+                (rs, n) -> new BloqueioAtivo(rs.getString(1), (Long) rs.getObject(2), rs.getString(3), rs.getInt(4),
+                        rs.getTimestamp(5).toInstant(), rs.getString(6), rs.getString(7)),
+                Timestamp.from(agora));
+    }
 }
