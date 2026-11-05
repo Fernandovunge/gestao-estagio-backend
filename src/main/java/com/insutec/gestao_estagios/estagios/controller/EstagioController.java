@@ -6,6 +6,9 @@ import com.insutec.gestao_estagios.estagios.service.AcompanhamentoService;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.FiltroEstagios;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest;
+import com.insutec.gestao_estagios.estagios.service.LoteService;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
@@ -43,15 +46,17 @@ public class EstagioController {
     private final InterrupcaoService interrupcao;
     private final ResumoService resumoService;
     private final AcompanhamentoService acompanhamento;
+    private final LoteService lote;
 
     public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService,
                              InterrupcaoService interrupcao, ResumoService resumoService,
-                             AcompanhamentoService acompanhamento) {
+                             AcompanhamentoService acompanhamento, LoteService lote) {
         this.consulta = consulta;
         this.estagioService = estagioService;
         this.interrupcao = interrupcao;
         this.resumoService = resumoService;
         this.acompanhamento = acompanhamento;
+        this.lote = lote;
     }
 
     @GetMapping("/{id}/resumo")
@@ -133,13 +138,26 @@ public class EstagioController {
         return estagioService.atribuirOrientador(id, pedido, autor);
     }
 
+    /** Coordenação: o mesmo orientador para vários estágios (tudo ou nada). */
+    @PatchMapping("/orientador-lote")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public List<EstagioResponse> atribuirOrientadorAVarios(@Valid @RequestBody OrientadorLoteRequest pedido, Authentication autor) {
+        return lote.orientador(pedido, autor);
+    }
+
     @GetMapping
     @PreAuthorize(TODOS)
     public Page<EstagioResponse> listar(@RequestParam(required = false) EstadoEstagio estado,
                                         @RequestParam(defaultValue = "false") boolean atrasado,
+                                        @RequestParam(defaultValue = "false") boolean semOrientador,
+                                        @RequestParam(defaultValue = "false") boolean interrupcaoPedida,
+                                        @RequestParam(required = false) String termo,
+                                        @RequestParam(required = false) Long cursoId,
+                                        @RequestParam(required = false) Long orientadorId,
                                         @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                         Authentication autor) {
-        return consulta.listar(autor, estado, atrasado, pageable);
+        return consulta.listar(autor,
+                new FiltroEstagios(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId), pageable);
     }
 
     /** Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel). */

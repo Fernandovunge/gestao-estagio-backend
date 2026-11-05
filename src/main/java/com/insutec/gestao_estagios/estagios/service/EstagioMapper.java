@@ -21,6 +21,7 @@ public final class EstagioMapper {
                 e.getEstado(),
                 Ref.de(e.getEstudante().getUsuario()),
                 e.getEstudante().getNumeroEstudante(),
+                e.getEstudante().getCurso() == null ? null : e.getEstudante().getCurso().getNome(),
                 e.getVaga() == null ? null : new Ref(e.getVaga().getId(), e.getVaga().getTitulo()),
                 new Ref(e.getEmpresa().getId(), e.getEmpresa().getNome()),
                 e.getSupervisor() == null ? null : Ref.de(e.getSupervisor().getUsuario()),

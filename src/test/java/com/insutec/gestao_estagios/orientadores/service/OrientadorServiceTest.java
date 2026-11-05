@@ -40,6 +40,7 @@ class OrientadorServiceTest {
     @Mock private OrientadorRepository orientadorRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
+    @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
     @InjectMocks private OrientadorService orientadorService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -113,5 +114,23 @@ class OrientadorServiceTest {
         Page<OrientadorResponse> resposta = orientadorService.listar(" doc ", pagina, coordenacao);
 
         assertThat(resposta.getContent()).extracting(OrientadorResponse::id).containsExactly(20L);
+    }
+
+    @Test
+    void listarTrazEstagiosAtivosComUmaContagem() {
+        Pageable pagina = PageRequest.of(0, 10);
+        Orientador a = new Orientador();
+        a.setId(20L);
+        a.setUsuario(usuario(20, "a@insutec.ao", "ORIENTADOR"));
+        Orientador b = new Orientador();
+        b.setId(21L);
+        b.setUsuario(usuario(21, "b@insutec.ao", "ORIENTADOR"));
+        when(orientadorRepository.pesquisar(1L, "", pagina)).thenReturn(new PageImpl<>(List.of(a, b)));
+        when(estagioRepository.contarAtivosPorOrientador(List.of(20L, 21L))).thenReturn(List.<Object[]>of(new Object[]{20L, 2L}));
+
+        Page<OrientadorResponse> r = orientadorService.listar(null, pagina, coordenacao);
+
+        assertThat(r.getContent()).extracting(OrientadorResponse::estagiosAtivos).containsExactly(2L, 0L);
+        org.mockito.Mockito.verify(estagioRepository, org.mockito.Mockito.times(1)).contarAtivosPorOrientador(org.mockito.ArgumentMatchers.anyCollection());
     }
 }

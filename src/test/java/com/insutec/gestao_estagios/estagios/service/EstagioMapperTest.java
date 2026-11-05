@@ -22,4 +22,15 @@ class EstagioMapperTest {
         assertThat(r.acompanhamento()).isEqualTo("MONDAY,WEDNESDAY 17:00-18:00");
         assertThat(r.empresa().nome()).isEqualTo("Empresa 3");
     }
+
+    @Test
+    void trazONomeDoCursoDoEstudante() {
+        var e = estagioExterno(2);
+        var curso = new com.insutec.gestao_estagios.cursos.entity.Curso();
+        curso.setNome("Engenharia Informática");
+        e.getEstudante().setCurso(curso);
+        assertThat(EstagioMapper.paraResponse(e, List.of(), false, false, true).cursoNome()).isEqualTo("Engenharia Informática");
+        e.getEstudante().setCurso(null);
+        assertThat(EstagioMapper.paraResponse(e, List.of(), false, false, true).cursoNome()).isNull();
+    }
 }

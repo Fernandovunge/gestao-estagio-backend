@@ -45,7 +45,17 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
               and (:estado is null or e.estado = :estado)
               and (:atrasado = false or (e.estado = com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO
                                          and e.dataInicio < :hoje))
+              and (:semOrientador = false or (e.orientador is null
+                   and e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
+                                    com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO)))
+              and (:interrupcaoPedida = false or exists (
+                   select p from PedidoInterrupcao p where p.estagio = e
+                     and p.estado = com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
+              and (:termo is null or lower(e.estudante.usuario.nomeCompleto) like :termo
+                   or lower(e.estudante.numeroEstudante) like :termo)
+              and (:cursoId is null or e.estudante.curso.id = :cursoId)
             """)
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "orientador.usuario", "supervisor.usuario"})
     Page<Estagio> pesquisar(@Param("estudanteId") Long estudanteId,
                             @Param("empresaId") Long empresaId,
                             @Param("supervisorId") Long supervisorId,
@@ -54,6 +64,10 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("estado") EstadoEstagio estado,
                             @Param("atrasado") boolean atrasado,
                             @Param("hoje") LocalDate hoje,
+                            @Param("semOrientador") boolean semOrientador,
+                            @Param("interrupcaoPedida") boolean interrupcaoPedida,
+                            @Param("termo") String termo,
+                            @Param("cursoId") Long cursoId,
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */
@@ -64,4 +78,14 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
     List<Estagio> findBySupervisor_IdOrderByDataInicio(Long supervisorId);
 
+
+    /** Quantos estágios em preparação ou em curso acompanha cada orientador: [orientadorId, total]. */
+    @Query("""
+            select e.orientador.id, count(e) from Estagio e
+            where e.orientador.id in :ids
+              and e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
+                               com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO)
+            group by e.orientador.id
+            """)
+    List<Object[]> contarAtivosPorOrientador(@Param("ids") java.util.Collection<Long> ids);
 }

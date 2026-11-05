@@ -25,6 +25,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 
+import java.util.List;
+
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
@@ -46,6 +48,7 @@ class InterrupcaoServiceTest {
     @Mock private HistoricoEstagios historico;
     @Mock private ConsultaEstagioService consulta;
     @Mock private UsuarioAtual usuarioAtual;
+    @Mock private com.insutec.gestao_estagios.identity.service.ContaService contaService;
 
     private InterrupcaoService servico;
     private Estagio estagio;
@@ -56,7 +59,7 @@ class InterrupcaoServiceTest {
 
     @BeforeEach
     void preparar() {
-        servico = new InterrupcaoService(acesso, pedidoRepository, historico, consulta, usuarioAtual,
+        servico = new InterrupcaoService(acesso, pedidoRepository, historico, consulta, usuarioAtual, contaService,
                 relogio("2026-11-10T10:00:00Z"));
         estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         lenient().when(acesso.daCoordenacao(1L, coord)).thenReturn(estagio);
@@ -182,5 +185,46 @@ class InterrupcaoServiceTest {
         Authentication sup = autenticacao(20, "SUPERVISOR");
         when(acesso.doEstudanteOuEmpresa(1L, sup)).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
         assertThatThrownBy(() -> servico.pedir(1L, MOTIVO, sup)).isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    // ---------- fila da coordenação ----------
+
+    private com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao pedidoDe(Estagio e, long id, String quando) {
+        var p = new com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao();
+        p.setId(id);
+        p.setEstagio(e);
+        p.setOrigem(com.insutec.gestao_estagios.estagios.entity.OrigemEstagio.EMPRESA);
+        p.setPedidoPor(e.getEstudante().getUsuario());
+        p.setMotivo("O estagiário deixou de comparecer.");
+        p.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO);
+        p.setCriadoEm(java.time.Instant.parse(quando));
+        return p;
+    }
+
+    @Test
+    void filaSoDaInstituicaoEPorOrdem() {
+        org.springframework.security.core.Authentication coord = autenticacao(50, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        Estagio e = estagioEmCurso(7, java.time.LocalDate.of(2027, 1, 4), java.time.LocalDate.of(2027, 4, 30));
+        when(pedidoRepository.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(
+                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId(), com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
+                .thenReturn(List.of(pedidoDe(e, 1, "2027-02-01T10:00:00Z"), pedidoDe(e, 2, "2027-02-02T10:00:00Z")));
+
+        var fila = servico.fila(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO, coord);
+
+        assertThat(fila).extracting(x -> x.id()).containsExactly(1L, 2L);
+        assertThat(fila.get(0).estagioId()).isEqualTo(7L);
+        assertThat(fila.get(0).numeroEstudante()).isEqualTo(e.getEstudante().getNumeroEstudante());
+        assertThat(fila.get(0).empresa().nome()).isEqualTo(e.getEmpresa().getNome());
+        assertThat(fila.get(0).origem()).isEqualTo(com.insutec.gestao_estagios.estagios.entity.OrigemEstagio.EMPRESA);
+    }
+
+    @Test
+    void filaSemEstadoTrazTodos() {
+        org.springframework.security.core.Authentication coord = autenticacao(50, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        when(pedidoRepository.findByEstagio_Estudante_Instituicao_IdOrderByCriadoEm(
+                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId())).thenReturn(List.of());
+        assertThat(servico.fila(null, coord)).isEmpty();
     }
 }

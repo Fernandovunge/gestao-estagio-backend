@@ -52,7 +52,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 
 | Verbo | Rota | Acesso |
 |---|---|---|
-| GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
+| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
 | GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
@@ -65,8 +65,10 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PUT | `/api/registos/{id}/saida` | ESTUDANTE (saída esquecida) |
 | POST | `/api/registos/{id}/falta` | SUPERVISOR |
 | PATCH | `/api/estagios/{id}/orientador` | INSTITUICAO |
+| PATCH | `/api/estagios/orientador-lote` | INSTITUICAO (o mesmo orientador para vários; tudo ou nada) |
 | POST | `/api/estagios/{id}/interromper` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/pedidos-interrupcao` | ESTUDANTE, EMPRESA · todos |
+| GET | `/api/pedidos-interrupcao?estado=` | INSTITUICAO (fila da instituição) |
 | POST | `/api/pedidos-interrupcao/{id}/aceitar` · `/recusar` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/registos` | ESTUDANTE · todos (`?de=&ate=&estado=`) |
 | PUT | `/api/registos/{id}` | ESTUDANTE |
@@ -86,6 +88,20 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 
 ---
 
+## Lista — `GET /api/estagios`
+
+Página de estágios, cada um no formato do detalhe. O âmbito vem do papel de quem pede (o estudante vê o seu, a empresa os da empresa, a coordenação os da instituição, etc.).
+
+| Parâmetro | Quem | Efeito |
+|---|---|---|
+| `estado`, `atrasado` | Todos | Por estado; `atrasado=true`: em preparação com a data de início já passada |
+| `semOrientador=true` | Coordenação, ADMIN | Em preparação ou em curso sem orientador |
+| `interrupcaoPedida=true` | Coordenação, ADMIN | Com um pedido de interrupção aberto |
+| `termo` | Coordenação, ADMIN | Nome ou número do estudante (contém, sem distinguir maiúsculas) |
+| `cursoId`, `orientadorId` | Coordenação, ADMIN | Do curso; acompanhados por esse orientador |
+
+Nos outros papéis os filtros da coordenação são ignorados: não alargam o que cada um pode ver.
+
 ## Estágio
 
 ### `GET /api/estagios/{id}` — Detalhe
@@ -93,7 +109,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 ```json
 {
   "id": 3, "estado": "EM_PREPARACAO",
-  "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
+  "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01", "cursoNome": "Engenharia Informática",
   "vaga": { "id": 5, "nome": "Backend Java" }, "empresa": { "id": 2, "nome": "Tech Angola" },
   "supervisor": { "id": 12, "nome": "Carlos Supervisor" }, "orientador": null,
   "dataInicio": "2026-11-02", "dataFim": "2027-01-29", "inicioEfetivo": null,
@@ -160,6 +176,10 @@ Só em `EM_PREPARACAO`; pode repetir-se.
 
 Fora do estado certo a resposta é 422 `Esta alteração não é possível no estado atual do estágio.` Cada alteração fica no histórico (`GET /{id}/historico`), com evento, origem, autor e detalhe (por exemplo `"Ana → Carlos"`).
 
+### Orientador para vários — `PATCH /api/estagios/orientador-lote` (coordenação)
+
+`{ "estagioIds": [3, 4, 7], "orientadorId": 5 }` — de 1 a 50 estágios, processados por ordem crescente, com as regras da atribuição individual. **Tudo ou nada:** se algum falhar, nada muda e o 422 traz uma linha por estudante (`"Ana Silva: …"`; fora do alcance, `"Estágio 7: Estágio não encontrado."`). Responde 200 com os estágios atualizados.
+
 ### Interrupção
 
 - **`POST /{id}/interromper`** (coordenação), com `{ "motivo": "…10 a 1000 caracteres…" }`.
@@ -173,6 +193,8 @@ Fora do estado certo a resposta é 422 `Esta alteração não é possível no es
   - 422 `O estágio já terminou.`
   - 422 `Este pedido já foi respondido.`
   - 404 `Pedido não encontrado.`
+
+- **`GET /api/pedidos-interrupcao?estado=ABERTO`** (coordenação): a fila dos pedidos dos estudantes da instituição, do mais antigo para o mais recente (sem `estado`, todos). Cada item: `id`, `estagioId`, `estudante {id, nome}`, `numeroEstudante`, `empresa {id, nome}`, `origem` (`ESTUDANTE`/`EMPRESA`), `pedidoPor {id, nome}`, `motivo`, `criadoEm`.
 
 **Depois de uma interrupção o estudante pode voltar a candidatar-se** a outras vagas. A candidatura de origem continua `CONFIRMADA` e o lugar na vaga continua ocupado.
 

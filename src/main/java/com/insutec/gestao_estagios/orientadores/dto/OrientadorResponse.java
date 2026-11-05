@@ -7,14 +7,21 @@ public record OrientadorResponse(
         String nomeCompleto,
         String email,
         String departamento,
-        boolean contaAtiva
+        boolean contaAtiva,
+        /** Estágios em preparação ou em curso que acompanha. */
+        long estagiosAtivos
 ) {
     public static OrientadorResponse de(Orientador orientador) {
+        return de(orientador, 0);
+    }
+
+    public static OrientadorResponse de(Orientador orientador, long estagiosAtivos) {
         return new OrientadorResponse(
                 orientador.getId(),
                 orientador.getUsuario().getNomeCompleto(),
                 orientador.getUsuario().getEmail(),
                 orientador.getDepartamento(),
-                Boolean.TRUE.equals(orientador.getUsuario().getContaAtiva()));
+                Boolean.TRUE.equals(orientador.getUsuario().getContaAtiva()),
+                estagiosAtivos);
     }
 }
