@@ -32,6 +32,7 @@ class ConsultasPainelTest {
             assertThat(consultas.candidaturasPorCurso(1L, de, ate)).isNotNull();
             assertThat(consultas.documentosPorEstado(1L, EstadoDocumento.PENDENTE)).isNotNegative();
             assertThat(consultas.estagiosSemOrientador(1L)).isNotNegative();
+            assertThat(consultas.pedidosInterrupcao(1L)).isNotNegative();
             assertThat(consultas.estudantesAtivosPorCurso(1L)).isNotNull();
             assertThat(consultas.aptosPorCurso(1L)).isNotNull();
             assertThat(consultas.estagiosPorCurso(1L, null, null)).isNotNull();

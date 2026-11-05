@@ -52,7 +52,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 
 | Verbo | Rota | Acesso |
 |---|---|---|
-| GET | `/api/estagios?estado=&atrasado=&page=&size=` | Todos (cada um vê os seus) |
+| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
 | GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
@@ -85,6 +85,20 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PUT · DELETE | `/api/observacoes/{id}` | O autor, nas primeiras 24 h |
 
 ---
+
+## Lista — `GET /api/estagios`
+
+Página de estágios, cada um no formato do detalhe. O âmbito vem do papel de quem pede (o estudante vê o seu, a empresa os da empresa, a coordenação os da instituição, etc.).
+
+| Parâmetro | Quem | Efeito |
+|---|---|---|
+| `estado`, `atrasado` | Todos | Por estado; `atrasado=true`: em preparação com a data de início já passada |
+| `semOrientador=true` | Coordenação, ADMIN | Em preparação ou em curso sem orientador |
+| `interrupcaoPedida=true` | Coordenação, ADMIN | Com um pedido de interrupção aberto |
+| `termo` | Coordenação, ADMIN | Nome ou número do estudante (contém, sem distinguir maiúsculas) |
+| `cursoId`, `orientadorId` | Coordenação, ADMIN | Do curso; acompanhados por esse orientador |
+
+Nos outros papéis os filtros da coordenação são ignorados: não alargam o que cada um pode ver.
 
 ## Estágio
 

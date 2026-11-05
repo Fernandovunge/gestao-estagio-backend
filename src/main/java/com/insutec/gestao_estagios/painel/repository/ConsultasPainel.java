@@ -90,6 +90,15 @@ public class ConsultasPainel {
                 .setParameter("i", instituicaoId).getSingleResult();
     }
 
+    /** Pedidos de interrupção por responder, dos estudantes da instituição. */
+    public long pedidosInterrupcao(Long instituicaoId) {
+        return em.createQuery("""
+                        select count(p) from PedidoInterrupcao p
+                        where p.estagio.estudante.instituicao.id = :i
+                          and p.estado = com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO""", Long.class)
+                .setParameter("i", instituicaoId).getSingleResult();
+    }
+
     public Map<Long, Long> estudantesAtivosPorCurso(Long instituicaoId) {
         return porCurso(em.createQuery("""
                         select e.curso.id, count(e) from Estudante e

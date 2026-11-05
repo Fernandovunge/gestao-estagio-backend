@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.estagios.service;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.FiltroEstagios;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
@@ -60,8 +61,7 @@ public class ConsultaEstagioService {
 
     /** O âmbito vem do papel de quem pede. */
     @Transactional(readOnly = true)
-    public Page<EstagioResponse> listar(Authentication autor, EstadoEstagio estado, boolean atrasado,
-                                        Pageable pageable) {
+    public Page<EstagioResponse> listar(Authentication autor, FiltroEstagios f, Pageable pageable) {
         Long estudante = null, empresa = null, supervisor = null, orientador = null, instituicao = null;
         if (UsuarioAtual.temPapel(autor, "ADMIN")) {
             // todos
@@ -76,8 +76,15 @@ public class ConsultaEstagioService {
         } else {
             estudante = usuarioAtual.id(autor);
         }
+        // Os filtros da coordenação só valem para a INSTITUICAO e o ADMIN; não alargam o âmbito dos outros.
+        boolean gestao = UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN");
+        if (gestao && f.orientadorId() != null) {
+            orientador = f.orientadorId();
+        }
         return estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
-                        estado, atrasado, hoje(), pageable)
+                        f.estado(), f.atrasado(), hoje(),
+                        gestao && f.semOrientador(), gestao && f.interrupcaoPedida(),
+                        gestao ? f.termoPesquisa() : null, gestao ? f.cursoId() : null, pageable)
                 .map(e -> paraResponse(e, autor));
     }
 

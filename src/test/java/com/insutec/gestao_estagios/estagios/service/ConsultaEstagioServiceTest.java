@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.estagios.service;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.estagios.dto.FiltroEstagios;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
@@ -33,6 +34,7 @@ import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
@@ -104,12 +106,38 @@ class ConsultaEstagioServiceTest {
         when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         Page<Estagio> vazia = new PageImpl<>(List.of());
         when(estagioRepository.pesquisar(isNull(), eq(3L), isNull(), isNull(), isNull(), eq(EstadoEstagio.EM_CURSO),
-                eq(false), eq(LocalDate.of(2026, 11, 5)), any())).thenReturn(vazia);
+                eq(false), eq(LocalDate.of(2026, 11, 5)), eq(false), eq(false), isNull(), isNull(), any())).thenReturn(vazia);
 
-        consulta.listar(rh, EstadoEstagio.EM_CURSO, false, PageRequest.of(0, 20));
+        consulta.listar(rh, FiltroEstagios.so(EstadoEstagio.EM_CURSO, false), PageRequest.of(0, 20));
 
         verify(estagioRepository).pesquisar(isNull(), eq(3L), isNull(), isNull(), isNull(),
-                eq(EstadoEstagio.EM_CURSO), eq(false), eq(LocalDate.of(2026, 11, 5)), any());
+                eq(EstadoEstagio.EM_CURSO), eq(false), eq(LocalDate.of(2026, 11, 5)), eq(false), eq(false), isNull(), isNull(), any());
+    }
+
+    @Test
+    void coordenacaoPassaOsFiltrosNovos() {
+        Authentication coord = autenticacao(50, "INSTITUICAO");
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        when(estagioRepository.pesquisar(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), anyBoolean(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        consulta.listar(coord, new FiltroEstagios(null, false, true, true, "  ANA ", 7L, 5L), PageRequest.of(0, 20));
+
+        verify(estagioRepository).pesquisar(isNull(), isNull(), isNull(), eq(5L), eq(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId()),
+                isNull(), eq(false), any(), eq(true), eq(true), eq("%ana%"), eq(7L), any());
+    }
+
+    @Test
+    void orientadorNaoAlargaOAmbitoComOsFiltros() {
+        Authentication ori = autenticacao(30, "ORIENTADOR");
+        when(estagioRepository.pesquisar(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), anyBoolean(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        consulta.listar(ori, new FiltroEstagios(null, false, true, true, "", 7L, 99L), PageRequest.of(0, 20));
+
+        // Os filtros da coordenação são ignorados; o orientador continua só com os seus.
+        verify(estagioRepository).pesquisar(isNull(), isNull(), isNull(), eq(30L), isNull(),
+                isNull(), eq(false), any(), eq(false), eq(false), isNull(), isNull(), any());
     }
 
     @Test

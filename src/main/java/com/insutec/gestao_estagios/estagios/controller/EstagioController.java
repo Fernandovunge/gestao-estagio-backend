@@ -6,6 +6,7 @@ import com.insutec.gestao_estagios.estagios.service.AcompanhamentoService;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.FiltroEstagios;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
@@ -137,9 +138,15 @@ public class EstagioController {
     @PreAuthorize(TODOS)
     public Page<EstagioResponse> listar(@RequestParam(required = false) EstadoEstagio estado,
                                         @RequestParam(defaultValue = "false") boolean atrasado,
+                                        @RequestParam(defaultValue = "false") boolean semOrientador,
+                                        @RequestParam(defaultValue = "false") boolean interrupcaoPedida,
+                                        @RequestParam(required = false) String termo,
+                                        @RequestParam(required = false) Long cursoId,
+                                        @RequestParam(required = false) Long orientadorId,
                                         @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                         Authentication autor) {
-        return consulta.listar(autor, estado, atrasado, pageable);
+        return consulta.listar(autor,
+                new FiltroEstagios(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId), pageable);
     }
 
     /** Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel). */
