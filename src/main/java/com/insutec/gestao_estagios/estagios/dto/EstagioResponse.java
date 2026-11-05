@@ -16,6 +16,8 @@ public record EstagioResponse(
         EstadoEstagio estado,
         Ref estudante,
         String numeroEstudante,
+        /** Curso do estudante (null se não tiver). */
+        String cursoNome,
         Ref vaga,
         Ref empresa,
         Ref supervisor,

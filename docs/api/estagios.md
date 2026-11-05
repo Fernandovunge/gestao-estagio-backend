@@ -109,7 +109,7 @@ Nos outros papéis os filtros da coordenação são ignorados: não alargam o qu
 ```json
 {
   "id": 3, "estado": "EM_PREPARACAO",
-  "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
+  "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01", "cursoNome": "Engenharia Informática",
   "vaga": { "id": 5, "nome": "Backend Java" }, "empresa": { "id": 2, "nome": "Tech Angola" },
   "supervisor": { "id": 12, "nome": "Carlos Supervisor" }, "orientador": null,
   "dataInicio": "2026-11-02", "dataFim": "2027-01-29", "inicioEfetivo": null,
