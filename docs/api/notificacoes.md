@@ -104,23 +104,28 @@ Criar conta (coordenação, orientador, supervisor), registar estudante, repor s
 
 ## Email (configuração)
 
-O email sai por SMTP com uma conta Gmail e uma **senha de aplicação** (nunca a senha normal da conta). No `.env`:
+O email sai por SMTP pelo **Brevo** (plano gratuito: 300 emails por dia). Escolhido em 2026-11-05, depois de problemas com a senha de aplicação do Gmail. No `.env`:
 
 ```properties
-MAIL_HOST=smtp.gmail.com
+MAIL_HOST=smtp-relay.brevo.com
 MAIL_PORT=587
-MAIL_USERNAME=conta@gmail.com
-MAIL_PASSWORD=abcdabcdabcdabcd     # senha de aplicação (16 letras)
-APP_EMAIL_REMETENTE=Gestão de Estágios INSUTEC <conta@gmail.com>
+MAIL_USERNAME=xxxxxx@smtp-brevo.com     # login SMTP do Brevo (não é o seu email)
+MAIL_PASSWORD=xsmtpsib-…                # chave SMTP do Brevo
+APP_EMAIL_REMETENTE=Gestão de Estágios INSUTEC <remetente@exemplo.ao>
 ```
 
-1. Na conta Google: **Segurança** → ativar a **Verificação em dois passos**.
-2. **Segurança** → **Senhas de aplicação** → criar uma ("Gestão de Estágios") e copiar as 16 letras para `MAIL_PASSWORD`.
-3. Reiniciar a aplicação.
+1. Criar a conta gratuita em brevo.com.
+2. **Senders, Domains & Dedicated IPs → Senders**: acrescentar o email que aparece como remetente e confirmá-lo pelo email que o Brevo envia.
+3. **SMTP & API → SMTP**: gerar uma **chave SMTP**. Na mesma página está o **login SMTP** (`…@smtp-brevo.com`).
+4. Pôr os valores no `.env` (nunca vai para o git) e reiniciar a aplicação.
+
+`APP_EMAIL_REMETENTE` é **obrigatório** com o Brevo: o login SMTP não serve como remetente, e o Brevo recusa enviar em nome de um remetente que não foi confirmado.
+
+**Alternativa: Gmail.** `MAIL_HOST=smtp.gmail.com`, `MAIL_USERNAME` = o email da conta, `MAIL_PASSWORD` = uma **senha de aplicação** de 16 letras, sem espaços (Conta Google → Segurança → ativar a Verificação em dois passos → https://myaccount.google.com/apppasswords). Contas de escola ou empresa (Google Workspace) podem ter as senhas de aplicação bloqueadas pelo administrador. Erro `535 Username and Password not accepted` = utilizador ou senha errados.
 
 Sem `MAIL_HOST` o email fica **desligado**: nada sai e as senhas voltam a aparecer na resposta. Os scripts `scripts/e2e-*.sh` arrancam sempre com o email desligado.
 
-Os emails dos avisos saem por uma fila na base (de 30 em 30 s, até 20 de cada vez). Se o envio falhar, o sistema tenta de novo ao fim de 1 e de 5 minutos; à terceira falha desiste (`FALHOU`). As credenciais saem logo, no próprio pedido. O limite do Gmail (cerca de 500 por dia) chega para o INSUTEC. Para mudar para o Brevo basta trocar `MAIL_HOST`, `MAIL_USERNAME` e `MAIL_PASSWORD`.
+Os emails dos avisos saem por uma fila na base (de 30 em 30 s, até 20 de cada vez). Se o envio falhar, o sistema tenta de novo ao fim de 1 e de 5 minutos; à terceira falha desiste (`FALHOU`). As credenciais saem logo, no próprio pedido. O limite do Brevo (300 por dia) chega para o INSUTEC. Mudar de serviço é só mudar o `.env`: o código usa SMTP padrão.
 
 ## Como testar
 

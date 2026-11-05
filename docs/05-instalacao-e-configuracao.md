@@ -47,11 +47,11 @@ cp .env.example .env
 | `STORAGE_DIR` | não | `./storage` | Pasta onde ficam os PDFs |
 | `SERVER_PORT` | não | `8080` | Porta da API |
 | `IA_URL` | não | `http://127.0.0.1:8001` | Endereço do serviço de IA (Python) |
-| `MAIL_HOST` | não | `smtp.gmail.com` | Servidor de email (Fase 6). **Vazio = email desligado**: as senhas temporárias e os links de convite aparecem na resposta |
+| `MAIL_HOST` | não | `smtp-relay.brevo.com` | Servidor de email (Fase 6). **Vazio = email desligado**: as senhas temporárias e os links de convite aparecem na resposta |
 | `MAIL_PORT` | não | `587` | Porta SMTP (STARTTLS) |
-| `MAIL_USERNAME` | com email | `conta@gmail.com` | Conta que envia |
-| `MAIL_PASSWORD` | com email | (senha de aplicação, 16 letras) | **Senha de aplicação** do Gmail, nunca a senha normal da conta. Ver [api/notificacoes.md](api/notificacoes.md#email-configuração) |
-| `APP_EMAIL_REMETENTE` | não | `Gestão de Estágios INSUTEC <conta@gmail.com>` | Nome e endereço mostrados como remetente (vazio = `MAIL_USERNAME`) |
+| `MAIL_USERNAME` | com email | `xxxxxx@smtp-brevo.com` | Login SMTP do Brevo (no Gmail: o email da conta) |
+| `MAIL_PASSWORD` | com email | (chave SMTP) | **Chave SMTP** do Brevo (no Gmail: senha de aplicação de 16 letras, nunca a senha normal). Ver [api/notificacoes.md](api/notificacoes.md#email-configuração) |
+| `APP_EMAIL_REMETENTE` | com o Brevo | `Gestão de Estágios INSUTEC <remetente@exemplo.ao>` | Nome e endereço do remetente; tem de estar confirmado no Brevo (vazio = `MAIL_USERNAME`, que só serve no Gmail) |
 | `IA_CHAVE_SERVICO` | não | (gerar: `openssl rand -hex 24`) | Chave partilhada com o serviço de IA. **Vazia = IA desligada** (a aplicação funciona; compatibilidade e recomendações ficam "a calcular") |
 
 Gerar a chave JWT:

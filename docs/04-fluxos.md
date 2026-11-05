@@ -435,7 +435,7 @@ sequenceDiagram
     Not->>SSE: depois do commit do aviso
     SSE-->>E: event: notificacao
     Fila->>BD: de 30 em 30 s, pendentes
-    Fila-->>E: email (Gmail)
+    Fila-->>E: email (Brevo)
 ```
 
 1. **Cada módulo só anuncia o que aconteceu.** O serviço publica um evento curto (os ids e quem fez a ação) e não sabe nada de avisos nem de emails. O histórico do estágio e o da avaliação publicam um evento por cada linha que escrevem, por isso quase todos os acontecimentos do estágio ficam cobertos de uma vez.
@@ -443,7 +443,7 @@ sequenceDiagram
 3. **O ouvinte trabalha numa transação nova e apanha os seus erros.** A operação original já está gravada e a resposta já foi enviada; um problema a montar o aviso fica só no log.
 4. **O serviço de avisos** retira quem fez a ação, junta os repetidos, grava o aviso e, se o tipo for importante (★) e a conta estiver ativa, deixa o email `PENDENTE`.
 5. **Tempo real:** depois do commit do aviso, o `CanalTempoReal` envia-o às ligações SSE abertas desse utilizador (até 5 abas). Quem não estiver ligado vê-o ao abrir a aplicação, porque está na base.
-6. **Email:** o `FilaEmailJob` envia os pendentes de 30 em 30 s. Se o Gmail falhar, tenta de novo ao fim de 1 e de 5 minutos; à terceira falha marca `FALHOU`. Com o email desligado, os pendentes passam a `NAO_APLICAVEL`.
+6. **Email:** o `FilaEmailJob` envia os pendentes de 30 em 30 s. Se o envio falhar, tenta de novo ao fim de 1 e de 5 minutos; à terceira falha marca `FALHOU`. Com o email desligado, os pendentes passam a `NAO_APLICAVEL`.
 7. **Credenciais** são a exceção: saem logo, no próprio pedido, depois de a conta ficar gravada, porque a resposta precisa de saber se o email seguiu (se não seguiu, mostra a senha).
 8. **Lembrete das ofertas:** de hora a hora, o `LembreteOfertasJob` avisa o estudante das ofertas que expiram nas próximas 24 h. A `referencia` (`candidatura:42`) garante um só lembrete por oferta.
 
