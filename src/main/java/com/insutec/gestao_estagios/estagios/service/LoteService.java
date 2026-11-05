@@ -51,7 +51,14 @@ public class LoteService {
     @Transactional
     public List<EstagioResponse> orientador(OrientadorLoteRequest r, Authentication autor) {
         OrientadorRequest pedido = new OrientadorRequest(r.orientadorId());
-        return paraTodos(r.estagioIds(), id -> estagios.atribuirOrientador(id, pedido, autor), autor);
+        return paraTodos(r.estagioIds(), id -> {
+            // O lote é para quem ainda não tem orientador: não substitui um atribuído entretanto (trocar é um a um).
+            var atual = acesso.paraLeitura(id, autor).getOrientador();
+            if (atual != null) {
+                throw new RegraNegocioException("Já tem orientador (" + atual.getUsuario().getNomeCompleto() + ").");
+            }
+            return estagios.atribuirOrientador(id, pedido, autor);
+        }, autor);
     }
 
     private <T> List<T> paraTodos(List<Long> ids, Function<Long, T> acao, Authentication autor) {

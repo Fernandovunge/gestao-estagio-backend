@@ -90,7 +90,7 @@ class LoteServiceTest {
 
     @Test
     void orientadorParaVariosPorOrdemCrescente() {
-        for (long id = 1; id <= 3; id++) lenient().when(acesso.paraLeitura(id, coord)).thenReturn(estagioEmCurso(id, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30)));
+        for (long id = 1; id <= 3; id++) lenient().when(acesso.paraLeitura(id, coord)).thenReturn(semOrientador(id));
         var r = servico.orientador(new com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest(List.of(3L, 1L, 2L), 5L), coord);
         var ordem = org.mockito.Mockito.inOrder(estagioService);
         for (long id : new long[]{1, 2, 3}) {
@@ -101,13 +101,32 @@ class LoteServiceTest {
 
     @Test
     void orientadorComUmInterrompidoFalhaComONome() {
-        Estagio e2 = estagioEmCurso(2, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
+        Estagio e2 = semOrientador(2);
         e2.getEstudante().getUsuario().setNomeCompleto("Bruno Costa");
         lenient().when(acesso.paraLeitura(2L, coord)).thenReturn(e2);
+        lenient().when(acesso.paraLeitura(1L, coord)).thenReturn(semOrientador(1));
         lenient().when(estagioService.atribuirOrientador(eq(2L), any(), eq(coord)))
                 .thenThrow(new RegraNegocioException("Esta alteração não é possível no estado atual do estágio."));
         assertThatThrownBy(() -> servico.orientador(new com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest(List.of(1L, 2L), 5L), coord))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Bruno Costa: Esta alteração não é possível no estado atual do estágio.");
+    }
+
+    @Test
+    void orientadorEmLoteNaoSubstituiQuemJaTemOrientador() {
+        Estagio comOri = estagioEmCurso(4, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
+        comOri.getEstudante().getUsuario().setNomeCompleto("Ana Silva");
+        lenient().when(acesso.paraLeitura(4L, coord)).thenReturn(comOri);
+        lenient().when(acesso.paraLeitura(1L, coord)).thenReturn(semOrientador(1));
+        assertThatThrownBy(() -> servico.orientador(new com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest(List.of(1L, 4L), 5L), coord))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Ana Silva: Já tem orientador (" + comOri.getOrientador().getUsuario().getNomeCompleto() + ").");
+        org.mockito.Mockito.verify(estagioService, org.mockito.Mockito.never()).atribuirOrientador(eq(4L), any(), eq(coord));
+    }
+
+    private Estagio semOrientador(long id) {
+        Estagio e = estagioEmCurso(id, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
+        e.setOrientador(null);
+        return e;
     }
 }
