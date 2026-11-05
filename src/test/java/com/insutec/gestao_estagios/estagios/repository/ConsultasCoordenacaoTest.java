@@ -18,6 +18,7 @@ class ConsultasCoordenacaoTest {
 
     @Autowired private EntityManager em;
     @Autowired private EstagioRepository estagios;
+    @Autowired private PedidoInterrupcaoRepository pedidos;
 
     private static final LocalDate HOJE = LocalDate.of(2027, 2, 3);
 
@@ -79,5 +80,28 @@ class ConsultasCoordenacaoTest {
         if (curso != null) {
             assertThat(pesquisar(null, false, false, "%coordc%", curso)).containsExactly(semPrep);
         }
+    }
+
+    @Test
+    void cargaDosOrientadoresEFilaDosPedidos() {
+        long ori = orientador("COORDC-O2");
+        estagio(estudante("COORDC11", "Eva Pinto", null), ori, "EM_CURSO");
+        estagio(estudante("COORDC12", "Filipe Sa", null), ori, "EM_PREPARACAO");
+        estagio(estudante("COORDC13", "Gil Mota", null), ori, "CONCLUIDO");
+        long interrompido = estagio(estudante("COORDC14", "Helena Ramos", null), ori, "INTERROMPIDO");
+        long pedidoPor = usuario("COORDC-EMP2", "Empresa");
+        em.createNativeQuery("insert into pedido_interrupcao (estagio_id, pedido_por_id, origem, motivo, estado, criado_em) values ("
+                + interrompido + ", " + pedidoPor + ", 'EMPRESA', 'Motivo do pedido.', 'ABERTO', now())").executeUpdate();
+        em.flush();
+        em.clear();
+
+        var carga = estagios.contarAtivosPorOrientador(java.util.List.of(ori));
+        assertThat(carga).hasSize(1);
+        assertThat(((Number) carga.get(0)[1]).longValue()).isEqualTo(2L);
+        assertThat(pedidos.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(1L,
+                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
+                .extracting(p -> p.getEstagio().getId()).contains(interrompido);
+        assertThat(pedidos.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(999L,
+                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO)).isEmpty();
     }
 }

@@ -78,4 +78,14 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
     List<Estagio> findBySupervisor_IdOrderByDataInicio(Long supervisorId);
 
+
+    /** Quantos estágios em preparação ou em curso acompanha cada orientador: [orientadorId, total]. */
+    @Query("""
+            select e.orientador.id, count(e) from Estagio e
+            where e.orientador.id in :ids
+              and e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
+                               com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO)
+            group by e.orientador.id
+            """)
+    List<Object[]> contarAtivosPorOrientador(@Param("ids") java.util.Collection<Long> ids);
 }

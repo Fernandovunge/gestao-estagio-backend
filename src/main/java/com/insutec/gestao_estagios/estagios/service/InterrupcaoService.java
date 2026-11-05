@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.dto.PedidoFilaResponse;
+import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.MotivoRequest;
 import com.insutec.gestao_estagios.estagios.dto.PedidoInterrupcaoResponse;
@@ -39,16 +41,18 @@ public class InterrupcaoService {
     private final HistoricoEstagios historico;
     private final ConsultaEstagioService consulta;
     private final UsuarioAtual usuarioAtual;
+    private final ContaService contaService;
     private final Clock relogio;
 
     public InterrupcaoService(AcessoEstagio acesso, PedidoInterrupcaoRepository pedidoRepository,
                               HistoricoEstagios historico, ConsultaEstagioService consulta,
-                              UsuarioAtual usuarioAtual, Clock relogio) {
+                              UsuarioAtual usuarioAtual, ContaService contaService, Clock relogio) {
         this.acesso = acesso;
         this.pedidoRepository = pedidoRepository;
         this.historico = historico;
         this.consulta = consulta;
         this.usuarioAtual = usuarioAtual;
+        this.contaService = contaService;
         this.relogio = relogio;
     }
 
@@ -155,5 +159,15 @@ public class InterrupcaoService {
         if (e.getEstado().finalizado()) {
             throw new RegraNegocioException(TERMINOU);
         }
+    }
+
+    /** Fila da coordenação: os pedidos dos estudantes da instituição (sem estado: todos), do mais antigo primeiro. */
+    @Transactional(readOnly = true)
+    public List<PedidoFilaResponse> fila(EstadoPedido estado, Authentication autor) {
+        Long instituicao = contaService.instituicaoDoAutor(autor).getId();
+        List<PedidoInterrupcao> lista = estado == null
+                ? pedidoRepository.findByEstagio_Estudante_Instituicao_IdOrderByCriadoEm(instituicao)
+                : pedidoRepository.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(instituicao, estado);
+        return lista.stream().map(PedidoFilaResponse::de).toList();
     }
 }

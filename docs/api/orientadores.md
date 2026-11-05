@@ -17,7 +17,7 @@ Para repor a senha de um orientador: `POST /api/usuarios/{id}/repor-senha` ([con
 ### Formato de um orientador
 
 ```json
-{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "departamento": "Informática", "contaAtiva": true }
+{ "id": 5, "nomeCompleto": "Prof. João Silva", "email": "joao.silva@insutec.ao", "departamento": "Informática", "contaAtiva": true, "estagiosAtivos": 3 }
 ```
 
 ---
@@ -59,7 +59,7 @@ Para repor a senha de um orientador: `POST /api/usuarios/{id}/repor-senha` ([con
 | `termo` | texto, opcional | Procura no nome ou no email (contém, sem distinguir maiúsculas) |
 | `page`, `size`, `sort` | opcional | [Paginação](README.md#6-paginação); 10 por página por omissão |
 
-**Resposta `200 OK`:** página de orientadores.
+**Resposta `200 OK`:** página de orientadores. Cada um traz `estagiosAtivos`: quantos estágios em preparação ou em curso acompanha (uma só contagem para a página).
 
 ---
 

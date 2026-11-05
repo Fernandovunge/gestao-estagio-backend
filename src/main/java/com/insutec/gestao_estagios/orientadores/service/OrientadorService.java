@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.orientadores.service;
 
+import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.List;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
@@ -23,13 +27,16 @@ public class OrientadorService {
     private final OrientadorRepository orientadorRepository;
     private final UsuarioRepository usuarioRepository;
     private final ContaService contaService;
+    private final EstagioRepository estagioRepository;
 
     public OrientadorService(OrientadorRepository orientadorRepository,
                              UsuarioRepository usuarioRepository,
-                             ContaService contaService) {
+                             ContaService contaService,
+                             EstagioRepository estagioRepository) {
         this.orientadorRepository = orientadorRepository;
         this.usuarioRepository = usuarioRepository;
         this.contaService = contaService;
+        this.estagioRepository = estagioRepository;
     }
 
     @Transactional
@@ -51,8 +58,13 @@ public class OrientadorService {
     public Page<OrientadorResponse> listar(String termo, Pageable pageable, Authentication autor) {
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
         String pesquisa = termo == null ? "" : termo.trim();
-        return orientadorRepository.pesquisar(instituicaoId, pesquisa, pageable)
-                .map(OrientadorResponse::de);
+        Page<Orientador> pagina = orientadorRepository.pesquisar(instituicaoId, pesquisa, pageable);
+        List<Long> ids = pagina.getContent().stream().map(Orientador::getId).toList();
+        // Uma só contagem agrupada para a página inteira.
+        Map<Long, Long> ativos = ids.isEmpty() ? Map.of()
+                : estagioRepository.contarAtivosPorOrientador(ids).stream()
+                        .collect(Collectors.toMap(l -> ((Number) l[0]).longValue(), l -> ((Number) l[1]).longValue()));
+        return pagina.map(o -> OrientadorResponse.de(o, ativos.getOrDefault(o.getId(), 0L)));
     }
 
     @Transactional

@@ -67,6 +67,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PATCH | `/api/estagios/{id}/orientador` | INSTITUICAO |
 | POST | `/api/estagios/{id}/interromper` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/pedidos-interrupcao` | ESTUDANTE, EMPRESA · todos |
+| GET | `/api/pedidos-interrupcao?estado=` | INSTITUICAO (fila da instituição) |
 | POST | `/api/pedidos-interrupcao/{id}/aceitar` · `/recusar` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/registos` | ESTUDANTE · todos (`?de=&ate=&estado=`) |
 | PUT | `/api/registos/{id}` | ESTUDANTE |
@@ -187,6 +188,8 @@ Fora do estado certo a resposta é 422 `Esta alteração não é possível no es
   - 422 `O estágio já terminou.`
   - 422 `Este pedido já foi respondido.`
   - 404 `Pedido não encontrado.`
+
+- **`GET /api/pedidos-interrupcao?estado=ABERTO`** (coordenação): a fila dos pedidos dos estudantes da instituição, do mais antigo para o mais recente (sem `estado`, todos). Cada item: `id`, `estagioId`, `estudante {id, nome}`, `numeroEstudante`, `empresa {id, nome}`, `origem` (`ESTUDANTE`/`EMPRESA`), `pedidoPor {id, nome}`, `motivo`, `criadoEm`.
 
 **Depois de uma interrupção o estudante pode voltar a candidatar-se** a outras vagas. A candidatura de origem continua `CONFIRMADA` e o lugar na vaga continua ocupado.
 
