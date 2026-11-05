@@ -26,6 +26,7 @@ class ConsultasAcompanhamentoTest {
     @Autowired private TarefaRepository tarefas;
     @Autowired private AvaliacaoRepository avaliacoes;
     @Autowired private RelatorioEstagioRepository relatorios;
+    @Autowired private PedidoInterrupcaoRepository pedidosRepo;
     @Autowired private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
 
     private long id(String sql) {
@@ -113,5 +114,28 @@ class ConsultasAcompanhamentoTest {
         // O estágio é externo: o orientador também o vê na sua fila.
         assertThat(registos.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
                 com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).hasSize(1);
+    }
+
+    @Test
+    void consultasDaEmpresa() {
+        long ori = usuario("ACOMP-O3");
+        em.createNativeQuery("insert into orientador (usuario_id) values (" + ori + ")").executeUpdate();
+        long externo = estagio(estudante("ACOMP-E1"), ori, "2027-02-01");
+        long empresa = id("select empresa_id from estagio where id = " + externo);
+        long bruno = estudante("ACOMP-E2");
+        long vaga = id("insert into vaga (empresa_id, titulo, descricao, area_formacao, modalidade, data_limite_candidatura)"
+                + " values (" + empresa + ", 'Vaga', 'd', 'Informática', 'REMOTO', date '2027-01-01') returning id");
+        long candidatura = id("insert into candidatura (estudante_id, vaga_id, estado) values (" + bruno + ", " + vaga + ", 'CONFIRMADA') returning id");
+        long normal = id("insert into estagio (estudante_id, empresa_id, vaga_id, candidatura_id, estado, externo, data_inicio, data_fim, confirmado_em, criado_em, atualizado_em)"
+                + " values (" + bruno + ", " + empresa + ", " + vaga + ", " + candidatura + ", 'EM_CURSO', false, date '2027-02-01', date '2027-06-30', now(), now(), now()) returning id");
+        long pedidoPor = usuario("ACOMP-E-RH");
+        em.createNativeQuery("insert into pedido_interrupcao (estagio_id, pedido_por_id, origem, motivo, estado, criado_em) values ("
+                + normal + ", " + pedidoPor + ", 'EMPRESA', 'Motivo do pedido.', 'ABERTO', now())").executeUpdate();
+        em.flush();
+        em.clear();
+
+        assertThat(estagios.findByEmpresa_IdAndExternoFalseOrderByDataInicio(empresa)).extracting(e -> e.getId()).containsExactly(normal);
+        assertThat(pedidosRepo.findByEstagio_IdInAndEstado(List.of(normal, externo),
+                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO)).hasSize(1);
     }
 }

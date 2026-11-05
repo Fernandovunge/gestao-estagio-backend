@@ -24,11 +24,35 @@ public final class Pendencias {
                 falta.add("Falta o orientador confirmar o horário.");
             }
         } else if (e.getSupervisor() == null) {
-            falta.add("Falta o supervisor.");
+            falta.add(FALTA_SUPERVISOR);
         }
         if (e.getOrientador() == null) {
             falta.add("Falta o orientador.");
         }
+        falta.addAll(preparacaoSemSupervisor(e));
+        if (!docs.documentosValidados()) {
+            List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())
+                    .flatMap(List::stream)
+                    .toList();
+            falta.add("Documentos por validar: " + String.join(", ", nomes));
+        }
+        return falta;
+    }
+
+    private static final String FALTA_SUPERVISOR = "Falta o supervisor.";
+
+    /** Só o que cabe à empresa preparar: supervisor, datas, horário e local (sem orientador nem documentos). */
+    public static List<String> daPreparacao(Estagio e) {
+        List<String> falta = new ArrayList<>();
+        if (e.getSupervisor() == null) {
+            falta.add(FALTA_SUPERVISOR);
+        }
+        falta.addAll(preparacaoSemSupervisor(e));
+        return falta;
+    }
+
+    private static List<String> preparacaoSemSupervisor(Estagio e) {
+        List<String> falta = new ArrayList<>();
         if (e.getDataInicio() == null || e.getDataFim() == null) {
             falta.add("Faltam as datas de início e fim.");
         }
@@ -37,12 +61,6 @@ public final class Pendencias {
         }
         if (e.getModalidade() == null || (e.getModalidade() != Modalidade.REMOTO && e.getLocal() == null)) {
             falta.add("Falta o local do estágio.");
-        }
-        if (!docs.documentosValidados()) {
-            List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())
-                    .flatMap(List::stream)
-                    .toList();
-            falta.add("Documentos por validar: " + String.join(", ", nomes));
         }
         return falta;
     }

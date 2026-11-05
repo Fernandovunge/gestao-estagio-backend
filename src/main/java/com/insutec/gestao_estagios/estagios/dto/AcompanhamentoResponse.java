@@ -4,9 +4,11 @@ import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 
-/** Um estágio visto pelo orientador no painel: o progresso e o que está pendente. */
+/** Um estágio visto pelo orientador, pelo supervisor ou pela empresa no painel: o progresso e o que está pendente. */
 public record AcompanhamentoResponse(
         Long estagioId,
         Ref estudante,
@@ -34,5 +36,11 @@ public record AcompanhamentoResponse(
         /** A ficha da empresa já foi submetida; null se ainda não há avaliação. */
         Boolean fichaSubmetida,
         /** Prazo da ficha da empresa; null sem data de fim. */
-        LocalDate prazoFicha) {
+        LocalDate prazoFicha,
+        /** null sem supervisor. */
+        Ref supervisor,
+        /** O que falta à empresa preparar; vazia fora de EM_PREPARACAO. */
+        List<String> pendencias,
+        /** Quando foi feito o pedido de interrupção ainda aberto; null sem pedido. */
+        Instant interrupcaoPedidaEm) {
 }
