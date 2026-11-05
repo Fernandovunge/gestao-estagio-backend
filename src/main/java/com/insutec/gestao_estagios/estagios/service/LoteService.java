@@ -1,6 +1,9 @@
 package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialLoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest;
+import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialResponse;
 import com.insutec.gestao_estagios.estagios.dto.TarefaLoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
@@ -24,11 +27,13 @@ public class LoteService {
 
     private final TarefaService tarefas;
     private final DiaEspecialService dias;
+    private final EstagioService estagios;
     private final AcessoEstagio acesso;
 
-    public LoteService(TarefaService tarefas, DiaEspecialService dias, AcessoEstagio acesso) {
+    public LoteService(TarefaService tarefas, DiaEspecialService dias, EstagioService estagios, AcessoEstagio acesso) {
         this.tarefas = tarefas;
         this.dias = dias;
+        this.estagios = estagios;
         this.acesso = acesso;
     }
 
@@ -42,10 +47,18 @@ public class LoteService {
         return paraTodos(r.estagioIds(), id -> dias.marcar(id, r.dia(), autor), autor);
     }
 
+    /** Coordenação: o mesmo orientador para vários estágios. */
+    @Transactional
+    public List<EstagioResponse> orientador(OrientadorLoteRequest r, Authentication autor) {
+        OrientadorRequest pedido = new OrientadorRequest(r.orientadorId());
+        return paraTodos(r.estagioIds(), id -> estagios.atribuirOrientador(id, pedido, autor), autor);
+    }
+
     private <T> List<T> paraTodos(List<Long> ids, Function<Long, T> acao, Authentication autor) {
         List<T> feitos = new ArrayList<>();
         List<String> falhas = new ArrayList<>();
-        for (Long id : ids.stream().distinct().toList()) {
+        // Por ordem crescente: dois lotes simultâneos bloqueiam os estágios pela mesma ordem.
+        for (Long id : ids.stream().distinct().sorted().toList()) {
             try {
                 feitos.add(acao.apply(id));
             } catch (RecursoNaoEncontradoException ex) {

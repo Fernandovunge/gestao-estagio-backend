@@ -35,6 +35,7 @@ class LoteServiceTest {
     @Mock private TarefaService tarefas;
     @Mock private DiaEspecialService dias;
     @Mock private AcessoEstagio acesso;
+    @Mock private EstagioService estagioService;
 
     private LoteService servico;
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
@@ -42,7 +43,7 @@ class LoteServiceTest {
 
     @BeforeEach
     void preparar() {
-        servico = new LoteService(tarefas, dias, acesso);
+        servico = new LoteService(tarefas, dias, estagioService, acesso);
         for (long id = 1; id <= 3; id++) {
             Estagio e = estagioEmCurso(id, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
             e.getEstudante().getUsuario().setNomeCompleto(id == 2 ? "Bruno Costa" : "Estudante " + id);
@@ -81,5 +82,32 @@ class LoteServiceTest {
         assertThatThrownBy(() -> servico.tarefas(new TarefaLoteRequest(List.of(1L, 3L), "Relatório semanal", null, DATA), sup))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Estágio 3: Estágio não encontrado.");
+    }
+
+    // ---------- orientador para vários (coordenação) ----------
+
+    private final Authentication coord = autenticacao(50, "INSTITUICAO");
+
+    @Test
+    void orientadorParaVariosPorOrdemCrescente() {
+        for (long id = 1; id <= 3; id++) lenient().when(acesso.paraLeitura(id, coord)).thenReturn(estagioEmCurso(id, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30)));
+        var r = servico.orientador(new com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest(List.of(3L, 1L, 2L), 5L), coord);
+        var ordem = org.mockito.Mockito.inOrder(estagioService);
+        for (long id : new long[]{1, 2, 3}) {
+            ordem.verify(estagioService).atribuirOrientador(eq(id), eq(new com.insutec.gestao_estagios.estagios.dto.OrientadorRequest(5L)), eq(coord));
+        }
+        assertThat(r).hasSize(3);
+    }
+
+    @Test
+    void orientadorComUmInterrompidoFalhaComONome() {
+        Estagio e2 = estagioEmCurso(2, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
+        e2.getEstudante().getUsuario().setNomeCompleto("Bruno Costa");
+        lenient().when(acesso.paraLeitura(2L, coord)).thenReturn(e2);
+        lenient().when(estagioService.atribuirOrientador(eq(2L), any(), eq(coord)))
+                .thenThrow(new RegraNegocioException("Esta alteração não é possível no estado atual do estágio."));
+        assertThatThrownBy(() -> servico.orientador(new com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest(List.of(1L, 2L), 5L), coord))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Bruno Costa: Esta alteração não é possível no estado atual do estágio.");
     }
 }

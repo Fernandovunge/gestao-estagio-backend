@@ -65,6 +65,7 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | PUT | `/api/registos/{id}/saida` | ESTUDANTE (saída esquecida) |
 | POST | `/api/registos/{id}/falta` | SUPERVISOR |
 | PATCH | `/api/estagios/{id}/orientador` | INSTITUICAO |
+| PATCH | `/api/estagios/orientador-lote` | INSTITUICAO (o mesmo orientador para vários; tudo ou nada) |
 | POST | `/api/estagios/{id}/interromper` | INSTITUICAO |
 | POST · GET | `/api/estagios/{id}/pedidos-interrupcao` | ESTUDANTE, EMPRESA · todos |
 | GET | `/api/pedidos-interrupcao?estado=` | INSTITUICAO (fila da instituição) |
@@ -174,6 +175,10 @@ Só em `EM_PREPARACAO`; pode repetir-se.
 | `PATCH /{id}/horario` (empresa ou supervisor) | `{ "horaEntrada": "07:30", "horaSaida": "16:30", "pausaMinutos": 60 }` | Só em curso; vale para os dias seguintes (o dia em curso fica com o horário que tinha na entrada). Histórico: `"08:00–17:00 → 07:30–16:30"` |
 
 Fora do estado certo a resposta é 422 `Esta alteração não é possível no estado atual do estágio.` Cada alteração fica no histórico (`GET /{id}/historico`), com evento, origem, autor e detalhe (por exemplo `"Ana → Carlos"`).
+
+### Orientador para vários — `PATCH /api/estagios/orientador-lote` (coordenação)
+
+`{ "estagioIds": [3, 4, 7], "orientadorId": 5 }` — de 1 a 50 estágios, processados por ordem crescente, com as regras da atribuição individual. **Tudo ou nada:** se algum falhar, nada muda e o 422 traz uma linha por estudante (`"Ana Silva: …"`; fora do alcance, `"Estágio 7: Estágio não encontrado."`). Responde 200 com os estágios atualizados.
 
 ### Interrupção
 

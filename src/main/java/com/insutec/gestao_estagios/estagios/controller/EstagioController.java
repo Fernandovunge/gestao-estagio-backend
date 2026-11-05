@@ -7,6 +7,8 @@ import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.FiltroEstagios;
+import com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest;
+import com.insutec.gestao_estagios.estagios.service.LoteService;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.PreparacaoRequest;
@@ -44,15 +46,17 @@ public class EstagioController {
     private final InterrupcaoService interrupcao;
     private final ResumoService resumoService;
     private final AcompanhamentoService acompanhamento;
+    private final LoteService lote;
 
     public EstagioController(ConsultaEstagioService consulta, EstagioService estagioService,
                              InterrupcaoService interrupcao, ResumoService resumoService,
-                             AcompanhamentoService acompanhamento) {
+                             AcompanhamentoService acompanhamento, LoteService lote) {
         this.consulta = consulta;
         this.estagioService = estagioService;
         this.interrupcao = interrupcao;
         this.resumoService = resumoService;
         this.acompanhamento = acompanhamento;
+        this.lote = lote;
     }
 
     @GetMapping("/{id}/resumo")
@@ -132,6 +136,13 @@ public class EstagioController {
     public EstagioResponse atribuirOrientador(@PathVariable Long id, @Valid @RequestBody OrientadorRequest pedido,
                                               Authentication autor) {
         return estagioService.atribuirOrientador(id, pedido, autor);
+    }
+
+    /** Coordenação: o mesmo orientador para vários estágios (tudo ou nada). */
+    @PatchMapping("/orientador-lote")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public List<EstagioResponse> atribuirOrientadorAVarios(@Valid @RequestBody OrientadorLoteRequest pedido, Authentication autor) {
+        return lote.orientador(pedido, autor);
     }
 
     @GetMapping
