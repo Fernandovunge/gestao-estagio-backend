@@ -103,7 +103,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 
 ### Notificações (Fase 6)
 - Cada pessoa recebe **avisos na aplicação**, em tempo real, sobre o que lhe diz respeito: entrevista marcada, oferta recebida, estágio iniciado, registo devolvido, nota disponível, entre outros (27 tipos).
-- Os avisos que pedem ação ou têm prazo seguem também **por email** (Gmail).
+- Os avisos que pedem ação ou têm prazo seguem também **por email** (pelo Brevo).
 - As **senhas temporárias** e os **links de ativação** das empresas vão por email ao dono; só aparecem no ecrã de quem cria a conta se o email falhar.
 
 ## Roteiro por fases

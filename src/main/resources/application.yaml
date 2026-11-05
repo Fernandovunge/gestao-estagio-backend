@@ -39,7 +39,7 @@ spring:
       pool:
         size: 4
 
-  # Fase 6: email por SMTP (Gmail com senha de aplicação). Sem MAIL_HOST o email fica desligado.
+  # Fase 6: email por SMTP (Brevo; ver docs/api/notificacoes.md). Sem MAIL_HOST o email fica desligado.
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}
@@ -141,7 +141,7 @@ management:
     web:
       exposure:
         include: health,info
-  # O email não entra na saúde da aplicação (evita ligar ao Gmail em cada /actuator/health).
+  # O email não entra na saúde da aplicação (evita ligar ao servidor de email em cada /actuator/health).
   health:
     mail:
       enabled: false

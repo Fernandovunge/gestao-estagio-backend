@@ -179,7 +179,7 @@ Usa a base `gestao_estagios_e2e_f6` e a porta 8093, com o **email desligado** (`
 
 O teste `AvisoDepoisDoCommitTest` (unitário, com a base do `.env`) confirma que uma operação desfeita não gera aviso.
 
-> Todos os scripts `e2e-*.sh` arrancam a aplicação com `--spring.mail.host=`: mesmo com o Gmail configurado no `.env`, nunca enviam emails reais e continuam a ver as senhas nas respostas.
+> Todos os scripts `e2e-*.sh` arrancam a aplicação com `--spring.mail.host=`: mesmo com o email configurado no `.env`, nunca enviam emails reais e continuam a ver as senhas nas respostas.
 
 ## 6.3.7 Percurso da área do ADMIN
 
