@@ -205,4 +205,30 @@ class EdicaoVagaServiceTest {
                 .isInstanceOf(RegraNegocioException.class).hasMessage("Modalidade inválida. Utilize PRESENCIAL, REMOTO ou HIBRIDO.");
         verify(vagas, never()).save(any());
     }
+
+    @Test
+    void criticaConfirmadaPublicaEvento() {
+        ativas(2);
+        ocupados(0);
+        servico.editar(3L, pedido("Backend Sénior", "APIs REST.", "PRESENCIAL", 2, vaga.getDataLimiteCandidatura(), true), rh);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L,
+                List.of("título", "modalidade (Remoto → Presencial)"), 5L));
+    }
+
+    @Test
+    void simplesNaoPublicaEvento() {
+        ativas(2);
+        ocupados(0);
+        servico.editar(3L, pedido("Backend Java", "Outra.", "REMOTO", 2, vaga.getDataLimiteCandidatura(), null), rh);
+        verify(eventos, never()).publishEvent(any());
+    }
+
+    @Test
+    void criticaSemAtivasNaoPublicaEvento() {
+        ativas(0);
+        ocupados(0);
+        servico.editar(3L, pedido("Backend Java", "APIs REST.", "HIBRIDO", 2, vaga.getDataLimiteCandidatura(), null), rh);
+        verify(eventos, never()).publishEvent(any());
+    }
 }
+

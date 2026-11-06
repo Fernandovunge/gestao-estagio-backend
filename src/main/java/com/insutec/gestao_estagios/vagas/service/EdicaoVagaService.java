@@ -16,6 +16,7 @@ import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.entity.VagaAlteracao;
+import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
 import com.insutec.gestao_estagios.vagas.repository.VagaAlteracaoRepository;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -109,9 +110,14 @@ public class EdicaoVagaService {
         }
         List<Mudanca> mudancas = mudancas(v, novos);
         List<String> criticos = mudancas.stream().map(Mudanca::campo).filter(CRITICOS::contains).toList();
-        exigirConfirmacao(v.getId(), criticos, p.confirmarCriticas());
+        long ativos = exigirConfirmacao(v.getId(), criticos, p.confirmarCriticas());
         aplicar(v, novos);
-        registarAlteracoes(v, usuarioAtual.id(autor), mudancas);
+        Long autorId = usuarioAtual.id(autor);
+        registarAlteracoes(v, autorId, mudancas);
+        if (ativos > 0) {
+            eventos.publishEvent(new VagaAlterada(v.getId(),
+                    mudancas.stream().filter(m -> CRITICOS.contains(m.campo())).map(EdicaoVagaService::resumo).toList(), autorId));
+        }
         if (mudancas.stream().anyMatch(m -> DO_TEXTO.contains(m.campo()))) {
             marcador.vaga(v.getId());
         }
@@ -195,6 +201,22 @@ public class EdicaoVagaService {
         v.setLocalizacao(n.localizacao());
         v.setNumeroVagas(n.lugares());
         v.setDataLimiteCandidatura(n.limite());
+    }
+
+    private static final java.util.Map<String, String> NOME_CAMPO = java.util.Map.of(
+            "titulo", "título", "requisitos", "requisitos", "areaFormacao", "área de formação", "modalidade", "modalidade");
+    private static final java.util.Map<String, String> NOME_MODALIDADE = java.util.Map.of(
+            "PRESENCIAL", "Presencial", "REMOTO", "Remoto", "HIBRIDO", "Híbrido");
+
+    /** "modalidade (Remoto → Presencial)" nos campos curtos; só o nome nos outros. */
+    static String resumo(Mudanca m) {
+        String nome = NOME_CAMPO.getOrDefault(m.campo(), m.campo());
+        return switch (m.campo()) {
+            case "modalidade" -> nome + " (" + NOME_MODALIDADE.getOrDefault(m.antes(), m.antes()) + " → "
+                    + NOME_MODALIDADE.getOrDefault(m.depois(), m.depois()) + ")";
+            case "areaFormacao" -> nome + " (" + m.antes() + " → " + m.depois() + ")";
+            default -> nome;
+        };
     }
 
     private static String opcional(String t) {

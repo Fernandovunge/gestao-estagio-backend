@@ -194,6 +194,9 @@ Substitui a lista inteira; lista vazia apaga. Usadas na [compatibilidade](ia.md)
 | 404 | `Vaga não encontrada.` (não existe ou é de outra empresa) |
 | 422 | `Não é possível alterar uma vaga encerrada.` · `Competência 99 não existe.` · `Competência repetida: Java.` |
 
+
+**Fase 4 C — numa vaga publicada:** mexer nas **competências obrigatórias** (acrescentar, tirar, nível, obrigatoriedade) é uma alteração **crítica**; só as desejáveis são simples. Com candidaturas ativas e sem `?confirmarCriticas=true` → **409** com `camposCriticos: ["competencias"]` (formato em [Editar](#put-apivagasid--editar)). Com a confirmação, os candidatos ativos recebem `VAGA_ALTERADA` (ver [notificacoes.md](notificacoes.md)). A alteração fica no histórico (`"Java (obrigatória, 3), Docker (2)"`).
+
 ## `PUT /api/vagas/{id}/cursos-alvo` — Cursos-alvo (Fase 3)
 
 Mesmo acesso e regras de estado. `{ "cursoIds": [1, 4] }` (no máximo 30; vazia apaga).
@@ -201,3 +204,5 @@ Um estudante de um curso-alvo tem 100 % no alinhamento académico.
 **Resposta 200:** `[{ "id": 1, "nome": "Engenharia Informática" }]`.
 **Erros:** 404 como acima · 422 `Curso 8 não existe ou está inativo.`
 
+
+**Fase 4 C — numa vaga publicada:** mudar os cursos-alvo é **crítico**: com candidaturas ativas e sem `?confirmarCriticas=true` → **409** com `camposCriticos: ["cursosAlvo"]`; com a confirmação, os candidatos ativos são avisados. Fica no histórico (nomes separados por vírgula).

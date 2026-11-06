@@ -43,8 +43,9 @@ public class VagaController {
     public List<VagaCompetenciaResponse> substituirCompetencias(
             @PathVariable Long id,
             @Valid @RequestBody SubstituirVagaCompetenciasRequest pedido,
+            @RequestParam(defaultValue = "false") boolean confirmarCriticas,
             Authentication autenticacao) {
-        return requisitosService.substituirCompetencias(id, pedido, autenticacao);
+        return requisitosService.substituirCompetencias(id, pedido, confirmarCriticas, autenticacao);
     }
 
     @PutMapping("/{id}/cursos-alvo")
@@ -52,8 +53,9 @@ public class VagaController {
     public List<CursoResumo> substituirCursosAlvo(
             @PathVariable Long id,
             @Valid @RequestBody SubstituirCursosAlvoRequest pedido,
+            @RequestParam(defaultValue = "false") boolean confirmarCriticas,
             Authentication autenticacao) {
-        return requisitosService.substituirCursosAlvo(id, pedido, autenticacao);
+        return requisitosService.substituirCursosAlvo(id, pedido, confirmarCriticas, autenticacao);
     }
 
     @PostMapping

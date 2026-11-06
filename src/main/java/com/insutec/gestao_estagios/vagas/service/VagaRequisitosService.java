@@ -39,10 +39,18 @@ public class VagaRequisitosService {
     private final CompetenciaRepository competenciaRepository;
     private final CursoRepository cursoRepository;
     private final MarcadorVetores marcador;
+    private final EdicaoVagaService edicao;
+    private final com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual;
+    private final org.springframework.context.ApplicationEventPublisher eventos;
 
     public VagaRequisitosService(VagaRepository vagaRepository, EmpresaAtual empresaAtual,
                                  CompetenciaRepository competenciaRepository, CursoRepository cursoRepository,
-                                 MarcadorVetores marcador) {
+                                 MarcadorVetores marcador, EdicaoVagaService edicao,
+                                 com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual,
+                                 org.springframework.context.ApplicationEventPublisher eventos) {
+        this.edicao = edicao;
+        this.usuarioAtual = usuarioAtual;
+        this.eventos = eventos;
         this.vagaRepository = vagaRepository;
         this.empresaAtual = empresaAtual;
         this.competenciaRepository = competenciaRepository;
@@ -57,7 +65,23 @@ public class VagaRequisitosService {
     @Transactional
     public List<VagaCompetenciaResponse> substituirCompetencias(Long vagaId, SubstituirVagaCompetenciasRequest pedido,
                                                                 Authentication autor) {
+        return substituirCompetencias(vagaId, pedido, false, autor);
+    }
+
+    /**
+     * Numa vaga publicada, mexer nas obrigatórias (acrescentar, tirar, nível, obrigatoriedade) é crítico:
+     * com candidaturas ativas pede confirmação e avisa os candidatos. Fica no histórico.
+     */
+    @Transactional
+    public List<VagaCompetenciaResponse> substituirCompetencias(Long vagaId, SubstituirVagaCompetenciasRequest pedido,
+                                                                boolean confirmarCriticas, Authentication autor) {
         Vaga vaga = vagaAlteravel(vagaId, autor);
+        boolean publicada = vaga.getEstado() == EstadoVaga.PUBLICADA;
+        String antes = legivel(vaga);
+        long ativos = 0;
+        if (publicada && !obrigatorias(vaga).equals(obrigatorias(pedido))) {
+            ativos = edicao.exigirConfirmacao(vaga.getId(), List.of("competencias"), confirmarCriticas);
+        }
 
         Map<Long, Competencia> catalogo = competenciaRepository.findAllById(
                         pedido.competencias().stream().map(VagaCompetenciaRequest::competenciaId).collect(Collectors.toSet()))
@@ -84,13 +108,55 @@ public class VagaRequisitosService {
                 vaga, catalogo.get(item.competenciaId()), item.obrigatoria(), (short) item.nivelMinimo())));
 
         marcador.vaga(vaga.getId());
+        if (publicada) {
+            depois(vaga, "competencias", antes, legivel(vaga), ativos, "competências obrigatórias", autor);
+        }
         return competencias(vaga);
+    }
+
+    private void depois(Vaga vaga, String campo, String antes, String depois, long ativos, String resumo, Authentication autor) {
+        if (java.util.Objects.equals(antes, depois)) {
+            return;
+        }
+        Long autorId = usuarioAtual.id(autor);
+        edicao.registarAlteracoes(vaga, autorId, List.of(new Mudanca(campo, antes, depois)));
+        if (ativos > 0) {
+            eventos.publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(vaga.getId(), List.of(resumo), autorId));
+        }
+    }
+
+    /** "Docker (2), Java (obrigatória, 3)", pelo nome; null sem competências. */
+    private static String legivel(Vaga vaga) {
+        String t = vaga.getCompetencias().stream()
+                .sorted(Comparator.comparing(vc -> vc.getCompetencia().getNome()))
+                .map(vc -> vc.getCompetencia().getNome() + (vc.isObrigatoria() ? " (obrigatória, " : " (") + vc.getNivelMinimo() + ")")
+                .collect(Collectors.joining(", "));
+        return t.isEmpty() ? null : t;
+    }
+
+    private static Set<String> obrigatorias(Vaga vaga) {
+        return vaga.getCompetencias().stream().filter(VagaCompetencia::isObrigatoria)
+                .map(vc -> vc.getCompetencia().getId() + ":" + vc.getNivelMinimo()).collect(Collectors.toSet());
+    }
+
+    private static Set<String> obrigatorias(SubstituirVagaCompetenciasRequest pedido) {
+        return pedido.competencias().stream().filter(VagaCompetenciaRequest::obrigatoria)
+                .map(i -> i.competenciaId() + ":" + i.nivelMinimo()).collect(Collectors.toSet());
     }
 
     @Transactional
     public List<CursoResumo> substituirCursosAlvo(Long vagaId, SubstituirCursosAlvoRequest pedido,
                                                   Authentication autor) {
+        return substituirCursosAlvo(vagaId, pedido, false, autor);
+    }
+
+    /** Numa vaga publicada, mudar os cursos-alvo é crítico (como as competências obrigatórias). */
+    @Transactional
+    public List<CursoResumo> substituirCursosAlvo(Long vagaId, SubstituirCursosAlvoRequest pedido,
+                                                  boolean confirmarCriticas, Authentication autor) {
         Vaga vaga = vagaAlteravel(vagaId, autor);
+        boolean publicada = vaga.getEstado() == EstadoVaga.PUBLICADA;
+        String antes = nomesCursos(vaga);
 
         Set<Long> ids = new HashSet<>(pedido.cursoIds());
         Map<Long, Curso> encontrados = cursoRepository.findAllById(ids).stream()
@@ -102,12 +168,26 @@ public class VagaRequisitosService {
             }
         }
 
+        long ativos = 0;
+        boolean mudam = !vaga.getCursosAlvo().stream().map(Curso::getId).collect(Collectors.toSet()).equals(ids);
+        if (publicada && mudam) {
+            ativos = edicao.exigirConfirmacao(vaga.getId(), List.of("cursosAlvo"), confirmarCriticas);
+        }
         vaga.getCursosAlvo().removeIf(c -> !ids.contains(c.getId()));
         Set<Long> atuais = vaga.getCursosAlvo().stream().map(Curso::getId).collect(Collectors.toSet());
         encontrados.values().stream().filter(c -> !atuais.contains(c.getId())).forEach(vaga.getCursosAlvo()::add);
 
         marcador.vaga(vaga.getId());
+        if (publicada) {
+            depois(vaga, "cursosAlvo", antes, nomesCursos(vaga), ativos, "cursos-alvo", autor);
+        }
         return cursosAlvo(vaga);
+    }
+
+    /** "Informática, Redes", pelo nome; null sem cursos. */
+    private static String nomesCursos(Vaga vaga) {
+        String t = vaga.getCursosAlvo().stream().map(Curso::getNome).sorted().collect(Collectors.joining(", "));
+        return t.isEmpty() ? null : t;
     }
 
     public static List<VagaCompetenciaResponse> competencias(Vaga vaga) {

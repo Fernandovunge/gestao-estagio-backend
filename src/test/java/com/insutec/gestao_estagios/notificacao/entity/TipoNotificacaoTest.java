@@ -14,9 +14,9 @@ class TipoNotificacaoTest {
     void soOsImportantesVaoPorEmail() {
         assertThat(Arrays.stream(TipoNotificacao.values()).filter(TipoNotificacao::email))
                 .containsExactlyInAnyOrderElementsOf(EnumSet.of(
-                        ENTREVISTA_MARCADA, OFERTA_RECEBIDA, OFERTA_A_EXPIRAR, DOCUMENTO_REJEITADO,
+                        ENTREVISTA_MARCADA, OFERTA_RECEBIDA, OFERTA_A_EXPIRAR, VAGA_ALTERADA, DOCUMENTO_REJEITADO,
                         ESTAGIO_INICIADO, REGISTO_DEVOLVIDO, ESTAGIO_INTERROMPIDO, ESTAGIO_CONCLUIDO,
                         NOTA_FECHADA, EXTERNO_RESPONDIDO));
-        assertThat(TipoNotificacao.values()).hasSize(27);
+        assertThat(TipoNotificacao.values()).hasSize(28);
     }
 }

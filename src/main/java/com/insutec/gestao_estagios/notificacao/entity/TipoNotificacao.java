@@ -10,6 +10,8 @@ public enum TipoNotificacao {
     OFERTA_EXPIRADA(false),
     CANDIDATURA_NAO_SELECIONADA(false),
     OFERTA_RESPONDIDA(false),
+    /** Fase 4 C: alteração crítica de uma vaga com candidaturas ativas. */
+    VAGA_ALTERADA(true),
     // Documentos e empresas
     DOCUMENTO_REJEITADO(true),
     DOCUMENTO_VALIDADO(false),
