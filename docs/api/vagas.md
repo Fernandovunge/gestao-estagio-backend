@@ -10,6 +10,9 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | PATCH | `/api/vagas/{id}/publicar` | EMPRESA | Publicar |
 | PATCH | `/api/vagas/{id}/encerrar` | EMPRESA | Encerrar |
 | GET | `/api/vagas/minhas` | EMPRESA | Todas as vagas da empresa (qualquer estado) |
+| GET | `/api/vagas/minhas/{id}` | EMPRESA (dona) | Uma vaga da empresa, em qualquer estado |
+| PUT | `/api/vagas/{id}` | EMPRESA (dona) | Editar (Fase 4 C) |
+| GET | `/api/vagas/{id}/alteracoes` | EMPRESA (dona) | Histórico das alterações de uma vaga publicada |
 | GET | `/api/vagas` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Vagas publicadas |
 | GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Ver uma vaga publicada |
 | PUT | `/api/vagas/{id}/competencias` | EMPRESA (dona) | Competências pedidas (Fase 3) |
@@ -98,6 +101,42 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | 422 | `Não é possível publicar uma vaga cuja data-limite já passou.` | Data-limite no passado |
 | 422 | `A empresa está inativa…` / `A empresa precisa de estar aprovada…` | Estado da empresa |
 
+## `PUT /api/vagas/{id}` — Editar
+
+**Acesso:** EMPRESA dona da vaga (outra empresa ou inexistente → 404 `Vaga não encontrada.`). **Corpo:** os campos do `POST /api/vagas`, `confirmarCriticas` (opcional) e, também opcionais, `competencias` (a lista do `PUT …/competencias`) e `cursoIds` (a lista do `PUT …/cursos-alvo`). Com as listas, tudo é gravado **na mesma transação**: um só 409 com todos os `camposCriticos` (incluindo `competencias` quando mudam as obrigatórias e `cursosAlvo`) e **um só aviso** por candidato. Sem as listas (`null`), as competências e os cursos não mudam.
+
+| Estado | O que se pode mudar |
+|---|---|
+| `RASCUNHO` | Tudo, com as validações do criar |
+| `PUBLICADA` | **Simples** (gravam logo): `descricao`, `localizacao`, `dataLimiteCandidatura` (só adiar), `numeroVagas` (nunca abaixo de ofertas pendentes + confirmadas). **Críticos:** `titulo`, `requisitos`, `areaFormacao`, `modalidade` |
+| `ENCERRADA` / `CANCELADA` | Nada |
+
+Críticos numa vaga publicada com candidaturas ativas (`SUBMETIDA`, `EM_ENTREVISTA`, `APROVADA`) sem `"confirmarCriticas": true` → **409** e nada é gravado:
+
+```json
+{ "mensagem": "Estas alterações vão ser comunicadas aos candidatos ativos.", "camposCriticos": ["titulo", "modalidade"], "candidatosAtivos": 4 }
+```
+
+Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK`:** a `VagaResponse`.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 422 | `Não é possível alterar uma vaga encerrada.` | Encerrada ou cancelada |
+| 422 | `A data-limite só pode ser adiada.` | Publicada, com a data antes da atual |
+| 422 | `A data-limite de candidatura não pode estar no passado.` | Rascunho com a data no passado |
+| 422 | `Não pode ter menos lugares do que ofertas e confirmações (3).` | Publicada |
+| 422 | `Modalidade inválida. Utilize PRESENCIAL, REMOTO ou HIBRIDO.` | |
+
+## `GET /api/vagas/{id}/alteracoes` — Histórico
+
+**Acesso:** EMPRESA dona. Da mais recente para a mais antiga; só as vagas publicadas têm linhas.
+
+```json
+[ { "campo": "modalidade", "antes": "REMOTO", "depois": "PRESENCIAL", "alteradoPor": { "id": 5, "nome": "Rita RH" }, "alteradoEm": "2026-11-06T10:00:00Z" } ]
+```
+
+`campo`: `titulo`, `descricao`, `requisitos`, `areaFormacao`, `modalidade`, `localizacao`, `numeroVagas`, `dataLimiteCandidatura`, `competencias`, `cursosAlvo`.
+
 ## `PATCH /api/vagas/{id}/encerrar` — Encerrar
 
 **Acesso:** EMPRESA dona. **Resposta `200 OK`:** `estado: "ENCERRADA"`. A vaga deixa de aparecer na lista pública.
@@ -111,6 +150,15 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 ## `GET /api/vagas/minhas` — As minhas vagas
 
 **Acesso:** EMPRESA. Todas as vagas da empresa, em qualquer estado. [Paginação](README.md#6-paginação): 20 por página por omissão.
+
+
+**Fase 4 C:** filtro opcional `?estado=RASCUNHO|PUBLICADA|ENCERRADA`; da mais recente para a mais antiga. Cada vaga traz `candidaturas` — o funil, calculado numa só consulta agrupada para a página:
+
+```json
+"candidaturas": { "porAnalisar": 3, "entrevista": 2, "oferta": 1, "confirmadas": 1 }
+```
+
+`porAnalisar` = `SUBMETIDA`, `entrevista` = `EM_ENTREVISTA`, `oferta` = `APROVADA`, `confirmadas` = `CONFIRMADA`. Nas outras rotas de vagas o campo vem `null`.
 
 ## `GET /api/vagas` — Vagas publicadas
 
@@ -155,6 +203,9 @@ Substitui a lista inteira; lista vazia apaga. Usadas na [compatibilidade](ia.md)
 | 404 | `Vaga não encontrada.` (não existe ou é de outra empresa) |
 | 422 | `Não é possível alterar uma vaga encerrada.` · `Competência 99 não existe.` · `Competência repetida: Java.` |
 
+
+**Fase 4 C — numa vaga publicada:** mexer nas **competências obrigatórias** (acrescentar, tirar, nível, obrigatoriedade) é uma alteração **crítica**; só as desejáveis são simples. Com candidaturas ativas e sem `?confirmarCriticas=true` → **409** com `camposCriticos: ["competencias"]` (formato em [Editar](#put-apivagasid--editar)). Com a confirmação, os candidatos ativos recebem `VAGA_ALTERADA` (ver [notificacoes.md](notificacoes.md)). A alteração fica no histórico (`"Java (obrigatória, 3), Docker (2)"`).
+
 ## `PUT /api/vagas/{id}/cursos-alvo` — Cursos-alvo (Fase 3)
 
 Mesmo acesso e regras de estado. `{ "cursoIds": [1, 4] }` (no máximo 30; vazia apaga).
@@ -162,3 +213,5 @@ Um estudante de um curso-alvo tem 100 % no alinhamento académico.
 **Resposta 200:** `[{ "id": 1, "nome": "Engenharia Informática" }]`.
 **Erros:** 404 como acima · 422 `Curso 8 não existe ou está inativo.`
 
+
+**Fase 4 C — numa vaga publicada:** mudar os cursos-alvo é **crítico**: com candidaturas ativas e sem `?confirmarCriticas=true` → **409** com `camposCriticos: ["cursosAlvo"]`; com a confirmação, os candidatos ativos são avisados. Fica no histórico (nomes separados por vírgula).

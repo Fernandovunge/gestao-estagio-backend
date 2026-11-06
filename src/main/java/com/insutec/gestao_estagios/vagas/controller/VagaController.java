@@ -25,12 +25,15 @@ public class VagaController {
 
     private final VagaService vagaService;
     private final VagaRequisitosService requisitosService;
+    private final com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao;
     /** Com um estágio externo, o estudante não vê as vagas. */
     private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
     public VagaController(VagaService vagaService, VagaRequisitosService requisitosService,
-                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo,
+                          com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao) {
         this.externo = externo;
+        this.edicao = edicao;
         this.vagaService = vagaService;
         this.requisitosService = requisitosService;
     }
@@ -40,8 +43,9 @@ public class VagaController {
     public List<VagaCompetenciaResponse> substituirCompetencias(
             @PathVariable Long id,
             @Valid @RequestBody SubstituirVagaCompetenciasRequest pedido,
+            @RequestParam(defaultValue = "false") boolean confirmarCriticas,
             Authentication autenticacao) {
-        return requisitosService.substituirCompetencias(id, pedido, autenticacao);
+        return requisitosService.substituirCompetencias(id, pedido, confirmarCriticas, autenticacao);
     }
 
     @PutMapping("/{id}/cursos-alvo")
@@ -49,8 +53,9 @@ public class VagaController {
     public List<CursoResumo> substituirCursosAlvo(
             @PathVariable Long id,
             @Valid @RequestBody SubstituirCursosAlvoRequest pedido,
+            @RequestParam(defaultValue = "false") boolean confirmarCriticas,
             Authentication autenticacao) {
-        return requisitosService.substituirCursosAlvo(id, pedido, autenticacao);
+        return requisitosService.substituirCursosAlvo(id, pedido, confirmarCriticas, autenticacao);
     }
 
     @PostMapping
@@ -92,9 +97,32 @@ public class VagaController {
     @PreAuthorize("hasRole('EMPRESA')")
     public Page<VagaResponse> listarMinhasVagas(
             Authentication autenticacao,
+            @RequestParam(required = false) com.insutec.gestao_estagios.vagas.entity.EstadoVaga estado,
             Pageable pageable
     ) {
-        return vagaService.listarMinhasVagas(autenticacao, pageable);
+        return vagaService.listarMinhasVagas(autenticacao, estado, pageable);
+    }
+
+    /** A vaga da própria empresa, em qualquer estado (para editar um rascunho). */
+    @GetMapping("/minhas/{id}")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public VagaResponse obterMinha(@PathVariable Long id, Authentication autenticacao) {
+        return edicao.obterMinha(id, autenticacao);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public VagaResponse editar(@PathVariable Long id,
+                               @Valid @RequestBody com.insutec.gestao_estagios.vagas.dto.EditarVagaRequest pedido,
+                               Authentication autenticacao) {
+        return edicao.editar(id, pedido, autenticacao);
+    }
+
+    @GetMapping("/{id}/alteracoes")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<com.insutec.gestao_estagios.vagas.dto.VagaAlteracaoResponse> alteracoes(@PathVariable Long id,
+                                                                                        Authentication autenticacao) {
+        return edicao.alteracoes(id, autenticacao);
     }
 
     @GetMapping("/{id}")

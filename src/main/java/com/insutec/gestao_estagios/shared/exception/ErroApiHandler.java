@@ -25,6 +25,13 @@ public class ErroApiHandler {
     private static final Logger log =
             LoggerFactory.getLogger(ErroApiHandler.class);
 
+    @ExceptionHandler(com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException.class)
+    public ResponseEntity<com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse> tratarAlteracoesCriticas(
+            com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException excecao) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse(
+                excecao.getMessage(), excecao.getCamposCriticos(), excecao.getCandidatosAtivos()));
+    }
+
     @ExceptionHandler(RecursoDuplicadoException.class)
     public ResponseEntity<MensagemErro> tratarRecursoDuplicado(
             RecursoDuplicadoException excecao) {

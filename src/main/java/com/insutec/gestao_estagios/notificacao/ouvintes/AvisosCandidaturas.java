@@ -19,7 +19,8 @@ import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.*;
 public class AvisosCandidaturas extends OuvinteAvisos {
 
     static final String LINK_ESTUDANTE = "/estudante/candidaturas";
-    static final String LINK_EMPRESA = "/empresa/candidaturas";
+    /** A página da vaga, onde a empresa gere as candidaturas. */
+    static final String LINK_EMPRESA = "/empresa/vagas/";
 
     private final CandidaturaRepository repositorio;
     private final NotificacaoService notificacoes;
@@ -49,7 +50,7 @@ public class AvisosCandidaturas extends OuvinteAvisos {
         String nomeEstudante = c.getEstudante().getUsuario().getNomeCompleto();
         return switch (e.estado()) {
             case SUBMETIDA -> List.of(Aviso.de(empresa, CANDIDATURA_NOVA, "Nova candidatura",
-                    nomeEstudante + " candidatou-se a " + vaga + ".", LINK_EMPRESA, ref));
+                    nomeEstudante + " candidatou-se a " + vaga + ".", LINK_EMPRESA + c.getVaga().getId(), ref));
             case EM_ENTREVISTA -> List.of(Aviso.de(estudante, ENTREVISTA_MARCADA, "Entrevista marcada",
                     "Entrevista para " + vaga + " em "
                             + dataHora(c.getEntrevista() == null ? null : c.getEntrevista().getDataHora()) + ".",
@@ -62,17 +63,17 @@ public class AvisosCandidaturas extends OuvinteAvisos {
             case EXPIRADA -> {
                 String m = "O prazo de resposta da oferta para " + vaga + " terminou.";
                 yield List.of(Aviso.de(estudante, OFERTA_EXPIRADA, "Oferta expirada", m, LINK_ESTUDANTE, ref),
-                        Aviso.de(empresa, OFERTA_EXPIRADA, "Oferta expirada", m, LINK_EMPRESA, ref));
+                        Aviso.de(empresa, OFERTA_EXPIRADA, "Oferta expirada", m, LINK_EMPRESA + c.getVaga().getId(), ref));
             }
-            case CONFIRMADA -> resposta(empresa, nomeEstudante + " confirmou a oferta de " + vaga + ".", ref);
-            case RECUSADA -> resposta(empresa, nomeEstudante + " recusou a oferta de " + vaga + ".", ref);
-            case DESISTIU -> resposta(empresa, nomeEstudante + " desistiu de " + vaga + ".", ref);
+            case CONFIRMADA -> resposta(empresa, nomeEstudante + " confirmou a oferta de " + vaga + ".", ref, c.getVaga().getId());
+            case RECUSADA -> resposta(empresa, nomeEstudante + " recusou a oferta de " + vaga + ".", ref, c.getVaga().getId());
+            case DESISTIU -> resposta(empresa, nomeEstudante + " desistiu de " + vaga + ".", ref, c.getVaga().getId());
             default -> List.of();
         };
     }
 
-    private static List<Aviso> resposta(Long empresa, String mensagem, String ref) {
-        return List.of(Aviso.de(empresa, OFERTA_RESPONDIDA, "Resposta do candidato", mensagem, LINK_EMPRESA, ref));
+    private static List<Aviso> resposta(Long empresa, String mensagem, String ref, Long vagaId) {
+        return List.of(Aviso.de(empresa, OFERTA_RESPONDIDA, "Resposta do candidato", mensagem, LINK_EMPRESA + vagaId, ref));
     }
 
     private static Long id(Usuario u) {

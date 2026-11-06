@@ -65,6 +65,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `OFERTA_EXPIRADA` | Estudante e empresa | O prazo terminou |
 | `CANDIDATURA_NAO_SELECIONADA` | Estudante | Não selecionado ou reprovado |
 | `OFERTA_RESPONDIDA` | Empresa | Oferta confirmada, recusada ou desistência |
+| `VAGA_ALTERADA` ★ | Estudantes com candidatura ativa na vaga | Alteração crítica de uma vaga publicada (Fase 4 C): "A vaga «Backend Java» da Tech Angola foi alterada: modalidade (Remoto → Presencial), título." |
 | `DOCUMENTO_REJEITADO` ★ | Estudante | Documento rejeitado (com o motivo) |
 | `DOCUMENTO_VALIDADO` | Estudante | Documentos validados (um aviso por lote) |
 | `EMPRESA_REGISTADA` | ADMIN | Empresa nova à espera de aprovação |

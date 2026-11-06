@@ -75,7 +75,7 @@ class AvisosCandidaturasTest {
             assertThat(x.destinatarioId()).isEqualTo(30L);
             assertThat(x.tipo()).isEqualTo(TipoNotificacao.CANDIDATURA_NOVA);
             assertThat(x.mensagem()).isEqualTo("Ana Silva candidatou-se a «Programador Java».");
-            assertThat(x.link()).isEqualTo("/empresa/candidaturas");
+            assertThat(x.link()).isEqualTo("/empresa/vagas/5");
             assertThat(x.referencia()).isEqualTo("candidatura:1");
         });
     }

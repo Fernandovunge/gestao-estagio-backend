@@ -49,6 +49,9 @@ class VagaRequisitosServiceTest {
     @Mock private CompetenciaRepository competenciaRepository;
     @Mock private CursoRepository cursoRepository;
     @Mock private MarcadorVetores marcador;
+    @Mock private EdicaoVagaService edicao;
+    @Mock private com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventos;
     @InjectMocks private VagaRequisitosService servico;
 
     private final Authentication empresaAuth = autenticacao(5, "EMPRESA");
@@ -199,4 +202,69 @@ class VagaRequisitosServiceTest {
                 .isEmpty();
         assertThat(vaga.getCursosAlvo()).isEmpty();
     }
+
+    // ---------- Fase 4 C: competências obrigatórias e cursos são críticos numa vaga publicada ----------
+
+    private void comJava(boolean obrigatoria, int nivel) {
+        vaga.getCompetencias().add(new VagaCompetencia(vaga, competencia(7, "Java"), obrigatoria, (short) nivel));
+        lenient().when(competenciaRepository.findAllById(anyIterable())).thenReturn(List.of(competencia(7, "Java"), competencia(9, "Docker")));
+        lenient().when(usuarioAtual.id(empresaAuth)).thenReturn(5L);
+    }
+
+    @Test
+    void competenciasObrigatoriasNaPublicadaComAtivasDa409() {
+        comJava(true, 3);
+        when(edicao.exigirConfirmacao(3L, List.of("competencias"), false))
+                .thenThrow(new AlteracoesCriticasException(List.of("competencias"), 2));
+        assertThatThrownBy(() -> servico.substituirCompetencias(3L, pedido(new VagaCompetenciaRequest(7L, true, 4)), false, empresaAuth))
+                .isInstanceOf(AlteracoesCriticasException.class);
+    }
+
+    @Test
+    void soDesejaveisNaoPedeConfirmacao() {
+        comJava(true, 3);
+        servico.substituirCompetencias(3L, pedido(new VagaCompetenciaRequest(7L, true, 3), new VagaCompetenciaRequest(9L, false, 2)), false, empresaAuth);
+        verify(edicao, never()).exigirConfirmacao(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any());
+        verify(edicao).registarAlteracoes(vaga, 5L, List.of(new Mudanca("competencias", "Java (obrigatória, 3)", "Docker (2), Java (obrigatória, 3)")));
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void comConfirmarGravaHistoricoEPublicaEvento() {
+        comJava(true, 3);
+        when(edicao.exigirConfirmacao(3L, List.of("competencias"), true)).thenReturn(2L);
+        servico.substituirCompetencias(3L, pedido(new VagaCompetenciaRequest(7L, false, 3)), true, empresaAuth);
+        verify(edicao).registarAlteracoes(vaga, 5L, List.of(new Mudanca("competencias", "Java (obrigatória, 3)", "Java (3)")));
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L, List.of("competências obrigatórias"), 5L));
+    }
+
+    @Test
+    void cursosNaPublicadaComAtivasDa409() {
+        lenient().when(usuarioAtual.id(empresaAuth)).thenReturn(5L);
+        when(cursoRepository.findAllById(anyIterable())).thenReturn(List.of(curso(1, "Informática", true)));
+        when(edicao.exigirConfirmacao(3L, List.of("cursosAlvo"), false))
+                .thenThrow(new AlteracoesCriticasException(List.of("cursosAlvo"), 1));
+        assertThatThrownBy(() -> servico.substituirCursosAlvo(3L, new SubstituirCursosAlvoRequest(List.of(1L)), false, empresaAuth))
+                .isInstanceOf(AlteracoesCriticasException.class);
+    }
+
+    @Test
+    void cursosSemAtivosGravaHistoricoSemEvento() {
+        lenient().when(usuarioAtual.id(empresaAuth)).thenReturn(5L);
+        when(cursoRepository.findAllById(anyIterable())).thenReturn(List.of(curso(1, "Informática", true)));
+        when(edicao.exigirConfirmacao(3L, List.of("cursosAlvo"), false)).thenReturn(0L);
+        servico.substituirCursosAlvo(3L, new SubstituirCursosAlvoRequest(List.of(1L)), false, empresaAuth);
+        verify(edicao).registarAlteracoes(vaga, 5L, List.of(new Mudanca("cursosAlvo", null, "Informática")));
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void rascunhoSemHistoricoNemEvento() {
+        vaga.setEstado(EstadoVaga.RASCUNHO);
+        comJava(true, 3);
+        servico.substituirCompetencias(3L, pedido(new VagaCompetenciaRequest(7L, true, 5)), false, empresaAuth);
+        verify(edicao, never()).registarAlteracoes(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList());
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any());
+    }
 }
+

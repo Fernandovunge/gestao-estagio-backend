@@ -24,6 +24,8 @@ public record VagaResponse(
         Instant criadoEm,
         Instant atualizadoEm,
         List<VagaCompetenciaResponse> competencias,
-        List<CursoResumo> cursosAlvo
+        List<CursoResumo> cursosAlvo,
+        /** Só em GET /vagas/minhas: candidaturas por etapa; null nas outras rotas. */
+        ResumoCandidaturas candidaturas
 ) {
 }
