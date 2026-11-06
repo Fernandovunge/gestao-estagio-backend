@@ -25,12 +25,15 @@ public class VagaController {
 
     private final VagaService vagaService;
     private final VagaRequisitosService requisitosService;
+    private final com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao;
     /** Com um estágio externo, o estudante não vê as vagas. */
     private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
     public VagaController(VagaService vagaService, VagaRequisitosService requisitosService,
-                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo,
+                          com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao) {
         this.externo = externo;
+        this.edicao = edicao;
         this.vagaService = vagaService;
         this.requisitosService = requisitosService;
     }
@@ -95,6 +98,28 @@ public class VagaController {
             Pageable pageable
     ) {
         return vagaService.listarMinhasVagas(autenticacao, pageable);
+    }
+
+    /** A vaga da própria empresa, em qualquer estado (para editar um rascunho). */
+    @GetMapping("/minhas/{id}")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public VagaResponse obterMinha(@PathVariable Long id, Authentication autenticacao) {
+        return edicao.obterMinha(id, autenticacao);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public VagaResponse editar(@PathVariable Long id,
+                               @Valid @RequestBody com.insutec.gestao_estagios.vagas.dto.EditarVagaRequest pedido,
+                               Authentication autenticacao) {
+        return edicao.editar(id, pedido, autenticacao);
+    }
+
+    @GetMapping("/{id}/alteracoes")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<com.insutec.gestao_estagios.vagas.dto.VagaAlteracaoResponse> alteracoes(@PathVariable Long id,
+                                                                                        Authentication autenticacao) {
+        return edicao.alteracoes(id, autenticacao);
     }
 
     @GetMapping("/{id}")

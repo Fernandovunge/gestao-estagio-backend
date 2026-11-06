@@ -10,6 +10,9 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | PATCH | `/api/vagas/{id}/publicar` | EMPRESA | Publicar |
 | PATCH | `/api/vagas/{id}/encerrar` | EMPRESA | Encerrar |
 | GET | `/api/vagas/minhas` | EMPRESA | Todas as vagas da empresa (qualquer estado) |
+| GET | `/api/vagas/minhas/{id}` | EMPRESA (dona) | Uma vaga da empresa, em qualquer estado |
+| PUT | `/api/vagas/{id}` | EMPRESA (dona) | Editar (Fase 4 C) |
+| GET | `/api/vagas/{id}/alteracoes` | EMPRESA (dona) | Histórico das alterações de uma vaga publicada |
 | GET | `/api/vagas` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Vagas publicadas |
 | GET | `/api/vagas/{id}` | ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN | Ver uma vaga publicada |
 | PUT | `/api/vagas/{id}/competencias` | EMPRESA (dona) | Competências pedidas (Fase 3) |
@@ -97,6 +100,42 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | 422 | `Só é possível publicar vagas que estejam em rascunho.` | Não está em rascunho |
 | 422 | `Não é possível publicar uma vaga cuja data-limite já passou.` | Data-limite no passado |
 | 422 | `A empresa está inativa…` / `A empresa precisa de estar aprovada…` | Estado da empresa |
+
+## `PUT /api/vagas/{id}` — Editar
+
+**Acesso:** EMPRESA dona da vaga (outra empresa ou inexistente → 404 `Vaga não encontrada.`). **Corpo:** os campos do `POST /api/vagas` e `confirmarCriticas` (opcional).
+
+| Estado | O que se pode mudar |
+|---|---|
+| `RASCUNHO` | Tudo, com as validações do criar |
+| `PUBLICADA` | **Simples** (gravam logo): `descricao`, `localizacao`, `dataLimiteCandidatura` (só adiar), `numeroVagas` (nunca abaixo de ofertas pendentes + confirmadas). **Críticos:** `titulo`, `requisitos`, `areaFormacao`, `modalidade` |
+| `ENCERRADA` / `CANCELADA` | Nada |
+
+Críticos numa vaga publicada com candidaturas ativas (`SUBMETIDA`, `EM_ENTREVISTA`, `APROVADA`) sem `"confirmarCriticas": true` → **409** e nada é gravado:
+
+```json
+{ "mensagem": "Estas alterações vão ser comunicadas aos candidatos ativos.", "camposCriticos": ["titulo", "modalidade"], "candidatosAtivos": 4 }
+```
+
+Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK`:** a `VagaResponse`.
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 422 | `Não é possível alterar uma vaga encerrada.` | Encerrada ou cancelada |
+| 422 | `A data-limite só pode ser adiada.` | Publicada, com a data antes da atual |
+| 422 | `A data-limite de candidatura não pode estar no passado.` | Rascunho com a data no passado |
+| 422 | `Não pode ter menos lugares do que ofertas e confirmações (3).` | Publicada |
+| 422 | `Modalidade inválida. Utilize PRESENCIAL, REMOTO ou HIBRIDO.` | |
+
+## `GET /api/vagas/{id}/alteracoes` — Histórico
+
+**Acesso:** EMPRESA dona. Da mais recente para a mais antiga; só as vagas publicadas têm linhas.
+
+```json
+[ { "campo": "modalidade", "antes": "REMOTO", "depois": "PRESENCIAL", "alteradoPor": { "id": 5, "nome": "Rita RH" }, "alteradoEm": "2026-11-06T10:00:00Z" } ]
+```
+
+`campo`: `titulo`, `descricao`, `requisitos`, `areaFormacao`, `modalidade`, `localizacao`, `numeroVagas`, `dataLimiteCandidatura`, `competencias`, `cursosAlvo`.
 
 ## `PATCH /api/vagas/{id}/encerrar` — Encerrar
 
