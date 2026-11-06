@@ -91,6 +91,7 @@ criar_estudante() {  # NUMERO EMAIL -> "id token"
 read _ EA < <(criar_estudante INF701 a@insutec.ao)
 read _ EB < <(criar_estudante INF702 b@insutec.ao)
 read _ EC < <(criar_estudante INF703 c@insutec.ao)
+read _ ED < <(criar_estudante INF704 d@insutec.ao)
 pedido GET "/documentos/pendentes?size=50" "$COORD"
 LISTA=$(python3 -c "import json; d=json.load(open('$R')); print(json.dumps([{'id': x['id'], 'ficheiroId': x['ficheiroId']} for x in d['content']]))")
 json POST /documentos/validar "$COORD" "{\"documentos\":$LISTA}"
@@ -101,7 +102,7 @@ json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SE
 login rh@tech.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Supervisor","email":"sup@tech.ao","cargo":"Engenheiro"}'
 S_ID=$(campo "d['id']"); TMPS=$(campo "d['senhaTemporaria']"); login sup@tech.ao "$TMPS"; SUP=$(trocar_senha "$(campo "d['token']")" "$TMPS" "$SENHA")
-json POST /vagas "$EMP" "{\"titulo\":\"Backend Java\",\"descricao\":\"Estágio\",\"areaFormacao\":\"Informática\",\"modalidade\":\"HIBRIDO\",\"numeroVagas\":2,\"dataLimiteCandidatura\":\"$(DIA +20)\"}"
+json POST /vagas "$EMP" "{\"titulo\":\"Backend Java\",\"descricao\":\"Estágio\",\"areaFormacao\":\"Informática\",\"modalidade\":\"HIBRIDO\",\"numeroVagas\":3,\"dataLimiteCandidatura\":\"$(DIA +20)\"}"
 V=$(campo "d['id']"); pedido PATCH "/vagas/$V/publicar" "$EMP"
 
 estagio_normal() {  # TOKEN_ESTUDANTE -> id do estágio, em curso há 14 dias
@@ -161,6 +162,22 @@ passo "dia especial para um, dentro do período" 201 "len(d) == 1"
 json POST /tarefas/lote "$ORI" "{\"estagioIds\":[$ESTA],\"titulo\":\"Tarefa\",\"dataPrevista\":\"$(DIA +3)\"}"
 passo "o orientador não cria tarefas num estágio normal" 422 "d['mensagem'] == 'Estágio $ESTA: Estágio não encontrado.'"
 json POST /tarefas/lote "$EA" "{\"estagioIds\":[$ESTA],\"titulo\":\"Tarefa\",\"dataPrevista\":\"$(DIA +3)\"}"; passo "o estudante não cria tarefas" 403
+
+# ---------- 4. painel da empresa ----------
+json POST "/vagas/$V/candidaturas" "$ED" '{}'; CD=$(campo "d['id']")
+json PUT "/candidaturas/$CD/entrevista" "$EMP" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"
+json POST "/candidaturas/$CD/aprovar" "$EMP" '{}'; pedido POST "/candidaturas/$CD/confirmar" "$ED"
+pedido GET /estagios/meu "$ED"; ESTD=$(campo "d['id']")
+pedido GET /estagios/acompanhamento "$EMP"
+passo "a empresa vê os seus estágios, sem o externo, com o supervisor" 200 \
+  "sorted(x['estagioId'] for x in d) == sorted([$ESTA, $ESTB, $ESTD]) and all(x['supervisor']['nome'] == 'Supervisor' for x in d if x['estagioId'] != $ESTD)"
+passo "o estágio novo diz o que falta preparar" 200 \
+  "'Falta o supervisor.' in [x for x in d if x['estagioId'] == $ESTD][0]['pendencias'] and all(x['pendencias'] == [] for x in d if x['estagioId'] != $ESTD)"
+json POST "/estagios/$ESTA/pedidos-interrupcao" "$EMP" '{"motivo":"O estagiário deixou de comparecer."}'
+passo "a empresa pede a interrupção" 201
+pedido GET /estagios/acompanhamento "$EMP"
+passo "o pedido aparece no painel da empresa" 200 \
+  "[x for x in d if x['estagioId'] == $ESTA][0]['interrupcaoPedidaEm'] is not None and [x for x in d if x['estagioId'] == $ESTB][0]['interrupcaoPedidaEm'] is None"
 
 # ---------- resultado ----------
 echo

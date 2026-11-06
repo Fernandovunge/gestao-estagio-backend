@@ -72,4 +72,15 @@ class PendenciasTest {
         e.setHorarioConfirmadoEm(java.time.Instant.parse("2026-11-01T10:00:00Z"));
         assertThat(Pendencias.de(e, VALIDADOS)).isEmpty();
     }
+
+    @Test
+    void daPreparacaoSoOQueEDaEmpresa() {
+        // Sem orientador nem documentos: isso não é da empresa.
+        assertThat(Pendencias.daPreparacao(estagio(1))).containsExactly(
+                "Falta o supervisor.",
+                "Faltam as datas de início e fim.",
+                "Falta o horário e os dias de trabalho.",
+                "Falta o local do estágio.");
+        assertThat(Pendencias.daPreparacao(estagioPronto(2, java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 4, 30)))).isEmpty();
+    }
 }

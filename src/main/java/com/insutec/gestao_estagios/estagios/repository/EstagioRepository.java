@@ -71,12 +71,16 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */
-    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "supervisor.usuario"})
     List<Estagio> findByOrientador_IdOrderByDataInicio(Long orientadorId);
 
     /** Os estágios em que é o supervisor atual, com o estudante, o curso e a empresa na mesma consulta. */
-    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa"})
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "supervisor.usuario"})
     List<Estagio> findBySupervisor_IdOrderByDataInicio(Long supervisorId);
+
+    /** Os estágios da empresa, sem os externos (esses não têm supervisor nem preparação pela empresa). */
+    @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "supervisor.usuario"})
+    List<Estagio> findByEmpresa_IdAndExternoFalseOrderByDataInicio(Long empresaId);
 
 
     /** Quantos estágios em preparação ou em curso acompanha cada orientador: [orientadorId, total]. */

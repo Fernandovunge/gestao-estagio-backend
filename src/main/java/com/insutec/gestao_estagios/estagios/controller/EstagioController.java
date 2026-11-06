@@ -162,7 +162,7 @@ public class EstagioController {
 
     /** Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel). */
     @GetMapping("/acompanhamento")
-    @PreAuthorize("hasAnyRole('ORIENTADOR','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ORIENTADOR','SUPERVISOR','EMPRESA')")
     public List<AcompanhamentoResponse> acompanhamento(@RequestParam(defaultValue = "false") boolean todos,
                                                        Authentication autor) {
         return acompanhamento.listar(todos, autor);

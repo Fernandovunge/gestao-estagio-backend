@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
 import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
@@ -36,6 +37,7 @@ import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioPronto;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -54,6 +56,8 @@ class AcompanhamentoServiceTest {
     @Mock private RelatorioEstagioRepository relatorios;
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
+    @Mock private PedidoInterrupcaoRepository pedidos;
+    @Mock private com.insutec.gestao_estagios.empresas.service.EmpresaAtual empresaAtual;
 
     private AcompanhamentoService servico;
     private final Authentication orientador = autenticacao(30, "ORIENTADOR");
@@ -65,8 +69,9 @@ class AcompanhamentoServiceTest {
 
     @BeforeEach
     void preparar() {
-        servico = new AcompanhamentoService(estagios, registos, dias, tarefas, avaliacoes, relatorios, fichas, usuarioAtual,
-                new EstagiosProperties(), propsAvaliacao, relogio("2027-02-03T10:00:00Z"));
+        servico = new AcompanhamentoService(estagios, registos, dias, tarefas, avaliacoes, relatorios, fichas, pedidos, usuarioAtual,
+                empresaAtual, new EstagiosProperties(), propsAvaliacao, relogio("2027-02-03T10:00:00Z"));
+        lenient().when(pedidos.findByEstagio_IdInAndEstado(anyCollection(), any())).thenReturn(List.of());
         lenient().when(usuarioAtual.id(orientador)).thenReturn(30L);
         lenient().when(usuarioAtual.id(supervisor)).thenReturn(40L);
         lenient().when(fichas.findByAvaliacao_IdIn(anyCollection())).thenReturn(List.of());
@@ -321,5 +326,60 @@ class AcompanhamentoServiceTest {
         var r = servico.listar(false, orientador);
         assertThat(r.get(0).horarioPorConfirmar()).isTrue();
         assertThat(r.get(1).horarioPorConfirmar()).isFalse();
+    }
+
+    // ---------- empresa ----------
+
+    private final Authentication rh = autenticacao(60, "EMPRESA");
+
+    private void daEmpresa(Estagio... e) {
+        lenient().when(empresaAtual.obter(rh)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.empresa(3));
+        when(estagios.findByEmpresa_IdAndExternoFalseOrderByDataInicio(3L)).thenReturn(List.of(e));
+    }
+
+    @Test
+    void empresaVeOsSeusSemExternos() {
+        daEmpresa(estagioEmCurso(50, INICIO, LocalDate.of(2027, 4, 30)));
+        assertThat(servico.listar(false, rh)).extracting(AcompanhamentoResponse::estagioId).containsExactly(50L);
+        verify(estagios, never()).findByOrientador_IdOrderByDataInicio(any());
+        verify(estagios, never()).findBySupervisor_IdOrderByDataInicio(any());
+    }
+
+    @Test
+    void empresaPorOmissaoSoPreparacaoECurso() {
+        Estagio prep = estagioPronto(51, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 5, 28));
+        Estagio curso = estagioEmCurso(52, INICIO, LocalDate.of(2027, 4, 30));
+        Estagio fim = estagioEmCurso(53, INICIO, LocalDate.of(2027, 1, 29));
+        fim.setEstado(EstadoEstagio.CONCLUIDO);
+        Estagio parado = estagioEmCurso(54, INICIO, LocalDate.of(2027, 4, 30));
+        parado.setEstado(EstadoEstagio.INTERROMPIDO);
+        daEmpresa(prep, curso, fim, parado);
+        assertThat(servico.listar(false, rh)).extracting(AcompanhamentoResponse::estagioId).containsExactly(51L, 52L);
+        assertThat(servico.listar(true, rh)).extracting(AcompanhamentoResponse::estagioId).containsExactly(51L, 52L, 53L, 54L);
+    }
+
+    @Test
+    void pendenciasSoEmPreparacaoESupervisorNoItem() {
+        Estagio novo = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagio(55);
+        Estagio curso = estagioEmCurso(56, INICIO, LocalDate.of(2027, 4, 30));
+        daEmpresa(novo, curso);
+        var r = servico.listar(false, rh);
+        assertThat(r.get(0).pendencias()).contains("Falta o supervisor.", "Falta o local do estágio.");
+        assertThat(r.get(0).supervisor()).isNull();
+        assertThat(r.get(1).pendencias()).isEmpty();
+        assertThat(r.get(1).supervisor().nome()).isEqualTo(curso.getSupervisor().getUsuario().getNomeCompleto());
+    }
+
+    @Test
+    void interrupcaoPedidaEmComUmaConsulta() {
+        Estagio e = estagioEmCurso(57, INICIO, LocalDate.of(2027, 4, 30));
+        daEmpresa(e);
+        var p = new com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao();
+        p.setEstagio(e);
+        p.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO);
+        p.setCriadoEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
+        when(pedidos.findByEstagio_IdInAndEstado(anyCollection(), eq(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))).thenReturn(List.of(p));
+        assertThat(servico.listar(false, rh).get(0).interrupcaoPedidaEm()).isEqualTo(java.time.Instant.parse("2027-02-01T10:00:00Z"));
+        verify(pedidos, times(1)).findByEstagio_IdInAndEstado(anyCollection(), any());
     }
 }
