@@ -62,7 +62,7 @@ class EdicaoVagaServiceTest {
     @BeforeEach
     void preparar() {
         servico = new EdicaoVagaService(vagas, empresaAtual, candidaturas, alteracoes, usuarios, usuarioAtual,
-                new VagaService(null, null, null, null), marcador, eventos);
+                new VagaService(null, null, null, null, null), marcador, eventos);
         empresa = new Empresa();
         empresa.setId(10L);
         empresa.setNome("Tech Angola");

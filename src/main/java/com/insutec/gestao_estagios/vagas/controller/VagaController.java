@@ -97,9 +97,10 @@ public class VagaController {
     @PreAuthorize("hasRole('EMPRESA')")
     public Page<VagaResponse> listarMinhasVagas(
             Authentication autenticacao,
+            @RequestParam(required = false) com.insutec.gestao_estagios.vagas.entity.EstadoVaga estado,
             Pageable pageable
     ) {
-        return vagaService.listarMinhasVagas(autenticacao, pageable);
+        return vagaService.listarMinhasVagas(autenticacao, estado, pageable);
     }
 
     /** A vaga da própria empresa, em qualquer estado (para editar um rascunho). */

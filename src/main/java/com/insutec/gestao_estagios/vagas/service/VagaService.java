@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.shared.exception.AcessoNegadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.dto.RegistrarVagaRequest;
+import com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas;
 import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
@@ -31,13 +32,16 @@ public class VagaService {
     private final EmpresaAtual empresaAtual;
     private final EncerramentoCandidaturas encerramento;
     private final MarcadorVetores marcador;
+    private final com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
 
     public VagaService(
             VagaRepository vagaRepository,
             EmpresaAtual empresaAtual,
             EncerramentoCandidaturas encerramento,
-            MarcadorVetores marcador
+            MarcadorVetores marcador,
+            com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas
     ) {
+        this.candidaturas = candidaturas;
         this.vagaRepository = vagaRepository;
         this.empresaAtual = empresaAtual;
         this.encerramento = encerramento;
@@ -140,13 +144,37 @@ public class VagaService {
     @Transactional(readOnly = true)
     public Page<VagaResponse> listarMinhasVagas(
             Authentication autenticacao,
+            EstadoVaga estado,
             Pageable pageable
     ) {
         Empresa empresa = obterEmpresaAutenticada(autenticacao);
+        Page<Vaga> pagina = estado == null
+                ? vagaRepository.findByEmpresa_IdOrderByCriadoEmDesc(empresa.getId(), pageable)
+                : vagaRepository.findByEmpresa_IdAndEstadoOrderByCriadoEmDesc(empresa.getId(), estado, pageable);
+        java.util.Map<Long, ResumoCandidaturas> resumos = resumos(pagina.getContent().stream().map(Vaga::getId).toList());
+        return pagina.map(v -> paraResposta(v, resumos.getOrDefault(v.getId(), ResumoCandidaturas.VAZIO)));
+    }
 
-        return vagaRepository
-                .findByEmpresa_Id(empresa.getId(), pageable)
-                .map(this::converterParaResposta);
+    /** O funil de cada vaga, com uma consulta agrupada para toda a página. */
+    private java.util.Map<Long, ResumoCandidaturas> resumos(java.util.List<Long> ids) {
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<Long, long[]> contas = new java.util.HashMap<>();
+        for (Object[] linha : candidaturas.contarPorVagaEEstado(ids)) {
+            long[] c = contas.computeIfAbsent((Long) linha[0], k -> new long[4]);
+            long n = ((Number) linha[2]).longValue();
+            switch ((com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura) linha[1]) {
+                case SUBMETIDA -> c[0] += n;
+                case EM_ENTREVISTA -> c[1] += n;
+                case APROVADA -> c[2] += n;
+                case CONFIRMADA -> c[3] += n;
+                default -> { }
+            }
+        }
+        java.util.Map<Long, ResumoCandidaturas> r = new java.util.HashMap<>();
+        contas.forEach((id, c) -> r.put(id, new ResumoCandidaturas(c[0], c[1], c[2], c[3])));
+        return r;
     }
 
     @Transactional(readOnly = true)
@@ -234,6 +262,10 @@ public class VagaService {
 
     /** Tem de correr com a transação aberta (relações LAZY). */
     public VagaResponse paraResposta(Vaga vaga) {
+        return paraResposta(vaga, null);
+    }
+
+    private VagaResponse paraResposta(Vaga vaga, ResumoCandidaturas resumo) {
         return new VagaResponse(
                 vaga.getId(),
                 vaga.getEmpresa().getId(),
@@ -251,7 +283,8 @@ public class VagaService {
                 vaga.getCriadoEm(),
                 vaga.getAtualizadoEm(),
                 VagaRequisitosService.competencias(vaga),
-                VagaRequisitosService.cursosAlvo(vaga)
+                VagaRequisitosService.cursosAlvo(vaga),
+                resumo
         );
     }
 }

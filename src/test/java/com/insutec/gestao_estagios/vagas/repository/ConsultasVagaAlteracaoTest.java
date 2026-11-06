@@ -16,6 +16,7 @@ class ConsultasVagaAlteracaoTest {
 
     @Autowired private EntityManager em;
     @Autowired private VagaAlteracaoRepository alteracoes;
+    @Autowired private com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
 
     private long id(String sql) {
         return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();
@@ -43,4 +44,18 @@ class ConsultasVagaAlteracaoTest {
         assertThat(Hibernate.isInitialized(lista.get(0).getAlteradoPor())).isTrue();
         assertThat(lista.get(0).getAlteradoPor().getNomeCompleto()).isEqualTo("Rita RH");
     }
+
+    @Test
+    void contagemDasCandidaturasPorVagaEEstado() {
+        long v = vaga();
+        for (String[] e : new String[][]{{"CV1", "SUBMETIDA"}, {"CV2", "SUBMETIDA"}, {"CV3", "EM_ENTREVISTA"}}) {
+            long u = id("insert into usuario (email, hash_senha, nome_completo, instituicao_id) values ('" + e[0] + "@vagas.ao', 'x', 'E', 1) returning id");
+            em.createNativeQuery("insert into estudante (usuario_id, numero_estudante, instituicao_id) values (" + u + ", '" + e[0] + "', 1)").executeUpdate();
+            em.createNativeQuery("insert into candidatura (estudante_id, vaga_id, estado) values (" + u + ", " + v + ", '" + e[1] + "')").executeUpdate();
+        }
+        em.flush();
+        var linhas = candidaturas.contarPorVagaEEstado(java.util.List.of(v));
+        assertThat(linhas).extracting(l -> l[1].toString() + "=" + l[2]).containsExactlyInAnyOrder("SUBMETIDA=2", "EM_ENTREVISTA=1");
+    }
 }
+

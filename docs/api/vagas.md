@@ -151,6 +151,15 @@ Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK
 
 **Acesso:** EMPRESA. Todas as vagas da empresa, em qualquer estado. [Paginação](README.md#6-paginação): 20 por página por omissão.
 
+
+**Fase 4 C:** filtro opcional `?estado=RASCUNHO|PUBLICADA|ENCERRADA`; da mais recente para a mais antiga. Cada vaga traz `candidaturas` — o funil, calculado numa só consulta agrupada para a página:
+
+```json
+"candidaturas": { "porAnalisar": 3, "entrevista": 2, "oferta": 1, "confirmadas": 1 }
+```
+
+`porAnalisar` = `SUBMETIDA`, `entrevista` = `EM_ENTREVISTA`, `oferta` = `APROVADA`, `confirmadas` = `CONFIRMADA`. Nas outras rotas de vagas o campo vem `null`.
+
 ## `GET /api/vagas` — Vagas publicadas
 
 **Acesso:** ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN.

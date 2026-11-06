@@ -46,6 +46,9 @@ class VagaServiceTest {
     @Mock
     private MarcadorVetores marcador;
 
+    @Mock
+    private com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
+
     @InjectMocks
     private VagaService vagaService;
 
@@ -154,4 +157,51 @@ class VagaServiceTest {
         assertThat(resposta.competencias()).isEmpty();
         assertThat(resposta.cursosAlvo()).isEmpty();
     }
+
+    // ---------- Fase 4 C: resumo por etapa em /vagas/minhas ----------
+
+    private Vaga vagaPublicada(long id) {
+        Vaga v = new Vaga();
+        v.setId(id);
+        v.setEmpresa(empresa);
+        v.setTitulo("Vaga " + id);
+        v.setEstado(EstadoVaga.PUBLICADA);
+        return v;
+    }
+
+    @Test
+    void minhasTrazResumoPorEtapaNumaSoConsulta() {
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
+        var pagina = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(vagaRepository.findByEmpresa_IdOrderByCriadoEmDesc(10L, pagina))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(vagaPublicada(1), vagaPublicada(2))));
+        when(candidaturas.contarPorVagaEEstado(java.util.List.of(1L, 2L))).thenReturn(java.util.List.of(
+                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.SUBMETIDA, 3L},
+                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.EM_ENTREVISTA, 2L},
+                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.APROVADA, 1L},
+                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.CONFIRMADA, 1L},
+                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.REPROVADA, 4L}));
+
+        var r = vagaService.listarMinhasVagas(autenticacao, null, pagina).getContent();
+
+        assertThat(r.get(0).candidaturas()).isEqualTo(new com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas(3, 2, 1, 1));
+        assertThat(r.get(1).candidaturas()).isEqualTo(new com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas(0, 0, 0, 0));
+        org.mockito.Mockito.verify(candidaturas, org.mockito.Mockito.times(1)).contarPorVagaEEstado(any());
+    }
+
+    @Test
+    void minhasFiltraPorEstado() {
+        when(empresaAtual.obter(autenticacao)).thenReturn(empresa);
+        var pagina = org.springframework.data.domain.PageRequest.of(0, 20);
+        when(vagaRepository.findByEmpresa_IdAndEstadoOrderByCriadoEmDesc(10L, EstadoVaga.RASCUNHO, pagina))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of()));
+        assertThat(vagaService.listarMinhasVagas(autenticacao, EstadoVaga.RASCUNHO, pagina).getContent()).isEmpty();
+        org.mockito.Mockito.verify(candidaturas, org.mockito.Mockito.never()).contarPorVagaEEstado(any());
+    }
+
+    @Test
+    void respostaPublicaSemResumo() {
+        assertThat(vagaService.paraResposta(vagaPublicada(4)).candidaturas()).isNull();
+    }
 }
+
