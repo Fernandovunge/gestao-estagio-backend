@@ -103,7 +103,7 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 
 ## `PUT /api/vagas/{id}` — Editar
 
-**Acesso:** EMPRESA dona da vaga (outra empresa ou inexistente → 404 `Vaga não encontrada.`). **Corpo:** os campos do `POST /api/vagas` e `confirmarCriticas` (opcional).
+**Acesso:** EMPRESA dona da vaga (outra empresa ou inexistente → 404 `Vaga não encontrada.`). **Corpo:** os campos do `POST /api/vagas`, `confirmarCriticas` (opcional) e, também opcionais, `competencias` (a lista do `PUT …/competencias`) e `cursoIds` (a lista do `PUT …/cursos-alvo`). Com as listas, tudo é gravado **na mesma transação**: um só 409 com todos os `camposCriticos` (incluindo `competencias` quando mudam as obrigatórias e `cursosAlvo`) e **um só aviso** por candidato. Sem as listas (`null`), as competências e os cursos não mudam.
 
 | Estado | O que se pode mudar |
 |---|---|

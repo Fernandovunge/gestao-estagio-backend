@@ -53,6 +53,8 @@ class EdicaoVagaServiceTest {
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private MarcadorVetores marcador;
     @Mock private ApplicationEventPublisher eventos;
+    @Mock private com.insutec.gestao_estagios.competencias.repository.CompetenciaRepository catalogo;
+    @Mock private com.insutec.gestao_estagios.cursos.repository.CursoRepository cursosRepo;
 
     private EdicaoVagaService servico;
     private final Authentication rh = new TestingAuthenticationToken("5", null, "ROLE_EMPRESA");
@@ -62,7 +64,7 @@ class EdicaoVagaServiceTest {
     @BeforeEach
     void preparar() {
         servico = new EdicaoVagaService(vagas, empresaAtual, candidaturas, alteracoes, usuarios, usuarioAtual,
-                new VagaService(null, null, null, null, null), marcador, eventos);
+                new VagaService(null, null, null, null, null), new RequisitosVaga(catalogo, cursosRepo), marcador, eventos);
         empresa = new Empresa();
         empresa.setId(10L);
         empresa.setNome("Tech Angola");
@@ -86,7 +88,7 @@ class EdicaoVagaServiceTest {
     }
 
     private EditarVagaRequest pedido(String titulo, String descricao, String modalidade, int lugares, LocalDate limite, Boolean confirmar) {
-        return new EditarVagaRequest(titulo, descricao, "Java", "Informática", modalidade, "Luanda", lugares, limite, confirmar);
+        return new EditarVagaRequest(titulo, descricao, "Java", "Informática", modalidade, "Luanda", lugares, limite, confirmar, null, null);
     }
 
     private void ativas(long n) {
@@ -229,6 +231,72 @@ class EdicaoVagaServiceTest {
         ocupados(0);
         servico.editar(3L, pedido("Backend Java", "APIs REST.", "HIBRIDO", 2, vaga.getDataLimiteCandidatura(), null), rh);
         verify(eventos, never()).publishEvent(any());
+    }
+
+    // ---------- revisão final: dados, competências e cursos numa só gravação ----------
+
+    private EditarVagaRequest comListas(String titulo, String descricao, Boolean confirmar) {
+        return new EditarVagaRequest(titulo, descricao, "Java", "Informática", "REMOTO", "Luanda", 2, vaga.getDataLimiteCandidatura(), confirmar,
+                List.of(new com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest(7L, true, 3)), List.of(1L));
+    }
+
+    private void catalogos() {
+        var java = new com.insutec.gestao_estagios.competencias.entity.Competencia();
+        java.setId(7L);
+        java.setNome("Java");
+        lenient().when(catalogo.findAllById(anyIterable())).thenReturn(List.of(java));
+        var inf = new com.insutec.gestao_estagios.cursos.entity.Curso();
+        inf.setId(1L);
+        inf.setNome("Informática");
+        inf.setAtivo(true);
+        lenient().when(cursosRepo.findAllById(anyIterable())).thenReturn(List.of(inf));
+    }
+
+    @Test
+    void criticasDosDadosCompetenciasECursosNumSo409SemGravarNada() {
+        ativas(2);
+        ocupados(0);
+        catalogos();
+        assertThatThrownBy(() -> servico.editar(3L, comListas("Backend Sénior", "Outra descrição.", null), rh))
+                .isInstanceOfSatisfying(AlteracoesCriticasException.class,
+                        e -> assertThat(e.getCamposCriticos()).containsExactly("titulo", "competencias", "cursosAlvo"));
+        assertThat(vaga.getDescricao()).isEqualTo("APIs REST.");
+        assertThat(vaga.getCompetencias()).isEmpty();
+        assertThat(vaga.getCursosAlvo()).isEmpty();
+        verify(alteracoes, never()).saveAll(anyIterable());
+        verify(eventos, never()).publishEvent(any());
+    }
+
+    @Test
+    void comConfirmarUmSoAvisoEUmaLinhaPorCampo() {
+        ativas(2);
+        ocupados(0);
+        catalogos();
+        servico.editar(3L, comListas("Backend Sénior", "Outra descrição.", true), rh);
+        assertThat(gravadas()).extracting(VagaAlteracao::getCampo).containsExactly("titulo", "descricao", "competencias", "cursosAlvo");
+        assertThat(gravadas().get(2).getDepois()).isEqualTo("Java (obrigatória, 3)");
+        assertThat(vaga.getCursosAlvo()).extracting(c -> c.getNome()).containsExactly("Informática");
+        verify(eventos, org.mockito.Mockito.times(1)).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L,
+                List.of("título", "competências obrigatórias", "cursos-alvo"), 5L));
+    }
+
+    @Test
+    void competenciaInexistenteDa422AntesDoAviso() {
+        ativas(2);
+        ocupados(0);
+        lenient().when(catalogo.findAllById(anyIterable())).thenReturn(List.of());
+        assertThatThrownBy(() -> servico.editar(3L, comListas("Backend Java", "APIs REST.", null), rh))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Competência 7 não existe.");
+    }
+
+    @Test
+    void rascunhoGravaAsListasSemHistorico() {
+        vaga.setEstado(EstadoVaga.RASCUNHO);
+        catalogos();
+        servico.editar(3L, comListas("Backend Java", "APIs REST.", null), rh);
+        assertThat(vaga.getCompetencias()).hasSize(1);
+        assertThat(vaga.getCursosAlvo()).hasSize(1);
+        verify(alteracoes, never()).saveAll(anyIterable());
     }
 }
 

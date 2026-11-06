@@ -143,6 +143,10 @@ json PUT "/vagas/$V/competencias?confirmarCriticas=true" "$EMP" "{\"competencias
 passo "com a confirmação grava" 200 "len(d) == 1"
 pedido GET "/vagas/$V/alteracoes" "$EMP"; passo "o histórico tem as competências" 200 "d[0]['campo'] == 'competencias' and d[0]['depois'] == 'Java (obrigatória, 3)'"
 
+json PUT "/vagas/$V" "$EMP" "$(VAGA_JSON 'Backend Java Sénior' REMOTO 3 30 'Nova descrição.' | sed "s/}$/,\"competencias\":[{\"competenciaId\":$J,\"obrigatoria\":true,\"nivelMinimo\":4}],\"cursoIds\":[]}/")"
+passo "dados e competências num só pedido: um só 409 com os dois campos" 409 "d['camposCriticos'] == ['titulo', 'competencias'] and d['candidatosAtivos'] == 2"
+pedido GET "/vagas/$V" "$EMP"; passo "e nada foi gravado" 200 "d['titulo'] == 'Backend Java Júnior'"
+
 # ---------- 5. lugares e funil ----------
 for c in $CA $CB; do
   json PUT "/candidaturas/$c/entrevista" "$EMP" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}" >/dev/null

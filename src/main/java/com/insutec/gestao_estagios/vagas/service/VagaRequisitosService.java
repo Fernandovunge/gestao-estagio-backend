@@ -40,6 +40,7 @@ public class VagaRequisitosService {
     private final CursoRepository cursoRepository;
     private final MarcadorVetores marcador;
     private final EdicaoVagaService edicao;
+    private final RequisitosVaga regras;
     private final com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual;
     private final org.springframework.context.ApplicationEventPublisher eventos;
 
@@ -49,6 +50,7 @@ public class VagaRequisitosService {
                                  com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual,
                                  org.springframework.context.ApplicationEventPublisher eventos) {
         this.edicao = edicao;
+        this.regras = new RequisitosVaga(competenciaRepository, cursoRepository);
         this.usuarioAtual = usuarioAtual;
         this.eventos = eventos;
         this.vagaRepository = vagaRepository;
@@ -78,34 +80,12 @@ public class VagaRequisitosService {
         Vaga vaga = vagaAlteravel(vagaId, autor);
         boolean publicada = vaga.getEstado() == EstadoVaga.PUBLICADA;
         String antes = legivel(vaga);
+        Map<Long, Competencia> catalogo = regras.validarCompetencias(pedido.competencias());
         long ativos = 0;
-        if (publicada && !obrigatorias(vaga).equals(obrigatorias(pedido))) {
+        if (publicada && RequisitosVaga.obrigatoriasMudam(vaga, pedido.competencias())) {
             ativos = edicao.exigirConfirmacao(vaga.getId(), List.of("competencias"), confirmarCriticas);
         }
-
-        Map<Long, Competencia> catalogo = competenciaRepository.findAllById(
-                        pedido.competencias().stream().map(VagaCompetenciaRequest::competenciaId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(Competencia::getId, Function.identity()));
-
-        Map<Long, VagaCompetenciaRequest> pedidas = new LinkedHashMap<>();
-        for (VagaCompetenciaRequest item : pedido.competencias()) {
-            Competencia competencia = catalogo.get(item.competenciaId());
-            if (competencia == null) {
-                throw new RegraNegocioException("Competência " + item.competenciaId() + " não existe.");
-            }
-            if (pedidas.putIfAbsent(item.competenciaId(), item) != null) {
-                throw new RegraNegocioException("Competência repetida: " + competencia.getNome() + ".");
-            }
-        }
-
-        vaga.getCompetencias().removeIf(vc -> !pedidas.containsKey(vc.getCompetencia().getId()));
-        for (VagaCompetencia existente : vaga.getCompetencias()) {
-            VagaCompetenciaRequest item = pedidas.remove(existente.getCompetencia().getId());
-            existente.setObrigatoria(item.obrigatoria());
-            existente.setNivelMinimo((short) item.nivelMinimo());
-        }
-        pedidas.values().forEach(item -> vaga.getCompetencias().add(new VagaCompetencia(
-                vaga, catalogo.get(item.competenciaId()), item.obrigatoria(), (short) item.nivelMinimo())));
+        regras.aplicarCompetencias(vaga, pedido.competencias(), catalogo);
 
         marcador.vaga(vaga.getId());
         if (publicada) {
@@ -127,21 +107,7 @@ public class VagaRequisitosService {
 
     /** "Docker (2), Java (obrigatória, 3)", pelo nome; null sem competências. */
     private static String legivel(Vaga vaga) {
-        String t = vaga.getCompetencias().stream()
-                .sorted(Comparator.comparing(vc -> vc.getCompetencia().getNome()))
-                .map(vc -> vc.getCompetencia().getNome() + (vc.isObrigatoria() ? " (obrigatória, " : " (") + vc.getNivelMinimo() + ")")
-                .collect(Collectors.joining(", "));
-        return t.isEmpty() ? null : t;
-    }
-
-    private static Set<String> obrigatorias(Vaga vaga) {
-        return vaga.getCompetencias().stream().filter(VagaCompetencia::isObrigatoria)
-                .map(vc -> vc.getCompetencia().getId() + ":" + vc.getNivelMinimo()).collect(Collectors.toSet());
-    }
-
-    private static Set<String> obrigatorias(SubstituirVagaCompetenciasRequest pedido) {
-        return pedido.competencias().stream().filter(VagaCompetenciaRequest::obrigatoria)
-                .map(i -> i.competenciaId() + ":" + i.nivelMinimo()).collect(Collectors.toSet());
+        return RequisitosVaga.competenciasLegiveis(vaga);
     }
 
     @Transactional
@@ -186,8 +152,7 @@ public class VagaRequisitosService {
 
     /** "Informática, Redes", pelo nome; null sem cursos. */
     private static String nomesCursos(Vaga vaga) {
-        String t = vaga.getCursosAlvo().stream().map(Curso::getNome).sorted().collect(Collectors.joining(", "));
-        return t.isEmpty() ? null : t;
+        return RequisitosVaga.nomesCursos(vaga);
     }
 
     public static List<VagaCompetenciaResponse> competencias(Vaga vaga) {

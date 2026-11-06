@@ -6,9 +6,15 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
+import jakarta.validation.Valid;
 
-/** Editar uma vaga (os campos do criar). confirmarCriticas: a empresa já viu o aviso das alterações críticas. */
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * Editar uma vaga (os campos do criar). confirmarCriticas: a empresa já viu o aviso das alterações críticas.
+ * competencias e cursoIds (opcionais) gravam-se na mesma transação: um só 409 e um só aviso aos candidatos.
+ */
 public record EditarVagaRequest(
         @NotBlank(message = "O título é obrigatório.")
         @Size(max = 180)
@@ -29,6 +35,12 @@ public record EditarVagaRequest(
         Integer numeroVagas,
         @NotNull(message = "A data-limite é obrigatória.")
         LocalDate dataLimiteCandidatura,
-        Boolean confirmarCriticas
+        Boolean confirmarCriticas,
+        /** Opcional: substitui as competências pedidas na mesma gravação (null = não mexe). */
+        @Size(max = 30, message = "Pode indicar no máximo 30 competências.")
+        List<@Valid @NotNull VagaCompetenciaRequest> competencias,
+        /** Opcional: substitui os cursos-alvo na mesma gravação (null = não mexe). */
+        @Size(max = 30, message = "Pode indicar no máximo 30 cursos.")
+        List<@NotNull Long> cursoIds
 ) {
 }

@@ -56,12 +56,15 @@ public class EdicaoVagaService {
     private final UsuarioRepository usuarios;
     private final UsuarioAtual usuarioAtual;
     private final VagaService respostas;
+    private final RequisitosVaga requisitos;
     private final MarcadorVetores marcador;
     private final ApplicationEventPublisher eventos;
 
     public EdicaoVagaService(VagaRepository vagas, EmpresaAtual empresaAtual, CandidaturaRepository candidaturas,
                              VagaAlteracaoRepository alteracoes, UsuarioRepository usuarios, UsuarioAtual usuarioAtual,
-                             VagaService respostas, MarcadorVetores marcador, ApplicationEventPublisher eventos) {
+                             VagaService respostas, RequisitosVaga requisitos, MarcadorVetores marcador,
+                             ApplicationEventPublisher eventos) {
+        this.requisitos = requisitos;
         this.vagas = vagas;
         this.empresaAtual = empresaAtual;
         this.candidaturas = candidaturas;
@@ -92,11 +95,16 @@ public class EdicaoVagaService {
         Valores novos = new Valores(p.titulo().trim(), p.descricao().trim(), opcional(p.requisitos()), p.areaFormacao().trim(),
                 modalidade, opcional(p.localizacao()), p.numeroVagas(), p.dataLimiteCandidatura());
 
+        // As listas validam-se antes de tudo: um erro do catálogo dá 422 sem pedir confirmação.
+        var catalogo = p.competencias() == null ? null : requisitos.validarCompetencias(p.competencias());
+        var cursosPedidos = p.cursoIds() == null ? null : requisitos.validarCursos(p.cursoIds());
+
         if (v.getEstado() == EstadoVaga.RASCUNHO) {
             if (novos.limite().isBefore(LocalDate.now())) {
                 throw new RegraNegocioException("A data-limite de candidatura não pode estar no passado.");
             }
             aplicar(v, novos);
+            aplicarListas(v, p, catalogo, cursosPedidos);
             marcador.vaga(v.getId());
             return respostas.paraResposta(v);
         }
@@ -109,16 +117,29 @@ public class EdicaoVagaService {
             throw new RegraNegocioException("Não pode ter menos lugares do que ofertas e confirmações (" + ocupados + ").");
         }
         List<Mudanca> mudancas = mudancas(v, novos);
-        List<String> criticos = mudancas.stream().map(Mudanca::campo).filter(CRITICOS::contains).toList();
+        List<String> resumo = new ArrayList<>(mudancas.stream().filter(m -> CRITICOS.contains(m.campo())).map(EdicaoVagaService::resumo).toList());
+        List<String> criticos = new ArrayList<>(mudancas.stream().map(Mudanca::campo).filter(CRITICOS::contains).toList());
+        if (catalogo != null && RequisitosVaga.obrigatoriasMudam(v, p.competencias())) {
+            criticos.add("competencias");
+            resumo.add("competências obrigatórias");
+        }
+        if (cursosPedidos != null && RequisitosVaga.cursosMudam(v, p.cursoIds())) {
+            criticos.add("cursosAlvo");
+            resumo.add("cursos-alvo");
+        }
         long ativos = exigirConfirmacao(v.getId(), criticos, p.confirmarCriticas());
+        String competenciasAntes = RequisitosVaga.competenciasLegiveis(v);
+        String cursosAntes = RequisitosVaga.nomesCursos(v);
         aplicar(v, novos);
+        aplicarListas(v, p, catalogo, cursosPedidos);
+        comparar(mudancas, "competencias", competenciasAntes, RequisitosVaga.competenciasLegiveis(v));
+        comparar(mudancas, "cursosAlvo", cursosAntes, RequisitosVaga.nomesCursos(v));
         Long autorId = usuarioAtual.id(autor);
         registarAlteracoes(v, autorId, mudancas);
         if (ativos > 0) {
-            eventos.publishEvent(new VagaAlterada(v.getId(),
-                    mudancas.stream().filter(m -> CRITICOS.contains(m.campo())).map(EdicaoVagaService::resumo).toList(), autorId));
+            eventos.publishEvent(new VagaAlterada(v.getId(), resumo, autorId));
         }
-        if (mudancas.stream().anyMatch(m -> DO_TEXTO.contains(m.campo()))) {
+        if (mudancas.stream().anyMatch(m -> DO_TEXTO.contains(m.campo()) || m.campo().equals("competencias") || m.campo().equals("cursosAlvo"))) {
             marcador.vaga(v.getId());
         }
         return respostas.paraResposta(v);
@@ -189,6 +210,16 @@ public class EdicaoVagaService {
     private static void comparar(List<Mudanca> m, String campo, String antes, String depois) {
         if (!Objects.equals(antes, depois)) {
             m.add(new Mudanca(campo, antes, depois));
+        }
+    }
+
+    private void aplicarListas(Vaga v, EditarVagaRequest p, java.util.Map<Long, com.insutec.gestao_estagios.competencias.entity.Competencia> catalogo,
+                               java.util.Map<Long, com.insutec.gestao_estagios.cursos.entity.Curso> cursosPedidos) {
+        if (catalogo != null) {
+            requisitos.aplicarCompetencias(v, p.competencias(), catalogo);
+        }
+        if (cursosPedidos != null) {
+            requisitos.aplicarCursos(v, cursosPedidos);
         }
     }
 
