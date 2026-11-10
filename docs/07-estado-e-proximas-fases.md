@@ -21,6 +21,7 @@
 | 6 — Notificações | ✅ backend (2026-11-04) | Migração V15 (`notificacao`); avisos na aplicação para 27 tipos de acontecimento (candidaturas, documentos, empresas, estágio, avaliação, estágio externo), com quem fez a ação de fora; tempo real por SSE (`/api/notificacoes/stream`, 5 ligações por utilizador, ping 25 s); email por SMTP (Gmail com senha de aplicação; desde 2026-11-05 pelo Brevo) só para os importantes, por uma fila na base com 3 tentativas; senhas temporárias e links de convite por email, na resposta só se o email falhar (`credenciaisEnviadas`); lembrete 24 h antes de a oferta expirar; limpeza dos lidos ao fim de 90 dias; 865 testes unitários; e2e `scripts/e2e-fase6.sh` |
 | Área do ADMIN (backend) | ✅ (2026-11-04) | Migração V16 (`redefinicao_senha`); `GET /api/painel/admin` (empresas, contas, acessos 24 h e 7 dias em dias de Luanda, email, IA) e `/emails-falhados`; `GET /api/seguranca/bloqueios`; `bloqueadaAte` e `ultimoAcesso` nas contas; `contaPorAtivar` e `conviteExpiraEm` nas empresas; `POST /api/usuarios/admin`; desativação de ADMIN segura com pedidos simultâneos; repor a senha de outro ADMIN por link de redefinição enviado por email (`POST /api/auth/redefinir-senha`); 909 testes unitários; e2e `scripts/e2e-admin.sh` |
 | Coordenação: orientadores e estágios | ✅ (2026-11-05) | Sem migração; `GET /api/estagios` com os filtros da coordenação (`semOrientador`, `interrupcaoPedida`, `termo`, `cursoId`, `orientadorId`); `estagiosAtivos` em cada orientador (uma contagem agrupada); fila `GET /api/pedidos-interrupcao?estado=`; `PATCH /api/estagios/orientador-lote` (até 50, tudo ou nada, por ordem crescente); `pendentes.pedidosInterrupcao` no painel; `cursoNome` no estágio; 920 testes unitários; e2e `scripts/e2e-coordenacao-c.sh` |
+| 7 A — Estatísticas do ano letivo (backend) | ✅ (2026-11-10) | Sem migração; `GET /api/estatisticas/coordenacao?anoLetivoId=` (procuraram, colocados e taxa por curso, mediana dos dias até ao estágio, funil, empresas, notas, horas, interrupções por origem), calculado sobre as datas do ano letivo em Luanda; e2e `scripts/e2e-estatisticas.sh` |
 
 > Os números das migrações nesta tabela são os da numeração antiga (V1–V20). Em 2026-11-01 as migrações foram reescritas de raiz, em português e por módulo (V1–V12); ver [3.6](03-arquitetura.md#36-modelo-de-dados).
 
@@ -80,7 +81,7 @@ Da revisão final da Fase 3 (efeito pequeno; ficaram para uma próxima passagem)
 | Fase | O que vai trazer | Decisões em aberto |
 |---|---|---|
 | 6 — Notificações (frontend) | Sino com a contagem e o SSE, página de avisos, mensagem "Enviado para …" ao criar contas | — |
-| 7 — Métricas | Dashboards para a coordenação e para o ADMIN | — |
+| 7 B — Histórico do ADMIN | Contas, acessos, falhas de login, emails e empresas por semana/mês | Desenho próprio, depois da 7 A |
 
 ## 7.4 Frontend (`../gestao-estagios-fd`)
 

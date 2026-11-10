@@ -189,6 +189,16 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
 | **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
+### Estatísticas do ano letivo (Fase 7 A, 2026-11-10)
+
+| Decisão | Alternativas consideradas | Porquê |
+|---|---|---|
+| **Calcular no momento, pelas datas do ano letivo** (dias de Luanda) | Fotografia guardada no fim de cada ano; `ano_letivo_id` em candidaturas e estágios | Sem migração e serve logo o ano em curso e os anteriores. Custo: mudar as datas de um ano muda os números |
+| **Taxa de colocação sobre quem procurou estágio** (candidatura ou pedido externo) | Sobre os aptos; sobre todos os estudantes do curso | A aptidão não fica guardada no tempo; todos os estudantes misturam anos curriculares que ainda não fazem estágio |
+| **Colocado = procurou no período e confirmou no período** | Contar qualquer estágio do estudante | Cada ano mede a sua procura; uma candidatura de julho com estágio em agosto conta como "procurou sem colocação" nesse ano |
+| **Funil pelo histórico e pelo estado atual**, cada nível com os seguintes | Só o estado atual; só o histórico | O estado atual perde as que avançaram e voltaram atrás; só o histórico falha em dados antigos sem histórico completo |
+| **Uma rota, uma consulta por bloco** (`JdbcTemplate`, como o painel do ADMIN) | Uma rota por bloco | Uma chamada por visita; a comparação com outro ano é outra chamada à mesma rota |
+
 ### Documentos e ficheiros
 
 | Decisão | Porquê |

@@ -109,20 +109,25 @@ public class EstatisticasService {
         jdbc.query("select e.curso_id, count(*) " + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO' and e.curso_id is not null group by e.curso_id",
                 rs -> { interrupcoesPorCurso.put(rs.getLong(1), rs.getLong(2)); }, p.estagios());
 
+        Map<Long, Double> notaPorCurso = new HashMap<>();
+        jdbc.query("select e.curso_id, avg(a.nota_final) " + ESTAGIOS_DO_ANO.replace("where", "join avaliacao a on a.estagio_id = s.id where")
+                        + " and a.estado = 'FECHADA' and e.curso_id is not null group by e.curso_id",
+                rs -> { notaPorCurso.put(rs.getLong(1), umaCasa((Number) rs.getObject(2))); }, p.estagios());
+        NotasComMedia notas = notas(p);
+
         List<PorCurso> cursos = jdbc.query("select id, nome from curso where instituicao_id = ? and ativo order by nome",
                 (rs, i) -> {
                     long id = rs.getLong("id");
                     Colocacao c = porCurso.getOrDefault(id, Colocacao.ZERO);
                     return new PorCurso(id, rs.getString("nome"), c.procuraram(), c.colocados(),
-                            pct(c.colocados(), c.procuraram()), c.dias(), null, interrupcoesPorCurso.getOrDefault(id, 0L));
+                            pct(c.colocados(), c.procuraram()), c.dias(), notaPorCurso.get(id), interrupcoesPorCurso.getOrDefault(id, 0L));
                 }, instituicao);
 
         Resumo resumo = new Resumo(total.procuraram(), total.colocados(), pct(total.colocados(), total.procuraram()),
-                total.dias(), null, interrupcoes, pct(interrupcoes, total.colocados()));
+                total.dias(), notas.media(), interrupcoes, pct(interrupcoes, total.colocados()));
 
         return new EstatisticasAnoResponse(new AnoResumo(ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim()),
-                resumo, cursos, funil(p), empresas(p), notasVazias(), horasVazias(),
-                new InterrupcoesPorOrigem(0, 0, 0));
+                resumo, cursos, funil(p), empresas(p), notas.notas(), horas(p), interrupcoesPorOrigem(p));
     }
 
     /**
@@ -161,6 +166,68 @@ public class EstatisticasService {
                 """, (rs, i) -> new EstatisticasAnoResponse.EmpresaTop(rs.getLong("empresa_id"), rs.getString("nome"),
                 rs.getBoolean("externa"), rs.getLong("estagiarios"), umaCasa((Number) rs.getObject("nota"))), p.estagios());
         return new Empresas(total, top);
+    }
+
+    private record NotasComMedia(Notas notas, Double media) {}
+
+    /** Avaliações fechadas dos estágios do ano: aprovados, média e distribuição em seis intervalos. */
+    private NotasComMedia notas(Periodo p) {
+        String sql = "select count(*) as concluidos, count(*) filter (where a.resultado = 'APROVADO') as aprovados,"
+                + " avg(a.nota_final) as media,"
+                + " count(*) filter (where floor(a.nota_final) < 10) as b0,"
+                + " count(*) filter (where floor(a.nota_final) between 10 and 11) as b1,"
+                + " count(*) filter (where floor(a.nota_final) between 12 and 13) as b2,"
+                + " count(*) filter (where floor(a.nota_final) between 14 and 15) as b3,"
+                + " count(*) filter (where floor(a.nota_final) between 16 and 17) as b4,"
+                + " count(*) filter (where floor(a.nota_final) >= 18) as b5 "
+                + ESTAGIOS_DO_ANO.replace("where", "join avaliacao a on a.estagio_id = s.id where") + " and a.estado = 'FECHADA'";
+        return jdbc.queryForObject(sql, (rs, i) -> {
+            long concluidos = rs.getLong("concluidos");
+            List<EstatisticasAnoResponse.Intervalo> distribuicao = List.of(
+                    new EstatisticasAnoResponse.Intervalo(0, 9.9, rs.getLong("b0")),
+                    new EstatisticasAnoResponse.Intervalo(10, 11.9, rs.getLong("b1")),
+                    new EstatisticasAnoResponse.Intervalo(12, 13.9, rs.getLong("b2")),
+                    new EstatisticasAnoResponse.Intervalo(14, 15.9, rs.getLong("b3")),
+                    new EstatisticasAnoResponse.Intervalo(16, 17.9, rs.getLong("b4")),
+                    new EstatisticasAnoResponse.Intervalo(18, 20, rs.getLong("b5")));
+            long aprovados = rs.getLong("aprovados");
+            return new NotasComMedia(new Notas(concluidos, aprovados, pct(aprovados, concluidos), distribuicao),
+                    umaCasa((Number) rs.getObject("media")));
+        }, p.estagios());
+    }
+
+    /** Horas das avaliações fechadas e registos diários dos estágios do ano. */
+    private Horas horas(Periodo p) {
+        String daAvaliacao = ESTAGIOS_DO_ANO.replace("where", "join avaliacao a on a.estagio_id = s.id where") + " and a.estado = 'FECHADA'";
+        Number mediana = jdbc.queryForObject("select percentile_cont(0.5) within group (order by a.horas_validadas) " + daAvaliacao,
+                Number.class, p.estagios());
+        long abaixo80 = contar("select count(*) " + daAvaliacao + " and a.horas_validadas < 80", p.estagios());
+        String dosRegistos = ESTAGIOS_DO_ANO.replace("where", "join registo_diario r on r.estagio_id = s.id where");
+        long registos = contar("select count(*) " + dosRegistos, p.estagios());
+        long devolvidos = contar("select count(*) " + dosRegistos + " and r.estado = 'DEVOLVIDO'", p.estagios());
+        return new Horas(umaCasa(mediana), abaixo80, registos, devolvidos, pct(devolvidos, registos));
+    }
+
+    /**
+     * Estágios do ano interrompidos, pela origem do último pedido aceite: estudante; empresa ou supervisor (empresa);
+     * os restantes, ou sem pedido (a coordenação interrompeu por iniciativa própria), contam como coordenação.
+     */
+    private InterrupcoesPorOrigem interrupcoesPorOrigem(Periodo p) {
+        Map<String, Long> porOrigem = new HashMap<>();
+        jdbc.query("select coalesce((select pi.origem from pedido_interrupcao pi where pi.estagio_id = s.id and pi.estado = 'ACEITE'"
+                        + " order by pi.criado_em desc limit 1), 'COORDENACAO') as origem, count(*) "
+                        + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO' group by 1",
+                rs -> { porOrigem.merge(grupo(rs.getString(1)), rs.getLong(2), Long::sum); }, p.estagios());
+        return new InterrupcoesPorOrigem(porOrigem.getOrDefault("estudante", 0L), porOrigem.getOrDefault("empresa", 0L),
+                porOrigem.getOrDefault("coordenacao", 0L));
+    }
+
+    private static String grupo(String origem) {
+        return switch (origem) {
+            case "ESTUDANTE" -> "estudante";
+            case "EMPRESA", "SUPERVISOR" -> "empresa";
+            default -> "coordenacao";
+        };
     }
 
     /** Arredonda a 1 casa decimal (null fica null). */

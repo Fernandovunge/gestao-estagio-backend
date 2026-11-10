@@ -299,4 +299,69 @@ class EstatisticasIntegracaoTest {
         assertThat(e.total()).isEqualTo(12);
         assertThat(e.top()).hasSize(10);
     }
+
+    // ── Notas, horas e interrupções ──
+
+    private long estagio(String estado) {
+        return d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", estado);
+    }
+
+    @Test
+    void notasSoDeAvaliacoesFechadas() {
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 9.5, "REPROVADO", 100.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 12.0, "APROVADO", 100.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 14.4, "APROVADO", 100.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 14.6, "APROVADO", 100.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 19.0, "APROVADO", 100.0);
+        d.avaliacao(estagio("EM_CURSO"), "EM_CURSO", null, null, null);
+        EstatisticasAnoResponse r = doAno();
+        var n = r.notas();
+        assertThat(n.concluidos()).isEqualTo(5);
+        assertThat(n.aprovados()).isEqualTo(4);
+        assertThat(n.taxaAprovacao()).isEqualTo(80.0);
+        assertThat(r.resumo().notaMedia()).isEqualTo(13.9);
+        assertThat(curso(r, ei).notaMedia()).isEqualTo(13.9);
+        assertThat(curso(r, ge).notaMedia()).isNull();
+        assertThat(n.distribuicao()).extracting(x -> x.de() + "-" + x.ate() + ":" + x.total())
+                .containsExactly("0.0-9.9:1", "10.0-11.9:0", "12.0-13.9:1", "14.0-15.9:2", "16.0-17.9:0", "18.0-20.0:1");
+    }
+
+    @Test
+    void avaliacaoReabertaNaoConta() {
+        d.avaliacao(estagio("CONCLUIDO"), "REABERTA", 15.0, "APROVADO", 200.0);
+        var r = doAno();
+        assertThat(r.notas().concluidos()).isZero();
+        assertThat(r.notas().taxaAprovacao()).isNull();
+        assertThat(r.resumo().notaMedia()).isNull();
+        assertThat(r.notas().distribuicao()).hasSize(6).allMatch(x -> x.total() == 0);
+    }
+
+    @Test
+    void horas() {
+        long a = estagio("CONCLUIDO");
+        d.avaliacao(a, "FECHADA", 12.0, "APROVADO", 70.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 12.0, "APROVADO", 200.0);
+        d.avaliacao(estagio("CONCLUIDO"), "FECHADA", 12.0, "APROVADO", 220.0);
+        for (int k = 1; k <= 10; k++) d.registo(a, "2026-10-%02d".formatted(k + 5), k <= 2 ? "DEVOLVIDO" : "VALIDADO");
+        var h = doAno().horas();
+        assertThat(h.medianaValidadas()).isEqualTo(200.0);
+        assertThat(h.abaixo80()).isEqualTo(1);
+        assertThat(h.registos()).isEqualTo(10);
+        assertThat(h.devolvidos()).isEqualTo(2);
+        assertThat(h.taxaDevolvidos()).isEqualTo(20.0);
+    }
+
+    @Test
+    void interrupcoesPorOrigem() {
+        long a = estagio("INTERROMPIDO");
+        d.pedidoInterrupcao(a, "EMPRESA", "RECUSADO", "2026-10-10T09:00:00Z");
+        d.pedidoInterrupcao(a, "ESTUDANTE", "ACEITE", "2026-10-20T09:00:00Z");
+        d.pedidoInterrupcao(estagio("INTERROMPIDO"), "SUPERVISOR", "ACEITE", "2026-10-20T09:00:00Z");
+        estagio("INTERROMPIDO"); // coordenação, sem pedido
+        d.pedidoInterrupcao(estagio("EM_CURSO"), "ESTUDANTE", "ABERTO", "2026-10-20T09:00:00Z");
+        var o = doAno().interrupcoesPorOrigem();
+        assertThat(o.estudante()).isEqualTo(1);
+        assertThat(o.empresa()).isEqualTo(1);
+        assertThat(o.coordenacao()).isEqualTo(1);
+    }
 }
