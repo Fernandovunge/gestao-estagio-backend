@@ -121,8 +121,51 @@ public class EstatisticasService {
                 total.dias(), null, interrupcoes, pct(interrupcoes, total.colocados()));
 
         return new EstatisticasAnoResponse(new AnoResumo(ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim()),
-                resumo, cursos, funilVazio(), new Empresas(0, List.of()), notasVazias(), horasVazias(),
+                resumo, cursos, funil(p), empresas(p), notasVazias(), horasVazias(),
                 new InterrupcoesPorOrigem(0, 0, 0));
+    }
+
+    /**
+     * Candidaturas submetidas no período e até onde chegaram (pelo histórico ou pelo estado atual). Cada nível conta
+     * também as que passaram aos seguintes, para o funil nunca subir.
+     */
+    private Funil funil(Periodo p) {
+        String chegou = "(c.estado in (%1$s) or exists (select 1 from historico_candidatura h where h.candidatura_id = c.id and h.estado_novo in (%1$s)))";
+        String sql = "select count(*) as submetidas"
+                + ", count(*) filter (where " + chegou.formatted("'EM_ENTREVISTA', 'APROVADA', 'CONFIRMADA'") + ") as entrevista"
+                + ", count(*) filter (where " + chegou.formatted("'APROVADA', 'CONFIRMADA'") + ") as oferta"
+                + ", count(*) filter (where " + chegou.formatted("'CONFIRMADA'") + ") as confirmadas"
+                + " from candidatura c join estudante e on e.usuario_id = c.estudante_id"
+                + " where e.instituicao_id = ? and c.submetida_em >= ? and c.submetida_em < ?";
+        long externos = contar("""
+                select count(*) from pedido_estagio_externo x join estudante e on e.usuario_id = x.estudante_id
+                where e.instituicao_id = ? and x.estado = 'APROVADO' and x.criado_em >= ? and x.criado_em < ?
+                """, p.estagios());
+        return jdbc.queryForObject(sql, (rs, i) -> new Funil(rs.getLong("submetidas"), rs.getLong("entrevista"),
+                rs.getLong("oferta"), rs.getLong("confirmadas"), externos), p.estagios());
+    }
+
+    /** Empresas dos estágios do ano: o total e as 10 com mais estagiários (desempate pelo nome). */
+    private Empresas empresas(Periodo p) {
+        long total = contar("select count(distinct s.empresa_id) " + ESTAGIOS_DO_ANO, p.estagios());
+        List<EstatisticasAnoResponse.EmpresaTop> top = jdbc.query("""
+                select s.empresa_id, em.nome, em.estado_aprovacao = 'EXTERNA' as externa, count(*) as estagiarios,
+                       avg(a.nota_final) filter (where a.estado = 'FECHADA') as nota
+                from estagio s join estudante e on e.usuario_id = s.estudante_id
+                join empresa em on em.id = s.empresa_id
+                left join avaliacao a on a.estagio_id = s.id
+                where e.instituicao_id = ? and s.confirmado_em >= ? and s.confirmado_em < ?
+                group by s.empresa_id, em.nome, em.estado_aprovacao
+                order by count(*) desc, em.nome
+                limit 10
+                """, (rs, i) -> new EstatisticasAnoResponse.EmpresaTop(rs.getLong("empresa_id"), rs.getString("nome"),
+                rs.getBoolean("externa"), rs.getLong("estagiarios"), umaCasa((Number) rs.getObject("nota"))), p.estagios());
+        return new Empresas(total, top);
+    }
+
+    /** Arredonda a 1 casa decimal (null fica null). */
+    static Double umaCasa(Number v) {
+        return v == null ? null : Math.round(v.doubleValue() * 10) / 10.0;
     }
 
     private record Periodo(Long instituicao, Timestamp de, Timestamp ate) {

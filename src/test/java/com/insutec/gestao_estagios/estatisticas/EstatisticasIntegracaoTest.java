@@ -237,4 +237,66 @@ class EstatisticasIntegracaoTest {
         SecurityContextHolder.getContext().setAuthentication(coord);
         assertThat(controlador.coordenacao(ano, coord).anoLetivo().id()).isEqualTo(ano);
     }
+
+    // ── Funil e empresas ──
+
+    @Test
+    void funilContaQuemPassouAosNiveisSeguintes() {
+        long[] c = new long[5];
+        for (int k = 0; k < 5; k++) c[k] = d.candidatura(d.estudante(insutec, ei), d.vaga(empresa), "2026-10-01T09:00:00Z", "SUBMETIDA");
+        d.historico(c[0], "EM_ENTREVISTA", "2026-10-02T09:00:00Z");
+        d.historico(c[0], "APROVADA", "2026-10-03T09:00:00Z");
+        d.historico(c[0], "CONFIRMADA", "2026-10-04T09:00:00Z");
+        d.historico(c[1], "EM_ENTREVISTA", "2026-10-02T09:00:00Z");
+        d.historico(c[1], "APROVADA", "2026-10-03T09:00:00Z");
+        d.historico(c[2], "EM_ENTREVISTA", "2026-10-02T09:00:00Z");
+        d.historico(c[3], "APROVADA", "2026-10-03T09:00:00Z");
+        d.candidatura(d.estudante(insutec, ei), d.vaga(empresa), "2026-08-01T09:00:00Z", "SUBMETIDA"); // ano anterior
+        var f = doAno().funil();
+        assertThat(f.submetidas()).isEqualTo(5);
+        assertThat(f.entrevista()).isEqualTo(4);
+        assertThat(f.oferta()).isEqualTo(3);
+        assertThat(f.confirmadas()).isEqualTo(1);
+    }
+
+    @Test
+    void externosAprovadosNoFunil() {
+        d.pedidoExterno(d.estudante(insutec, ei), "2026-10-01T09:00:00Z", "APROVADO");
+        d.pedidoExterno(d.estudante(insutec, ei), "2026-10-02T09:00:00Z", "APROVADO");
+        d.pedidoExterno(d.estudante(insutec, ei), "2026-10-03T09:00:00Z", "REJEITADO");
+        assertThat(doAno().funil().externosAprovados()).isEqualTo(2);
+    }
+
+    @Test
+    void empresasDoAno() {
+        long kianda = d.empresa("Kianda Software", "APROVADA");
+        long beta = d.empresa("Beta", "APROVADA");
+        long externa = d.empresa("Externa Lda", "EXTERNA");
+        long s1 = d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "CONCLUIDO");
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, kianda, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, beta, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.estagioExterno(d.estudante(insutec, ei), externa, "2026-10-06T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, kianda, "2025-10-01T09:00:00Z", "2025-10-05T09:00:00Z", "CONCLUIDO"); // outro ano
+        d.avaliacao(s1, "FECHADA", 15.4, "APROVADO", 200.0);
+        var e = doAno().empresas();
+        assertThat(e.total()).isEqualTo(4);
+        assertThat(e.top()).extracting(t -> t.nome() + ":" + t.estagiarios())
+                .containsExactly("Tech Angola:3", "Beta:1", "Externa Lda:1", "Kianda Software:1");
+        assertThat(e.top().get(0).notaMedia()).isEqualTo(15.4);
+        assertThat(e.top().get(1).notaMedia()).isNull();
+        assertThat(e.top().get(2).externa()).isTrue();
+        assertThat(e.top().get(0).externa()).isFalse();
+    }
+
+    @Test
+    void topLimitadoA10() {
+        for (int k = 0; k < 12; k++) {
+            d.colocado(insutec, ei, d.empresa("Empresa " + (char) ('A' + k), "APROVADA"), "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        }
+        var e = doAno().empresas();
+        assertThat(e.total()).isEqualTo(12);
+        assertThat(e.top()).hasSize(10);
+    }
 }
