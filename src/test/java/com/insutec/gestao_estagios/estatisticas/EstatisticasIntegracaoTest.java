@@ -364,4 +364,41 @@ class EstatisticasIntegracaoTest {
         assertThat(o.empresa()).isEqualTo(1);
         assertThat(o.coordenacao()).isEqualTo(1);
     }
+
+    // ── Revisão final ──
+
+    @Test
+    void interrompidoQueVoltaAProcurarNaoTemDiasNegativos() {
+        long e = d.estudante(insutec, ei);
+        long v = d.vaga(empresa);
+        long c = d.candidatura(e, v, "2026-07-10T09:00:00Z", "CONFIRMADA"); // ano anterior
+        d.estagio(e, empresa, v, c, "2026-09-05T09:00:00Z", "INTERROMPIDO");
+        d.candidatura(e, d.vaga(empresa), "2026-11-10T09:00:00Z", "SUBMETIDA"); // volta a procurar
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-11T09:00:00Z", "EM_CURSO"); // 10 dias
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().procuraram()).isEqualTo(2);
+        assertThat(r.resumo().colocados()).isEqualTo(1);
+        assertThat(r.resumo().diasAteEstagio()).isEqualTo(10);
+    }
+
+    @Test
+    void taxaDeInterrupcaoSobreOsEstagiosDoAno() {
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        long e = d.estudante(insutec, ei);
+        long v = d.vaga(empresa);
+        d.estagio(e, empresa, v, d.candidatura(e, v, "2026-07-10T09:00:00Z", "CONFIRMADA"), "2026-09-05T09:00:00Z", "INTERROMPIDO");
+        var r = doAno().resumo();
+        assertThat(r.interrupcoes()).isEqualTo(1);
+        assertThat(r.taxaInterrupcao()).isEqualTo(50.0); // 1 de 2 estágios do ano (não 1 de 1 colocado)
+    }
+
+    @Test
+    void cursoDesativadoComDadosContinuaNaTabela() {
+        d.colocado(insutec, ge, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        long semDados = d.curso(insutec, "Arquitetura");
+        jdbc.update("update curso set ativo = false where id in (?, ?)", ge, semDados);
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.porCurso()).extracting(PorCurso::nome).containsExactly("Engenharia Informática", "Gestão de Empresas");
+        assertThat(curso(r, ge).colocados()).isEqualTo(1);
+    }
 }

@@ -38,7 +38,8 @@ public class EstatisticasService {
 
     /**
      * Quem procurou estágio no período (candidatura ou pedido externo não cancelado), com a primeira data,
-     * e o primeiro estágio confirmado no período de cada estudante. Parâmetros: de, ate, de, ate, instituição, de, ate.
+     * e o primeiro estágio confirmado no período <b>depois dessa procura</b> (um estágio anterior — ex.: interrompido —
+     * não conta, nem dá dias negativos). Parâmetros: de, ate, de, ate, instituição, ate.
      */
     private static final String PROCURA = """
             with procura as (
@@ -51,15 +52,13 @@ public class EstatisticasService {
                       where estado <> 'CANCELADO' and criado_em >= ? and criado_em < ?) p on p.estudante_id = e.usuario_id
                 where e.instituicao_id = ?
                 group by e.usuario_id, e.curso_id
-            ), colocacao as (
-                select estudante_id as estudante, min(confirmado_em) as confirmado
-                from estagio where confirmado_em >= ? and confirmado_em < ?
-                group by estudante_id
             ), linhas as (
-                select p.curso, p.estudante, c.estudante as colocado,
-                       case when c.estudante is not null
-                            then (c.confirmado at time zone 'Africa/Luanda')::date - (p.primeira at time zone 'Africa/Luanda')::date end as dias
-                from procura p left join colocacao c on c.estudante = p.estudante
+                select p.curso, p.estudante, case when c.confirmado is not null then p.estudante end as colocado,
+                       (c.confirmado at time zone 'Africa/Luanda')::date - (p.primeira at time zone 'Africa/Luanda')::date as dias
+                from procura p
+                left join lateral (select min(s.confirmado_em) as confirmado from estagio s
+                                   where s.estudante_id = p.estudante and s.confirmado_em >= p.primeira
+                                     and s.confirmado_em < ?) c on true
             )
             """;
 
@@ -105,6 +104,7 @@ public class EstatisticasService {
                 rs -> { porCurso.put(rs.getLong("curso"), colocacao(rs)); }, p.procura());
 
         long interrupcoes = contar("select count(*) " + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO'", p.estagios());
+        long estagiosDoAno = contar("select count(*) " + ESTAGIOS_DO_ANO, p.estagios());
         Map<Long, Long> interrupcoesPorCurso = new HashMap<>();
         jdbc.query("select e.curso_id, count(*) " + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO' and e.curso_id is not null group by e.curso_id",
                 rs -> { interrupcoesPorCurso.put(rs.getLong(1), rs.getLong(2)); }, p.estagios());
@@ -115,16 +115,19 @@ public class EstatisticasService {
                 rs -> { notaPorCurso.put(rs.getLong(1), umaCasa((Number) rs.getObject(2))); }, p.estagios());
         NotasComMedia notas = notas(p);
 
-        List<PorCurso> cursos = jdbc.query("select id, nome from curso where instituicao_id = ? and ativo order by nome",
+        // Cursos ativos e, de anos passados, os desativados entretanto que têm dados no período.
+        List<PorCurso> cursos = jdbc.query("select id, nome, ativo from curso where instituicao_id = ? order by nome",
                 (rs, i) -> {
                     long id = rs.getLong("id");
+                    if (!rs.getBoolean("ativo") && !porCurso.containsKey(id) && !interrupcoesPorCurso.containsKey(id)
+                            && !notaPorCurso.containsKey(id)) return null;
                     Colocacao c = porCurso.getOrDefault(id, Colocacao.ZERO);
                     return new PorCurso(id, rs.getString("nome"), c.procuraram(), c.colocados(),
                             pct(c.colocados(), c.procuraram()), c.dias(), notaPorCurso.get(id), interrupcoesPorCurso.getOrDefault(id, 0L));
-                }, instituicao);
+                }, instituicao).stream().filter(java.util.Objects::nonNull).toList();
 
         Resumo resumo = new Resumo(total.procuraram(), total.colocados(), pct(total.colocados(), total.procuraram()),
-                total.dias(), notas.media(), interrupcoes, pct(interrupcoes, total.colocados()));
+                total.dias(), notas.media(), interrupcoes, pct(interrupcoes, estagiosDoAno));
 
         return new EstatisticasAnoResponse(new AnoResumo(ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim()),
                 resumo, cursos, funil(p), empresas(p), notas.notas(), horas(p), interrupcoesPorOrigem(p));
@@ -237,7 +240,7 @@ public class EstatisticasService {
 
     private record Periodo(Long instituicao, Timestamp de, Timestamp ate) {
         Object[] procura() {
-            return new Object[] {de, ate, de, ate, instituicao, de, ate};
+            return new Object[] {de, ate, de, ate, instituicao, ate};
         }
 
         Object[] estagios() {

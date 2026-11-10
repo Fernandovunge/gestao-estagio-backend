@@ -6,7 +6,7 @@ Números para avaliar **como correu um ano letivo**: colocação por curso, temp
 
 ## `GET /api/estatisticas/coordenacao?anoLetivoId={id}`
 
-**Acesso:** ADMIN, INSTITUICAO. Só dados da instituição de quem pede (o ADMIN usa a INSUTEC).
+**Acesso:** ADMIN, INSTITUICAO. Só dados da instituição de quem pede. O ADMIN usa a INSUTEC (a instituição por omissão), como nos outros painéis: um ano letivo de outra instituição dá 404 também ao ADMIN.
 
 | Parâmetro | Obrigatório | Efeito |
 |---|---|---|
@@ -44,15 +44,16 @@ Percentagens com 1 casa decimal. Percentagens, medianas e médias são `null` qu
 | Campo | Regra |
 |---|---|
 | `procuraram` | Estudantes distintos com uma candidatura submetida **ou** um pedido de estágio externo (exceto `CANCELADO`) no período. Por curso: o curso atual do estudante |
-| `colocados` | Dos que procuraram, os que têm um estágio (normal ou externo, qualquer estado) **confirmado no período** |
+| `colocados` | Dos que procuraram, os que têm um estágio (normal ou externo, qualquer estado) **confirmado no período, depois da primeira procura** (um estágio anterior — ex.: interrompido, antes de voltar a procurar — não conta) |
 | `taxaColocacao` | `colocados ÷ procuraram × 100` |
-| `diasAteEstagio` | Mediana dos dias (Luanda) entre a primeira procura do período e a confirmação do primeiro estágio; arredondada às unidades |
+| `diasAteEstagio` | Mediana dos dias (Luanda) entre a primeira procura do período e a confirmação do primeiro estágio a seguir; arredondada às unidades |
+| `porCurso` | Cursos ativos e, para anos passados, os desativados entretanto que têm dados no período. Estudantes sem curso contam só no resumo |
 | Estágios do ano | Os confirmados no período, de estudantes da instituição: base de `empresas`, `notas`, `horas` e interrupções |
 | `funil` | Candidaturas submetidas no período e quantas chegaram (pelo histórico ou pelo estado atual) a entrevista, oferta (`APROVADA`) e confirmação. Cada nível conta também as que passaram aos seguintes: o funil nunca sobe. `externosAprovados`: pedidos externos `APROVADO` feitos no período |
 | `empresas` | `total`: empresas distintas dos estágios do ano. `top`: as 10 com mais estagiários (desempate pelo nome), com a nota média das avaliações fechadas; `externa` = empresa de um estágio externo |
 | `notas` | Avaliações `FECHADA` dos estágios do ano (uma `REABERTA` não conta): `aprovados` = `resultado APROVADO`; distribuição pela parte inteira da nota em `<10`, 10–11, 12–13, 14–15, 16–17, 18–20 (os seis intervalos sempre presentes) |
 | `horas` | Mediana das horas validadas das avaliações fechadas e quantas ficaram abaixo das 80 h; registos diários dos estágios do ano e quantos estão `DEVOLVIDO` |
-| `interrupcoes` | Estágios do ano `INTERROMPIDO`; `taxaInterrupcao` sobre os colocados. Por origem: a do último pedido de interrupção `ACEITE` — estudante; empresa ou supervisor → empresa; restantes ou sem pedido → coordenação |
+| `interrupcoes` | Estágios do ano `INTERROMPIDO`; `taxaInterrupcao` sobre os estágios do ano. Por origem: a do último pedido de interrupção `ACEITE` — estudante; empresa ou supervisor → empresa; restantes ou sem pedido → coordenação |
 
 Mudar as datas de um ano letivo muda os números desse ano.
 
