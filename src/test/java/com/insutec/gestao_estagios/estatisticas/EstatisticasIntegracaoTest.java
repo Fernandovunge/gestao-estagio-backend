@@ -1,0 +1,240 @@
+package com.insutec.gestao_estagios.estatisticas;
+
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
+import com.insutec.gestao_estagios.estatisticas.controller.EstatisticasController;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.PorCurso;
+import com.insutec.gestao_estagios.estatisticas.service.EstatisticasService;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+
+import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Estatísticas do ano letivo sobre uma base temporária. Ano 2026/2027 = 2026-09-01 a 2027-07-31 (dias de Luanda):
+ * em UTC vai de 2026-08-31T23:00Z a 2027-07-31T23:00Z.
+ */
+@SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha=",
+        "spring.datasource.hikari.connection-init-sql=SET TIME ZONE 'UTC'"})
+@Transactional
+class EstatisticasIntegracaoTest {
+
+    private static final String BASE = "gestao_estagios_it_estatisticas";
+
+    @TestConfiguration
+    static class RelogioFixo {
+        @Bean
+        @Primary
+        Clock relogioFixo() {
+            return Clock.fixed(Instant.parse("2026-11-10T10:00:00Z"), ZoneOffset.UTC);
+        }
+    }
+
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
+
+    @Autowired private EstatisticasService servico;
+    @Autowired private EstatisticasController controlador;
+    @Autowired private JdbcTemplate jdbc;
+
+    private DadosEstatisticas d;
+    private long insutec;
+    private long ei;
+    private long ge;
+    private long ano;
+    private long anoAnterior;
+    private long empresa;
+    private Authentication coord;
+
+    @BeforeEach
+    void preparar() {
+        d = new DadosEstatisticas(jdbc);
+        insutec = d.insutec();
+        ei = d.curso(insutec, "Engenharia Informática");
+        ge = d.curso(insutec, "Gestão de Empresas");
+        ano = d.ano(insutec, "2026/2027", "2026-09-01", "2027-07-31", true);
+        anoAnterior = d.ano(insutec, "2025/2026", "2025-09-01", "2026-07-31", false);
+        empresa = d.empresa("Tech Angola", "APROVADA");
+        coord = autenticacao(d.usuario("INSTITUICAO", insutec), "INSTITUICAO");
+    }
+
+    @AfterEach
+    void limparSeguranca() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private EstatisticasAnoResponse doAno() {
+        return servico.doAno(ano, coord);
+    }
+
+    private PorCurso curso(EstatisticasAnoResponse r, long id) {
+        return r.porCurso().stream().filter(c -> c.cursoId() == id).findFirst().orElseThrow();
+    }
+
+    @Test
+    void procurouSemConseguirNaoEColocado() {
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-11T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, empresa, "2026-10-02T09:00:00Z", null, null);
+        PorCurso c = curso(doAno(), ei);
+        assertThat(c.procuraram()).isEqualTo(2);
+        assertThat(c.colocados()).isEqualTo(1);
+        assertThat(c.taxaColocacao()).isEqualTo(50.0);
+        PorCurso g = curso(doAno(), ge);
+        assertThat(g.procuraram()).isZero();
+        assertThat(g.taxaColocacao()).isNull();
+    }
+
+    @Test
+    void colocadoPorEstagioExterno() {
+        long e = d.estudante(insutec, ei);
+        d.pedidoExterno(e, "2026-10-01T09:00:00Z", "APROVADO");
+        d.estagioExterno(e, d.empresa("Externa Lda", "EXTERNA"), "2026-10-05T09:00:00Z", "EM_CURSO");
+        PorCurso c = curso(doAno(), ei);
+        assertThat(c.procuraram()).isEqualTo(1);
+        assertThat(c.colocados()).isEqualTo(1);
+        assertThat(c.diasAteEstagio()).isEqualTo(4);
+    }
+
+    @Test
+    void pedidoExternoCanceladoNaoConta() {
+        d.pedidoExterno(d.estudante(insutec, ei), "2026-10-01T09:00:00Z", "CANCELADO");
+        assertThat(doAno().resumo().procuraram()).isZero();
+    }
+
+    @Test
+    void candidaturaForaDoPeriodoNaoConta() {
+        d.colocado(insutec, ei, empresa, "2026-08-31T22:59:59Z", null, null); // 31/08 23:59 em Luanda
+        d.colocado(insutec, ei, empresa, "2026-08-31T23:00:00Z", null, null); // 01/09 00:00 em Luanda
+        assertThat(doAno().resumo().procuraram()).isEqualTo(1);
+    }
+
+    @Test
+    void estudanteDeOutraInstituicaoNaoConta() {
+        long outra = d.instituicao("Outra");
+        d.colocado(outra, d.curso(outra, "Direito"), empresa, "2026-10-01T09:00:00Z", "2026-10-03T09:00:00Z", "EM_CURSO");
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().procuraram()).isZero();
+        assertThat(r.porCurso()).extracting(PorCurso::nome).containsExactly("Engenharia Informática", "Gestão de Empresas");
+    }
+
+    @Test
+    void estudanteComVariasProcurasContaUmaVez() {
+        long e = d.estudante(insutec, ei);
+        d.candidatura(e, d.vaga(empresa), "2026-10-01T09:00:00Z", "NAO_SELECIONADA");
+        long v = d.vaga(empresa);
+        long c = d.candidatura(e, v, "2026-10-03T09:00:00Z", "CONFIRMADA");
+        d.pedidoExterno(e, "2026-10-02T09:00:00Z", "REJEITADO");
+        d.estagio(e, empresa, v, c, "2026-10-11T09:00:00Z", "EM_CURSO");
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().procuraram()).isEqualTo(1);
+        assertThat(r.resumo().colocados()).isEqualTo(1);
+        assertThat(r.resumo().diasAteEstagio()).isEqualTo(10); // desde a primeira procura (01/10)
+    }
+
+    @Test
+    void confirmadoForaDoPeriodoNaoEColocado() {
+        d.colocado(insutec, ei, empresa, "2027-07-20T09:00:00Z", "2027-08-05T09:00:00Z", "EM_CURSO");
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().procuraram()).isEqualTo(1);
+        assertThat(r.resumo().colocados()).isZero();
+    }
+
+    @Test
+    void medianaDosDiasComNumeroImparEPar() {
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-11T09:00:00Z", "EM_CURSO"); // 10
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-21T09:00:00Z", "EM_CURSO"); // 20
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-11-10T09:00:00Z", "EM_CURSO"); // 40
+        assertThat(doAno().resumo().diasAteEstagio()).isEqualTo(20);
+        d.colocado(insutec, ge, empresa, "2026-10-01T09:00:00Z", "2026-11-20T09:00:00Z", "EM_CURSO"); // 50
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().diasAteEstagio()).isEqualTo(30);
+        assertThat(curso(r, ei).diasAteEstagio()).isEqualTo(20);
+    }
+
+    @Test
+    void interrupcoesETaxa() {
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "CONCLUIDO");
+        d.colocado(insutec, ei, empresa, "2026-10-01T09:00:00Z", "2026-10-05T09:00:00Z", "INTERROMPIDO");
+        EstatisticasAnoResponse r = doAno();
+        assertThat(r.resumo().interrupcoes()).isEqualTo(1);
+        assertThat(r.resumo().taxaInterrupcao()).isEqualTo(25.0);
+        assertThat(curso(r, ei).interrupcoes()).isEqualTo(1);
+    }
+
+    @Test
+    void anoSemDados() {
+        EstatisticasAnoResponse r = servico.doAno(anoAnterior, coord);
+        assertThat(r.anoLetivo().designacao()).isEqualTo("2025/2026");
+        assertThat(r.resumo().procuraram()).isZero();
+        assertThat(r.resumo().taxaColocacao()).isNull();
+        assertThat(r.resumo().diasAteEstagio()).isNull();
+        assertThat(r.resumo().notaMedia()).isNull();
+        assertThat(r.porCurso()).hasSize(2);
+    }
+
+    @Test
+    void semAnoUsaOAtivo() {
+        assertThat(servico.doAno(null, coord).anoLetivo().id()).isEqualTo(ano);
+    }
+
+    @Test
+    void semAnoAtivo() {
+        jdbc.update("update ano_letivo set ativo = false");
+        EstatisticasAnoResponse r = servico.doAno(null, coord);
+        assertThat(r.anoLetivo()).isNull();
+        assertThat(r.resumo().procuraram()).isZero();
+        assertThat(r.porCurso()).isEmpty();
+    }
+
+    @Test
+    void anoDeOutraInstituicao404() {
+        long outra = d.instituicao("Outra");
+        long anoOutra = d.ano(outra, "2026/2027", "2026-09-01", "2027-07-31", true);
+        assertThatThrownBy(() -> servico.doAno(anoOutra, coord)).isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Ano letivo não encontrado.");
+    }
+
+    @Test
+    void estudanteNaoTemAcesso() {
+        Authentication estudante = autenticacao(d.estudante(insutec, ei), "ESTUDANTE");
+        SecurityContextHolder.getContext().setAuthentication(estudante);
+        assertThatThrownBy(() -> controlador.coordenacao(ano, estudante)).isInstanceOf(AuthorizationDeniedException.class);
+    }
+
+    @Test
+    void coordenacaoTemAcesso() {
+        SecurityContextHolder.getContext().setAuthentication(coord);
+        assertThat(controlador.coordenacao(ano, coord).anoLetivo().id()).isEqualTo(ano);
+    }
+}

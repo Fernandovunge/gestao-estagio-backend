@@ -1,0 +1,173 @@
+package com.insutec.gestao_estagios.estatisticas.service;
+
+import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.AnoResumo;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.Empresas;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.Funil;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.Horas;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.InterrupcoesPorOrigem;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.Notas;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.PorCurso;
+import com.insutec.gestao_estagios.estatisticas.dto.EstatisticasAnoResponse.Resumo;
+import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Números de um ano letivo, calculados no momento sobre as datas do ano (dias de Luanda), sem migração.
+ * Cada bloco é uma consulta agregada; uma procura (candidatura ou pedido externo) e um estágio contam no ano
+ * em cujo período foram submetidos/confirmados.
+ */
+@Service
+public class EstatisticasService {
+
+    private static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
+
+    /**
+     * Quem procurou estágio no período (candidatura ou pedido externo não cancelado), com a primeira data,
+     * e o primeiro estágio confirmado no período de cada estudante. Parâmetros: de, ate, de, ate, instituição, de, ate.
+     */
+    private static final String PROCURA = """
+            with procura as (
+                select e.usuario_id as estudante, e.curso_id as curso, min(p.quando) as primeira
+                from estudante e
+                join (select estudante_id, submetida_em as quando from candidatura
+                      where submetida_em >= ? and submetida_em < ?
+                      union all
+                      select estudante_id, criado_em from pedido_estagio_externo
+                      where estado <> 'CANCELADO' and criado_em >= ? and criado_em < ?) p on p.estudante_id = e.usuario_id
+                where e.instituicao_id = ?
+                group by e.usuario_id, e.curso_id
+            ), colocacao as (
+                select estudante_id as estudante, min(confirmado_em) as confirmado
+                from estagio where confirmado_em >= ? and confirmado_em < ?
+                group by estudante_id
+            ), linhas as (
+                select p.curso, p.estudante, c.estudante as colocado,
+                       case when c.estudante is not null
+                            then (c.confirmado at time zone 'Africa/Luanda')::date - (p.primeira at time zone 'Africa/Luanda')::date end as dias
+                from procura p left join colocacao c on c.estudante = p.estudante
+            )
+            """;
+
+    private static final String COLOCACAO = """
+            select count(*) as procuraram, count(colocado) as colocados,
+                   percentile_cont(0.5) within group (order by dias) filter (where dias is not null) as dias
+            from linhas
+            """;
+
+    /** Estágios confirmados no período, de estudantes da instituição. Parâmetros: instituição, de, ate. */
+    private static final String ESTAGIOS_DO_ANO = """
+            from estagio s join estudante e on e.usuario_id = s.estudante_id
+            where e.instituicao_id = ? and s.confirmado_em >= ? and s.confirmado_em < ?
+            """;
+
+    private final JdbcTemplate jdbc;
+    private final AnoLetivoRepository anos;
+    private final ContaService contaService;
+
+    public EstatisticasService(JdbcTemplate jdbc, AnoLetivoRepository anos, ContaService contaService) {
+        this.jdbc = jdbc;
+        this.anos = anos;
+        this.contaService = contaService;
+    }
+
+    @Transactional(readOnly = true)
+    public EstatisticasAnoResponse doAno(Long anoLetivoId, Authentication autor) {
+        Long instituicao = contaService.instituicaoDoAutor(autor).getId();
+        AnoLetivo ano = anoLetivoId == null
+                ? anos.findByInstituicao_IdAndAtivoTrue(instituicao).orElse(null)
+                : anos.findByIdAndInstituicao_Id(anoLetivoId, instituicao)
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Ano letivo não encontrado."));
+        if (ano == null) return vazio();
+
+        Periodo p = new Periodo(instituicao,
+                Timestamp.from(ano.getInicio().atStartOfDay(LUANDA).toInstant()),
+                Timestamp.from(ano.getFim().plusDays(1).atStartOfDay(LUANDA).toInstant()));
+
+        Colocacao total = jdbc.queryForObject(PROCURA + COLOCACAO, (rs, i) -> colocacao(rs), p.procura());
+        Map<Long, Colocacao> porCurso = new HashMap<>();
+        jdbc.query(PROCURA + COLOCACAO.replace("from linhas", "from linhas where curso is not null group by curso")
+                        .replace("select count(*)", "select curso, count(*)"),
+                rs -> { porCurso.put(rs.getLong("curso"), colocacao(rs)); }, p.procura());
+
+        long interrupcoes = contar("select count(*) " + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO'", p.estagios());
+        Map<Long, Long> interrupcoesPorCurso = new HashMap<>();
+        jdbc.query("select e.curso_id, count(*) " + ESTAGIOS_DO_ANO + " and s.estado = 'INTERROMPIDO' and e.curso_id is not null group by e.curso_id",
+                rs -> { interrupcoesPorCurso.put(rs.getLong(1), rs.getLong(2)); }, p.estagios());
+
+        List<PorCurso> cursos = jdbc.query("select id, nome from curso where instituicao_id = ? and ativo order by nome",
+                (rs, i) -> {
+                    long id = rs.getLong("id");
+                    Colocacao c = porCurso.getOrDefault(id, Colocacao.ZERO);
+                    return new PorCurso(id, rs.getString("nome"), c.procuraram(), c.colocados(),
+                            pct(c.colocados(), c.procuraram()), c.dias(), null, interrupcoesPorCurso.getOrDefault(id, 0L));
+                }, instituicao);
+
+        Resumo resumo = new Resumo(total.procuraram(), total.colocados(), pct(total.colocados(), total.procuraram()),
+                total.dias(), null, interrupcoes, pct(interrupcoes, total.colocados()));
+
+        return new EstatisticasAnoResponse(new AnoResumo(ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim()),
+                resumo, cursos, funilVazio(), new Empresas(0, List.of()), notasVazias(), horasVazias(),
+                new InterrupcoesPorOrigem(0, 0, 0));
+    }
+
+    private record Periodo(Long instituicao, Timestamp de, Timestamp ate) {
+        Object[] procura() {
+            return new Object[] {de, ate, de, ate, instituicao, de, ate};
+        }
+
+        Object[] estagios() {
+            return new Object[] {instituicao, de, ate};
+        }
+    }
+
+    private record Colocacao(long procuraram, long colocados, Integer dias) {
+        static final Colocacao ZERO = new Colocacao(0, 0, null);
+    }
+
+    private static Colocacao colocacao(ResultSet rs) throws SQLException {
+        Number dias = (Number) rs.getObject("dias");
+        return new Colocacao(rs.getLong("procuraram"), rs.getLong("colocados"), dias == null ? null : (int) Math.round(dias.doubleValue()));
+    }
+
+    private long contar(String sql, Object... args) {
+        Long n = jdbc.queryForObject(sql, Long.class, args);
+        return n == null ? 0 : n;
+    }
+
+    /** Percentagem com 1 casa decimal, ou null sem total. */
+    static Double pct(long parte, long total) {
+        return total == 0 ? null : Math.round(parte * 1000.0 / total) / 10.0;
+    }
+
+    private static Funil funilVazio() {
+        return new Funil(0, 0, 0, 0, 0);
+    }
+
+    private static Notas notasVazias() {
+        return new Notas(0, 0, null, List.of());
+    }
+
+    private static Horas horasVazias() {
+        return new Horas(null, 0, 0, 0, null);
+    }
+
+    private static EstatisticasAnoResponse vazio() {
+        return new EstatisticasAnoResponse(null, new Resumo(0, 0, null, null, null, 0, null), List.of(), funilVazio(),
+                new Empresas(0, List.of()), notasVazias(), horasVazias(), new InterrupcoesPorOrigem(0, 0, 0));
+    }
+}
