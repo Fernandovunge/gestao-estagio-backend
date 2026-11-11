@@ -12,12 +12,14 @@ public enum TipoNotificacao {
     OFERTA_RESPONDIDA(false),
     /** Fase 4 C: alteração crítica de uma vaga com candidaturas ativas. */
     VAGA_ALTERADA(true),
+
     // Documentos e empresas
     DOCUMENTO_REJEITADO(true),
     /** A coordenação passou a pedir um documento obrigatório (email só a quem tem o estágio em preparação). */
     DOCUMENTO_PEDIDO(true),
     DOCUMENTO_VALIDADO(false),
     EMPRESA_REGISTADA(false),
+
     // Estágio
     ESTAGIO_INICIADO(true),
     ORIENTADOR_ATRIBUIDO(false),
@@ -30,6 +32,7 @@ public enum TipoNotificacao {
     INTERRUPCAO_RESPONDIDA(false),
     ESTAGIO_INTERROMPIDO(true),
     ESTAGIO_CONCLUIDO(true),
+
     // Avaliação e estágio externo
     FICHA_SUBMETIDA(false),
     RELATORIO_ENTREGUE(false),
