@@ -29,6 +29,7 @@ class TipoDocumentoServiceTest {
 
     @Mock private TipoDocumentoRepository tipoRepository;
     @Mock private ContaService contaService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventos;
     @InjectMocks private TipoDocumentoService tipoService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -160,5 +161,71 @@ class TipoDocumentoServiceTest {
                 com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, null), coordenacao);
 
         assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+    }
+
+    // ── Aviso aos estudantes quando um documento passa a ser pedido ──
+
+    private final Authentication coordenacao = autenticacao(3, "INSTITUICAO");
+
+    private com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest pedido(String nome, boolean obrigatorio) {
+        return new com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest(nome, null, obrigatorio, null, null, null);
+    }
+
+    private void comoCoordenacao() {
+        when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
+        org.mockito.Mockito.lenient().when(tipoRepository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(a -> {
+            TipoDocumento t = a.getArgument(0);
+            if (t.getId() == null) t.setId(40L);
+            return t;
+        });
+    }
+
+    @Test
+    void criarObrigatorioAvisaOsEstudantes() {
+        comoCoordenacao();
+        tipoService.criar(pedido("Seguro escolar", true), coordenacao);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(40L, 3L));
+    }
+
+    @Test
+    void criarOpcionalNaoAvisa() {
+        comoCoordenacao();
+        tipoService.criar(pedido("Carta", false), coordenacao);
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
+    }
+
+    @Test
+    void passarAObrigatorioAvisa() {
+        comoCoordenacao();
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "Carta", false, true, insutec)));
+        tipoService.atualizar(7L, pedido("Carta", true), coordenacao);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+    }
+
+    @Test
+    void editarUmObrigatorioNaoVoltaAAvisar() {
+        comoCoordenacao();
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "BI", true, true, insutec)));
+        tipoService.atualizar(7L, pedido("Bilhete de identidade", true), coordenacao);
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
+    }
+
+    @Test
+    void obrigatorioInativoNaoAvisaAteSerReativado() {
+        comoCoordenacao();
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "Carta", false, false, insutec)));
+        tipoService.atualizar(7L, pedido("Carta", true), coordenacao);
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
+        tipoService.definirAtivo(7L, true, coordenacao);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+    }
+
+    @Test
+    void desativarNaoAvisa() {
+        comoCoordenacao();
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "BI", true, true, insutec)));
+        tipoService.definirAtivo(7L, false, coordenacao);
+        tipoService.definirAtivo(7L, true, coordenacao);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
     }
 }

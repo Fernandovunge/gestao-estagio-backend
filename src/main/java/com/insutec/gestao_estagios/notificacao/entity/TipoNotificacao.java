@@ -14,6 +14,8 @@ public enum TipoNotificacao {
     VAGA_ALTERADA(true),
     // Documentos e empresas
     DOCUMENTO_REJEITADO(true),
+    /** A coordenação passou a pedir um documento obrigatório (email só a quem tem o estágio em preparação). */
+    DOCUMENTO_PEDIDO(true),
     DOCUMENTO_VALIDADO(false),
     EMPRESA_REGISTADA(false),
     // Estágio
