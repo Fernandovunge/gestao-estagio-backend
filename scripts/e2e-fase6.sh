@@ -174,6 +174,15 @@ C=200; grep -q "event:notificacao" "$TMP/sse" && grep -q "TAREFA_NOVA" "$TMP/sse
 passo "SSE entrega a nova tarefa em tempo real" 200
 C=$(curl -s -o /dev/null -w "%{http_code}" "$API/notificacoes/stream"); passo "SSE sem token dá 401" 401
 
+# ---------- 5b. documento obrigatório novo ----------
+json POST /tipos-documento "$COORD" '{"nome":"Seguro escolar","obrigatorio":true}'; passo "coordenação pede um documento novo" 201
+sleep 1
+avisos "$EA"; passo "estudante recebe DOCUMENTO_PEDIDO" 200 \
+  "any(n['tipo'] == 'DOCUMENTO_PEDIDO' and 'Seguro escolar' in n['mensagem'] for n in d['content'])"
+json POST /tipos-documento "$COORD" '{"nome":"Carta opcional","obrigatorio":false}'
+avisos "$EA"; passo "um documento opcional não gera aviso" 200 \
+  "not any(n['tipo'] == 'DOCUMENTO_PEDIDO' and 'Carta opcional' in n['mensagem'] for n in d['content'])"
+
 # ---------- 6. email desligado e log limpo ----------
 sleep 3
 C=200; [ "$(sql "select count(*) from notificacao where email_estado = 'PENDENTE'")" = "0" ] || C=500

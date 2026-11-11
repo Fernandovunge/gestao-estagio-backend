@@ -68,6 +68,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `VAGA_ALTERADA` ★ | Estudantes com candidatura ativa na vaga | Alteração crítica de uma vaga publicada (Fase 4 C): "A vaga «Backend Java» da Tech Angola foi alterada: modalidade (Remoto → Presencial), título." |
 | `DOCUMENTO_REJEITADO` ★ | Estudante | Documento rejeitado (com o motivo) |
 | `DOCUMENTO_VALIDADO` | Estudante | Documentos validados (um aviso por lote) |
+| `DOCUMENTO_PEDIDO` ★ | Estudantes (conta ativa) que ainda não o entregaram | A coordenação criou um tipo obrigatório, mudou um para obrigatório ou reativou um obrigatório. Email só a quem tem o estágio em preparação (o documento trava o início); os outros só no sino. Editar o nome de um tipo que já era obrigatório não volta a avisar |
 | `EMPRESA_REGISTADA` | ADMIN | Empresa nova à espera de aprovação |
 | `ESTAGIO_INICIADO` ★ | Estudante, supervisor, orientador | O estágio começou |
 | `ORIENTADOR_ATRIBUIDO` | Orientador | Foi atribuído a um estágio |

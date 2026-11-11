@@ -4,12 +4,14 @@ import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest;
 import com.insutec.gestao_estagios.documentos.dto.TipoDocumentoResponse;
 import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
+import com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,10 +23,13 @@ public class TipoDocumentoService {
 
     private final TipoDocumentoRepository tipoRepository;
     private final ContaService contaService;
+    private final ApplicationEventPublisher eventos;
 
-    public TipoDocumentoService(TipoDocumentoRepository tipoRepository, ContaService contaService) {
+    public TipoDocumentoService(TipoDocumentoRepository tipoRepository, ContaService contaService,
+                                ApplicationEventPublisher eventos) {
         this.tipoRepository = tipoRepository;
         this.contaService = contaService;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -39,7 +44,9 @@ public class TipoDocumentoService {
         TipoDocumento tipo = new TipoDocumento();
         tipo.setInstituicao(instituicao);
         preencher(tipo, request);
-        return TipoDocumentoResponse.de(tipoRepository.save(tipo));
+        TipoDocumento guardado = tipoRepository.save(tipo);
+        avisarSePassouAPedido(false, guardado, autor);
+        return TipoDocumentoResponse.de(guardado);
     }
 
     @Transactional
@@ -51,15 +58,33 @@ public class TipoDocumentoService {
             throw new RecursoDuplicadoException("Já existe um tipo de documento com este nome.");
         }
 
+        boolean jaPedido = pedido(tipo);
         preencher(tipo, request);
-        return TipoDocumentoResponse.de(tipoRepository.save(tipo));
+        TipoDocumento guardado = tipoRepository.save(tipo);
+        avisarSePassouAPedido(jaPedido, guardado, autor);
+        return TipoDocumentoResponse.de(guardado);
     }
 
     @Transactional
     public TipoDocumentoResponse definirAtivo(Long id, boolean ativo, Authentication autor) {
         TipoDocumento tipo = obterDaInstituicao(id, autor);
+        boolean jaPedido = pedido(tipo);
         tipo.setAtivo(ativo);
-        return TipoDocumentoResponse.de(tipoRepository.save(tipo));
+        TipoDocumento guardado = tipoRepository.save(tipo);
+        avisarSePassouAPedido(jaPedido, guardado, autor);
+        return TipoDocumentoResponse.de(guardado);
+    }
+
+    /** Pedido a todos os estudantes: obrigatório e ativo. */
+    private static boolean pedido(TipoDocumento tipo) {
+        return Boolean.TRUE.equals(tipo.getObrigatorio()) && Boolean.TRUE.equals(tipo.getAtivo());
+    }
+
+    /** Só quando o tipo passa a ser pedido (não ao editar o nome de um que já era): os estudantes recebem um aviso. */
+    private void avisarSePassouAPedido(boolean antes, TipoDocumento tipo, Authentication autor) {
+        if (!antes && pedido(tipo)) {
+            eventos.publishEvent(new DocumentoObrigatorioPedido(tipo.getId(), Long.valueOf(autor.getName())));
+        }
     }
 
     /** O estudante só vê os tipos ativos; a coordenação vê todos. */
