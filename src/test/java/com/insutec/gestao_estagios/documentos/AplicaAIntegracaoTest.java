@@ -159,4 +159,15 @@ class AplicaAIntegracaoTest {
         jdbc.update("update estudante set curso_id = ? where usuario_id in (?, ?, ?)", curso, semSeguro, emCurso, comSeguro);
         assertThat(consultas.aptosPorCurso(inst)).containsEntry(curso, 2L); // emCurso (Seguro não se aplica) e comSeguro
     }
+
+    @Test
+    void entregueQueDeixouDeSeAplicar_apareceComoNaoObrigatorio() {
+        long seguro = tipo("Seguro", true, "SEM_ESTAGIO");
+        long e = estudante("EM_PREPARACAO");
+        entregou(e, seguro, "REJEITADO");
+        DocumentoSituacaoResponse item = documentos.listarDoEstudante(e).stream()
+                .filter(t -> t.tipoNome().equals("Seguro")).findFirst().orElseThrow();
+        assertThat(item.obrigatorio()).isFalse(); // continua visível, mas já não é pedido a este estudante
+        assertThat(documentacao.situacao(e).documentosValidados()).isTrue();
+    }
 }

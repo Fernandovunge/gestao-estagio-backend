@@ -150,7 +150,8 @@ public class DocumentoEstudanteService {
                 .filter(tipo -> !dependeDaFase(tipo) || porTipo.containsKey(tipo.getId()) || tipo.getAplicaA().aplica(fase))
                 .map(tipo -> new DocumentoSituacaoResponse(
                         tipo.getId(), tipo.getNome(), tipo.getDescricao(),
-                        Boolean.TRUE.equals(tipo.getObrigatorio()),
+                        // Já entregue mas fora da sua fase: continua visível, mas deixa de ser pedido.
+                        Boolean.TRUE.equals(tipo.getObrigatorio()) && (!dependeDaFase(tipo) || tipo.getAplicaA().aplica(fase)),
                         DocumentoResponse.de(porTipo.get(tipo.getId())),
                         tipo.getOrigem(),
                         Boolean.TRUE.equals(tipo.getExigeValidacao())))
