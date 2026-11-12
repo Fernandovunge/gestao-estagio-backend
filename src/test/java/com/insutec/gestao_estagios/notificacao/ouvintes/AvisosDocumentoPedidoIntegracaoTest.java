@@ -54,7 +54,7 @@ class AvisosDocumentoPedidoIntegracaoTest {
 
     @BeforeEach
     void limpar() {
-        jdbc.execute("truncate estagio, candidatura, vaga, documento_estudante, ficheiro, estudante, tipo_documento, empresa, curso restart identity cascade");
+        jdbc.execute("truncate notificacao, estagio, candidatura, vaga, documento_estudante, ficheiro, estudante, tipo_documento, empresa, curso restart identity cascade");
         jdbc.update("delete from usuario_papel");
         jdbc.update("delete from usuario");
         insutec = jdbc.queryForObject("select id from instituicao where sigla = 'INSUTEC'", Long.class);
@@ -80,9 +80,19 @@ class AvisosDocumentoPedidoIntegracaoTest {
     }
 
     private long tipo(String nome) {
+        return tipo(nome, "TODOS");
+    }
+
+    private long tipo(String nome, String aplicaA) {
         return jdbc.queryForObject("""
-                insert into tipo_documento (instituicao_id, nome, obrigatorio, ativo, criado_em, atualizado_em)
-                values (?, ?, true, true, now(), now()) returning id""", Long.class, insutec, nome);
+                insert into tipo_documento (instituicao_id, nome, obrigatorio, ativo, aplica_a, criado_em, atualizado_em)
+                values (?, ?, true, true, ?, now(), now()) returning id""", Long.class, insutec, nome, aplicaA);
+    }
+
+    private void jaAvisado(long estudante, long tipo) {
+        jdbc.update("""
+                insert into notificacao (destinatario_id, tipo, titulo, mensagem, referencia, criada_em)
+                values (?, 'DOCUMENTO_PEDIDO', 't', 'm', ?, now())""", estudante, "tipo-documento:" + tipo);
     }
 
     private void entregou(long estudante, long tipo) {
@@ -149,6 +159,49 @@ class AvisosDocumentoPedidoIntegracaoTest {
         jdbc.update("update tipo_documento set ativo = false where id = ?", t);
         ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
         jdbc.update("update tipo_documento set ativo = true, obrigatorio = false where id = ?", t);
+        ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
+        verify(notificacoes, never()).notificar(org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void soAQuemOTipoSeAplica() {
+        long t = tipo("Seguro", "SEM_ESTAGIO");
+        long semEstagio = estudante(true, insutec);
+        long preparacao = estudante(true, insutec);
+        estagio(preparacao, "EM_PREPARACAO");
+        ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
+        Map<Long, Aviso> a = avisos(99L);
+        assertThat(a.keySet()).containsExactly(semEstagio);
+        assertThat(a.get(semEstagio).email()).isFalse(); // só quem está em preparação recebe email
+    }
+
+    @Test
+    void ateAoInicio_emailParaQuemEstaEmPreparacao() {
+        long t = tipo("Seguro", "ATE_INICIO");
+        long preparacao = estudante(true, insutec);
+        long emCurso = estudante(true, insutec);
+        estagio(preparacao, "EM_PREPARACAO");
+        estagio(emCurso, "EM_CURSO");
+        ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
+        Map<Long, Aviso> a = avisos(99L);
+        assertThat(a.keySet()).containsExactly(preparacao);
+        assertThat(a.get(preparacao).email()).isTrue();
+    }
+
+    @Test
+    void naoRepeteAQuemJaRecebeuEsteAviso() {
+        long t = tipo("Seguro");
+        long ja = estudante(true, insutec);
+        long novo = estudante(true, insutec);
+        jaAvisado(ja, t);
+        ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
+        assertThat(avisos(99L).keySet()).containsExactly(novo);
+    }
+
+    @Test
+    void ninguemPorAvisar_naoChamaONotificador() {
+        long t = tipo("Seguro");
+        jaAvisado(estudante(true, insutec), t);
         ouvinte.aoPedirDocumento(new DocumentoObrigatorioPedido(t, 99L));
         verify(notificacoes, never()).notificar(org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.any());
     }

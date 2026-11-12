@@ -228,4 +228,43 @@ class TipoDocumentoServiceTest {
         tipoService.definirAtivo(7L, true, coordenacao);
         verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
     }
+
+    // ── A quem se aplica ──
+
+    private com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest comAplicaA(String nome, com.insutec.gestao_estagios.documentos.entity.AplicaA aplicaA) {
+        return new com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest(nome, null, true, null, null, null, aplicaA);
+    }
+
+    @Test
+    void guardaAQuemSeAplica() {
+        comoCoordenacao();
+        var r = tipoService.criar(comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO), coordenacao);
+        assertThat(r.aplicaA()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO);
+    }
+
+    @Test
+    void omitidoAoCriarFicaTodosEAoEditarMantem() {
+        comoCoordenacao();
+        assertThat(tipoService.criar(pedido("Seguro", true), coordenacao).aplicaA())
+                .isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.TODOS);
+        TipoDocumento t = tipo(7, "Carta", true, true, insutec);
+        t.setAplicaA(com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO);
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(t));
+        assertThat(tipoService.atualizar(7L, pedido("Carta", true), coordenacao).aplicaA())
+                .isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO);
+    }
+
+    @Test
+    void alargarAQuemSeAplicaAvisa_estreitarNao() {
+        comoCoordenacao();
+        TipoDocumento t = tipo(7, "Seguro", true, true, insutec);
+        t.setAplicaA(com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO);
+        when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(t));
+        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO), coordenacao);
+        verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
+        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.TODOS), coordenacao);
+        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO), coordenacao);
+        verify(eventos, org.mockito.Mockito.times(1)).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
+    }
 }

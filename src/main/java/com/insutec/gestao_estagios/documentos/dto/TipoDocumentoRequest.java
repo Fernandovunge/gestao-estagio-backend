@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.documentos.dto;
 
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 
 import jakarta.validation.constraints.NotBlank;
@@ -23,6 +24,14 @@ public record TipoDocumentoRequest(
         // Omitida: ESTUDANTE ao criar; mantém a atual ao editar.
         OrigemDocumento origem,
         // Só para origem ESTUDANTE. Omitido: true ao criar; mantém o valor atual ao editar.
-        Boolean exigeValidacao
+        Boolean exigeValidacao,
+        // A quem se aplica (se for obrigatório). Omitido: TODOS ao criar; mantém o valor atual ao editar.
+        AplicaA aplicaA
 ) {
+
+    /** Sem a quem se aplica (mantém o atual, ou TODOS ao criar). */
+    public TipoDocumentoRequest(String nome, String descricao, Boolean obrigatorio, Boolean visivelParaEmpresa,
+                                OrigemDocumento origem, Boolean exigeValidacao) {
+        this(nome, descricao, obrigatorio, visivelParaEmpresa, origem, exigeValidacao, null);
+    }
 }

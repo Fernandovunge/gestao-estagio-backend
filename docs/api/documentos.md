@@ -320,3 +320,16 @@ Cada decisão (validar ou rejeitar) regista quem decidiu, quando, e a origem `MA
 11. **Estudante:** `GET /me/perfil` → `documentosValidados: true`.
 
 Percurso das declarações do INSUTEC: `bash scripts/e2e-fase3a.sh`.
+
+
+## A quem se aplica um tipo obrigatório (`aplicaA`)
+
+Campo de `POST/PUT /api/tipos-documento` e das respostas. Omitido: `TODOS` ao criar; mantém o atual ao editar. Num tipo opcional guarda-se, mas não tem efeito.
+
+| `aplicaA` | Sem estágio (ou só interrompidos) | Em preparação | Em curso / concluído |
+|---|---|---|---|
+| `TODOS` | ✔ | ✔ (trava o início) | ✔ (pedido, não trava) |
+| `ATE_INICIO` | ✔ | ✔ (trava o início) | — |
+| `SEM_ESTAGIO` | ✔ (conta para se candidatar) | — | — |
+
+A fase vem dos estágios do estudante (em preparação > em curso > concluído; interrompido não conta), sempre no momento do pedido. Um tipo que não se aplica não conta para candidatar-se, para o início do estágio, nem para os "aptos" do painel, e **não aparece** em `/estudantes/me/documentos` nem em `/estudantes/{id}/documentos` — salvo se o estudante já tiver entregue um documento desse tipo (aparece então com `obrigatorio: false`, porque já não lhe é pedido). Migração V18 (`tipo_documento.aplica_a`, os tipos existentes ficaram `TODOS`).

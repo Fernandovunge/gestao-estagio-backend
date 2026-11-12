@@ -155,7 +155,7 @@ São 9 itens com o mesmo peso. `percentagem = arredondar(cumpridos ÷ 9 × 100)`
 | 6 | Pelo menos 3 competências | 3 ou mais |
 | 7 | Pelo menos 1 idioma | 1 ou mais |
 | 8 | CV | CV enviado |
-| 9 | Documentos obrigatórios | Todos os tipos **obrigatórios e ativos** foram entregues (em qualquer estado). Se não existir nenhum tipo obrigatório ativo, conta como cumprido. |
+| 9 | Documentos obrigatórios | Todos os tipos **obrigatórios e ativos que se aplicam à fase do estudante** (`aplicaA`) foram entregues (em qualquer estado). Se não existir nenhum, conta como cumprido. |
 
 Exemplos: 9/9 = 100 %, 8/9 = 89 %, 7/9 = 78 %, 0/9 = 0 %.
 
@@ -199,7 +199,10 @@ sequenceDiagram
 ### Situação documental (regra usada nas próximas fases)
 
 Calculada por `DocumentacaoService.situacao()` e mostrada no perfil do estudante (`documentacao`).
-Só contam os tipos **ativos**.
+Só contam os tipos **ativos** e, dos obrigatórios, só os que **se aplicam à fase do estudante** (`aplicaA`: todos / até ao início do
+estágio / só sem estágio — ver [api/documentos.md](api/documentos.md#a-quem-se-aplica-um-tipo-obrigatório-aplicaa)). A fase vem dos
+estágios (em preparação > em curso > concluído; interrompido não conta). Um tipo que não se aplica e que o estudante já entregou
+continua na sua lista, mas como não obrigatório.
 
 | Situação dos tipos obrigatórios | `podeCandidatar` | `documentosValidados` |
 |---|---|---|
@@ -208,8 +211,8 @@ Só contam os tipos **ativos**.
 | Todos entregues, algum pendente | ✅ true | ❌ false |
 | Todos validados | ✅ true | ✅ true |
 
-- **Fase 2** (candidaturas) vai exigir `podeCandidatar = true`.
-- **Fase 4** (início do estágio) vai exigir `documentosValidados = true`.
+- **Candidaturas** exigem `podeCandidatar = true`.
+- **O início do estágio** exige `documentosValidados = true` (só com os tipos que se aplicam a quem está em preparação).
 
 ## 4.5.1 Declarações do INSUTEC e tipos sem validação (Fase 3)
 

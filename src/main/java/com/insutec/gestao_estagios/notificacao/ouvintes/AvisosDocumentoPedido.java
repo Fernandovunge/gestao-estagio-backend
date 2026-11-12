@@ -1,6 +1,8 @@
 package com.insutec.gestao_estagios.notificacao.ouvintes;
 
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
+import com.insutec.gestao_estagios.documentos.service.FaseEstudante;
 import com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
 import com.insutec.gestao_estagios.notificacao.service.Aviso;
@@ -15,19 +17,29 @@ import java.util.List;
 import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.DOCUMENTO_PEDIDO;
 
 /**
- * Um documento obrigatório novo: aviso aos estudantes da instituição (conta ativa) que ainda não o entregaram.
+ * Um documento obrigatório novo: aviso aos estudantes da instituição (conta ativa) que ainda não o entregaram e a
+ * quem ele se aplica (pela fase do estágio). Quem já recebeu este aviso não o recebe outra vez (ex.: ao alargar).
  * Email só a quem tem o estágio em preparação, porque o documento trava o início do estágio; os outros veem-no no sino.
  */
 @Component
 public class AvisosDocumentoPedido extends OuvinteAvisos {
 
-    private static final String SEM_DOCUMENTO = """
-            select e.usuario_id,
-                   exists (select 1 from estagio s where s.estudante_id = e.usuario_id and s.estado = 'EM_PREPARACAO') as preparacao
-            from estudante e join usuario u on u.id = e.usuario_id
-            where e.instituicao_id = ? and u.conta_ativa
-              and not exists (select 1 from documento_estudante d where d.estudante_id = e.usuario_id and d.tipo_documento_id = ?)
-            """;
+    /**
+     * Estudantes ativos da instituição, ainda sem documento deste tipo, a quem o tipo se aplica e que ainda não
+     * receberam este aviso; com a fase, para o email. Parâmetros: instituição, tipo, referência.
+     */
+    private static final String DESTINATARIOS = """
+            select x.usuario_id, x.fase from (
+                select e.usuario_id, %s as fase
+                from estudante e join usuario u on u.id = e.usuario_id
+                where e.instituicao_id = ? and u.conta_ativa
+            ) x
+            join tipo_documento t on t.id = ?
+            where %s
+              and not exists (select 1 from documento_estudante d where d.estudante_id = x.usuario_id and d.tipo_documento_id = t.id)
+              and not exists (select 1 from notificacao n where n.destinatario_id = x.usuario_id
+                              and n.tipo = 'DOCUMENTO_PEDIDO' and n.referencia = ?)
+            """.formatted(FaseEstudante.SQL_FASE, AplicaA.sqlAplica("t.aplica_a", "x.fase"));
 
     private final TipoDocumentoRepository tipos;
     private final JdbcTemplate jdbc;
@@ -47,8 +59,9 @@ public class AvisosDocumentoPedido extends OuvinteAvisos {
                 // Entretanto pode ter deixado de ser pedido (desativado ou opcional): já não avisa.
                 .filter(t -> Boolean.TRUE.equals(t.getObrigatorio()) && Boolean.TRUE.equals(t.getAtivo()))
                 .ifPresent(t -> {
-                    List<Aviso> avisos = jdbc.query(SEM_DOCUMENTO, (rs, i) -> aviso(t, rs.getLong(1), rs.getBoolean(2)),
-                            t.getInstituicao().getId(), t.getId());
+                    List<Aviso> avisos = jdbc.query(DESTINATARIOS,
+                            (rs, i) -> aviso(t, rs.getLong(1), "PREPARACAO".equals(rs.getString(2))),
+                            t.getInstituicao().getId(), t.getId(), referencia(t));
                     if (!avisos.isEmpty()) notificacoes.notificar(avisos, ev.autorId());
                 }));
     }
@@ -57,7 +70,11 @@ public class AvisosDocumentoPedido extends OuvinteAvisos {
         String mensagem = "A coordenação pede «" + t.getNome() + "». Envie-o em Documentos."
                 + (emPreparacao ? " O seu estágio só começa depois de o entregar." : "");
         Aviso a = Aviso.de(estudante, DOCUMENTO_PEDIDO, "Documento novo pedido", mensagem, AvisosGerais.LINK_DOCUMENTOS,
-                "tipo-documento:" + t.getId());
+                referencia(t));
         return emPreparacao ? a : a.semEmail();
+    }
+
+    private static String referencia(TipoDocumento t) {
+        return "tipo-documento:" + t.getId();
     }
 }

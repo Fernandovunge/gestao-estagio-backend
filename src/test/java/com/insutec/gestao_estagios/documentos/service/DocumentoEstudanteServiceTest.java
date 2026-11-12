@@ -46,6 +46,7 @@ class DocumentoEstudanteServiceTest {
     @Mock private TipoDocumentoRepository tipoRepository;
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstudanteRepository estudanteRepository;
+    @Mock private FaseEstudante faseEstudante;
     @Mock private ArmazenamentoFicheiros armazenamento;
     @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
     @InjectMocks private DocumentoEstudanteService servico;
