@@ -108,24 +108,28 @@ public class ConsultasPainel {
 
     /**
      * "Apto a candidatar-se" (mesma regra de DocumentacaoService.situacao): tem, em PENDENTE ou VALIDADO,
-     * um documento de cada tipo obrigatório e ativo — rejeitados não contam.
+     * um documento de cada tipo obrigatório e ativo <b>que se aplica à sua fase</b> — rejeitados não contam.
      */
     public Map<Long, Long> aptosPorCurso(Long instituicaoId) {
-        long obrigatorios = em.createQuery("""
-                        select count(t) from TipoDocumento t
-                        where t.instituicao.id = :i and t.ativo = true and t.obrigatorio = true""", Long.class)
-                .setParameter("i", instituicaoId).getSingleResult();
-        return porCurso(em.createQuery("""
-                        select e.curso.id, count(e) from Estudante e
-                        where e.instituicao.id = :i and e.usuario.contaAtiva = true and e.curso is not null
-                          and (select count(d) from DocumentoEstudante d
-                               where d.estudante.id = e.id and d.tipoDocumento.ativo = true
-                                 and d.tipoDocumento.obrigatorio = true
-                                 and d.estado in (com.insutec.gestao_estagios.documentos.entity.EstadoDocumento.PENDENTE,
-                                                  com.insutec.gestao_estagios.documentos.entity.EstadoDocumento.VALIDADO)
-                              ) = :obrigatorios
-                        group by e.curso.id""", Object[].class)
-                .setParameter("i", instituicaoId).setParameter("obrigatorios", obrigatorios));
+        String sql = """
+                select e.curso_id, count(*) from estudante e join usuario u on u.id = e.usuario_id
+                where e.instituicao_id = :i and u.conta_ativa and e.curso_id is not null
+                  and not exists (
+                      select 1 from tipo_documento t
+                      where t.instituicao_id = e.instituicao_id and t.ativo and t.obrigatorio
+                        and %s
+                        and not exists (select 1 from documento_estudante d
+                                        where d.estudante_id = e.usuario_id and d.tipo_documento_id = t.id
+                                          and d.estado in ('PENDENTE', 'VALIDADO')))
+                group by e.curso_id
+                """.formatted(com.insutec.gestao_estagios.documentos.entity.AplicaA.sqlAplica("t.aplica_a",
+                com.insutec.gestao_estagios.documentos.service.FaseEstudante.SQL_FASE));
+        Map<Long, Long> r = new HashMap<>();
+        for (Object linha : em.createNativeQuery(sql).setParameter("i", instituicaoId).getResultList()) {
+            Object[] l = (Object[]) linha;
+            r.put(((Number) l[0]).longValue(), ((Number) l[1]).longValue());
+        }
+        return r;
     }
 
     /** Estágios não interrompidos cuja candidatura foi submetida no período. */

@@ -179,6 +179,13 @@ json POST /tipos-documento "$COORD" '{"nome":"Seguro escolar","obrigatorio":true
 sleep 1
 avisos "$EA"; passo "estudante recebe DOCUMENTO_PEDIDO" 200 \
   "any(n['tipo'] == 'DOCUMENTO_PEDIDO' and 'Seguro escolar' in n['mensagem'] for n in d['content'])"
+json POST /tipos-documento "$COORD" '{"nome":"Inscrição na feira","obrigatorio":true,"aplicaA":"SEM_ESTAGIO"}'
+passo "tipo só para quem não tem estágio" 201 "d['aplicaA'] == 'SEM_ESTAGIO'"
+sleep 1
+avisos "$EA"; passo "a estudante em estágio não recebe o aviso de um tipo só sem estágio" 200 \
+  "not any('Inscrição na feira' in n['mensagem'] for n in d['content'])"
+pedido GET /estudantes/me/documentos "$EA"; passo "nem vê esse tipo nos seus documentos" 200 \
+  "not any(t['tipoNome'] == 'Inscrição na feira' for t in d)"
 json POST /tipos-documento "$COORD" '{"nome":"Carta opcional","obrigatorio":false}'
 avisos "$EA"; passo "um documento opcional não gera aviso" 200 \
   "not any(n['tipo'] == 'DOCUMENTO_PEDIDO' and 'Carta opcional' in n['mensagem'] for n in d['content'])"

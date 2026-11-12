@@ -43,6 +43,7 @@ class AplicaAIntegracaoTest {
     @Autowired private DocumentacaoService documentacao;
     @Autowired private DocumentoEstudanteService documentos;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private com.insutec.gestao_estagios.painel.repository.ConsultasPainel consultas;
 
     private long inst;
     private long bi;
@@ -145,5 +146,17 @@ class AplicaAIntegracaoTest {
         long emCurso = estudante("EM_CURSO");
         assertThat(nomes(emCurso)).contains("Carta");
         assertThat(documentacao.situacao(emCurso).documentosValidados()).isTrue();
+    }
+
+    @Test
+    void aptos_ignoramOTipoQueNaoSeAplica() {
+        long seguro = tipo("Seguro", true, "SEM_ESTAGIO");
+        long curso = jdbc.queryForObject("insert into curso (instituicao_id, nome) values (?, 'Aptos') returning id", Long.class, inst);
+        long semSeguro = estudante(null);
+        long emCurso = estudante("EM_CURSO");
+        long comSeguro = estudante(null);
+        entregou(comSeguro, seguro, "PENDENTE");
+        jdbc.update("update estudante set curso_id = ? where usuario_id in (?, ?, ?)", curso, semSeguro, emCurso, comSeguro);
+        assertThat(consultas.aptosPorCurso(inst)).containsEntry(curso, 2L); // emCurso (Seguro não se aplica) e comSeguro
     }
 }

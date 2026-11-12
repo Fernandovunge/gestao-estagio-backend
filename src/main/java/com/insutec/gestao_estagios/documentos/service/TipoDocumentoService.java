@@ -59,9 +59,11 @@ public class TipoDocumentoService {
         }
 
         boolean jaPedido = pedido(tipo);
+        int alcanceAntes = tipo.getAplicaA().alcance();
         preencher(tipo, request);
         TipoDocumento guardado = tipoRepository.save(tipo);
-        avisarSePassouAPedido(jaPedido, guardado, autor);
+        // Alargar a quem se aplica (ex.: "só sem estágio" → "todos") avisa os que passam a estar abrangidos.
+        avisarSePassouAPedido(jaPedido && guardado.getAplicaA().alcance() <= alcanceAntes, guardado, autor);
         return TipoDocumentoResponse.de(guardado);
     }
 
