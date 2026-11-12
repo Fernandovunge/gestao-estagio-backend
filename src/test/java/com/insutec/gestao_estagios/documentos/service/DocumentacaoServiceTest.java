@@ -32,6 +32,7 @@ class DocumentacaoServiceTest {
     @Mock private TipoDocumentoRepository tipoRepository;
     @Mock private DocumentoEstudanteRepository documentoRepository;
     @Mock private EstudanteRepository estudanteRepository;
+    @Mock private FaseEstudante faseEstudante;
     @InjectMocks private DocumentacaoService documentacaoService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");

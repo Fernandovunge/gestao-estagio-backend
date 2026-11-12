@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.documentos.service;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.entity.DocumentoEstudante;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
 import com.insutec.gestao_estagios.documentos.repository.DocumentoEstudanteRepository;
 import com.insutec.gestao_estagios.documentos.repository.TipoDocumentoRepository;
@@ -30,13 +31,16 @@ public class DocumentacaoService {
     private final TipoDocumentoRepository tipoRepository;
     private final DocumentoEstudanteRepository documentoRepository;
     private final EstudanteRepository estudanteRepository;
+    private final FaseEstudante faseEstudante;
 
     public DocumentacaoService(TipoDocumentoRepository tipoRepository,
                                DocumentoEstudanteRepository documentoRepository,
-                               EstudanteRepository estudanteRepository) {
+                               EstudanteRepository estudanteRepository,
+                               FaseEstudante faseEstudante) {
         this.tipoRepository = tipoRepository;
         this.documentoRepository = documentoRepository;
         this.estudanteRepository = estudanteRepository;
+        this.faseEstudante = faseEstudante;
     }
 
     @Transactional(readOnly = true)
@@ -57,8 +61,14 @@ public class DocumentacaoService {
         boolean obrigatorioRejeitado = false;
         boolean todosValidados = true;
 
+        FaseEstudante.Fase fase = null;
         for (TipoDocumento tipo : tipos) {
             boolean obrigatorio = Boolean.TRUE.equals(tipo.getObrigatorio());
+            // Um obrigatório que não se aplica à fase do estudante não conta para nada (nem aparece na lista).
+            if (obrigatorio && tipo.getAplicaA() != AplicaA.TODOS) {
+                if (fase == null) fase = faseEstudante.de(estudanteId);
+                if (!tipo.getAplicaA().aplica(fase)) continue;
+            }
             DocumentoEstudante documento = porTipo.get(tipo.getId());
             EstadoDocumento estado = documento == null ? null : documento.getEstado();
 

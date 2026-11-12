@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.documentos.dto.DocumentoResponse;
 import com.insutec.gestao_estagios.documentos.dto.DocumentoSituacaoResponse;
 import com.insutec.gestao_estagios.documentos.entity.DocumentoEstudante;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.entity.TipoDocumento;
 import com.insutec.gestao_estagios.documentos.entity.OrigemValidacao;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
@@ -43,13 +44,16 @@ public class DocumentoEstudanteService {
     private final EstudanteRepository estudanteRepository;
     private final ArmazenamentoFicheiros armazenamento;
     private final EstagioRepository estagioRepository;
+    private final FaseEstudante faseEstudante;
 
     public DocumentoEstudanteService(DocumentoEstudanteRepository documentoRepository,
                                      TipoDocumentoRepository tipoRepository,
                                      EstudanteAtual estudanteAtual,
                                      EstudanteRepository estudanteRepository,
                                      ArmazenamentoFicheiros armazenamento,
-                                     EstagioRepository estagioRepository) {
+                                     EstagioRepository estagioRepository,
+                                     FaseEstudante faseEstudante) {
+        this.faseEstudante = faseEstudante;
         this.documentoRepository = documentoRepository;
         this.tipoRepository = tipoRepository;
         this.estudanteAtual = estudanteAtual;
@@ -136,9 +140,14 @@ public class DocumentoEstudanteService {
         Map<Long, DocumentoEstudante> porTipo = documentoRepository.findByEstudante_Id(estudante.getId())
                 .stream()
                 .collect(Collectors.toMap(d -> d.getTipoDocumento().getId(), Function.identity()));
+        List<TipoDocumento> tipos = tipoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(estudante.getInstituicao().getId());
+        // A fase só se consulta se algum obrigatório não for para todos.
+        FaseEstudante.Fase fase = tipos.stream().anyMatch(DocumentoEstudanteService::dependeDaFase)
+                ? faseEstudante.de(estudante.getId()) : null;
 
-        return tipoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(estudante.getInstituicao().getId())
-                .stream()
+        return tipos.stream()
+                // Um obrigatório que não se aplica à fase do estudante sai da lista, salvo se já o entregou.
+                .filter(tipo -> !dependeDaFase(tipo) || porTipo.containsKey(tipo.getId()) || tipo.getAplicaA().aplica(fase))
                 .map(tipo -> new DocumentoSituacaoResponse(
                         tipo.getId(), tipo.getNome(), tipo.getDescricao(),
                         Boolean.TRUE.equals(tipo.getObrigatorio()),
@@ -187,5 +196,9 @@ public class DocumentoEstudanteService {
         documento.setVerificacaoAutoConfianca(null);
         documento.setVerificacaoAutoDetalhes(null);
         documento.setVerificacaoAutoEm(null);
+    }
+
+    private static boolean dependeDaFase(TipoDocumento tipo) {
+        return Boolean.TRUE.equals(tipo.getObrigatorio()) && tipo.getAplicaA() != AplicaA.TODOS;
     }
 }
