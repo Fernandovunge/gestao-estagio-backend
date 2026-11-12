@@ -43,6 +43,11 @@ public class TipoDocumento {
     @Column(nullable = false, length = 20)
     private OrigemDocumento origem = OrigemDocumento.ESTUDANTE;
 
+    /** A quem se aplica, se for obrigatório (pela fase do estágio do estudante). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "aplica_a", nullable = false, length = 20)
+    private AplicaA aplicaA = AplicaA.TODOS;
+
     /** A coordenação tem de validar. Sem validação conta logo como entregue (sempre assim nos do INSUTEC). */
     @Column(name = "exige_validacao", nullable = false)
     private Boolean exigeValidacao = true;
@@ -66,5 +71,13 @@ public class TipoDocumento {
     @PreUpdate
     protected void aoAtualizar() {
         atualizadoEm = Instant.now();
+    }
+
+    public AplicaA getAplicaA() {
+        return aplicaA;
+    }
+
+    public void setAplicaA(AplicaA aplicaA) {
+        this.aplicaA = aplicaA;
     }
 }

@@ -114,6 +114,9 @@ public class TipoDocumentoService {
         if (request.origem() != null) {
             tipo.setOrigem(request.origem());
         }
+        if (request.aplicaA() != null) {
+            tipo.setAplicaA(request.aplicaA());
+        }
         if (request.exigeValidacao() != null) {
             tipo.setExigeValidacao(request.exigeValidacao());
         }
