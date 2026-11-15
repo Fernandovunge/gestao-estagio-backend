@@ -135,6 +135,9 @@ PREP="{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +60)\",\
 json PUT "/estagios/$ESTA/preparacao" "$EX" "$PREP"; passo "empresa prepara o estágio" 200
 json PATCH "/estagios/$ESTA/orientador" "$COORD" "{\"orientadorId\":$O_ID}"
 avisos "$ORI"; passo "orientador recebe ORIENTADOR_ATRIBUIDO" 200 "$(tem ORIENTADOR_ATRIBUIDO)"
+json PUT "/estagios/$ESTA/atividades" "$EX" "{\"atividades\":[{\"titulo\":\"Ecrã de login\",\"prazo\":\"$(DIA +5)\"},{\"titulo\":\"Testes\",\"prazo\":\"$(DIA +20)\"}]}"
+passo "empresa define o plano de atividades" 200; A1=$(campo "d[0]['id']")
+avisos "$EA"; passo "estudante recebe PLANO_ALTERADO" 200 "$(tem PLANO_ALTERADO)"
 sleep 7
 pedido GET /estagios/meu "$EA"; passo "o estágio começou" 200 "d['estado'] == 'EM_CURSO'"
 avisos "$EA"; passo "estudante recebe ESTAGIO_INICIADO" 200 "$(tem ESTAGIO_INICIADO)"
@@ -161,17 +164,17 @@ pedido GET /notificacoes/contagem "$EA"; passo "contagem a zero" 200 "d['naoLida
 pedido GET "/notificacoes?size=200" "$EA"; passo "a página tem no máximo 50" 200 "d['size'] == 50"
 
 # ---------- 5. tempo real (SSE) ----------
-curl -s -N -H "Authorization: Bearer $EA" "$API/notificacoes/stream" > "$TMP/sse" &
+curl -s -N -H "Authorization: Bearer $SUP" "$API/notificacoes/stream" > "$TMP/sse" &
 CURL=$!
 sleep 2
-json POST "/estagios/$ESTA/tarefas" "$SUP" "{\"titulo\":\"Ecrã de login\",\"dataPrevista\":\"$(DIA +5)\"}"
-passo "supervisor cria uma tarefa" 201
+pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Fiz o formulário de login com validação dos campos."
+passo "estudante submete uma atividade" 200
 sleep 2
 kill "$CURL" 2>/dev/null; wait "$CURL" 2>/dev/null
 C=200; printf '{}' > "$R"
 grep -q "event:contagem" "$TMP/sse" || C=500; passo "SSE envia a contagem ao ligar" 200
-C=200; grep -q "event:notificacao" "$TMP/sse" && grep -q "TAREFA_NOVA" "$TMP/sse" || C=500
-passo "SSE entrega a nova tarefa em tempo real" 200
+C=200; grep -q "event:notificacao" "$TMP/sse" && grep -q "ATIVIDADE_SUBMETIDA" "$TMP/sse" || C=500
+passo "SSE do supervisor entrega a atividade submetida em tempo real" 200
 C=$(curl -s -o /dev/null -w "%{http_code}" "$API/notificacoes/stream"); passo "SSE sem token dá 401" 401
 
 # ---------- 5b. documento obrigatório novo ----------

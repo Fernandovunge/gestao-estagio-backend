@@ -321,15 +321,16 @@ sequenceDiagram
     Su->>API: POST /registos/{id}/devolver (comentário)
     Es->>API: PUT /registos/{id} (até 3 dias depois da devolução) → SUBMETIDO
     Su->>API: POST /estagios/{id}/registos/validar-lote
-    Su->>API: POST /estagios/{id}/tarefas
-    Es->>API: POST /tarefas/{id}/concluir → CONCLUIDA logo
-    Su-->>API: (opcional, 3 dias) POST /tarefas/{id}/reabrir
+    Es->>API: POST /atividades/{id}/submeter (até ao prazo; fica fechada)
+    Su->>API: POST /atividades/{id}/validar · /rejeitar (comentário)
+    Su-->>API: (rejeitada ou não entregue) POST /atividades/{id}/novo-prazo
     Or->>API: POST /estagios/{id}/observacoes
 ```
 
 - Um registo devolvido e não corrigido em 3 dias fica fixo e esse dia conta como falta.
 - Um dia marcado como feriado ou falta justificada não se regista e não conta como esperado.
-- O `GET /estagios/{id}/resumo` junta tudo em indicadores (assiduidade, pontualidade, horas, tarefas) para a nota base da Fase 5.
+- O `GET /estagios/{id}/resumo` junta tudo em indicadores (assiduidade, pontualidade, horas, plano de atividades) como prova para a avaliação da Fase 5.
+- O plano de atividades é da empresa (definido na preparação, com modelos) e é condição para o estágio começar; ver [api/atividades.md](api/atividades.md).
 
 ## 4.6.4 Presença: "Cheguei" e "Saí" (Fase 5A)
 
@@ -409,7 +410,7 @@ stateDiagram-v2
 1. O estudante conseguiu estágio numa empresa fora do sistema. Envia o comprovativo (PDF), o NIF e o horário que a empresa definiu. Enquanto o pedido está pendente ou aprovado, não vê vagas nem se candidata.
 2. A coordenação vê a fila (com aviso se o NIF for de uma empresa parceira) e aprova com um orientador: nasce uma empresa `EXTERNA` (sem conta) e um estágio `externo`, sem vaga nem candidatura; as candidaturas ativas do estudante são retiradas.
 3. O orientador confirma o horário (sem isso o estágio não começa) e marca os seus horários de acompanhamento, fora do horário na empresa.
-4. O estágio começa e termina como os outros. O orientador faz o papel do supervisor: valida o diário, gere tarefas e dias especiais.
+4. O estágio começa e termina como os outros. O orientador faz o papel do supervisor e da empresa no plano: escreve o plano de atividades, valida o diário e as entregas, e gere os dias especiais.
 5. No fim, o estudante envia a ficha oficial assinada pela empresa (PDF); o orientador transcreve as notas e submete. Relatório, classificação e fecho seguem como nos outros estágios.
 
 ## 4.6.7 Notificações: como nasce um aviso (Fase 6)

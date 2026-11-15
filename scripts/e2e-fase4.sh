@@ -78,7 +78,7 @@ DIA() { TZ=Africa/Luanda date -d "$1 days" +%F; }   # DIA -3 · DIA +60
 T=$(DIA 0)
 AMANHA_ISO=$(date -d "+1 day" +%Y-%m-%dT10:00:00%:z)
 TODOS_DIAS='["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"]'
-registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8${4:+,\"tarefaIds\":[$4]}}"; }
+registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8}"; }
 
 # ---------- contas ----------
 login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"
@@ -142,8 +142,8 @@ CB=$(oferta "$EB" "$V1")
 pedido GET /estagios/meu "$EA"; passo "antes de confirmar não há estágio" 404 "d['mensagem'] == 'Ainda não tem um estágio.'"
 pedido POST "/candidaturas/$CA/confirmar" "$EA"; passo "estudante confirma a oferta" 200
 pedido GET /estagios/meu "$EA"
-passo "estágio em preparação com 6 pendências" 200 \
-  "d['estado'] == 'EM_PREPARACAO' and len(d['pendencias']) == 6 and d['pendencias'][5].startswith('Documentos por validar')"
+passo "estágio em preparação com 7 pendências" 200 \
+  "d['estado'] == 'EM_PREPARACAO' and len(d['pendencias']) == 7 and d['pendencias'][5] == 'Falta o plano de atividades.' and d['pendencias'][6].startswith('Documentos por validar')"
 ESTA=$(campo "d['id']")
 pedido GET "/estagios/$ESTA/historico" "$EA"; passo "histórico começa em CRIADO" 200 "d[0]['evento'] == 'CRIADO'"
 
@@ -156,6 +156,8 @@ json PUT "/estagios/$ESTA/preparacao" "$EX" "{\"supervisorId\":$S_ID,\"dataInici
 passo "mais de 12 meses dá 422" 422 "d['mensagem'] == 'O estágio não pode durar mais de 12 meses.'"
 json PUT "/estagios/$ESTA/preparacao" "$EX" "$PREP"; passo "empresa prepara" 200 "d['supervisor']['id'] == $S_ID and len(d['diasTrabalho']) == 7"
 json PATCH "/estagios/$ESTA/orientador" "$COORD" "{\"orientadorId\":$O_ID}"; passo "coordenação atribui o orientador" 200 "d['orientador']['id'] == $O_ID"
+json PUT "/estagios/$ESTA/atividades" "$EX" "{\"atividades\":[{\"titulo\":\"Ecrã de login\",\"descricao\":\"Formulário e validação.\",\"prazo\":\"$(DIA +5)\"}]}"
+passo "empresa define o plano de atividades" 200 "len(d) == 1 and d[0]['estado'] == 'POR_SUBMETER'"; A1=$(campo "d[0]['id']")
 sleep 7
 pedido GET "/estagios/$ESTA" "$SUP"
 passo "sem documentos validados continua em preparação" 200 \
@@ -171,11 +173,9 @@ pedido GET /estagios/meu "$EA"; passo "a tarefa automática inicia o estágio" 2
 # O estágio "começou" há 14 dias, para haver dias passados para registar.
 sql "update estagio set inicio_efetivo = inicio_efetivo - 14, data_inicio = data_inicio - 14 where id = $ESTA"
 
-# ---------- 4. tarefas e registos ----------
-json POST "/estagios/$ESTA/tarefas" "$SUP" "{\"titulo\":\"Ecrã de login\",\"dataPrevista\":\"$(DIA +5)\"}"
-passo "supervisor cria uma tarefa" 201 "d['estado'] == 'ABERTA'"; T1=$(campo "d['id']")
-
-registo "$ESTA" "$EA" "$(DIA -3)" "$T1"; passo "regista dia -3 ligado à tarefa" 201 "d['tarefas'][0]['id'] == $T1"; R3=$(campo "d['id']")
+# ---------- 4. registos ----------
+pedido GET "/estagios/$ESTA/tarefas" "$SUP"; passo "as tarefas deram lugar ao plano de atividades" 404
+registo "$ESTA" "$EA" "$(DIA -3)"; passo "regista dia -3" 201 "'tarefas' not in d"; R3=$(campo "d['id']")
 registo "$ESTA" "$EA" "$(DIA -2)"; passo "regista dia -2" 201; R2=$(campo "d['id']")
 registo "$ESTA" "$EA" "$(DIA -2)"; passo "a mesma data dá 409" 409 "d['mensagem'] == 'Já existe um registo para este dia.'"
 registo "$ESTA" "$EA" "$(DIA -5)"; passo "fora do prazo dá 422" 422 "d['mensagem'] == 'O prazo para registar este dia terminou.'"
@@ -184,7 +184,7 @@ registo "$ESTA" "$EA" "$(DIA +1)"; passo "dia futuro dá 422" 422 "d['mensagem']
 pedido POST "/registos/$R2/validar" "$SUP2"; passo "outro supervisor recebe 404" 404
 json POST "/registos/$R3/devolver" "$SUP" '{"comentario":"Descreva melhor o que fez."}'
 passo "supervisor devolve" 200 "d['estado'] == 'DEVOLVIDO' and d['prazoCorrecao'] is not None"
-json PUT "/registos/$R3" "$EA" "{\"data\":\"$(DIA -3)\",\"atividades\":\"Implementei o ecrã de login com validação.\",\"horas\":8,\"tarefaIds\":[$T1]}"
+json PUT "/registos/$R3" "$EA" "{\"data\":\"$(DIA -3)\",\"atividades\":\"Implementei o ecrã de login com validação.\",\"horas\":8}"
 passo "estudante corrige e volta a submetido" 200 "d['estado'] == 'SUBMETIDO'"
 json POST "/estagios/$ESTA/registos/validar-lote" "$SUP" "{\"ids\":[$R3,$R2,999999]}"
 passo "lote com um id inválido não valida nenhum" 422 "d['mensagem'] == 'Alguns registos não podem ser validados: 999999.'"
@@ -200,16 +200,12 @@ pedido POST "/estagios/$ESTA/presenca/entrada" "$EA"; passo "marcar entrada no f
 json POST "/estagios/$ESTA/dias-especiais" "$SUP" "{\"data\":\"$(DIA -2)\",\"tipo\":\"FALTA_JUSTIFICADA\"}"
 passo "dia com registo não se marca" 422 "d['mensagem'] == 'Este dia já tem um registo.'"
 
-# ---------- 6. tarefas: conclusão por silêncio ----------
-pedido POST "/tarefas/$T1/concluir" "$EA"; passo "estudante conclui a tarefa" 200 "d['estado'] == 'CONCLUIDA' and d['podeReabrirAte'] is not None"
-json POST "/tarefas/$T1/reabrir" "$SUP" '{"motivo":"Faltam os testes."}'; passo "supervisor reabre" 200 "d['estado'] == 'ABERTA' and d['reaberturas'] == 1"
-pedido POST "/tarefas/$T1/concluir" "$EA"; passo "estudante conclui de novo" 200 "d['estado'] == 'CONCLUIDA'"
-json POST "/estagios/$ESTA/tarefas" "$SUP" "{\"titulo\":\"Relatório semanal\",\"dataPrevista\":\"$T\"}"; T2=$(campo "d['id']")
-pedido POST "/tarefas/$T2/concluir" "$SUP"; passo "supervisor conclui a segunda" 200 "d['podeReabrirAte'] is None"
-json POST "/tarefas/$T2/reabrir" "$SUP" '{"motivo":"Engano meu."}'
-passo "concluída pelo supervisor não se reabre" 422 "d['mensagem'].startswith('Só é possível reabrir tarefas concluídas pelo estudante')"
-pedido GET "/tarefas/$T1" "$ORI"; passo "detalhe da tarefa mostra o registo e o histórico" 200 \
-  "len(d['registos']) == 1 and [h['evento'] for h in d['historico']] == ['CRIADA', 'CONCLUIDA', 'REABERTA', 'CONCLUIDA']"
+# ---------- 6. plano de atividades ----------
+pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Fiz o formulário de login com validação dos campos."
+passo "estudante submete a atividade" 200 "d['atividade']['estado'] == 'SUBMETIDA'"
+pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Quero mudar a entrega que já submeti antes."
+passo "a entrega não se altera" 422 "d['mensagem'] == 'Só é possível submeter atividades por submeter.'"
+json POST "/atividades/$A1/validar" "$SUP" '{}'; passo "supervisor valida" 200 "d['atividade']['estado'] == 'VALIDADA'"
 
 # ---------- 7. observações ----------
 json POST "/estagios/$ESTA/observacoes" "$ORI" "{\"texto\":\"Bom registo, continue assim.\",\"registoId\":$R3}"
@@ -220,7 +216,7 @@ json POST "/estagios/$ESTA/observacoes" "$SUP" '{"texto":"Não sou orientador."}
 # ---------- 8. resumo ----------
 pedido GET "/estagios/$ESTA/resumo" "$COORD"
 passo "resumo com as contas certas" 200 \
-  "d['diasPrevistos'] == 14 and d['diasComRegisto'] == 2 and d['diasEmFalta'] == 11 and float(d['horasValidadas']) == 16 and d['tarefas']['concluidas'] == 2 and d['tarefas']['reaberturas'] == 1 and d['observacoes'] == 1"
+  "d['diasPrevistos'] == 14 and d['diasComRegisto'] == 2 and d['diasEmFalta'] == 11 and float(d['horasValidadas']) == 16 and d['atividades']['validadas'] == 1 and d['observacoes'] == 1"
 
 # ---------- 9. pedido de interrupção ----------
 json POST "/estagios/$ESTA/pedidos-interrupcao" "$EA" '{"motivo":"Problemas de transporte diário."}'
@@ -237,7 +233,7 @@ sleep 7
 pedido GET "/estagios/$ESTA" "$EA"; passo "a tarefa automática conclui o estágio" 200 "d['estado'] == 'CONCLUIDO'"
 registo "$ESTA" "$EA" "$(DIA -1)"; passo "último dia ainda se regista depois de concluir" 201
 registo "$ESTA" "$EA" "$T"; passo "depois do fim dá 422" 422 "d['mensagem'] == 'A data está fora do período do estágio.'"
-json POST "/estagios/$ESTA/tarefas" "$SUP" "{\"titulo\":\"Outra\",\"dataPrevista\":\"$T\"}"; passo "estágio concluído não aceita tarefas" 422
+json PUT "/estagios/$ESTA/atividades" "$EX" "{\"atividades\":[]}"; passo "estágio concluído não muda o plano" 422 "d['mensagem'] == 'O estágio já terminou.'"
 
 # ---------- 11. interrupção liberta novas candidaturas ----------
 pedido POST "/candidaturas/$CB/confirmar" "$EB"; passo "estudante B confirma o 2.º lugar" 200

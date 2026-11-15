@@ -165,6 +165,42 @@ class AcompanhamentoServiceTest {
     }
 
     @Test
+    void emRiscoPorAtividadesNaoEntreguesOuRejeitadas() {
+        Estagio e = estagioEmCurso(5, INICIO, LocalDate.of(2027, 4, 30));
+        comEstagios(e);
+        validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
+        when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.REJEITADA),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.VALIDADA)));
+
+        AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
+
+        assertThat(a.emRisco()).isTrue();
+        assertThat(a.motivoRisco()).isEqualTo("ATIVIDADES");
+    }
+
+    @Test
+    void umaSoAtividadeEmFaltaNaoEhRisco() {
+        Estagio e = estagioEmCurso(6, INICIO, LocalDate.of(2027, 4, 30));
+        comEstagios(e);
+        validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
+        when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE)));
+
+        assertThat(servico.listar(false, orientador).get(0).emRisco()).isFalse();
+    }
+
+    private static com.insutec.gestao_estagios.estagios.entity.Atividade atividade(
+            Estagio e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade estado) {
+        var a = new com.insutec.gestao_estagios.estagios.entity.Atividade();
+        a.setEstagio(e);
+        a.setEstado(estado);
+        a.setPrazo(LocalDate.of(2027, 1, 15));
+        return a;
+    }
+
+    @Test
     void emPreparacaoNuncaEmRisco() {
         Estagio e = estagioPronto(5, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 5, 28));
         comEstagios(e);

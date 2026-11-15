@@ -30,7 +30,8 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Candidaturas | [candidaturas.md](candidaturas.md) | `/api/vagas/{id}/candidaturas`, `/api/candidaturas` |
 | Compatibilidade, recomendações e IA | [ia.md](ia.md) | `/api/vagas/recomendadas`, `/api/vagas/{id}/compatibilidade`, `/api/candidaturas/{id}/compatibilidade`, `/api/ia` |
 | Avaliação do estágio | [avaliacoes.md](avaliacoes.md) | `/api/estagios/{id}/avaliacao/...`, `/api/avaliacoes` |
-| Estágio e acompanhamento | [estagios.md](estagios.md) | `/api/estagios`, `/api/registos`, `/api/tarefas`, `/api/dias-especiais`, `/api/observacoes`, `/api/pedidos-interrupcao` |
+| Estágio e acompanhamento | [estagios.md](estagios.md) | `/api/estagios`, `/api/registos`, `/api/dias-especiais`, `/api/observacoes`, `/api/pedidos-interrupcao` |
+| Plano de atividades | [atividades.md](atividades.md) | `/api/planos-modelo`, `/api/estagios/{id}/atividades`, `/api/atividades` |
 | Notificações | [notificacoes.md](notificacoes.md) | `/api/notificacoes` (avisos, contagem, lidos, tempo real), credenciais por email |
 | Segurança: registo de acessos e bloqueios (admin) | [seguranca.md](seguranca.md) | `/api/seguranca/acessos`, `/api/seguranca/bloqueios` |
 | Saúde da aplicação | — | `GET /actuator/health` (público) → `{"status":"UP"}` |

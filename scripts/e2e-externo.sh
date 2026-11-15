@@ -157,6 +157,8 @@ passo "acompanhamento que coincide com o horário dá 422" 422 "d['mensagem'] ==
 json PATCH "/estagios/$EST/acompanhamento" "$ORI" '{"dias":["MONDAY","WEDNESDAY"],"inicio":"17:00","fim":"18:00"}'
 passo "acompanhamento depois do horário" 200 "d['acompanhamento'] == 'MONDAY,WEDNESDAY 17:00-18:00'"
 pedido PATCH "/estagios/$EST/confirmar-horario" "$ORI"; passo "o orientador confirma o horário" 200 "d['horarioConfirmadoEm'] is not None"
+json PUT "/estagios/$EST/atividades" "$ORI" "{\"atividades\":[{\"titulo\":\"Relatório semanal\",\"prazo\":\"$(DIA +5)\"}]}"
+passo "no externo é o orientador que define o plano" 200 "len(d) == 1"
 pedido GET /estagios/acompanhamento "$ORI"; passo "o painel do orientador mostra o estágio externo" 200 "[x['estagioId'] for x in d] == [$EST] and d[0]['externo'] and not d[0]['horarioPorConfirmar']"
 pedido GET /estagios/acompanhamento "$EA"; passo "o estudante não abre o painel do orientador" 403
 sleep 7

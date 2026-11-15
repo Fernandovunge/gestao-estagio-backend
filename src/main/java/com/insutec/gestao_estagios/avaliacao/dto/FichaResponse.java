@@ -23,6 +23,8 @@ public record FichaResponse(
         Integer sugestaoAssiduidade,
         Integer sugestaoPontualidade,
         ProvaPresenca prova,
+        /** Plano de atividades: prova ao lado das sugestões; não entra na nota. */
+        com.insutec.gestao_estagios.estagios.dto.ResumoResponse.Atividades atividades,
         String comentario,
         BigDecimal resultado,
         Instant submetidaEm,

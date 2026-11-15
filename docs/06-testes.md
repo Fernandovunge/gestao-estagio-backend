@@ -6,7 +6,7 @@ Há três formas de testar, da mais rápida à mais completa:
 |---|---|---|---|
 | Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
-| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-fase5b.sh` · `e2e-fase3a.sh` · `e2e-externo.sh` · `e2e-supervisor.sh` · `e2e-coordenacao-c.sh` · `e2e-seguranca.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
+| Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-fase5b.sh` · `e2e-fase3a.sh` · `e2e-externo.sh` · `e2e-supervisor.sh` · `e2e-coordenacao-c.sh` · `e2e-seguranca.sh` · `e2e-plano.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
 | Manual | Postman / curl | O que quiser verificar à mão | A base de desenvolvimento |
 
@@ -123,11 +123,24 @@ bash scripts/e2e-fase4.sh
 
 Usa a base `gestao_estagios_e2e_f4` e a tarefa automática de 5 em 5 segundos. Os dias de trabalho são os 7 da
 semana, para o resultado não depender do dia em que corre; para haver dias passados, o início é recuado 14 dias
-por SQL. Verifica: confirmação → estágio com 5 pendências; preparação (404 de outra empresa, 12 meses);
+por SQL. Verifica: confirmação → estágio com 7 pendências (incluindo `Falta o plano de atividades.`); preparação (404 de outra empresa, 12 meses);
 início automático só depois de validar os documentos; registos (409, prazo, futuro), devolução, correção, lote
-tudo-ou-nada; feriado; tarefas concluídas pelo estudante e reabertas; observações; resumo com números
+tudo-ou-nada; feriado; plano de atividades da empresa (entrega fechada e validada; as rotas das tarefas dão 404); observações; resumo com números
 exatos; pedido de interrupção recusado; conclusão automática (último dia ainda registável); interrupção que
 liberta novas candidaturas; quem vê o quê.
+
+### Plano de atividades (2026-11-15)
+
+```bash
+bash scripts/e2e-plano.sh
+```
+
+Usa a base `gestao_estagios_e2e_plano` e a porta 8091. Verifica: sem plano o estágio não começa (pendência);
+modelo da empresa aplicado com os prazos a partir do início; o estágio começa; entrega com anexo PDF, entrega
+fechada (422 ao repetir, 405 no PUT); anexo só para quem vê a atividade; fila do supervisor; rejeitar (400 sem
+comentário), novo prazo e segunda entrega validada; prazo falhado marcado pela tarefa automática; avisos
+`PLANO_ALTERADO`, `ATIVIDADE_SUBMETIDA`, `ATIVIDADE_DECIDIDA` e `ATIVIDADE_NAO_ENTREGUE`; resumo; plano alterado
+depois do início; as rotas das tarefas já não existem.
 
 **Todos os e2e esperam pela linha "Conta inicial de administrador criada"** antes do primeiro pedido: o
 admin é criado logo **depois** de "Started", e um login demasiado cedo dava 401 de vez em quando.
@@ -174,7 +187,7 @@ Usa a base `gestao_estagios_e2e_f6` e a porta 8093, com o **email desligado** (`
 - **Avisos de cada pessoa:** empresa registada (ADMIN), documentos validados, candidatura nova (empresa), entrevista, oferta, resposta à oferta, orientador atribuído, estágio iniciado (estudante, supervisor e orientador), registo devolvido com o motivo.
 - **Quem faz a ação não recebe aviso dela** (o estudante não é avisado da sua candidatura; a empresa não é avisada da entrevista que marcou).
 - **Contagem e lidos:** a contagem desce ao marcar um aviso; "marcar todos" põe-na a zero; o aviso de outra pessoa dá 404; a página tem no máximo 50.
-- **Tempo real:** a ligação SSE recebe `contagem` ao ligar e a tarefa nova (`event:notificacao`) no momento; sem token dá 401.
+- **Tempo real:** a ligação SSE do supervisor recebe `contagem` ao ligar e a atividade submetida (`event:notificacao`, `ATIVIDADE_SUBMETIDA`) no momento; sem token dá 401.
 - **Email desligado:** não ficam emails pendentes na fila; o log não tem erros.
 
 O teste `AvisoDepoisDoCommitTest` (unitário, com a base do `.env`) confirma que uma operação desfeita não gera aviso.

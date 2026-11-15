@@ -78,7 +78,7 @@ DIA() { TZ=Africa/Luanda date -d "$1 days" +%F; }   # DIA -3 · DIA +60
 T=$(DIA 0)
 AMANHA_ISO=$(date -d "+1 day" +%Y-%m-%dT10:00:00%:z)
 TODOS_DIAS='["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"]'
-registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8${4:+,\"tarefaIds\":[$4]}}"; }
+registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8}"; }
 
 # ---------- contas ----------
 login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"
@@ -141,7 +141,7 @@ CB=$(oferta "$EB" "$V1")
 # ---------- 1. confirmação e preparação com local e horário ----------
 pedido POST "/candidaturas/$CA/confirmar" "$EA"; passo "estudante confirma a oferta" 200
 pedido GET /estagios/meu "$EA"; ESTA=$(campo "d['id']")
-passo "estágio novo tem 6 pendências" 200 "len(d['pendencias']) == 6 and 'Falta o local do estágio.' in d['pendencias']"
+passo "estágio novo tem 7 pendências" 200 "len(d['pendencias']) == 7 and 'Falta o local do estágio.' in d['pendencias'] and 'Falta o plano de atividades.' in d['pendencias']"
 
 LOCAL='"local":{"latitude":-8.8147,"longitude":13.2302,"raioMetros":300}'
 HORARIO='"horaEntrada":"08:00","horaSaida":"17:00","pausaMinutos":60'
@@ -153,6 +153,7 @@ json PUT "/estagios/$ESTA/preparacao" "$EX" "{\"supervisorId\":$S_ID,\"dataInici
 passo "empresa prepara com horário e local" 200 "float(d['horasSemanais']) == 56 and d['local']['raioMetros'] == 300"
 pedido GET "/estagios/$ESTA" "$EA"; passo "o estudante não vê o local" 200 "d['local'] is None and d['horaEntrada'] == '08:00:00'"
 json PATCH "/estagios/$ESTA/orientador" "$COORD" "{\"orientadorId\":$O_ID}"; passo "coordenação atribui o orientador" 200
+json PUT "/estagios/$ESTA/atividades" "$EX" "{\"atividades\":[{\"titulo\":\"Ecrã de login\",\"prazo\":\"$(DIA +5)\"}]}"; passo "empresa define o plano de atividades" 200
 
 # ---------- 2. início automático ----------
 pedido GET "/documentos/pendentes?size=50" "$COORD"

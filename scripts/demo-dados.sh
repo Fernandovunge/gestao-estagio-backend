@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Enche uma base de TESTE com dados de demonstração, através da aplicação que já está a correr.
 #   - coordenação, orientador, 2 estudantes (Ana e Bruno), empresa ativa com supervisor e 2 vagas;
-#   - Ana: candidatura confirmada → estágio em curso há 2 semanas, com dias registados, tarefa e observação;
+#   - Ana: candidatura confirmada → estágio em curso há 2 semanas, com dias registados, plano de atividades e observação;
 #   - Bruno: documentos validados e uma candidatura submetida.
 # As senhas ficam em ~/gestao-estagios-demo-credenciais.txt (fora do git).
 #
@@ -127,6 +127,14 @@ pedido GET /estagios/meu "$ANA"; EST=$(campo "d['id']")
 json PUT "/estagios/$EST/preparacao" "$EMP" "{\"supervisorId\":$S_ID,\"dataInicio\":\"$(DIA 0)\",\"dataFim\":\"$(DIA +50)\",\"diasTrabalho\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\"],\"horaEntrada\":\"08:00\",\"horaSaida\":\"17:00\",\"pausaMinutos\":60,\"modalidade\":\"PRESENCIAL\",\"local\":{\"latitude\":-8.8147,\"longitude\":13.2302,\"raioMetros\":300}}"
 exigir 200 "estágio preparado"
 json PATCH "/estagios/$EST/orientador" "$COORD" "{\"orientadorId\":$O_ID}"; exigir 200 "orientador atribuído"
+json POST /planos-modelo "$EMP" '{"nome":"Desenvolvimento web — 8 semanas","descricao":"Plano base dos estagiários de desenvolvimento.","atividades":[
+  {"titulo":"Ambiente e repositório","descricao":"Configurar o ambiente, clonar o projeto e correr os testes.","diaPrazo":1},
+  {"titulo":"Ecrã de login","descricao":"Formulário, validação e ligação à API.","diaPrazo":5},
+  {"titulo":"Testes automáticos do módulo","descricao":"Cobrir o login com testes unitários.","diaPrazo":15},
+  {"titulo":"Recuperar senha","descricao":"Fluxo completo de recuperação de senha.","diaPrazo":30}]}'
+exigir 201 "modelo de plano da empresa"; MODELO=$(campo "d['id']")
+json POST "/estagios/$EST/atividades/aplicar-modelo" "$EMP" "{\"modeloId\":$MODELO}"; exigir 200 "plano aplicado ao estágio"
+A1=$(campo "d[0]['id']"); A2=$(campo "d[1]['id']")
 
 # O estágio "começou" há 14 dias (a tarefa automática só corre de hora a hora; aqui faz-se por SQL).
 sql "update estagio set estado = 'EM_CURSO', data_inicio = current_date - 14, inicio_efetivo = current_date - 14 where id = $EST"
@@ -144,8 +152,11 @@ sql "update registo_diario set entrada_em = (data + time '08:40') at time zone '
      where estagio_id = $EST and data = (select min(data) from registo_diario where estagio_id = $EST)"
 echo "ok  estágio em curso com dias validados"
 
-json POST "/estagios/$EST/tarefas" "$SUP" "{\"titulo\":\"Ecrã de login com validação\",\"descricao\":\"Formulário, mensagens de erro e testes.\",\"dataPrevista\":\"$(DIA +5)\"}"
-exigir 201 "tarefa do supervisor"
+pedido POST "/atividades/$A1/submeter" "$ANA" -F "descricao=Ambiente configurado; o projeto compila e os testes passam."
+exigir 200 "Ana entrega a 1.ª atividade"
+json POST "/atividades/$A1/validar" "$SUP" '{"comentario":"Tudo certo."}'; exigir 200 "supervisor valida a 1.ª atividade"
+pedido POST "/atividades/$A2/submeter" "$ANA" -F "descricao=Formulário de login feito, com validação e ligação à API."
+exigir 200 "Ana entrega a 2.ª atividade (aguarda validação)"
 json POST "/estagios/$EST/observacoes" "$ORI" '{"texto":"Bom ritmo nas primeiras semanas; registos claros."}'; exigir 201 "observação do orientador"
 
 # ---------- Bruno: candidatura submetida ----------

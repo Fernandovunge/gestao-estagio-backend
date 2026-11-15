@@ -54,6 +54,8 @@ public class AcompanhamentoService {
     /** Em risco: horas validadas abaixo desta fração do esperado, ou assiduidade abaixo do limite. */
     static final BigDecimal FRACAO_HORAS = new BigDecimal("0.8");
     static final double ASSIDUIDADE_MINIMA = 85.0;
+    /** Atividades não entregues + rejeitadas a partir das quais o estágio fica em risco. */
+    static final int ATIVIDADES_EM_FALTA = 2;
 
     private final EstagioRepository estagios;
     private final RegistoDiarioRepository registos;
@@ -172,6 +174,9 @@ public class AcompanhamentoService {
                 motivo = "HORAS";
             } else if (assiduidade != null && assiduidade < ASSIDUIDADE_MINIMA) {
                 motivo = "ASSIDUIDADE";
+            } else if (resumo != null
+                    && resumo.atividades().naoEntregues() + resumo.atividades().rejeitadas() >= ATIVIDADES_EM_FALTA) {
+                motivo = "ATIVIDADES";
             }
         }
         int porValidar = daEmpresa || e.isExterno()

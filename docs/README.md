@@ -44,6 +44,7 @@ Cada página indica, para cada rota: **verbo HTTP**, **endereço**, **quem pode 
 | Compatibilidade, recomendações e IA | [api/ia.md](api/ia.md) |
 | Avaliação do estágio | [api/avaliacoes.md](api/avaliacoes.md) |
 | Estágio e acompanhamento | [api/estagios.md](api/estagios.md) |
+| Plano de atividades | [api/atividades.md](api/atividades.md) |
 | Segurança: registo de acessos (ADMIN) | [api/seguranca.md](api/seguranca.md) |
 
 ## Outros documentos do projeto
@@ -94,3 +95,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-11-10 | 7 A — Estatísticas do ano letivo (backend) | Nova [api/estatisticas.md](api/estatisticas.md) (rota, campos e regras de cálculo); [02](02-tecnologias-e-decisoes.md) (decisões), [03](03-arquitetura.md), [07](07-estado-e-proximas-fases.md); e2e `scripts/e2e-estatisticas.sh` |
 | 2026-11-11 | Aviso de documento pedido | [api/notificacoes.md](api/notificacoes.md): novo aviso `DOCUMENTO_PEDIDO` quando um tipo passa a obrigatório (email só a quem tem o estágio em preparação); e2e-fase6 com os passos novos |
 | 2026-11-12 | A quem se aplica um documento | [api/documentos.md](api/documentos.md) (campo `aplicaA`, tabela por fase, V18), [api/notificacoes.md](api/notificacoes.md) (aviso só a quem se aplica, sem repetir, ao alargar) |
+| 2026-11-15 | Plano de atividades da empresa (backend) | Nova [api/atividades.md](api/atividades.md) (modelos, plano, entrega fechada, Validar/Rejeitar, novo prazo, prazos automáticos); [api/estagios.md](api/estagios.md) (tarefas saem, pendência nova, `tarefaIds` ignorado, risco `ATIVIDADES`, resumo); [api/notificacoes.md](api/notificacoes.md) (6 avisos novos, `TAREFA_NOVA` sai); [api/avaliacoes.md](api/avaliacoes.md) (prova na ficha); orientador no externo em [api/estagios-externos.md](api/estagios-externos.md); papéis e roteiro em 01; decisão em 02; V17–V19 em 03; fluxo em 04; prazos e 31MB em 05; e2e-plano em 06; estado em 07. |
