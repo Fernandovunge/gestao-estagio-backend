@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.estagios.repository;
 
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -19,4 +20,18 @@ public interface AtividadeRepository extends JpaRepository<Atividade, Long> {
     @Modifying(flushAutomatically = true)
     @Query("delete from Atividade a where a.id in :ids")
     void apagar(@Param("ids") Collection<Long> ids);
+
+    /** Submetidas dos estágios em que o supervisor é o atual. */
+    @EntityGraph(attributePaths = {"estagio.estudante.usuario", "submissoes"})
+    @Query("""
+            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA
+              and a.estagio.supervisor.id = :supervisorId""")
+    List<Atividade> submetidasDoSupervisor(@Param("supervisorId") Long supervisorId);
+
+    /** Submetidas dos estágios externos do orientador (aí faz o papel do supervisor). */
+    @EntityGraph(attributePaths = {"estagio.estudante.usuario", "submissoes"})
+    @Query("""
+            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA
+              and a.estagio.externo = true and a.estagio.orientador.id = :orientadorId""")
+    List<Atividade> submetidasDoOrientador(@Param("orientadorId") Long orientadorId);
 }
