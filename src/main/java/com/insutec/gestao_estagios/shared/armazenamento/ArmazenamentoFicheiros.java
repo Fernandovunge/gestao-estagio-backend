@@ -71,6 +71,41 @@ public class ArmazenamentoFicheiros {
         return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, tipo, extensao);
     }
 
+    /** Prova de uma atividade: PDF, PNG ou JPEG (decidido pelos primeiros bytes), até 10 MB. */
+    public Ficheiro guardarProva(MultipartFile ficheiro, String pasta, Usuario dono) {
+        if (ficheiro == null || ficheiro.isEmpty()) {
+            throw new RegraNegocioException("O ficheiro está vazio.");
+        }
+        byte[] inicio;
+        try (InputStream entrada = ficheiro.getInputStream()) {
+            inicio = entrada.readNBytes(8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (comeca(inicio, '%', 'P', 'D', 'F')) {
+            return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, ValidadorDocumento.PDF, ".pdf");
+        }
+        if (comeca(inicio, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+            return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, "image/png", ".png");
+        }
+        if (comeca(inicio, 0xFF, 0xD8, 0xFF)) {
+            return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, "image/jpeg", ".jpg");
+        }
+        throw new RegraNegocioException("O anexo deve ser PDF, PNG ou JPEG.");
+    }
+
+    private static boolean comeca(byte[] dados, int... esperado) {
+        if (dados.length < esperado.length) {
+            return false;
+        }
+        for (int i = 0; i < esperado.length; i++) {
+            if ((dados[i] & 0xFF) != esperado[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private Ficheiro guardar(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes,
                              String tipoConteudo, String extensao) {
         if (ficheiro.getSize() > limiteBytes) {
