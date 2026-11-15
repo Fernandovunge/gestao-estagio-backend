@@ -98,7 +98,7 @@ class FichaServiceTest {
         }
         return new ResumoResponse(40, 38, 1, 2, assiduidade, 100.0, pontualidadeChegada,
                 new BigDecimal("320.0"), new BigDecimal("330.0"), new BigDecimal("320.0"), BigDecimal.ZERO,
-                new ResumoResponse.Registos(0, 38, 0, 0, 2, 0), new ResumoResponse.Tarefas(0, 0, 0, 0, 0, 0), 0, avisos);
+                new ResumoResponse.Registos(0, 38, 0, 0, 2, 0), new ResumoResponse.Atividades(0, 0, 0, 0, 0, 0, null), 0, avisos);
     }
 
     private static Map<CriterioFicha, Integer> notas(int... v) {

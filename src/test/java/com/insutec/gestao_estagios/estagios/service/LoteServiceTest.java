@@ -2,8 +2,6 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialLoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialRequest;
-import com.insutec.gestao_estagios.estagios.dto.TarefaLoteRequest;
-import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
@@ -32,7 +30,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class LoteServiceTest {
 
-    @Mock private TarefaService tarefas;
     @Mock private DiaEspecialService dias;
     @Mock private AcessoEstagio acesso;
     @Mock private EstagioService estagioService;
@@ -43,7 +40,7 @@ class LoteServiceTest {
 
     @BeforeEach
     void preparar() {
-        servico = new LoteService(tarefas, dias, estagioService, acesso);
+        servico = new LoteService(dias, estagioService, acesso);
         for (long id = 1; id <= 3; id++) {
             Estagio e = estagioEmCurso(id, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 4, 30));
             e.getEstudante().getUsuario().setNomeCompleto(id == 2 ? "Bruno Costa" : "Estudante " + id);
@@ -52,16 +49,16 @@ class LoteServiceTest {
     }
 
     @Test
-    void tarefaParaTres() {
-        var r = servico.tarefas(new TarefaLoteRequest(List.of(1L, 2L, 3L), "Relatório semanal", "Resumo.", DATA), sup);
-        verify(tarefas, times(3)).criar(any(), eq(new TarefaRequest("Relatório semanal", "Resumo.", DATA)), eq(sup));
+    void diaParaTres() {
+        var r = servico.dias(new DiaEspecialLoteRequest(List.of(1L, 2L, 3L), DATA, TipoDiaEspecial.values()[0], "Feriado"), sup);
+        verify(dias, times(3)).marcar(any(), eq(new DiaEspecialRequest(DATA, TipoDiaEspecial.values()[0], "Feriado")), eq(sup));
         assertThat(r).hasSize(3);
     }
 
     @Test
     void idsRepetidosContamUmaVez() {
-        servico.tarefas(new TarefaLoteRequest(List.of(1L, 1L, 2L), "Relatório semanal", null, DATA), sup);
-        verify(tarefas, times(2)).criar(any(), any(), eq(sup));
+        servico.dias(new DiaEspecialLoteRequest(List.of(1L, 1L, 2L), DATA, TipoDiaEspecial.values()[0], null), sup);
+        verify(dias, times(2)).marcar(any(), any(), eq(sup));
     }
 
     @Test
@@ -78,8 +75,8 @@ class LoteServiceTest {
 
     @Test
     void estagioForaDoAlcanceNaoMostraONome() {
-        lenient().when(tarefas.criar(eq(3L), any(), eq(sup))).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
-        assertThatThrownBy(() -> servico.tarefas(new TarefaLoteRequest(List.of(1L, 3L), "Relatório semanal", null, DATA), sup))
+        lenient().when(dias.marcar(eq(3L), any(), eq(sup))).thenThrow(new RecursoNaoEncontradoException("Estágio não encontrado."));
+        assertThatThrownBy(() -> servico.dias(new DiaEspecialLoteRequest(List.of(1L, 3L), DATA, TipoDiaEspecial.values()[0], null), sup))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Estágio 3: Estágio não encontrado.");
     }

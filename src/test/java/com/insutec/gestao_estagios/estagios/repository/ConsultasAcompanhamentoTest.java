@@ -23,7 +23,7 @@ class ConsultasAcompanhamentoTest {
     @Autowired private EstagioRepository estagios;
     @Autowired private RegistoDiarioRepository registos;
     @Autowired private DiaEspecialRepository dias;
-    @Autowired private TarefaRepository tarefas;
+    @Autowired private AtividadeRepository atividades;
     @Autowired private AvaliacaoRepository avaliacoes;
     @Autowired private RelatorioEstagioRepository relatorios;
     @Autowired private PedidoInterrupcaoRepository pedidosRepo;
@@ -79,7 +79,7 @@ class ConsultasAcompanhamentoTest {
         });
         assertThat(registos.findByEstagio_IdIn(List.of(e1, e2))).hasSize(2);
         assertThat(dias.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
-        assertThat(tarefas.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
+        assertThat(atividades.findByEstagio_IdIn(List.of(e1, e2))).isEmpty();
         assertThat(avaliacoes.findByEstagio_IdIn(List.of(e1, e2))).hasSize(1);
         assertThat(relatorios.findByAvaliacao_IdInAndTipo(List.of(av), TipoRelatorio.FINAL)).hasSize(1);
     }

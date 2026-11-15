@@ -13,7 +13,6 @@ import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
@@ -46,7 +45,6 @@ class PresencaServiceTest {
     @Mock private AcessoEstagio acesso;
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private DiaEspecialRepository diaRepository;
-    @Mock private TarefaRepository tarefaRepository;
     @Mock private UsuarioAtual usuarioAtual;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -68,7 +66,7 @@ class PresencaServiceTest {
     private PresencaService em(String instante) {
         EstagiosProperties props = new EstagiosProperties();
         var clock = relogio(instante);
-        RegistoService registos = new RegistoService(acesso, registoRepository, diaRepository, tarefaRepository,
+        RegistoService registos = new RegistoService(acesso, registoRepository, diaRepository,
                 usuarioAtual, props, clock, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
         return new PresencaService(acesso, registoRepository, diaRepository, registos, props, clock);
     }
@@ -139,7 +137,7 @@ class PresencaServiceTest {
         when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));
 
         RegistoResponse resp = em("2026-11-10T16:05:00Z") // 17:05 Luanda
-                .saida(1L, new SaidaRequest("Implementei o ecrã de login.", List.of(), -8.8147, 13.2302, 10.0), aluno);
+                .saida(1L, new SaidaRequest("Implementei o ecrã de login.", -8.8147, 13.2302, 10.0), aluno);
 
         assertThat(resp.estado()).isEqualTo(EstadoRegisto.SUBMETIDO);
         assertThat(resp.horas()).isEqualByComparingTo("8.0");
@@ -151,7 +149,7 @@ class PresencaServiceTest {
     @Test
     void saidaSemEntrada422() {
         falha(() -> em("2026-11-10T16:00:00Z")
-                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", List.of(), null, null, null), aluno),
+                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", null, null, null), aluno),
                 "Ainda não marcou a entrada hoje.");
     }
 
@@ -161,7 +159,7 @@ class PresencaServiceTest {
         lenient().when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));
 
         falha(() -> em("2026-11-10T23:10:00Z") // 00:10 do dia 11 em Luanda
-                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", List.of(), null, null, null), aluno),
+                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", null, null, null), aluno),
                 "Ainda não marcou a entrada hoje.");
         assertThat(r.getEstado()).isEqualTo(EstadoRegisto.ABERTO);
     }
@@ -171,7 +169,7 @@ class PresencaServiceTest {
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z"));
         when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));
         falha(() -> em("2026-11-10T07:20:00Z")
-                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", List.of(), null, null, null), aluno),
+                        .saida(1L, new SaidaRequest("Trabalho do dia feito.", null, null, null), aluno),
                 "Esteve menos de meia hora; não é possível fechar o dia.");
     }
 
@@ -181,7 +179,7 @@ class PresencaServiceTest {
         when(registoRepository.findById(5L)).thenReturn(Optional.of(r));
 
         RegistoResponse resp = em("2026-11-12T10:00:00Z")
-                .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Esqueci-me de marcar a saída.", List.of()), aluno);
+                .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Esqueci-me de marcar a saída."), aluno);
 
         assertThat(resp.estado()).isEqualTo(EstadoRegisto.SUBMETIDO);
         assertThat(resp.horas()).isEqualByComparingTo("8.0");
@@ -193,7 +191,7 @@ class PresencaServiceTest {
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z"));
         when(registoRepository.findById(5L)).thenReturn(Optional.of(r));
         falha(() -> em("2026-11-14T10:00:00Z")
-                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Esqueci-me de marcar.", List.of()), aluno),
+                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Esqueci-me de marcar."), aluno),
                 "O prazo para registar este dia terminou.");
     }
 
@@ -202,7 +200,7 @@ class PresencaServiceTest {
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z")); // 08:00 Luanda
         when(registoRepository.findById(5L)).thenReturn(Optional.of(r));
         falha(() -> em("2026-11-11T10:00:00Z")
-                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(7, 0), "Esqueci-me de marcar.", List.of()), aluno),
+                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(7, 0), "Esqueci-me de marcar."), aluno),
                 "A hora de saída tem de ser depois da entrada.");
     }
 
@@ -224,7 +222,7 @@ class PresencaServiceTest {
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T08:00:00Z")); // 09:00 Luanda
         when(registoRepository.findById(5L)).thenReturn(Optional.of(r));
         falha(() -> em("2026-11-10T08:05:00Z") // 09:05 Luanda
-                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Saída declarada antes.", List.of()), aluno),
+                        .saidaManual(5L, new SaidaManualRequest(LocalTime.of(17, 0), "Saída declarada antes."), aluno),
                 "A hora de saída não pode ser no futuro.");
     }
 
@@ -247,7 +245,7 @@ class PresencaServiceTest {
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z"));
         when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));
 
-        em("2026-11-10T16:00:00Z").saida(1L, new SaidaRequest("Trabalho remoto do dia.", List.of(), -8.8, 13.2, 10.0), aluno);
+        em("2026-11-10T16:00:00Z").saida(1L, new SaidaRequest("Trabalho remoto do dia.", -8.8, 13.2, 10.0), aluno);
 
         assertThat(r.getSaidaLatitude()).isNull();
         assertThat(r.getSaidaDistanciaMetros()).isNull();

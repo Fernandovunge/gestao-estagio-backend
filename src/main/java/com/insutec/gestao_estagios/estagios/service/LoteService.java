@@ -5,8 +5,6 @@ import com.insutec.gestao_estagios.estagios.dto.OrientadorRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrientadorLoteRequest;
 import com.insutec.gestao_estagios.estagios.dto.EstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialResponse;
-import com.insutec.gestao_estagios.estagios.dto.TarefaLoteRequest;
-import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -19,27 +17,20 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Ações de grupo: a mesma tarefa ou o mesmo dia especial em vários estágios.
+ * Ações de grupo: o mesmo dia especial (ou o mesmo orientador) em vários estágios.
  * Tudo ou nada: tenta todos e, se algum falhar, desfaz tudo e diz em quais e porquê (uma linha por estudante).
  */
 @Service
 public class LoteService {
 
-    private final TarefaService tarefas;
     private final DiaEspecialService dias;
     private final EstagioService estagios;
     private final AcessoEstagio acesso;
 
-    public LoteService(TarefaService tarefas, DiaEspecialService dias, EstagioService estagios, AcessoEstagio acesso) {
-        this.tarefas = tarefas;
+    public LoteService(DiaEspecialService dias, EstagioService estagios, AcessoEstagio acesso) {
         this.dias = dias;
         this.estagios = estagios;
         this.acesso = acesso;
-    }
-
-    @Transactional
-    public List<TarefaResponse> tarefas(TarefaLoteRequest r, Authentication autor) {
-        return paraTodos(r.estagioIds(), id -> tarefas.criar(id, r.tarefa(), autor), autor);
     }
 
     @Transactional

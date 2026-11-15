@@ -5,11 +5,9 @@ import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao;
 import com.insutec.gestao_estagios.estagios.eventos.EstagioRegistado;
 import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
-import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.notificacao.service.Aviso;
@@ -24,7 +22,7 @@ import java.util.Objects;
 
 import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.*;
 
-/** Avisos do estágio, das tarefas e dos registos diários (spec da Fase 6, Parte 2). */
+/** Avisos do estágio e dos registos diários (spec da Fase 6, Parte 2). */
 @Component
 public class AvisosEstagio extends OuvinteAvisos {
 
@@ -32,18 +30,16 @@ public class AvisosEstagio extends OuvinteAvisos {
     static final String LINK_COORDENACAO = "/coordenacao";
 
     private final EstagioRepository estagios;
-    private final TarefaRepository tarefas;
     private final RegistoDiarioRepository registos;
     private final PedidoInterrupcaoRepository pedidos;
     private final UsuarioRepository usuarios;
     private final NotificacaoService notificacoes;
 
-    public AvisosEstagio(PlatformTransactionManager transacoes, EstagioRepository estagios, TarefaRepository tarefas,
+    public AvisosEstagio(PlatformTransactionManager transacoes, EstagioRepository estagios,
                          RegistoDiarioRepository registos, PedidoInterrupcaoRepository pedidos,
                          UsuarioRepository usuarios, NotificacaoService notificacoes) {
         super(transacoes);
         this.estagios = estagios;
-        this.tarefas = tarefas;
         this.registos = registos;
         this.pedidos = pedidos;
         this.usuarios = usuarios;
@@ -54,13 +50,6 @@ public class AvisosEstagio extends OuvinteAvisos {
     public void aoRegistar(EstagioRegistado ev) {
         executar(ev, () -> estagios.findById(ev.estagioId())
                 .ifPresent(e -> enviar(avisos(e, ev), ev.autorId())));
-    }
-
-    @TransactionalEventListener
-    public void aoAtribuirTarefa(TarefaAtribuida ev) {
-        executar(ev, () -> tarefas.findById(ev.tarefaId()).ifPresent(t -> enviar(List.of(Aviso.de(
-                estudante(t.getEstagio()), TAREFA_NOVA, ev.reaberta() ? "Tarefa reaberta" : "Nova tarefa",
-                "«" + t.getTitulo() + "»", LINK_ESTUDANTE, "tarefa:" + t.getId())), ev.autorId())));
     }
 
     @TransactionalEventListener

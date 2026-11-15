@@ -12,18 +12,18 @@ import java.time.Instant;
 @Setter
 @NoArgsConstructor
 @Entity
-@Table(name = "tarefa_historico")
-public class HistoricoTarefa {
+@Table(name = "atividade_historico")
+public class HistoricoAtividade {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "tarefa_id", nullable = false)
-    private Tarefa tarefa;
+    @JoinColumn(name = "atividade_id", nullable = false)
+    private Atividade atividade;
 
-    /** CRIADA, CONCLUIDA, REABERTA ou CANCELADA. */
+    /** CRIADA, ALTERADA, SUBMETIDA, VALIDADA, REJEITADA, NAO_ENTREGUE, NOVO_PRAZO ou CANCELADA. */
     @Column(nullable = false, length = 30)
     private String evento;
 

@@ -25,7 +25,6 @@ public enum TipoNotificacao {
     ORIENTADOR_ATRIBUIDO(false),
     SUPERVISOR_ATRIBUIDO(false),
     ESTAGIO_ALTERADO(false),
-    TAREFA_NOVA(false),
     REGISTO_DEVOLVIDO(true),
     FALTA_MARCADA(false),
     INTERRUPCAO_PEDIDA(false),

@@ -5,9 +5,9 @@ import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
 import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
-import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
+import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
-import com.insutec.gestao_estagios.estagios.entity.Tarefa;
+import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
 
 import java.math.BigDecimal;
@@ -33,7 +33,7 @@ public final class ResumoEstagio {
     /** interrompidoEm: null se não foi interrompido; os dias contam só até à véspera. */
     public record Dados(LocalDate inicioEfetivo, LocalDate dataFim, LocalDate interrompidoEm,
                         Set<DayOfWeek> diasTrabalho, BigDecimal horasSemanais,
-                        List<RegistoDiario> registos, List<DiaEspecial> especiais, List<Tarefa> tarefas,
+                        List<RegistoDiario> registos, List<DiaEspecial> especiais, List<Atividade> atividades,
                         long observacoes) {
     }
 
@@ -109,7 +109,7 @@ public final class ResumoEstagio {
                         contar(registos, r -> r.getEstado() == EstadoRegisto.DEVOLVIDO && !valido.test(r)),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.FALTA),
                         contar(registos, r -> r.getEstado() == EstadoRegisto.ABERTO)),
-                tarefas(d.tarefas(), hoje),
+                atividades(d.atividades(), hoje),
                 d.observacoes(),
                 avisos(registos));
     }
@@ -126,14 +126,19 @@ public final class ResumoEstagio {
         return contagem;
     }
 
-    private static ResumoResponse.Tarefas tarefas(List<Tarefa> tarefas, LocalDate hoje) {
-        return new ResumoResponse.Tarefas(
-                tarefas.size(),
-                contar(tarefas, t -> t.getEstado() == EstadoTarefa.CONCLUIDA),
-                contar(tarefas, t -> t.getEstado() == EstadoTarefa.CONCLUIDA && Boolean.TRUE.equals(t.getNoPrazo())),
-                contar(tarefas, t -> t.getEstado() == EstadoTarefa.CANCELADA),
-                contar(tarefas, t -> t.getEstado() == EstadoTarefa.ABERTA && t.getDataPrevista().isBefore(hoje)),
-                tarefas.stream().mapToInt(Tarefa::getReaberturas).sum());
+    private static ResumoResponse.Atividades atividades(List<Atividade> todas, LocalDate hoje) {
+        List<Atividade> ativas = todas.stream().filter(a -> a.getEstado() != EstadoAtividade.CANCELADA).toList();
+        int validadas = contar(ativas, a -> a.getEstado() == EstadoAtividade.VALIDADA);
+        int base = contar(ativas, a -> a.getPrazo().isBefore(hoje)
+                || a.getEstado() == EstadoAtividade.VALIDADA || a.getEstado() == EstadoAtividade.REJEITADA);
+        return new ResumoResponse.Atividades(
+                ativas.size(),
+                validadas,
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.REJEITADA),
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.NAO_ENTREGUE),
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.POR_SUBMETER),
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.SUBMETIDA),
+                percentagem(validadas, base));
     }
 
     private static <T> int contar(List<T> lista, Predicate<T> filtro) {

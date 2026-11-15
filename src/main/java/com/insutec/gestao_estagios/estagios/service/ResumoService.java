@@ -6,7 +6,7 @@ import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.ObservacaoRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.estagios.repository.AtividadeRepository;
 import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,18 +23,18 @@ public class ResumoService {
     private final AcessoEstagio acesso;
     private final RegistoDiarioRepository registoRepository;
     private final DiaEspecialRepository diaRepository;
-    private final TarefaRepository tarefaRepository;
+    private final AtividadeRepository atividadeRepository;
     private final ObservacaoRepository observacaoRepository;
     private final EstagiosProperties propriedades;
     private final Clock relogio;
 
     public ResumoService(AcessoEstagio acesso, RegistoDiarioRepository registoRepository,
-                         DiaEspecialRepository diaRepository, TarefaRepository tarefaRepository,
+                         DiaEspecialRepository diaRepository, AtividadeRepository atividadeRepository,
                          ObservacaoRepository observacaoRepository, EstagiosProperties propriedades, Clock relogio) {
         this.acesso = acesso;
         this.registoRepository = registoRepository;
         this.diaRepository = diaRepository;
-        this.tarefaRepository = tarefaRepository;
+        this.atividadeRepository = atividadeRepository;
         this.observacaoRepository = observacaoRepository;
         this.propriedades = propriedades;
         this.relogio = relogio;
@@ -56,7 +56,7 @@ public class ResumoService {
                 e.getHorasSemanais() == null ? java.math.BigDecimal.ZERO : e.getHorasSemanais(),
                 registoRepository.findByEstagio_Id(e.getId()),
                 diaRepository.findByEstagio_IdOrderByData(e.getId()),
-                tarefaRepository.findByEstagio_IdOrderByDataPrevista(e.getId()),
+                atividadeRepository.findByEstagio_IdOrderByPrazoAscOrdemAsc(e.getId()),
                 observacaoRepository.countByEstagio_Id(e.getId()));
         Instant agora = Instant.now(relogio);
         return ResumoEstagio.calcular(dados, LocalDate.ofInstant(agora, RegrasVaga.LUANDA), agora, propriedades);

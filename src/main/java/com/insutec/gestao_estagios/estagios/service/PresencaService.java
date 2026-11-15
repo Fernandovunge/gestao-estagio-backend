@@ -111,7 +111,7 @@ public class PresencaService {
                 .filter(x -> x.getEstado() == EstadoRegisto.ABERTO)
                 .orElseThrow(() -> new RegraNegocioException("Ainda não marcou a entrada hoje."));
 
-        fechar(r, agora, s.atividades(), s.tarefaIds());
+        fechar(r, agora, s.atividades());
         if (Avisos.verificaLocal(e, r)) {
             r.setSaidaLatitude(s.latitude());
             r.setSaidaLongitude(s.longitude());
@@ -146,7 +146,7 @@ public class PresencaService {
         if (saida.isAfter(Instant.now(relogio))) {
             throw new RegraNegocioException("A hora de saída não pode ser no futuro.");
         }
-        fechar(r, saida, s.atividades(), s.tarefaIds());
+        fechar(r, saida, s.atividades());
         r.getAvisos().add(Aviso.SAIDA_MANUAL);
         r.getAvisos().addAll(Avisos.saidaAntecipada(r.getEstagio(), r, saida, propriedades.getToleranciaMinutos()));
         return registoService.paraResponse(registoRepository.save(r));
@@ -164,7 +164,7 @@ public class PresencaService {
         return new PresencaHojeResponse(hoje, diaDeTrabalho, especial, registo);
     }
 
-    private void fechar(RegistoDiario r, Instant saida, String atividades, java.util.List<Long> tarefaIds) {
+    private void fechar(RegistoDiario r, Instant saida, String atividades) {
         BigDecimal horas = CalculoHoras.horasDoDia(r.getEntradaEm(), saida, r.getPausaMinutos());
         if (horas.compareTo(MEIA_HORA) < 0) {
             throw new RegraNegocioException("Esteve menos de meia hora; não é possível fechar o dia.");
@@ -175,7 +175,6 @@ public class PresencaService {
         r.setSaidaEm(saida);
         r.setHoras(horas);
         r.setAtividades(atividades.trim());
-        r.setTarefas(registoService.tarefas(tarefaIds, r.getEstagio(), r));
         r.setEstado(EstadoRegisto.SUBMETIDO);
         r.setSubmetidoEm(saida);
     }

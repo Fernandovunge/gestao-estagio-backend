@@ -15,13 +15,10 @@ import com.insutec.gestao_estagios.estagios.dto.RegistoRequest;
 import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
-import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
-import com.insutec.gestao_estagios.estagios.entity.Tarefa;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -61,21 +58,19 @@ public class RegistoService {
     private final AcessoEstagio acesso;
     private final RegistoDiarioRepository registoRepository;
     private final DiaEspecialRepository diaEspecialRepository;
-    private final TarefaRepository tarefaRepository;
     private final UsuarioAtual usuarioAtual;
     private final EstagiosProperties propriedades;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
     public RegistoService(AcessoEstagio acesso, RegistoDiarioRepository registoRepository,
-                          DiaEspecialRepository diaEspecialRepository, TarefaRepository tarefaRepository,
+                          DiaEspecialRepository diaEspecialRepository,
                           UsuarioAtual usuarioAtual, EstagiosProperties propriedades, Clock relogio,
                           ApplicationEventPublisher eventos) {
         this.eventos = eventos;
         this.acesso = acesso;
         this.registoRepository = registoRepository;
         this.diaEspecialRepository = diaEspecialRepository;
-        this.tarefaRepository = tarefaRepository;
         this.usuarioAtual = usuarioAtual;
         this.propriedades = propriedades;
         this.relogio = relogio;
@@ -288,8 +283,7 @@ public class RegistoService {
         Estagio e = r.getEstagio();
         return new PorValidarResponse(r.getId(), e.getId(), new Ref(e.getEstudante().getId(), nomeEstudante(e)),
                 e.getEstudante().getNumeroEstudante(), r.getData(), r.getEntradaEm(), r.getSaidaEm(), r.getPausaMinutos(),
-                r.getHoras(), r.getAvisos().stream().sorted().toList(), r.getAtividades(),
-                r.getTarefas().stream().map(t -> t.getTitulo()).sorted().toList(), r.getSubmetidoEm());
+                r.getHoras(), r.getAvisos().stream().sorted().toList(), r.getAtividades(), r.getSubmetidoEm());
     }
 
     public RegistoResponse paraResponse(RegistoDiario r) {
@@ -303,10 +297,6 @@ public class RegistoService {
         return new RegistoResponse(r.getId(), r.getData(), r.getAtividades(), r.getHoras(), r.getEstado(),
                 r.isNoPrazo(), diaDeTrabalho, r.getComentarioDevolucao(), r.getSubmetidoEm(), r.getDevolvidoEm(),
                 r.getValidadoEm(), r.getEstado() == EstadoRegisto.DEVOLVIDO ? prazoCorrecao(r) : null,
-                r.getTarefas().stream()
-                        .sorted(Comparator.comparing(Tarefa::getId))
-                        .map(t -> new Ref(t.getId(), t.getTitulo()))
-                        .toList(),
                 r.getEntradaEm(), r.getSaidaEm(), r.getHoraEntradaPrevista(), r.getHoraSaidaPrevista(),
                 r.getAvisos() == null ? List.of() : List.copyOf(r.getAvisos()),
                 r.getMotivoFalta(),
@@ -325,30 +315,6 @@ public class RegistoService {
         }
         registo.setAtividades(r.atividades().trim());
         registo.setHoras(r.horas());
-        registo.setTarefas(tarefas(r.tarefaIds(), e, registo));
-    }
-
-    /**
-     * Só tarefas abertas deste estágio, ou as que já estavam ligadas a este registo.
-     * As ligações a tarefas já fechadas (concluídas ou canceladas) mantêm-se sempre.
-     */
-    Set<Tarefa> tarefas(List<Long> ids, Estagio e, RegistoDiario registo) {
-        Set<Tarefa> fechadas = registo.getTarefas().stream()
-                .filter(t -> t.getEstado() != EstadoTarefa.ABERTA)
-                .collect(Collectors.toCollection(HashSet::new));
-        if (ids == null || ids.isEmpty()) {
-            return fechadas;
-        }
-        List<Long> distintos = ids.stream().distinct().toList();
-        List<Tarefa> tarefas = tarefaRepository.findAllById(distintos);
-        boolean validas = tarefas.size() == distintos.size() && tarefas.stream().allMatch(t ->
-                t.getEstagio().getId().equals(e.getId())
-                        && (t.getEstado() == EstadoTarefa.ABERTA || registo.getTarefas().contains(t)));
-        if (!validas) {
-            throw new RegraNegocioException("Só pode ligar tarefas abertas deste estágio.");
-        }
-        fechadas.addAll(tarefas);
-        return fechadas;
     }
 
     private void validar(RegistoDiario registo, Authentication autor) {

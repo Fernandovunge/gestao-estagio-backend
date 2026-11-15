@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.estagios.service;
 
 import org.springframework.context.ApplicationEventPublisher;
-import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
 import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.DevolucaoRequest;
@@ -13,14 +12,11 @@ import com.insutec.gestao_estagios.estagios.dto.RegistoResponse;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
-import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
-import com.insutec.gestao_estagios.estagios.entity.Tarefa;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -59,7 +55,6 @@ class RegistoServiceTest {
     @Mock private AcessoEstagio acesso;
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private DiaEspecialRepository diaEspecialRepository;
-    @Mock private TarefaRepository tarefaRepository;
     @Mock private UsuarioAtual usuarioAtual;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -82,12 +77,12 @@ class RegistoServiceTest {
     }
 
     private RegistoService em(String instante) {
-        return new RegistoService(acesso, registoRepository, diaEspecialRepository, tarefaRepository, usuarioAtual,
+        return new RegistoService(acesso, registoRepository, diaEspecialRepository, usuarioAtual,
                 new EstagiosProperties(), relogio(instante), eventos);
     }
 
-    private static RegistoRequest pedido(LocalDate data, String horas, List<Long> tarefas) {
-        return new RegistoRequest(data, "Implementei o serviço de login.", new BigDecimal(horas), tarefas);
+    private static RegistoRequest pedido(LocalDate data, String horas, List<Long> ignorado) {
+        return new RegistoRequest(data, "Implementei o serviço de login.", new BigDecimal(horas));
     }
 
     private static void falha(Runnable r, Class<? extends RuntimeException> tipo, String mensagem) {
@@ -176,31 +171,6 @@ class RegistoServiceTest {
     }
 
     @Test
-    void tarefaDeOutroEstagioRecusada() {
-        Tarefa outra = new Tarefa();
-        outra.setId(9L);
-        outra.setEstagio(estagioEmCurso(2, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29)));
-        outra.setEstado(EstadoTarefa.ABERTA);
-        when(tarefaRepository.findAllById(List.of(9L))).thenReturn(List.of(outra));
-        falha(() -> em("2026-11-11T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of(9L)), aluno),
-                RegraNegocioException.class, "Só pode ligar tarefas abertas deste estágio.");
-    }
-
-    @Test
-    void tarefaAbertaLigada() {
-        Tarefa t = new Tarefa();
-        t.setId(9L);
-        t.setTitulo("Login");
-        t.setEstagio(estagio);
-        t.setEstado(EstadoTarefa.ABERTA);
-        when(tarefaRepository.findAllById(List.of(9L))).thenReturn(List.of(t));
-
-        RegistoResponse r = em("2026-11-11T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of(9L)), aluno);
-
-        assertThat(r.tarefas()).extracting("id").containsExactly(9L);
-    }
-
-    @Test
     void estagioConcluidoAceitaUltimosDiasNoPrazo() {
         estagio.setDataFim(DIA_10);
         estagio.setEstado(EstadoEstagio.CONCLUIDO);
@@ -231,21 +201,6 @@ class RegistoServiceTest {
         r.setDevolvidoEm(Instant.parse("2026-11-11T10:00:00Z"));
         falha(() -> em("2026-11-14T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno),
                 RegraNegocioException.class, "O prazo para corrigir este registo terminou.");
-    }
-
-    @Test
-    void editarMantemTarefaConcluidaLigada() {
-        RegistoDiario r = registo(5, DIA_10, EstadoRegisto.SUBMETIDO);
-        Tarefa concluida = new Tarefa();
-        concluida.setId(9L);
-        concluida.setTitulo("Login");
-        concluida.setEstagio(estagio);
-        concluida.setEstado(EstadoTarefa.CONCLUIDA);
-        r.getTarefas().add(concluida);
-
-        em("2026-11-11T10:00:00Z").editar(5L, pedido(DIA_10, "6", List.of()), aluno);
-
-        assertThat(r.getTarefas()).containsExactly(concluida);
     }
 
     @Test

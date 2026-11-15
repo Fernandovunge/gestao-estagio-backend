@@ -20,7 +20,7 @@ public record ResumoResponse(
         BigDecimal horasPrevistas,
         BigDecimal horasExtra,
         Registos registos,
-        Tarefas tarefas,
+        Atividades atividades,
         long observacoes,
         /** Fase 5: número de registos com cada aviso (todos os tipos, 0 quando não há). */
         Map<Aviso, Integer> avisos) {
@@ -29,7 +29,11 @@ public record ResumoResponse(
                            int faltas, int abertos) {
     }
 
-    public record Tarefas(int atribuidas, int concluidas, int concluidasNoPrazo, int canceladas,
-                          int abertasAtrasadas, int reaberturas) {
+    /**
+     * Plano de atividades. total = não canceladas; percentagemCumprida = validadas ÷ (não canceladas com
+     * prazo já passado ou já decididas), null sem base.
+     */
+    public record Atividades(int total, int validadas, int rejeitadas, int naoEntregues, int porSubmeter,
+                             int submetidas, Double percentagemCumprida) {
     }
 }
