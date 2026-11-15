@@ -51,6 +51,7 @@ class ConsultaEstagioServiceTest {
     @Mock private EmpresaAtual empresaAtual;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
+    @Mock private ProntidaoPlano prontidaoPlano;
 
     private ConsultaEstagioService consulta;
 
@@ -59,10 +60,11 @@ class ConsultaEstagioServiceTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoEstagio acesso = new AcessoEstagio(estagioRepository, usuarioAtual, empresaAtual, contaService);
         consulta = new ConsultaEstagioService(estagioRepository, historicoRepository, pedidoRepository,
-                documentacaoService, acesso, usuarioAtual, empresaAtual, contaService,
+                documentacaoService, acesso, usuarioAtual, empresaAtual, contaService, prontidaoPlano,
                 relogio("2026-11-05T10:00:00Z"));
         lenient().when(documentacaoService.situacao(10L))
                 .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of("BI"), List.of()));
+        lenient().when(prontidaoPlano.pronto(org.mockito.ArgumentMatchers.any())).thenReturn(true);
     }
 
     @Test

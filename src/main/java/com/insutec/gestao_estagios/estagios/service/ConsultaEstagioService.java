@@ -37,6 +37,7 @@ public class ConsultaEstagioService {
     private final UsuarioAtual usuarioAtual;
     private final EmpresaAtual empresaAtual;
     private final ContaService contaService;
+    private final ProntidaoPlano prontidaoPlano;
     private final Clock relogio;
 
     public ConsultaEstagioService(EstagioRepository estagioRepository,
@@ -47,6 +48,7 @@ public class ConsultaEstagioService {
                                   UsuarioAtual usuarioAtual,
                                   EmpresaAtual empresaAtual,
                                   ContaService contaService,
+                                  ProntidaoPlano prontidaoPlano,
                                   Clock relogio) {
         this.estagioRepository = estagioRepository;
         this.historicoRepository = historicoRepository;
@@ -56,6 +58,7 @@ public class ConsultaEstagioService {
         this.usuarioAtual = usuarioAtual;
         this.empresaAtual = empresaAtual;
         this.contaService = contaService;
+        this.prontidaoPlano = prontidaoPlano;
         this.relogio = relogio;
     }
 
@@ -114,7 +117,7 @@ public class ConsultaEstagioService {
      */
     public EstagioResponse paraResponse(Estagio e, Authentication autor) {
         List<String> pendencias = e.getEstado() == EstadoEstagio.EM_PREPARACAO
-                ? Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()))
+                ? Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()), prontidaoPlano.pronto(e))
                 : List.of();
         boolean pedidoAberto = !e.getEstado().finalizado()
                 && pedidoRepository.findByEstagio_IdAndEstado(e.getId(), EstadoPedido.ABERTO).isPresent();

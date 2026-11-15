@@ -31,19 +31,21 @@ class TransicoesEstagioTest {
     @Mock private DocumentacaoService documentacaoService;
     @Mock private HistoricoEstagios historico;
     @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacaoRepository;
+    @Mock private ProntidaoPlano prontidaoPlano;
 
     private static final SituacaoDocumental OK = new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
 
     /** hoje (Luanda) = dia indicado; 10:00 UTC = 11:00 em Luanda. */
     private TransicoesEstagio em(String dia) {
         return new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
-                relogio(dia + "T10:00:00Z"));
+                prontidaoPlano, relogio(dia + "T10:00:00Z"));
     }
 
     private Estagio pronto(LocalDate inicio, LocalDate fim) {
         Estagio e = estagioPronto(1, inicio, fim);
         when(estagioRepository.findByIdParaAtualizar(1L)).thenReturn(Optional.of(e));
         lenient().when(documentacaoService.situacao(10L)).thenReturn(OK);
+        lenient().when(prontidaoPlano.pronto(e)).thenReturn(true);
         return e;
     }
 
@@ -62,6 +64,15 @@ class TransicoesEstagioTest {
         Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         when(documentacaoService.situacao(10L))
                 .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of("BI"), List.of()));
+
+        assertThat(em("2026-11-05").iniciarSePronto(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
+    }
+
+    @Test
+    void naoIniciaSemPlanoDeAtividades() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        when(prontidaoPlano.pronto(e)).thenReturn(false);
 
         assertThat(em("2026-11-05").iniciarSePronto(1L)).isFalse();
         assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);

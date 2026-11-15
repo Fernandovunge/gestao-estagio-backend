@@ -70,6 +70,11 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehEmpresa(e, autor) || ehAcompanhante(e, autor));
     }
 
+    /** Quem escreve o plano de atividades: a empresa; num estágio externo, o orientador (spec 2026-11-15). */
+    public Estagio doAutorDoPlano(Long id, Authentication autor) {
+        return paraEscrita(id, e -> ehEmpresa(e, autor) || (e.isExterno() && ehOrientador(e, autor)));
+    }
+
     /** Estudante ou empresa do estágio (ex.: pedido de interrupção). */
     public Estagio doEstudanteOuEmpresa(Long id, Authentication autor) {
         return paraEscrita(id, e -> ehEstudante(e, autor) || ehEmpresa(e, autor));

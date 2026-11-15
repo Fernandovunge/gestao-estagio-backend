@@ -26,14 +26,17 @@ public class TransicoesEstagio {
     private final DocumentacaoService documentacaoService;
     private final HistoricoEstagios historico;
     private final AvaliacaoRepository avaliacaoRepository;
+    private final ProntidaoPlano prontidaoPlano;
     private final Clock relogio;
 
     public TransicoesEstagio(EstagioRepository estagioRepository, DocumentacaoService documentacaoService,
-                             HistoricoEstagios historico, AvaliacaoRepository avaliacaoRepository, Clock relogio) {
+                             HistoricoEstagios historico, AvaliacaoRepository avaliacaoRepository,
+                             ProntidaoPlano prontidaoPlano, Clock relogio) {
         this.estagioRepository = estagioRepository;
         this.documentacaoService = documentacaoService;
         this.historico = historico;
         this.avaliacaoRepository = avaliacaoRepository;
+        this.prontidaoPlano = prontidaoPlano;
         this.relogio = relogio;
     }
 
@@ -51,7 +54,7 @@ public class TransicoesEstagio {
         if (e.getDataFim() != null && e.getDataFim().isBefore(hoje)) {
             return false;
         }
-        if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId())).isEmpty()) {
+        if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()), prontidaoPlano.pronto(e)).isEmpty()) {
             return false;
         }
         e.setEstado(EstadoEstagio.EM_CURSO);
