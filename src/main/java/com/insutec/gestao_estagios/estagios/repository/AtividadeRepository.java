@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 
@@ -34,4 +35,18 @@ public interface AtividadeRepository extends JpaRepository<Atividade, Long> {
             select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA
               and a.estagio.externo = true and a.estagio.orientador.id = :orientadorId""")
     List<Atividade> submetidasDoOrientador(@Param("orientadorId") Long orientadorId);
+
+    /** Por submeter com o prazo já passado, de estágios em curso ou concluídos. */
+    @Query("""
+            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER
+              and a.prazo < :hoje and a.estagio.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO,
+                                                           com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO)""")
+    List<Atividade> porSubmeterAtrasadas(@Param("hoje") LocalDate hoje);
+
+    /** Por submeter, sem lembrete, com o prazo entre hoje e o limite, de estágios em curso. */
+    @Query("""
+            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER
+              and a.lembreteEnviado = false and a.prazo between :hoje and :limite
+              and a.estagio.estado = com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO""")
+    List<Atividade> paraLembrar(@Param("hoje") LocalDate hoje, @Param("limite") LocalDate limite);
 }

@@ -17,10 +17,13 @@ public class TransicoesEstagioJob {
 
     private final EstagioRepository estagioRepository;
     private final TransicoesEstagio transicoes;
+    private final PrazosAtividades prazos;
 
-    public TransicoesEstagioJob(EstagioRepository estagioRepository, TransicoesEstagio transicoes) {
+    public TransicoesEstagioJob(EstagioRepository estagioRepository, TransicoesEstagio transicoes,
+                                PrazosAtividades prazos) {
         this.estagioRepository = estagioRepository;
         this.transicoes = transicoes;
+        this.prazos = prazos;
     }
 
     @Scheduled(cron = "${app.estagios.transicoes-cron:0 5 * * * *}", zone = "Africa/Luanda")
@@ -29,6 +32,15 @@ public class TransicoesEstagioJob {
         int concluidos = percorrer(EstadoEstagio.EM_CURSO, transicoes::concluirSeTerminado);
         if (iniciados + concluidos > 0) {
             log.info("Estágios: {} iniciados, {} concluídos", iniciados, concluidos);
+        }
+        // Plano de atividades: prazos falhados e lembretes; uma falha aqui não afeta as transições.
+        try {
+            PrazosAtividades.Resultado r = prazos.processar();
+            if (r.naoEntregues() + r.lembretes() > 0) {
+                log.info("Atividades: {} não entregues, {} lembretes", r.naoEntregues(), r.lembretes());
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Os prazos das atividades falharam: {}", ex.getMessage());
         }
     }
 
