@@ -16,6 +16,7 @@ class ProntidaoPlanoTest {
 
     private static final LocalDate INICIO = LocalDate.of(2027, 2, 1);
     private static final LocalDate FIM = LocalDate.of(2027, 3, 31);
+    private static final LocalDate HOJE = LocalDate.of(2027, 1, 20);
 
     private static Atividade atividade(LocalDate prazo, EstadoAtividade estado) {
         Atividade a = new Atividade();
@@ -27,34 +28,44 @@ class ProntidaoPlanoTest {
     @Test
     void prontoComUmaAtividadeDentroDasDatas() {
         Estagio e = estagioPronto(1, INICIO, FIM);
-        assertThat(ProntidaoPlano.pronto(e, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
                 atividade(FIM, EstadoAtividade.POR_SUBMETER)))).isTrue();
     }
 
     @Test
     void naoProntoSemAtividadesOuSoCanceladas() {
         Estagio e = estagioPronto(1, INICIO, FIM);
-        assertThat(ProntidaoPlano.pronto(e, List.of())).isFalse();
-        assertThat(ProntidaoPlano.pronto(e, List.of(atividade(INICIO, EstadoAtividade.CANCELADA)))).isFalse();
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of())).isFalse();
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(atividade(INICIO, EstadoAtividade.CANCELADA)))).isFalse();
     }
 
     @Test
     void naoProntoComPrazoForaDasDatas() {
         Estagio e = estagioPronto(1, INICIO, FIM);
-        assertThat(ProntidaoPlano.pronto(e, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
                 atividade(FIM.plusDays(1), EstadoAtividade.POR_SUBMETER)))).isFalse();
-        assertThat(ProntidaoPlano.pronto(e, List.of(atividade(INICIO.minusDays(1), EstadoAtividade.POR_SUBMETER)))).isFalse();
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(atividade(INICIO.minusDays(1), EstadoAtividade.POR_SUBMETER)))).isFalse();
     }
 
     @Test
     void canceladaForaDasDatasNaoConta() {
         Estagio e = estagioPronto(1, INICIO, FIM);
-        assertThat(ProntidaoPlano.pronto(e, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER),
                 atividade(FIM.plusDays(9), EstadoAtividade.CANCELADA)))).isTrue();
     }
 
     @Test
     void naoProntoSemDatas() {
-        assertThat(ProntidaoPlano.pronto(estagio(1), List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER)))).isFalse();
+        assertThat(ProntidaoPlano.pronto(estagio(1), HOJE, List.of(atividade(INICIO, EstadoAtividade.POR_SUBMETER)))).isFalse();
+    }
+
+    @Test
+    void naoProntoComPrazoPorSubmeterJaPassado() {
+        // Estágio que arranca atrasado: uma atividade com prazo antes de hoje ficaria logo "não entregue".
+        Estagio e = estagioPronto(1, INICIO, FIM);
+        LocalDate depoisDoInicio = INICIO.plusDays(6);
+        assertThat(ProntidaoPlano.pronto(e, depoisDoInicio, List.of(atividade(INICIO.plusDays(2), EstadoAtividade.POR_SUBMETER),
+                atividade(FIM, EstadoAtividade.POR_SUBMETER)))).isFalse();
+        assertThat(ProntidaoPlano.pronto(e, depoisDoInicio, List.of(atividade(depoisDoInicio, EstadoAtividade.POR_SUBMETER)))).isTrue();
     }
 }

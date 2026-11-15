@@ -206,7 +206,7 @@ public class AcompanhamentoService {
                 e.getDataFim() == null ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
                 e.getSupervisor() == null ? null : new Ref(e.getSupervisor().getId(),
                         e.getSupervisor().getUsuario() == null ? null : e.getSupervisor().getUsuario().getNomeCompleto()),
-                e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, ativs)) : List.of(),
+                e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, hoje, ativs)) : List.of(),
                 interrupcaoPedidaEm);
     }
 

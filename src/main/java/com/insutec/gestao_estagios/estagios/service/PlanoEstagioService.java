@@ -81,7 +81,7 @@ public class PlanoEstagioService {
         int ordem = 1;
         for (PlanoModeloAtividade m : modelo.getAtividades()) {
             LocalDate prazo = e.getDataInicio().plusDays(m.getDiaPrazo() - 1L);
-            criar(e, ordem++, m.getTitulo(), m.getDescricao(), prazo.isAfter(e.getDataFim()) ? e.getDataFim() : prazo, quem,
+            criar(e, ordem++, m.getTitulo(), m.getDescricao(), prazo, quem,
                     "Do modelo «" + modelo.getNome() + "».");
         }
         eventos.publishEvent(new PlanoAlterado(e.getId(), quem.getId()));

@@ -90,7 +90,7 @@ class PlanoEstagioIntegracaoTest {
     }
 
     @Test
-    void aplicarModeloCalculaOsPrazosELimitaAoFim() {
+    void aplicarModeloCalculaOsPrazosEDeixaForaComoPendencia() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         var m = modelos.criar(new PlanoModeloRequest("Web", null, List.of(
                 new PlanoModeloRequest.Item("Ambiente", null, 1),
@@ -99,7 +99,10 @@ class PlanoEstagioIntegracaoTest {
 
         List<AtividadeResponse> r = plano.aplicarModelo(dados.estagio, m.id(), dados.comoEmpresa());
 
-        assertThat(r).extracting(AtividadeResponse::prazo).containsExactly(d("2027-03-01"), d("2027-03-05"), d("2027-03-30"));
+        assertThat(r).extracting(AtividadeResponse::prazo).containsExactly(d("2027-03-01"), d("2027-03-05"), d("2027-04-29"));
+        em.flush();
+        em.clear();
+        assertThat(prontidao.pronto(estagios.findById(dados.estagio).orElseThrow())).isFalse();
         assertThat(r).extracting(AtividadeResponse::estado).containsOnly(EstadoAtividade.POR_SUBMETER);
         assertThat(eventos.stream(PlanoAlterado.class)).hasSize(1);
     }

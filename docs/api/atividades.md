@@ -81,7 +81,7 @@ Os campos `submetidaEm`, `decisao` e `comentario` dizem respeito à **última** 
 
 **Aplicar um modelo:**
 - Só na preparação e com as datas definidas.
-- Substitui o plano. Cada prazo é `dataInicio + diaPrazo − 1`, limitado à data de fim.
+- Substitui o plano. Cada prazo é `dataInicio + diaPrazo − 1`. Um prazo que passe da data de fim fica como está e conta como pendência, para a empresa o ajustar.
 - **Erros:**
   - 422 `Só é possível aplicar um modelo na preparação.`
   - 422 `Defina as datas de início e fim antes de aplicar um modelo.`
@@ -105,7 +105,7 @@ Os campos `submetidaEm`, `decisao` e `comentario` dizem respeito à **última** 
   - 422 `O estágio já terminou.` quando o estágio está concluído ou interrompido.
 - O estagiário recebe **um** aviso `PLANO_ALTERADO` por gravação, e só se alguma coisa mudou.
 
-**Pendência:** enquanto não houver atividades não canceladas, ou algum prazo estiver fora das datas, a preparação mostra `Falta o plano de atividades.` e o estágio **não começa**. Mudar as datas não altera os prazos: um prazo que fique fora volta a contar como pendência.
+**Pendência:** a preparação mostra `Falta o plano de atividades.` e o estágio **não começa** em três casos: não há atividades não canceladas; algum prazo está fora das datas; ou alguma atividade por submeter tem o prazo antes de hoje. Este último caso evita que um estágio que arranca atrasado comece com atividades logo "não entregues". Mudar as datas não altera os prazos: um prazo que fique fora volta a contar como pendência.
 
 ## Entrega do estagiário
 
