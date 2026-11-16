@@ -27,6 +27,8 @@ public record AcompanhamentoResponse(
         Double assiduidade,
         /** Submetidos por decidir: para o supervisor, todos; para o orientador, só no externo (0 nos outros). */
         int registosPorValidar,
+        /** Atividades submetidas por verificar, com a mesma regra dos registos. */
+        int atividadesPorValidar,
         boolean horarioPorConfirmar,
         boolean relatorioEntregue,
         EstadoAvaliacao avaliacaoEstado,

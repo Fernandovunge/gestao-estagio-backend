@@ -309,6 +309,17 @@ class AcompanhamentoServiceTest {
     }
 
     @Test
+    void supervisorContaAtividadesPorValidar() {
+        Estagio e = estagioEmCurso(23, INICIO, LocalDate.of(2027, 4, 30));
+        when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(e));
+        when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.VALIDADA)));
+        assertThat(servico.listar(false, supervisor).get(0).atividadesPorValidar()).isEqualTo(2);
+    }
+
+    @Test
     void orientadorContinuaSoNoExterno() {
         Estagio e = estagioEmCurso(22, INICIO, LocalDate.of(2027, 4, 30));
         comEstagios(e);

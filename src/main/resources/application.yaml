@@ -99,7 +99,6 @@ app:
   estagios:
     prazo-registo-dias: 3
     prazo-correcao-dias: 3
-    prazo-reabrir-tarefa-dias: 3
     prazo-editar-observacao-horas: 24
     duracao-maxima-meses: 12
     tolerancia-minutos: 15   # Fase 5: atraso / saída antecipada

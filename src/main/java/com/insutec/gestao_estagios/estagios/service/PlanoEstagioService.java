@@ -167,6 +167,7 @@ public class PlanoEstagioService {
         }
         for (Atividade a : retiradas) {
             if (!preparacao) {
+                a.setOrdem(ordem++);
                 a.setEstado(EstadoAtividade.CANCELADA);
                 a.setMotivoCancelamento(r.motivo().trim());
                 historico.registar(a, "CANCELADA", quem, r.motivo().trim());

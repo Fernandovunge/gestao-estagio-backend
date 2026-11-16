@@ -76,10 +76,10 @@ public class SubmissaoAtividadeService {
                                              Authentication autor) {
         Atividade a = atividades.findById(atividadeId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(NAO_ENCONTRADA));
-        Estagio e;
-        try {
-            e = acesso.doEstudante(a.getEstagio().getId(), autor);
-        } catch (RecursoNaoEncontradoException ex) {
+        // Sem bloquear a linha do estágio: a escrita dos anexos pode demorar e o @Version da atividade
+        // já resolve duas entregas em simultâneo (a segunda dá 409).
+        Estagio e = a.getEstagio();
+        if (!acesso.ehEstudante(e, autor)) {
             throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
         }
         String texto = descricao == null ? "" : descricao.trim();
