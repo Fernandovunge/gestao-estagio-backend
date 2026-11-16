@@ -10,7 +10,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 
 import com.insutec.gestao_estagios.ia.IaProperties;
+import com.insutec.gestao_estagios.ia.cliente.ClienteIa;
 import com.insutec.gestao_estagios.ia.cliente.IaIndisponivelException;
+import com.insutec.gestao_estagios.ia.cliente.RespostaSaude;
+
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 
@@ -26,7 +30,12 @@ class ProcessadorVetoresJobTest {
     private final ProcessadorVetores processador = mock(ProcessadorVetores.class);
     private final FalhasService falhas = mock(FalhasService.class);
     private final RelogioAjustavel relogio = new RelogioAjustavel("2026-11-16T10:00:00Z");
-    private final ProcessadorVetoresJob job = new ProcessadorVetoresJob(propriedades, processador, falhas, relogio);
+    private final ClienteIa cliente = mock(ClienteIa.class);
+    private final ProcessadorVetoresJob job = new ProcessadorVetoresJob(propriedades, processador, cliente, falhas, relogio);
+
+    {
+        when(cliente.saude()).thenReturn(Optional.of(new RespostaSaude("ok", "m", 384, "cpu")));
+    }
 
     @Test
     void desligadaNaoProcessa() {
@@ -107,5 +116,31 @@ class ProcessadorVetoresJobTest {
         job.executar();
 
         verify(falhas, times(1)).resolverAutomaticamente(TipoFalha.IA_INDISPONIVEL, "servico");
+    }
+
+    @Test
+    void voltaSemTrabalhoNaoResolveSeASaudeNaoResponde() {
+        // Fila vazia: o lote não chama a IA; só a saúde diz se voltou (revisão final I1).
+        propriedades.setChave("x");
+        when(cliente.saude()).thenReturn(Optional.empty());
+
+        job.executar();
+
+        verify(falhas, never()).resolverAutomaticamente(any(), any());
+    }
+
+    @Test
+    void voltaSemTrabalhoNaoReiniciaOsTrintaMinutos() {
+        propriedades.setChave("x");
+        when(processador.processarLote()).thenThrow(new IaIndisponivelException("em baixo", null)).thenReturn(0);
+        when(cliente.saude()).thenReturn(Optional.empty());
+
+        job.executar();                                   // 10:00 em baixo
+        relogio.acertar("2026-11-16T10:20:00Z");
+        job.executar();                                   // fila vazia, saúde não responde: continua em baixo
+        relogio.acertar("2026-11-16T10:30:00Z");
+        job.executar();
+
+        verify(falhas).registar(eq(TipoFalha.IA_INDISPONIVEL), eq("servico"), eq("Serviço de IA indisponível"), any());
     }
 }
