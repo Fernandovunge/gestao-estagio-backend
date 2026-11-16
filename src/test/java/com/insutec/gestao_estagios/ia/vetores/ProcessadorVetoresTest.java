@@ -7,6 +7,8 @@ import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.ia.IaProperties;
 import com.insutec.gestao_estagios.ia.cliente.ClienteIa;
 import com.insutec.gestao_estagios.ia.cliente.IaIndisponivelException;
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
 import com.insutec.gestao_estagios.ia.cliente.IaPedidoRejeitadoException;
 import com.insutec.gestao_estagios.ia.cliente.RespostaCv;
 import com.insutec.gestao_estagios.ia.cliente.RespostaVetores;
@@ -52,6 +54,7 @@ class ProcessadorVetoresTest {
     private final CursoRepository cursos = mock(CursoRepository.class);
     private final ArmazenamentoFicheiros armazenamento = mock(ArmazenamentoFicheiros.class);
     private final ServicoCompatibilidade compatibilidade = mock(ServicoCompatibilidade.class);
+    private final FalhasService falhas = mock(FalhasService.class);
     private ProcessadorVetores processador;
 
     private Estudante estudante;
@@ -61,7 +64,7 @@ class ProcessadorVetoresTest {
     void preparar() {
         propriedades.setChave("x");
         processador = new ProcessadorVetores(propriedades, repositorio, composicao, cliente, estudantes, vagas,
-                cursos, armazenamento, compatibilidade, Clock.fixed(AGORA, ZoneOffset.UTC));
+                cursos, armazenamento, compatibilidade, falhas, Clock.fixed(AGORA, ZoneOffset.UTC));
         estudante = new Estudante(usuario(5, "a@x.ao", "ESTUDANTE"), "INF5");
         estudante.setId(5L);
         estudante.setResumo("Programador Java.");
@@ -188,6 +191,36 @@ class ProcessadorVetoresTest {
 
         verify(repositorio).registarFalha(eq(TipoVetor.VAGA), eq(3L), eq(5), any(), eq(EstadoVetor.ERRO),
                 eq("HTTP 422: inválido"));
+    }
+
+    @Test
+    void esgotarTentativasRegistaFalhaIaVetor() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 4, false),
+                linha(TipoVetor.VAGA, 3L, null, null, 4, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verify(falhas).registar(TipoFalha.IA_VETOR, "estudante:5",
+                "Vetor do estudante " + estudante.getUsuario().getNomeCompleto(), "HTTP 422: inválido");
+        verify(falhas).registar(TipoFalha.IA_VETOR, "vaga:3", "Vetor da vaga «Estágio Java»", "HTTP 422: inválido");
+    }
+
+    @Test
+    void falhaQueAindaVaiSerRepetidaNaoRegista() {
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.VAGA, 3L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenThrow(new IaPedidoRejeitadoException(422, "inválido"));
+
+        processador.processarLote();
+
+        verifyNoInteractions(falhas);
+    }
+
+    @Test
+    void entidadeDesconhecidaUsaOId() {
+        assertThat(processador.descrever(TipoVetor.CURSO, 99L)).isEqualTo("Vetor CURSO #99");
     }
 
     @Test

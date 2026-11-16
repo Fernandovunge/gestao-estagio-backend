@@ -1,6 +1,8 @@
 package com.insutec.gestao_estagios.ia.vetores;
 
 import com.insutec.gestao_estagios.cursos.repository.CursoRepository;
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.ia.IaProperties;
@@ -47,6 +49,7 @@ public class ProcessadorVetores {
     private final EstudanteRepository estudantes;
     private final VagaRepository vagas;
     private final CursoRepository cursos;
+    private final FalhasService falhas;
     private final ArmazenamentoFicheiros armazenamento;
     private final ServicoCompatibilidade compatibilidade;
     private final Clock relogio;
@@ -54,7 +57,8 @@ public class ProcessadorVetores {
     public ProcessadorVetores(IaProperties propriedades, RepositorioVetores repositorio, ComposicaoTextos composicao,
                               ClienteIa cliente, EstudanteRepository estudantes, VagaRepository vagas,
                               CursoRepository cursos, ArmazenamentoFicheiros armazenamento,
-                              ServicoCompatibilidade compatibilidade, Clock relogio) {
+                              ServicoCompatibilidade compatibilidade, FalhasService falhas, Clock relogio) {
+        this.falhas = falhas;
         this.propriedades = propriedades;
         this.repositorio = repositorio;
         this.composicao = composicao;
@@ -159,6 +163,21 @@ public class ProcessadorVetores {
         EstadoVetor estado = tentativas >= propriedades.getMaxTentativas() ? EstadoVetor.ERRO : EstadoVetor.PENDENTE;
         repositorio.registarFalha(linha.tipo(), linha.entidadeId(), tentativas,
                 Instant.now(relogio).plus(espera), estado, erro);
+        if (estado == EstadoVetor.ERRO) {
+            falhas.registar(TipoFalha.IA_VETOR, linha.tipo().name().toLowerCase() + ":" + linha.entidadeId(),
+                    descrever(linha.tipo(), linha.entidadeId()), erro);
+        }
+    }
+
+    /** O que falhou, para o ADMIN: o nome do estudante, da vaga ou do curso; o id se já não existir. */
+    String descrever(TipoVetor tipo, long id) {
+        Optional<String> nome = switch (tipo) {
+            case ESTUDANTE -> estudantes.findById(id).map(e -> "Vetor do estudante " + e.getUsuario().getNomeCompleto());
+            case VAGA -> vagas.findById(id).map(v -> "Vetor da vaga «" + v.getTitulo() + "»");
+            case VAGA_AREA -> vagas.findById(id).map(v -> "Vetor da área da vaga «" + v.getTitulo() + "»");
+            case CURSO -> cursos.findById(id).map(c -> "Vetor do curso " + c.getNome());
+        };
+        return nome.orElse("Vetor " + tipo + " #" + id);
     }
 
     private void recalcularCandidaturas(List<LinhaVetor> prontas) {
