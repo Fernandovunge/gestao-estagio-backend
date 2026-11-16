@@ -208,7 +208,7 @@ class FichaServiceTest {
 
     private final org.springframework.security.core.Authentication aluno10 = autenticacao(10, "ESTUDANTE");
     private final org.springframework.mock.web.MockMultipartFile assinada = new org.springframework.mock.web.MockMultipartFile(
-            "ficheiro", "ficha.pdf", "application/pdf", "%PDF-1.4".getBytes());
+            "ficheiro", "ficha.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
 
     private com.insutec.gestao_estagios.shared.armazenamento.Ficheiro ficheiroPdf(long id) {
         var f = new com.insutec.gestao_estagios.shared.armazenamento.Ficheiro();

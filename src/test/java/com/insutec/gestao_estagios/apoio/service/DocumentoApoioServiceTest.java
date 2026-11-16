@@ -49,7 +49,7 @@ class DocumentoApoioServiceTest {
     private final Authentication estudante = autenticacao(10, "ESTUDANTE");
     private final Authentication orientador = autenticacao(30, "ORIENTADOR");
     private final Authentication supervisor = autenticacao(20, "SUPERVISOR");
-    private final MockMultipartFile pdf = new MockMultipartFile("ficheiro", "regulamento.pdf", "application/pdf", "%PDF-1.4".getBytes());
+    private final MockMultipartFile pdf = new MockMultipartFile("ficheiro", "regulamento.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
 
     @BeforeEach
     void preparar() {

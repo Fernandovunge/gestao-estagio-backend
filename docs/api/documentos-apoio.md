@@ -27,6 +27,9 @@ Os destinatários omitidos contam como `false`. Resposta: os mesmos campos, `id`
 |---|---|---|
 | 400 | `Escolha pelo menos um destinatário.` | Nenhum destinatário |
 | 422 | `Só são aceites ficheiros PDF ou Word (.docx).` | Outro formato, `.doc` antigo, ou conteúdo que não bate com o tipo (ex.: PDF renomeado para `.docx`) |
+| 422 | `O PDF está danificado ou incompleto.` | O PDF não abre (cortado, corrompido) |
+| 422 | `O PDF está protegido por senha; envie uma versão sem senha.` | Senha de abertura |
+| 422 | `O PDF não tem páginas.` | |
 | 413 | `O ficheiro excede o limite de 10 MB.` | Acima de 10 MB |
 | 404 | `Documento não encontrado.` | Retirado, ou não destinado a quem pede, ou de outra instituição |
 

@@ -45,7 +45,7 @@ entrar_com_troca() {  # entrar_com_troca IDENTIFICADOR SENHA_TEMPORARIA NOVA -> 
 }
 sql() { psql -q -At -h "$DB_H" -p "$DB_P" -U "$DB_U" -d "$BASE" -c "$1"; }
 DIA() { TZ=Africa/Luanda date -d "$1 days" +%F; }
-printf '%%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%%%EOF\n' > "$TMP/doc.pdf"
+printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$TMP/doc.pdf"
 
 curl -s -m5 "${API%/api}/actuator/health" | grep -q UP || { echo "A aplicação não está a responder em ${API%/api}."; exit 1; }
 if [ "$(sql "select count(*) from usuario where email = 'coord.demo@insutec.ao'")" != 0 ]; then

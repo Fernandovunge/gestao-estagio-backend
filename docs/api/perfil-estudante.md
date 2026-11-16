@@ -183,8 +183,10 @@ curl -X POST $API/estudantes/me/cv -H "Authorization: Bearer $TOKEN" \
 **Resposta `201 Created`**
 
 ```json
-{ "id": 10, "nomeOriginal": "cv-ana.pdf", "tamanhoBytes": 183442, "criadoEm": "2026-10-27T11:02:00Z" }
+{ "id": 10, "nomeOriginal": "cv-ana.pdf", "tamanhoBytes": 183442, "criadoEm": "2026-10-27T11:02:00Z", "semTexto": false }
 ```
+
+`semTexto: true` quando as primeiras páginas não têm texto selecionável (ex.: CV digitalizado): o CV fica guardado, mas a compatibilidade não pode usar o seu conteúdo — o frontend avisa o estudante.
 
 | Código | Mensagem | Quando |
 |---|---|---|
@@ -192,6 +194,9 @@ curl -X POST $API/estudantes/me/cv -H "Authorization: Bearer $TOKEN" \
 | 413 | `O ficheiro excede o limite de 5 MB.` | Ficheiro grande |
 | 422 | `O ficheiro está vazio.` | Ficheiro com 0 bytes |
 | 422 | `Só são aceites ficheiros PDF.` | Não é PDF (inclui imagens renomeadas para `.pdf`) |
+| 422 | `O PDF está danificado ou incompleto.` | O PDF não abre (cortado, corrompido) |
+| 422 | `O PDF está protegido por senha; envie uma versão sem senha.` | Senha de abertura |
+| 422 | `O PDF não tem páginas.` | |
 
 ## `GET /api/estudantes/me/cv` — Descarregar o meu CV
 

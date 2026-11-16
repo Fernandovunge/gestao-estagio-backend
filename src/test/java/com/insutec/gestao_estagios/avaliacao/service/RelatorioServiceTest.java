@@ -63,7 +63,7 @@ class RelatorioServiceTest {
     private RelatorioEstagio guardado;
 
     private static final MockMultipartFile PDF =
-            new MockMultipartFile("ficheiro", "relatorio.pdf", "application/pdf", "%PDF-1.4 conteudo".getBytes());
+            new MockMultipartFile("ficheiro", "relatorio.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
 
     @BeforeEach
     void preparar() {

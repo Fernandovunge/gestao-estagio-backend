@@ -54,7 +54,7 @@ class DocumentoEstudanteServiceTest {
     private final Instituicao insutec = instituicao(1, "INSUTEC");
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile pdf =
-            new MockMultipartFile("ficheiro", "decl.pdf", "application/pdf", "%PDF-1.4".getBytes());
+            new MockMultipartFile("ficheiro", "decl.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
     private Estudante estudante;
     private TipoDocumento frequencia;
 

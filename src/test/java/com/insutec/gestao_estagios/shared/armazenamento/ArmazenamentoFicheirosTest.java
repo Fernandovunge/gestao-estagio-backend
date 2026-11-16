@@ -69,6 +69,15 @@ class ArmazenamentoFicheirosTest {
     }
 
     @Test
+    void provaPdfDanificadoEhRecusada() {
+        var cortado = new MockMultipartFile("anexos", "prova.pdf", "application/pdf", "%PDF-1.4\n1 0 obj<</Ty".getBytes());
+
+        assertThatThrownBy(() -> armazenamento.guardarProva(cortado, "atividades", dono))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O PDF está danificado ou incompleto.");
+    }
+
+    @Test
     void provaRecusaOutroConteudoMesmoComNomeDeImagem() {
         var texto = new MockMultipartFile("anexos", "falso.png", "image/png", "ola mundo".getBytes());
 
@@ -94,9 +103,11 @@ class ArmazenamentoFicheirosTest {
     }
 
     private static MockMultipartFile pdfDe(int bytes) {
+        // Um PDF verdadeiro seguido de espaços até ao tamanho pedido.
         byte[] conteudo = new byte[bytes];
-        byte[] assinatura = "%PDF-".getBytes();
-        System.arraycopy(assinatura, 0, conteudo, 0, assinatura.length);
+        java.util.Arrays.fill(conteudo, (byte) ' ');
+        byte[] pdf = com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO;
+        System.arraycopy(pdf, 0, conteudo, 0, pdf.length);
         return new MockMultipartFile("ficheiro", "grande.pdf", "application/pdf", conteudo);
     }
 

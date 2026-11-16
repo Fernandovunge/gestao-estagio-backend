@@ -33,7 +33,11 @@ public final class ValidadorDocumento {
             try {
                 ValidadorPdf.validar(ficheiro);
             } catch (RegraNegocioException e) {
-                throw new RegraNegocioException(MENSAGEM);
+                // "Não é PDF" passa a "PDF ou Word"; um PDF danificado ou com senha mantém a sua mensagem.
+                if ("Só são aceites ficheiros PDF.".equals(e.getMessage())) {
+                    throw new RegraNegocioException(MENSAGEM);
+                }
+                throw e;
             }
             return PDF;
         }
@@ -43,6 +47,7 @@ public final class ValidadorDocumento {
         // Alguns browsers enviam um tipo genérico: decide-se pelo conteúdo.
         if (declarado == null || declarado.isBlank() || GENERICO.equalsIgnoreCase(declarado)) {
             if (comecaPorPdf(ficheiro)) {
+                ValidadorPdf.validarEstrutura(ficheiro);
                 return PDF;
             }
             if (ehDocx(ficheiro)) {
