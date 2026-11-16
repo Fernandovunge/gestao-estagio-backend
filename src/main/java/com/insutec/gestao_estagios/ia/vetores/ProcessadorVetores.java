@@ -204,7 +204,7 @@ public class ProcessadorVetores {
         }
         try {
             RespostaCv r = cliente.textoCv(ler(cv), cv.getNomeOriginal());
-            e.setCvTexto(r.legivel() ? r.texto() : null);
+            e.setCvTexto(r.legivel() ? semControlo(r.texto()) : null);
             e.setCvTextoLegivel(r.legivel());
         } catch (IaPedidoRejeitadoException rejeitado) {
             e.setCvTexto(null);
@@ -212,6 +212,16 @@ public class ProcessadorVetores {
         }
         e.setCvTextoFicheiro(cv);
     }
+
+    /**
+     * Tira os caracteres de controlo do texto extraído do PDF (fica \t, \n e \r). O PostgreSQL recusa \u0000
+     * num texto: sem isto a gravação falhava, o lote era desfeito e o vetor do estudante ficava pendente para sempre.
+     */
+    static String semControlo(String texto) {
+        return texto == null ? null : CONTROLO.matcher(texto).replaceAll("");
+    }
+
+    private static final java.util.regex.Pattern CONTROLO = java.util.regex.Pattern.compile("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]");
 
     private byte[] ler(Ficheiro ficheiro) {
         try (InputStream in = armazenamento.ler(ficheiro).getInputStream()) {

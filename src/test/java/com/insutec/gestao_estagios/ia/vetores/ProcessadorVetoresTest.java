@@ -235,6 +235,24 @@ class ProcessadorVetoresTest {
     }
 
     @Test
+    void textoDoCvSemCaracteresNulosNemDeControlo() {
+        // O PostgreSQL recusa \u0000 num texto ("invalid byte sequence for encoding UTF8: 0x00"):
+        // a gravação falhava, o lote era desfeito e o vetor do estudante ficava pendente para sempre.
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
+        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf"))
+                .thenReturn(new RespostaCv("Intro\u0000du\u0007ção\nJava\tSpring\r\nSQL\u001F", 1, true));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        assertThat(estudante.getCvTexto()).isEqualTo("Introdução\nJava\tSpring\r\nSQL");
+    }
+
+    @Test
     void cvJaExtraidoNaoChamaDeNovo() {
         Ficheiro cv = ficheiro(9);
         estudante.setCv(cv);
