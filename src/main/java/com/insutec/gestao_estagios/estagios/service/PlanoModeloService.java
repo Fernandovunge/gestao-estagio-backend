@@ -15,7 +15,11 @@ import com.insutec.gestao_estagios.estagios.repository.PlanoModeloRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.dto.PlanoBaseResumo;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
+import com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException;
+import com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
 import org.springframework.security.core.Authentication;
@@ -50,11 +54,15 @@ public class PlanoModeloService {
     private final CompetenciaService competencias;
     private final CursoRepository cursos;
     private final VagaRepository vagas;
+    private final PlanoBaseVaga planoBase;
+    private final UsuarioAtual usuarioAtual;
     private final Clock relogio;
 
     public PlanoModeloService(PlanoModeloRepository repositorio, EmpresaAtual empresaAtual,
                               CompetenciaService competencias, CursoRepository cursos, VagaRepository vagas,
-                              Clock relogio) {
+                              PlanoBaseVaga planoBase, UsuarioAtual usuarioAtual, Clock relogio) {
+        this.planoBase = planoBase;
+        this.usuarioAtual = usuarioAtual;
         this.repositorio = repositorio;
         this.empresaAtual = empresaAtual;
         this.competencias = competencias;
@@ -92,14 +100,27 @@ public class PlanoModeloService {
         if (m.isAtivo()) {
             exigirNomeLivre(m.getEmpresa().getId(), r.nome(), m.getId());
         }
+        List<Vaga> publicadas = vagasPublicadasQueUsam(m.getId());
+        PlanoBaseResumo antes = PlanoBaseVaga.resumoDe(m);
         preencher(m, r);
-        if (!vagasPublicadasQueUsam(m.getId()).isEmpty()) {
+        boolean visivelMudou = !publicadas.isEmpty() && !antes.mesmoConteudo(PlanoBaseVaga.resumoDe(m));
+        if (!publicadas.isEmpty()) {
             List<String> falta = ConsistenciaPlano.emFalta(m);
             if (!falta.isEmpty()) {
                 throw new RegraNegocioException(FICARIA_INCOMPLETO + String.join(" ", falta));
             }
         }
-        return paraResponse(repositorio.saveAndFlush(m));
+        if (visivelMudou) {
+            long ativos = planoBase.candidatosAtivos(publicadas);
+            if (ativos > 0 && !Boolean.TRUE.equals(r.confirmarCriticas())) {
+                throw new AlteracoesCriticasException(List.of("planoBase"), ativos);
+            }
+        }
+        PlanoModelo gravado = repositorio.saveAndFlush(m);
+        if (visivelMudou) {
+            planoBase.modeloAlterado(gravado, publicadas, usuarioAtual.id(autor));
+        }
+        return paraResponse(gravado);
     }
 
     @Transactional

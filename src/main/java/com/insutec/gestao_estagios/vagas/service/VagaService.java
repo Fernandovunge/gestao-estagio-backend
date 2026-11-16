@@ -284,7 +284,8 @@ public class VagaService {
                 vaga.getAtualizadoEm(),
                 VagaRequisitosService.competencias(vaga),
                 VagaRequisitosService.cursosAlvo(vaga),
-                resumo
+                resumo,
+                PlanoBaseVaga.resumoDe(vaga.getPlanoModelo())
         );
     }
 }
