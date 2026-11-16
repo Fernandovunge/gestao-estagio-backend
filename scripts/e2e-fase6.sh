@@ -53,7 +53,7 @@ trocar_senha() {  # trocar_senha TOKEN ATUAL NOVA -> imprime novo token
   json POST /auth/alterar-senha "$1" "{\"senhaAtual\":\"$2\",\"novaSenha\":\"$3\"}"
   campo "d['token']"
 }
-pdf() { printf '%%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%%%EOF\n' > "$1"; }
+pdf() { printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' > "$1"; }
 
 # ---------- arranque ----------
 psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \

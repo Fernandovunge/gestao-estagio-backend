@@ -75,4 +75,13 @@ class ValidadorDocumentoTest {
         var f = new MockMultipartFile("ficheiro", "v.pdf", "application/pdf", new byte[0]);
         assertThatThrownBy(() -> ValidadorDocumento.tipo(f)).isInstanceOf(RegraNegocioException.class).hasMessage("O ficheiro está vazio.");
     }
+
+    @Test
+    void pdfComTipoGenericoTambemEhAbertoEValidado() {
+        var cortado = new org.springframework.mock.web.MockMultipartFile("ficheiro", "doc.pdf", "application/octet-stream",
+                "%PDF-1.4\n1 0 obj<</Ty".getBytes());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ValidadorDocumento.tipo(cortado))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RegraNegocioException.class)
+                .hasMessage("O PDF está danificado ou incompleto.");
+    }
 }

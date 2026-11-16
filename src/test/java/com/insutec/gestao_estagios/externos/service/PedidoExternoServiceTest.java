@@ -60,7 +60,7 @@ class PedidoExternoServiceTest {
     private PedidoExternoService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile comprovativo =
-            new MockMultipartFile("comprovativo", "declaracao.pdf", "application/pdf", "%PDF-1.4".getBytes());
+            new MockMultipartFile("comprovativo", "declaracao.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
     private Estudante estudante;
 
     @BeforeEach

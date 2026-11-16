@@ -90,7 +90,7 @@ public class EstudanteController {
     @PreAuthorize("hasRole('ESTUDANTE')")
     @PostMapping(value = "/me/cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public FicheiroResponse enviarCv(@RequestParam("ficheiro") MultipartFile ficheiro,
+    public com.insutec.gestao_estagios.estudantes.dto.CvEnviadoResponse enviarCv(@RequestParam("ficheiro") MultipartFile ficheiro,
                                      Authentication autenticacao) {
         return cvService.enviar(autenticacao, ficheiro);
     }

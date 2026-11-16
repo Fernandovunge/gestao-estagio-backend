@@ -170,6 +170,9 @@ curl -X POST $API/estudantes/me/documentos/1 -H "Authorization: Bearer $TOKEN" \
 | 422 | `O tipo de documento não existe ou está inativo.` | `tipoId` inválido, inativo ou de outra instituição |
 | 422 | `Este documento já foi validado e não pode ser alterado. Contacte a coordenação.` | Documento já VALIDADO |
 | 422 | `O ficheiro está vazio.` / `Só são aceites ficheiros PDF.` | Ficheiro inválido |
+| 422 | `O PDF está danificado ou incompleto.` | O PDF não abre (cortado, corrompido) |
+| 422 | `O PDF está protegido por senha; envie uma versão sem senha.` | Senha de abertura |
+| 422 | `O PDF não tem páginas.` | |
 
 ### `DELETE /api/estudantes/me/documentos/{tipoId}` — Apagar
 

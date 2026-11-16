@@ -82,7 +82,7 @@ class SubmissaoAtividadeIntegracaoTest {
         dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
     }
 
-    private static final byte[] PDF = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF".getBytes();
+    private static final byte[] PDF = com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO;
     private static final String DESCRICAO = "Escrevi 14 testes unitários para o serviço de autenticação.";
 
     private static MockMultipartFile pdf(String nome) {

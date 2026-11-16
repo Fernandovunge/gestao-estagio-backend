@@ -60,12 +60,14 @@ public class ArmazenamentoFicheiros {
     }
 
     public Ficheiro guardarPdf(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes) {
+        exigirTamanho(ficheiro, limiteBytes);
         ValidadorPdf.validar(ficheiro);
         return guardar(ficheiro, pasta, dono, limiteBytes, ValidadorDocumento.PDF, ".pdf");
     }
 
     /** PDF ou Word (.docx), até 10 MB (documentos de apoio). */
     public Ficheiro guardarDocumento(MultipartFile ficheiro, String pasta, Usuario dono) {
+        exigirTamanho(ficheiro, LIMITE_RELATORIO_BYTES);
         String tipo = ValidadorDocumento.tipo(ficheiro);
         String extensao = ValidadorDocumento.PDF.equals(tipo) ? ".pdf" : ".docx";
         return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, tipo, extensao);
@@ -83,6 +85,8 @@ public class ArmazenamentoFicheiros {
             throw new UncheckedIOException(e);
         }
         if (comeca(inicio, '%', 'P', 'D', 'F')) {
+            exigirTamanho(ficheiro, LIMITE_RELATORIO_BYTES);
+            ValidadorPdf.validarEstrutura(ficheiro);
             return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, ValidadorDocumento.PDF, ".pdf");
         }
         if (comeca(inicio, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
@@ -104,6 +108,14 @@ public class ArmazenamentoFicheiros {
             }
         }
         return true;
+    }
+
+    /** O tamanho vem antes de abrir o PDF: é mais barato e dá a mensagem certa. */
+    private static void exigirTamanho(MultipartFile ficheiro, long limiteBytes) {
+        if (ficheiro != null && ficheiro.getSize() > limiteBytes) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
+                    "O ficheiro excede o limite de " + (limiteBytes / (1024 * 1024)) + " MB.");
+        }
     }
 
     private Ficheiro guardar(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes,

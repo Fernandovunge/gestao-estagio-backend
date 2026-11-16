@@ -35,7 +35,7 @@ class CvServiceTest {
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile pdf =
-            new MockMultipartFile("ficheiro", "cv.pdf", "application/pdf", "%PDF-1.4".getBytes());
+            new MockMultipartFile("ficheiro", "cv.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
     private Estudante estudante;
 
     @BeforeEach
@@ -64,6 +64,33 @@ class CvServiceTest {
 
         assertThat(estudante.getCv()).isSameAs(novo);
         verify(armazenamento).apagar(antigo);
+    }
+
+    @Test
+    void cvSemTextoSelecionavelDaOAviso() throws Exception {
+        when(armazenamento.guardarPdf(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("cv"),
+                org.mockito.ArgumentMatchers.any())).thenReturn(ficheiro(2));
+
+        assertThat(cvService.enviar(aluno, pdf).semTexto()).isTrue();
+        var comTexto = new MockMultipartFile("ficheiro", "cv.pdf", "application/pdf", pdfComTexto("Programador Java"));
+        assertThat(cvService.enviar(aluno, comTexto).semTexto()).isFalse();
+    }
+
+    private static byte[] pdfComTexto(String texto) throws Exception {
+        try (var doc = new org.apache.pdfbox.pdmodel.PDDocument(); var saida = new java.io.ByteArrayOutputStream()) {
+            var pagina = new org.apache.pdfbox.pdmodel.PDPage();
+            doc.addPage(pagina);
+            try (var conteudo = new org.apache.pdfbox.pdmodel.PDPageContentStream(doc, pagina)) {
+                conteudo.beginText();
+                conteudo.setFont(new org.apache.pdfbox.pdmodel.font.PDType1Font(
+                        org.apache.pdfbox.pdmodel.font.Standard14Fonts.FontName.HELVETICA), 12);
+                conteudo.newLineAtOffset(72, 700);
+                conteudo.showText(texto);
+                conteudo.endText();
+            }
+            doc.save(saida);
+            return saida.toByteArray();
+        }
     }
 
     @Test

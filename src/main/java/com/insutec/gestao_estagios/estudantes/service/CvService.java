@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.estudantes.dto.CvEnviadoResponse;
+import com.insutec.gestao_estagios.shared.armazenamento.ValidadorPdf;
 import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
@@ -37,7 +39,7 @@ public class CvService {
 
     /** Guarda o novo CV; o anterior é apagado. */
     @Transactional
-    public FicheiroResponse enviar(Authentication autenticacao, MultipartFile ficheiro) {
+    public CvEnviadoResponse enviar(Authentication autenticacao, MultipartFile ficheiro) {
         Estudante estudante = estudanteAtual.obter(autenticacao);
         Ficheiro anterior = estudante.getCv();
 
@@ -49,7 +51,7 @@ public class CvService {
         if (anterior != null) {
             armazenamento.apagar(anterior);
         }
-        return FicheiroResponse.de(novo);
+        return CvEnviadoResponse.de(novo, !ValidadorPdf.temTexto(ficheiro));
     }
 
     @Transactional(readOnly = true)
