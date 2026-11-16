@@ -36,16 +36,20 @@ public interface AtividadeRepository extends JpaRepository<Atividade, Long> {
               and a.estagio.externo = true and a.estagio.orientador.id = :orientadorId""")
     List<Atividade> submetidasDoOrientador(@Param("orientadorId") Long orientadorId);
 
-    /** Por submeter com o prazo já passado, de estágios em curso ou concluídos. */
+    /** Ainda não entregues (pendentes, em execução, em correção) com o prazo já passado, de estágios em curso ou concluídos. */
     @Query("""
-            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER
+            select a from Atividade a where a.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER,
+                                                         com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.EM_EXECUCAO,
+                                                         com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.EM_CORRECAO)
               and a.prazo < :hoje and a.estagio.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO,
                                                            com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO)""")
     List<Atividade> porSubmeterAtrasadas(@Param("hoje") LocalDate hoje);
 
-    /** Por submeter, sem lembrete, com o prazo entre hoje e o limite, de estágios em curso. */
+    /** Ainda não entregues, sem lembrete, com o prazo entre hoje e o limite, de estágios em curso. */
     @Query("""
-            select a from Atividade a where a.estado = com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER
+            select a from Atividade a where a.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.POR_SUBMETER,
+                                                         com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.EM_EXECUCAO,
+                                                         com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.EM_CORRECAO)
               and a.lembreteEnviado = false and a.prazo between :hoje and :limite
               and a.estagio.estado = com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO""")
     List<Atividade> paraLembrar(@Param("hoje") LocalDate hoje, @Param("limite") LocalDate limite);

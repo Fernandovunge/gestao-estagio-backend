@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios;
 
+import com.insutec.gestao_estagios.estagios.dto.PedirCorrecoesRequest;
+import com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida;
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.apoio.RelogioAjustavel;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
@@ -205,5 +207,103 @@ class DecisaoAtividadeIntegracaoTest {
         long b = submetida(dados.estagio, dados.comoEstudante());
         assertThatThrownBy(() -> decisoes.validar(b, new DecisaoAtividadeRequest(null), dados.comoOrientador()))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    // ---------- Pedir correções e nova versão (spec 2026-11-16 §6) ----------
+
+    @Test
+    void pedirCorrecoesComObservacoesEPrazo() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+
+        AtividadeDetalheResponse r = decisoes.pedirCorrecoes(a,
+                new PedirCorrecoesRequest("Documente o PUT e o erro 404.", LocalDate.parse("2027-02-20")), dados.comoSupervisor());
+
+        assertThat(r.atividade().estado()).isEqualTo(EstadoAtividade.EM_CORRECAO);
+        assertThat(r.atividade().prazo()).isEqualTo(LocalDate.parse("2027-02-20"));
+        assertThat(r.submissoes().getFirst().decisao()).isEqualTo(DecisaoAtividade.CORRECAO);
+        assertThat(r.submissoes().getFirst().comentario()).isEqualTo("Documente o PUT e o erro 404.");
+        assertThat(r.historico()).extracting(h -> h.evento()).contains("CORRECAO_PEDIDA");
+        assertThat(eventos.stream(AtividadeCorrecaoPedida.class)).hasSize(1);
+    }
+
+    @Test
+    void pedirCorrecoesSemObservacoes422ESemPrazoUsaOAtual() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+
+        assertThatThrownBy(() -> decisoes.pedirCorrecoes(a, new PedirCorrecoesRequest(" ", null), dados.comoSupervisor()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Indique as observações da correção.");
+        assertThatThrownBy(() -> decisoes.pedirCorrecoes(a,
+                new PedirCorrecoesRequest("Falta a documentação.", LocalDate.parse("2027-02-09")), dados.comoSupervisor()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O prazo da correção deve ser hoje ou depois.");
+
+        AtividadeDetalheResponse r = decisoes.pedirCorrecoes(a, new PedirCorrecoesRequest("Falta a documentação.", null),
+                dados.comoSupervisor());
+        assertThat(r.atividade().prazo()).isEqualTo(LocalDate.parse("2027-02-13"));
+    }
+
+    @Test
+    void semPrazoNumaAtividadeJaForaDoPrazoPedeUm() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+        RELOGIO.acertar("2027-02-15T10:00:00Z");
+
+        assertThatThrownBy(() -> decisoes.pedirCorrecoes(a, new PedirCorrecoesRequest("Falta a documentação.", null),
+                dados.comoSupervisor())).hasMessage("Indique o prazo da correção.");
+    }
+
+    @Test
+    void novaVersaoDepoisDeCorrecaoMantemAAnterior() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+        decisoes.pedirCorrecoes(a, new PedirCorrecoesRequest("Documente o PUT.", null), dados.comoSupervisor());
+
+        AtividadeDetalheResponse r = submissoes.submeter(a, "Documentei o PUT e acrescentei os exemplos de erro.", List.of(),
+                dados.comoEstudante());
+
+        assertThat(r.atividade().estado()).isEqualTo(EstadoAtividade.SUBMETIDA);
+        assertThat(r.submissoes()).hasSize(2);
+        assertThat(r.submissoes().get(0).descricao()).isEqualTo(DESCRICAO);
+        assertThat(r.submissoes().get(0).decisao()).isEqualTo(DecisaoAtividade.CORRECAO);
+        assertThat(r.submissoes().get(1).numero()).isEqualTo(2);
+        assertThat(r.historico()).extracting(h -> h.evento()).contains("NOVA_VERSAO");
+    }
+
+    @Test
+    void novaVersaoForaDeCorrecao422() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+
+        assertThatThrownBy(() -> submissoes.submeter(a, "Outra versão da mesma entrega, sem pedido.", List.of(),
+                dados.comoEstudante()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Esta atividade não está à espera de entrega.");
+        assertThat(jdbc.queryForObject("select count(*) from atividade_submissao where atividade_id = ?", Long.class, a))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void entregaEmExecucao() {
+        long a = dados.atividade(dados.estagio, "Relatório", "2027-02-13", "EM_EXECUCAO");
+
+        assertThat(submissoes.submeter(a, DESCRICAO, List.of(), dados.comoEstudante()).atividade().estado())
+                .isEqualTo(EstadoAtividade.SUBMETIDA);
+    }
+
+    @Test
+    void validarPreencheConcluidaEm() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+
+        AtividadeDetalheResponse r = decisoes.validar(a, new DecisaoAtividadeRequest(null), dados.comoSupervisor());
+
+        assertThat(r.atividade().concluidaEm()).isEqualTo(java.time.Instant.parse("2027-02-10T10:00:00Z"));
+    }
+
+    @Test
+    void novoPrazoVoltaAEmExecucaoSeComecada() {
+        long a = submetida(dados.estagio, dados.comoEstudante());
+        jdbc.update("update atividade set iniciada_em = now() where id = ?", a);
+        em.clear();
+        decisoes.rejeitar(a, new DecisaoAtividadeRequest("Não corresponde ao plano."), dados.comoSupervisor());
+
+        AtividadeDetalheResponse r = decisoes.novoPrazo(a, new NovoPrazoRequest(LocalDate.parse("2027-02-25"), "Nova oportunidade."),
+                dados.comoSupervisor());
+
+        assertThat(r.atividade().estado()).isEqualTo(EstadoAtividade.EM_EXECUCAO);
     }
 }

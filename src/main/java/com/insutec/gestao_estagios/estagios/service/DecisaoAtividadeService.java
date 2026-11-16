@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida;
+import com.insutec.gestao_estagios.estagios.dto.PedirCorrecoesRequest;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
 import com.insutec.gestao_estagios.estagios.dto.AtividadePorValidarResponse;
 import com.insutec.gestao_estagios.estagios.dto.DecisaoAtividadeRequest;
@@ -85,10 +87,48 @@ public class DecisaoAtividadeService {
         }
         Usuario quem = usuarioAtual.usuario(autor);
         a.setPrazo(r.prazo());
-        a.setEstado(EstadoAtividade.POR_SUBMETER);
+        // Volta a "Em execução" se o trabalho já tinha começado (decisão 6 da spec 2026-11-16).
+        a.setEstado(a.getIniciadaEm() != null ? EstadoAtividade.EM_EXECUCAO : EstadoAtividade.POR_SUBMETER);
         a.setLembreteEnviado(false);
         historico.registar(a, "NOVO_PRAZO", quem, r.motivo().trim());
         eventos.publishEvent(new AtividadeNovoPrazo(a.getId(), quem.getId()));
+        return submissoes.detalhe(a);
+    }
+
+    /** "Pedir correções": a entrega fica como estava; o estagiário envia uma nova versão até ao prazo. */
+    @Transactional
+    public AtividadeDetalheResponse pedirCorrecoes(Long id, PedirCorrecoesRequest r, Authentication autor) {
+        String observacoes = r == null || r.observacoes() == null ? "" : r.observacoes().trim();
+        if (observacoes.length() < 5) {
+            throw new RegraNegocioException("Indique as observações da correção.");
+        }
+        Atividade a = doAcompanhante(id, autor);
+        if (a.getEstado() != EstadoAtividade.SUBMETIDA) {
+            throw new RegraNegocioException("Só é possível decidir atividades submetidas.");
+        }
+        LocalDate hoje = LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
+        LocalDate prazo = r.prazo();
+        if (prazo == null) {
+            if (a.getPrazo().isBefore(hoje)) {
+                throw new RegraNegocioException("Indique o prazo da correção.");
+            }
+            prazo = a.getPrazo();
+        } else if (prazo.isBefore(hoje)) {
+            throw new RegraNegocioException("O prazo da correção deve ser hoje ou depois.");
+        }
+        Usuario quem = usuarioAtual.usuario(autor);
+        SubmissaoAtividade s = a.ultimaSubmissao();
+        s.setDecisao(DecisaoAtividade.CORRECAO);
+        s.setComentario(observacoes);
+        s.setDecididaPor(quem);
+        s.setDecididaEm(Instant.now(relogio));
+        a.setEstado(EstadoAtividade.EM_CORRECAO);
+        if (!prazo.equals(a.getPrazo())) {
+            a.setLembreteEnviado(false);
+        }
+        a.setPrazo(prazo);
+        historico.registar(a, "CORRECAO_PEDIDA", quem, observacoes);
+        eventos.publishEvent(new AtividadeCorrecaoPedida(a.getId(), quem.getId()));
         return submissoes.detalhe(a);
     }
 
@@ -118,6 +158,9 @@ public class DecisaoAtividadeService {
         s.setDecididaPor(quem);
         s.setDecididaEm(Instant.now(relogio));
         a.setEstado(decisao == DecisaoAtividade.VALIDADA ? EstadoAtividade.VALIDADA : EstadoAtividade.REJEITADA);
+        if (decisao == DecisaoAtividade.VALIDADA) {
+            a.setConcluidaEm(s.getDecididaEm());
+        }
         historico.registar(a, decisao.name(), quem, comentario);
         eventos.publishEvent(new AtividadeDecidida(a.getId(), quem.getId()));
         return submissoes.detalhe(a);

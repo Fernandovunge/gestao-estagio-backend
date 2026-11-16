@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.SubmissaoAtividade;
+import com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida;
 import com.insutec.gestao_estagios.estagios.eventos.AtividadeDecidida;
 import com.insutec.gestao_estagios.estagios.eventos.AtividadeNaoEntregue;
 import com.insutec.gestao_estagios.estagios.eventos.AtividadeNovoPrazo;
@@ -64,8 +65,11 @@ public class AvisosAtividades extends OuvinteAvisos {
     public void aoSubmeter(AtividadeSubmetida ev) {
         executar(ev, () -> atividades.findById(ev.atividadeId()).ifPresent(a -> {
             Estagio e = a.getEstagio();
-            enviar(semNulos(List.of(Aviso.de(acompanhante(e), ATIVIDADE_SUBMETIDA, "Atividade submetida",
-                    nome(e) + " submeteu «" + a.getTitulo() + "».", linkAcompanhante(e), ref(a)))), ev.autorId());
+            boolean novaVersao = a.getSubmissoes().size() > 1;
+            enviar(semNulos(List.of(Aviso.de(acompanhante(e), ATIVIDADE_SUBMETIDA,
+                    novaVersao ? "Nova versão submetida" : "Atividade submetida",
+                    novaVersao ? nome(e) + " enviou uma nova versão de «" + a.getTitulo() + "»."
+                            : nome(e) + " submeteu «" + a.getTitulo() + "».", linkAcompanhante(e), ref(a)))), ev.autorId());
         }));
     }
 
@@ -74,11 +78,23 @@ public class AvisosAtividades extends OuvinteAvisos {
         executar(ev, () -> atividades.findById(ev.atividadeId()).ifPresent(a -> {
             boolean validada = a.getEstado() == EstadoAtividade.VALIDADA;
             SubmissaoAtividade s = a.ultimaSubmissao();
+            // Etiquetas do documento de estruturação: Concluída / Não validada (spec 2026-11-16 §8).
             String mensagem = validada
-                    ? "«" + a.getTitulo() + "» foi validada."
-                    : "«" + a.getTitulo() + "» foi rejeitada: " + curto(s == null ? null : s.getComentario(), 200);
+                    ? "«" + a.getTitulo() + "» foi validada e está concluída."
+                    : "«" + a.getTitulo() + "» não foi validada: " + curto(s == null ? null : s.getComentario(), 200);
             enviar(List.of(Aviso.de(estudante(a.getEstagio()), ATIVIDADE_DECIDIDA,
-                    validada ? "Atividade validada" : "Atividade rejeitada", mensagem, LINK_ESTUDANTE, ref(a))),
+                    validada ? "Atividade concluída" : "Atividade não validada", mensagem, LINK_ESTUDANTE, ref(a))),
+                    ev.autorId());
+        }));
+    }
+
+    @TransactionalEventListener
+    public void aoPedirCorrecoes(AtividadeCorrecaoPedida ev) {
+        executar(ev, () -> atividades.findById(ev.atividadeId()).ifPresent(a -> {
+            SubmissaoAtividade s = a.ultimaSubmissao();
+            enviar(List.of(Aviso.de(estudante(a.getEstagio()), ATIVIDADE_CORRECAO, "Correções pedidas",
+                    "«" + a.getTitulo() + "»: " + curto(s == null ? null : s.getComentario(), 200)
+                            + " Envie a nova versão até " + diaMes(a.getPrazo()) + ".", LINK_ESTUDANTE, ref(a))),
                     ev.autorId());
         }));
     }

@@ -125,7 +125,7 @@ class SubmissaoAtividadeIntegracaoTest {
 
         assertThatThrownBy(() -> submissoes.submeter(id, DESCRICAO + " Outra vez.", List.of(), dados.comoEstudante()))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("Só é possível submeter atividades por submeter.");
+                .hasMessage("Esta atividade não está à espera de entrega.");
     }
 
     @Test

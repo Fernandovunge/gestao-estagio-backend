@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest;
 import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
+import com.insutec.gestao_estagios.estagios.dto.PedirCorrecoesRequest;
 import com.insutec.gestao_estagios.estagios.dto.MarcarTarefaRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrdenarTarefasRequest;
 import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
@@ -159,6 +160,14 @@ public class AtividadeController {
                                              @Valid @RequestBody(required = false) DecisaoAtividadeRequest pedido,
                                              Authentication autor) {
         return decisoes.rejeitar(id, pedido, autor);
+    }
+
+    /** "Pedir correções": o estagiário envia uma nova versão (spec 2026-11-16 §6). */
+    @PostMapping("/atividades/{id}/pedir-correcoes")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse pedirCorrecoes(@PathVariable Long id, @Valid @RequestBody PedirCorrecoesRequest pedido,
+                                                   Authentication autor) {
+        return decisoes.pedirCorrecoes(id, pedido, autor);
     }
 
     @PostMapping("/atividades/{id}/novo-prazo")
