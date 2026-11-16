@@ -6,6 +6,8 @@ import com.insutec.gestao_estagios.estagios.dto.AtividadePorValidarResponse;
 import com.insutec.gestao_estagios.estagios.dto.DecisaoAtividadeRequest;
 import com.insutec.gestao_estagios.estagios.dto.NovoPrazoRequest;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
 import com.insutec.gestao_estagios.estagios.service.DecisaoAtividadeService;
 import com.insutec.gestao_estagios.estagios.service.PlanoEstagioService;
@@ -42,8 +44,21 @@ public class AtividadeController {
         return plano.listar(id, autor);
     }
 
-    @PutMapping("/estagios/{id}/atividades")
+    /** Cabeçalho do plano: enquadramento, objetivos, competências, fases e histórico (spec 2026-11-16). */
+    @GetMapping("/estagios/{id}/plano")
+    public PlanoEstagioResponse obterPlano(@PathVariable Long id, Authentication autor) {
+        return plano.obterPlano(id, autor);
+    }
+
+    @PutMapping("/estagios/{id}/plano")
     @PreAuthorize("hasAnyRole('EMPRESA', 'ORIENTADOR')")
+    public PlanoEstagioResponse gravarPlano(@PathVariable Long id, @Valid @RequestBody PlanoEstagioRequest pedido,
+                                            Authentication autor) {
+        return plano.gravarPlano(id, pedido, autor);
+    }
+
+    @PutMapping("/estagios/{id}/atividades")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'ORIENTADOR', 'SUPERVISOR')")
     public List<AtividadeResponse> gravar(@PathVariable Long id, @Valid @RequestBody PlanoRequest pedido,
                                           Authentication autor) {
         return plano.gravar(id, pedido, autor);

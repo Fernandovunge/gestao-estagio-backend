@@ -1,6 +1,9 @@
 package com.insutec.gestao_estagios.estagios;
 
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
+import com.insutec.gestao_estagios.estagios.dto.PlanoModeloResponse;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioResponse;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoModeloRequest;
 import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
@@ -89,6 +92,26 @@ class PlanoEstagioIntegracaoTest {
         return new PlanoRequest(List.of(itens), null);
     }
 
+    private static PlanoRequest justificado(PlanoRequest.Item... itens) {
+        return new PlanoRequest(List.of(itens), "Ajuste combinado com o estagiário.");
+    }
+
+    /** Item com todos os campos de uma atividade existente, mudando só o que se indicar. */
+    private static PlanoRequest.Item copia(AtividadeResponse a, String titulo, LocalDate inicio, LocalDate prazo, String orientacoes) {
+        return new PlanoRequest.Item(a.id(), titulo, a.descricao(), prazo, a.faseId(), a.codigo(), a.objetivo(),
+                a.competencias(), orientacoes, inicio, a.responsavel(), a.resultadoEsperado(), a.criterioConclusao(),
+                a.evidencia());
+    }
+
+    private PlanoModeloResponse modeloCompleto(DadosPlano dados) {
+        return modelos.criar(new PlanoModeloRequest("Web completo", null, "Engenharia", "presencial",
+                "Participar numa aplicação real.", List.of("Aprender Spring"), List.of(), List.of("Java"),
+                List.of(new PlanoModeloRequest.Fase("f1", "Integração", "Conhecer a equipa")),
+                List.of(new PlanoModeloRequest.Item("API REST", "Endpoints", "f1", null, "Backend", List.of("Java"),
+                        "Analisar, fazer, testar", 3, 10, "Supervisor", "Endpoints documentados", "Testes a passar",
+                        "Código")), null), dados.comoEmpresa());
+    }
+
     @Test
     void aplicarModeloCalculaOsPrazosEDeixaForaComoPendencia() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
@@ -154,7 +177,7 @@ class PlanoEstagioIntegracaoTest {
         List<AtividadeResponse> atual = plano.listar(dados.estagio, dados.comoEmpresa());
         AtividadeResponse sub = atual.stream().filter(a -> a.id() == submetida).findFirst().orElseThrow();
 
-        List<AtividadeResponse> r = plano.gravar(dados.estagio, pedido(igual(sub),
+        List<AtividadeResponse> r = plano.gravar(dados.estagio, justificado(igual(sub),
                 new PlanoRequest.Item(porSubmeter, "Login", "Com validação", d("2027-02-25"))), dados.comoEmpresa());
 
         assertThat(r).filteredOn(a -> a.id() == porSubmeter).extracting(AtividadeResponse::prazo)
@@ -167,11 +190,11 @@ class PlanoEstagioIntegracaoTest {
         long submetida = dados.atividade(dados.estagio, "Ambiente", "2027-02-05", "SUBMETIDA");
 
         assertThatThrownBy(() -> plano.gravar(dados.estagio,
-                pedido(new PlanoRequest.Item(submetida, "Ambiente", null, d("2027-02-28"))), dados.comoEmpresa()))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("Só é possível alterar atividades por submeter.");
+                justificado(new PlanoRequest.Item(submetida, "Ambiente", null, d("2027-02-28"))), dados.comoEmpresa()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Só é possível alterar atividades ainda não entregues.");
         assertThatThrownBy(() -> plano.gravar(dados.estagio, new PlanoRequest(List.of(), "Já não é preciso."),
                 dados.comoEmpresa()))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("Só é possível alterar atividades por submeter.");
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Só é possível alterar atividades ainda não entregues.");
         assertThat(jdbc.queryForObject("select prazo from atividade where id = ?", LocalDate.class, submetida))
                 .isEqualTo(d("2027-02-05"));
     }
@@ -185,7 +208,7 @@ class PlanoEstagioIntegracaoTest {
                 .filter(a -> a.titulo().equals("Testes")).findFirst().orElseThrow();
 
         assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(igual(testes)), dados.comoEmpresa()))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("Indique o motivo para cancelar atividades.");
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Indique a justificação da alteração.");
 
         plano.gravar(dados.estagio, new PlanoRequest(List.of(igual(testes)), "Mudou o projeto."), dados.comoEmpresa());
         em.flush();
@@ -199,7 +222,7 @@ class PlanoEstagioIntegracaoTest {
         long id = dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
 
         assertThatThrownBy(() -> plano.gravar(dados.estagio,
-                pedido(new PlanoRequest.Item(id, "Login", null, d("2027-02-09"))), dados.comoEmpresa()))
+                justificado(new PlanoRequest.Item(id, "Login", null, d("2027-02-09"))), dados.comoEmpresa()))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("O prazo deve ser hoje ou depois.");
     }
 
@@ -228,12 +251,12 @@ class PlanoEstagioIntegracaoTest {
     }
 
     @Test
-    void supervisorEEstudanteSoLeem() {
+    void estudanteSoLe() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
 
         assertThat(plano.listar(dados.estagio, dados.comoEstudante())).hasSize(1);
-        assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(novo("B", "2027-03-05")), dados.comoSupervisor()))
+        assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(novo("B", "2027-03-05")), dados.comoEstudante()))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
@@ -271,5 +294,167 @@ class PlanoEstagioIntegracaoTest {
         List<Integer> ordens = jdbc.queryForList("select ordem from atividade where estagio_id = ? order by ordem", Integer.class, dados.estagio);
         assertThat(ordens).doesNotHaveDuplicates();
         assertThat(jdbc.queryForObject("select ordem from atividade where id = ?", Integer.class, login)).isEqualTo(2);
+    }
+
+    // ---------- Plano do estágio ajustado (spec 2026-11-16 §4) ----------
+
+    @Test
+    void aplicarModeloCopiaTudo() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        PlanoModeloResponse m = modeloCompleto(dados);
+
+        List<AtividadeResponse> r = plano.aplicarModelo(dados.estagio, m.id(), dados.comoEmpresa());
+
+        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEstudante());
+        assertThat(p.departamento()).isEqualTo("Engenharia");
+        assertThat(p.objetivoGeral()).isEqualTo("Participar numa aplicação real.");
+        assertThat(p.objetivosEspecificos()).containsExactly("Aprender Spring");
+        assertThat(p.competencias()).containsExactly("Java");
+        assertThat(p.modeloOrigemId()).isEqualTo(m.id());
+        assertThat(p.fases()).singleElement().satisfies(f -> assertThat(f.nome()).isEqualTo("Integração"));
+        assertThat(r).singleElement().satisfies(a -> {
+            assertThat(a.faseId()).isEqualTo(p.fases().get(0).id());
+            assertThat(a.codigo()).isEqualTo("A01");
+            assertThat(a.dataInicioPrevista()).isEqualTo(d("2027-03-03"));
+            assertThat(a.prazo()).isEqualTo(d("2027-03-10"));
+            assertThat(a.criterioConclusao()).isEqualTo("Testes a passar");
+            assertThat(a.competencias()).containsExactly("Java");
+        });
+    }
+
+    @Test
+    void planoBaseDaVagaAplicadoAoDefinirDatas() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        PlanoModeloResponse m = modeloCompleto(dados);
+        jdbc.update("update vaga set plano_modelo_id = ? where id = (select vaga_id from estagio where id = ?)", m.id(), dados.estagio);
+        jdbc.update("update estagio set data_inicio = null, data_fim = null where id = ?", dados.estagio);
+        em.clear();
+
+        plano.aplicarPlanoBaseSePossivel(estagios.findById(dados.estagio).orElseThrow(), null);
+
+        assertThat(plano.listar(dados.estagio, dados.comoEmpresa())).isEmpty();   // ainda sem datas
+        jdbc.update("update estagio set data_inicio = date '2027-03-01', data_fim = date '2027-03-30' where id = ?", dados.estagio);
+        em.clear();
+        plano.aplicarPlanoBaseSePossivel(estagios.findById(dados.estagio).orElseThrow(), null);
+
+        assertThat(plano.listar(dados.estagio, dados.comoEmpresa())).extracting(AtividadeResponse::titulo).containsExactly("API REST");
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEmpresa()).historico())
+                .extracting(PlanoEstagioResponse.Historico::evento).contains("PLANO_APLICADO");
+    }
+
+    @Test
+    void segundaDefinicaoDeDatasNaoSubstituiAtividades() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        PlanoModeloResponse m = modeloCompleto(dados);
+        jdbc.update("update vaga set plano_modelo_id = ? where id = (select vaga_id from estagio where id = ?)", m.id(), dados.estagio);
+        plano.gravar(dados.estagio, pedido(novo("Feita à mão", "2027-03-05")), dados.comoEmpresa());
+        em.flush();
+        em.clear();
+
+        plano.aplicarPlanoBaseSePossivel(estagios.findById(dados.estagio).orElseThrow(), null);
+
+        assertThat(plano.listar(dados.estagio, dados.comoEmpresa())).extracting(AtividadeResponse::titulo)
+                .containsExactly("Feita à mão");
+    }
+
+    @Test
+    void formalizaAoComecar() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-02-01", "2027-03-30");
+
+        plano.formalizar(estagios.findById(dados.estagio).orElseThrow());
+
+        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEmpresa());
+        assertThat(p.formalizadoEm()).isEqualTo(Instant.parse("2027-02-10T10:00:00Z"));
+        assertThat(p.historico()).extracting(PlanoEstagioResponse.Historico::evento).contains("FORMALIZADO");
+    }
+
+    @Test
+    void depoisDeFormalizadoSemJustificacao422() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        long id = dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEmpresa()).formalizadoEm()).isNotNull();
+        assertThatThrownBy(() -> plano.gravar(dados.estagio,
+                pedido(new PlanoRequest.Item(id, "Login", null, d("2027-02-25"))), dados.comoEmpresa()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Indique a justificação da alteração.");
+        assertThatThrownBy(() -> plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(null, null, "Novo objetivo.",
+                List.of(), List.of(), List.of(), null), dados.comoEmpresa()))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Indique a justificação da alteração.");
+    }
+
+    @Test
+    void comJustificacaoGravaEHistorico() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        long id = dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+
+        plano.gravar(dados.estagio, justificado(new PlanoRequest.Item(id, "Login", null, d("2027-02-25"))), dados.comoEmpresa());
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest("TI", null, "Novo objetivo.", List.of(), List.of(),
+                List.of(new PlanoEstagioRequest.Fase(null, "Execução", null)), "Combinado na reunião."), dados.comoEmpresa());
+        em.flush();
+
+        assertThat(jdbc.queryForObject("select detalhe from atividade_historico where atividade_id = ? and evento = 'ALTERADA'",
+                String.class, id)).isEqualTo("Ajuste combinado com o estagiário.");
+        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEmpresa());
+        assertThat(p.objetivoGeral()).isEqualTo("Novo objetivo.");
+        assertThat(p.fases()).extracting(PlanoEstagioResponse.Fase::nome).containsExactly("Execução");
+        assertThat(p.historico()).filteredOn(h -> h.evento().equals("PLANO_ALTERADO"))
+                .singleElement().satisfies(h -> assertThat(h.detalhe()).startsWith("Combinado na reunião."));
+    }
+
+    @Test
+    void supervisorAjustaDatasEOrientacoes() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+        AtividadeResponse a = plano.listar(dados.estagio, dados.comoSupervisor()).get(0);
+
+        List<AtividadeResponse> r = plano.gravar(dados.estagio, new PlanoRequest(List.of(
+                copia(a, "Login", d("2027-02-12"), d("2027-02-27"), "Usar a API nova.")), "A API só fica pronta dia 18."),
+                dados.comoSupervisor());
+
+        assertThat(r.get(0).prazo()).isEqualTo(d("2027-02-27"));
+        assertThat(r.get(0).dataInicioPrevista()).isEqualTo(d("2027-02-12"));
+        assertThat(r.get(0).orientacoes()).isEqualTo("Usar a API nova.");
+    }
+
+    @Test
+    void supervisorNaoCriaNemCancelaNemMudaTitulo() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+        AtividadeResponse a = plano.listar(dados.estagio, dados.comoSupervisor()).get(0);
+        String msg = "O supervisor só ajusta datas, orientações e responsável.";
+
+        assertThatThrownBy(() -> plano.gravar(dados.estagio, new PlanoRequest(List.of(copia(a, "Login", null, a.prazo(), null),
+                novo("Nova", "2027-03-01")), "x x x x x"), dados.comoSupervisor())).hasMessage(msg);
+        assertThatThrownBy(() -> plano.gravar(dados.estagio, new PlanoRequest(List.of(), "x x x x x"), dados.comoSupervisor()))
+                .hasMessage(msg);
+        assertThatThrownBy(() -> plano.gravar(dados.estagio, new PlanoRequest(List.of(copia(a, "Outro título", null, a.prazo(), null)),
+                "x x x x x"), dados.comoSupervisor())).hasMessage(msg);
+        assertThat(jdbc.queryForObject("select titulo from atividade where id = ?", String.class, a.id())).isEqualTo("Login");
+    }
+
+    @Test
+    void inicioPrevistoForaDoIntervalo() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        PlanoRequest.Item i = new PlanoRequest.Item(null, "A", null, d("2027-03-10"), null, null, null, null, null,
+                d("2027-03-12"), null, null, null, null);
+
+        assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(i), dados.comoEmpresa()))
+                .hasMessage("O início previsto tem de estar entre o início do estágio e o prazo.");
+    }
+
+    @Test
+    void antesDeFormalizarTudoLivreEFasesDoEstagio() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+
+        PlanoEstagioResponse p = plano.gravarPlano(dados.estagio, new PlanoEstagioRequest("TI", "presencial", "Objetivo.",
+                List.of("Um"), List.of("Git"), List.of(new PlanoEstagioRequest.Fase(null, "Integração", null)), null),
+                dados.comoEmpresa());
+        Long fase = p.fases().get(0).id();
+        List<AtividadeResponse> r = plano.gravar(dados.estagio, pedido(new PlanoRequest.Item(null, "A", null,
+                d("2027-03-10"), fase, null, null, List.of("Git"), null, null, null, null, null, null)), dados.comoEmpresa());
+
+        assertThat(p.formalizadoEm()).isNull();
+        assertThat(r.get(0).faseId()).isEqualTo(fase);
+        assertThat(r.get(0).codigo()).isEqualTo("A01");
     }
 }
