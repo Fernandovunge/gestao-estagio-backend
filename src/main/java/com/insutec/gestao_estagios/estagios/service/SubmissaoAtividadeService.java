@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoAtividadeResponse;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
@@ -158,7 +159,9 @@ public class SubmissaoAtividadeService {
                 historicoRepository.findByAtividade_IdOrderByCriadoEmAscIdAsc(a.getId()).stream()
                         .map(h -> new HistoricoAtividadeResponse(h.getEvento(), Ref.de(h.getAutor()), h.getDetalhe(),
                                 h.getCriadoEm()))
-                        .toList());
+                        .toList(),
+                a.getTarefas().stream().map(t -> new TarefaResponse(t.getId(), t.getOrdem(), t.getTitulo(), t.isFeita(),
+                        t.getFeitaEm())).toList());
     }
 
     private static SubmissaoResponse paraResponse(SubmissaoAtividade s) {

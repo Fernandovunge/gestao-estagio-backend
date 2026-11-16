@@ -405,7 +405,7 @@ public class PlanoEstagioService {
     }
 
     /** Devolve true na preparação; em curso, false; terminado, 422. */
-    private static boolean exigirEmAndamento(Estagio e) {
+    static boolean exigirEmAndamento(Estagio e) {
         boolean preparacao = e.getEstado() == EstadoEstagio.EM_PREPARACAO;
         if (!preparacao && e.getEstado() != EstadoEstagio.EM_CURSO) {
             throw new RegraNegocioException("O estágio já terminou.");
@@ -414,7 +414,7 @@ public class PlanoEstagioService {
     }
 
     /** Depois de formalizado, a justificação é obrigatória; antes, é opcional (vai para o histórico se vier). */
-    private static String exigirJustificacao(PlanoEstagio p, String texto) {
+    static String exigirJustificacao(PlanoEstagio p, String texto) {
         String j = vazioParaNull(texto);
         if (p.getFormalizadoEm() != null && (j == null || j.length() < 5)) {
             throw new RegraNegocioException(JUSTIFICACAO);
