@@ -119,7 +119,7 @@ public class PlanoBaseVaga {
             fases.add(new PlanoBaseResumo.Fase("Geral", null, semFase));
         }
         return new PlanoBaseResumo(m.getId(), m.getObjetivoGeral(), List.copyOf(m.getObjetivosEspecificos()),
-                m.getCompetencias().stream().map(Competencia::getNome).toList(), fases);
+                m.getCompetencias().stream().map(Competencia::getNome).sorted(String.CASE_INSENSITIVE_ORDER).toList(), fases);
     }
 
     private static List<PlanoBaseResumo.Atividade> atividades(PlanoModelo m, PlanoModeloFase fase) {

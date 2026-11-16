@@ -236,4 +236,29 @@ class PlanoBaseVagaIntegracaoTest {
         assertThatThrownBy(() -> planoBase.definir(v, null, null, empresa)).isInstanceOf(AlteracoesCriticasException.class);
         assertThat(planoBase.definir(v, null, true, empresa).planoBase()).isNull();
     }
+
+    @Test
+    void mudarSoONomeComCompetenciasPorOutraOrdemNaoEhCritico() {
+        List<String> comp = List.of("Java", "Git", "SQL", "Docker");
+        PlanoModeloRequest base = new PlanoModeloRequest("Ordem", "Descrição 1", "Engenharia", "presencial", "Objetivo.",
+                List.of("Aprender"), List.of(), comp, List.of(new PlanoModeloRequest.Fase("f1", "Integração", null)),
+                List.of(item("API REST", 20, "Passos")), null);
+        PlanoModeloResponse m = modelos.criar(base, empresa);
+        long v = vaga(empresa, "RASCUNHO");
+        planoBase.definir(v, m.id(), null, empresa);
+        publicar(v);
+        candidato(v);
+
+        for (List<String> ordem : List.of(comp, comp.reversed())) {
+            em.flush();
+            em.clear();
+            modelos.atualizar(m.id(), new PlanoModeloRequest("Ordem", "Outra descrição " + ordem.get(0), "Engenharia",
+                    "presencial", "Objetivo.", List.of("Aprender"), List.of(), ordem,
+                    List.of(new PlanoModeloRequest.Fase("f1", "Integração", null)), List.of(item("API REST", 20, "Passos")),
+                    null), empresa);
+        }
+
+        assertThat(avisos()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from vaga_alteracao where vaga_id = ?", Long.class, v)).isZero();
+    }
 }

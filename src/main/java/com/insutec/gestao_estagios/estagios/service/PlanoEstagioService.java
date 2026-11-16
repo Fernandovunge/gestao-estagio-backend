@@ -131,7 +131,12 @@ public class PlanoEstagioService {
         }
         boolean temAtividades = atividades.findByEstagio_IdOrderByPrazoAscOrdemAsc(e.getId()).stream()
                 .anyMatch(a -> a.getEstado() != EstadoAtividade.CANCELADA);
-        if (temAtividades) {
+        // Nunca substitui trabalho da empresa: nem atividades, nem cabeçalho ou fases já escritos (revisão final).
+        boolean temCabecalho = planos.findById(e.getId()).map(p -> p.getObjetivoGeral() != null
+                || p.getDepartamento() != null || p.getRegime() != null || !p.getObjetivosEspecificos().isEmpty()
+                || !p.getCompetencias().isEmpty()).orElse(false)
+                || !fases.findByEstagio_IdOrderByOrdemAsc(e.getId()).isEmpty();
+        if (temAtividades || temCabecalho) {
             return;
         }
         copiar(e, modelo, quem, "Do Plano Base «" + modelo.getNome() + "» da vaga.");
@@ -219,7 +224,7 @@ public class PlanoEstagioService {
                 || !Objects.equals(p.getRegime(), vazioParaNull(r.regime()))
                 || !Objects.equals(p.getObjetivoGeral(), vazioParaNull(r.objetivoGeral()))
                 || !p.getObjetivosEspecificos().equals(lista(r.objetivosEspecificos()).stream().map(String::trim).toList())
-                || !nomes(p.getCompetencias()).equals(nomes(novasCompetencias))
+                || !chaves(nomes(p.getCompetencias())).equals(chaves(nomes(novasCompetencias)))
                 || fasesMudam(atuais, lista(r.fases()));
         if (!mudou) {
             return paraResponse(p);
@@ -477,7 +482,7 @@ public class PlanoEstagioService {
                 || !Objects.equals(a.getFase() == null ? null : a.getFase().getId(), i.faseId())
                 || (i.codigo() != null && !Objects.equals(a.getCodigo(), i.codigo().trim()))
                 || !Objects.equals(a.getObjetivo(), vazioParaNull(i.objetivo()))
-                || !new HashSet<>(nomes(a.getCompetencias())).equals(new HashSet<>(nomesPedidos(i.competencias())))
+                || !chaves(nomes(a.getCompetencias())).equals(chaves(lista(i.competencias())))
                 || !Objects.equals(a.getOrientacoes(), vazioParaNull(i.orientacoes()))
                 || !Objects.equals(a.getDataInicioPrevista(), i.dataInicioPrevista())
                 || !Objects.equals(a.getResponsavel(), vazioParaNull(i.responsavel()))
@@ -504,9 +509,13 @@ public class PlanoEstagioService {
         return lista.stream().map(Competencia::getNome).toList();
     }
 
-    /** Os nomes pedidos como ficam no catálogo (comparação sem maiúsculas nem espaços à volta). */
-    private static List<String> nomesPedidos(List<String> pedidos) {
-        return lista(pedidos).stream().map(String::trim).toList();
+    /**
+     * Competências comparadas como o catálogo as compara (sem ordem, maiúsculas, acentos nem espaços a mais):
+     * "java" e "Java" são a mesma (revisão final I1/I3).
+     */
+    static Set<String> chaves(java.util.Collection<String> nomes) {
+        return nomes.stream().map(com.insutec.gestao_estagios.competencias.NormalizadorCompetencia::chave)
+                .collect(Collectors.toSet());
     }
 
     private static <T> List<T> lista(List<T> l) {

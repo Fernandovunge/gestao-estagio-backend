@@ -457,4 +457,75 @@ class PlanoEstagioIntegracaoTest {
         assertThat(r.get(0).faseId()).isEqualTo(fase);
         assertThat(r.get(0).codigo()).isEqualTo("A01");
     }
+
+    // ---------- Revisão final (2026-11-16) ----------
+
+    @Test
+    void regravarCabecalhoSemMudancasNaoPedeJustificacao() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        List<String> comp = List.of("Java", "Git", "SQL", "Docker");
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(null, null, "Objetivo.", List.of(), comp, List.of(),
+                "Primeira versão."), dados.comoEmpresa());
+        em.flush();
+        em.clear();
+
+        // A mesma lista, por qualquer ordem, não é uma alteração.
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(null, null, "Objetivo.", List.of(), comp, List.of(), null),
+                dados.comoEmpresa());
+        em.flush();
+        em.clear();
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(null, null, "Objetivo.", List.of(),
+                comp.reversed(), List.of(), null), dados.comoEmpresa());
+
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEmpresa()).historico())
+                .filteredOn(h -> h.evento().equals("PLANO_ALTERADO")).hasSize(1);
+    }
+
+    @Test
+    void competenciaEscritaDeOutraFormaNaoEhAlteracao() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+        AtividadeResponse a = plano.listar(dados.estagio, dados.comoEmpresa()).get(0);
+        PlanoRequest.Item comComp = new PlanoRequest.Item(a.id(), "Login", null, a.prazo(), null, null, null,
+                List.of("Gestão de projetos", "Java"), null, null, null, null, null, null);
+        plano.gravar(dados.estagio, new PlanoRequest(List.of(comComp), "Competências da atividade."), dados.comoEmpresa());
+        em.flush();
+        em.clear();
+        AtividadeResponse b = plano.listar(dados.estagio, dados.comoSupervisor()).get(0);
+
+        // O supervisor muda só o prazo, com as competências escritas de outra forma.
+        PlanoRequest.Item outraForma = new PlanoRequest.Item(b.id(), "Login", null, d("2027-02-27"), null, b.codigo(), null,
+                List.of("java", "gestão  de projetos"), null, null, null, null, null, null);
+        List<AtividadeResponse> r = plano.gravar(dados.estagio, new PlanoRequest(List.of(outraForma), "Mais tempo."),
+                dados.comoSupervisor());
+
+        assertThat(r.get(0).prazo()).isEqualTo(d("2027-02-27"));
+        // A empresa regrava sem mudar nada: não pede justificação.
+        em.flush();
+        em.clear();
+        AtividadeResponse c = plano.listar(dados.estagio, dados.comoEmpresa()).get(0);
+        plano.gravar(dados.estagio, new PlanoRequest(List.of(new PlanoRequest.Item(c.id(), "Login", null, c.prazo(), null,
+                c.codigo(), null, List.of("JAVA", "Gestão de Projetos"), null, null, null, null, null, null)), null),
+                dados.comoEmpresa());
+    }
+
+    @Test
+    void cabecalhoEscritoAntesDasDatasNaoEhSubstituidoPeloPlanoBase() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        PlanoModeloResponse m = modeloCompleto(dados);
+        jdbc.update("update vaga set plano_modelo_id = ? where id = (select vaga_id from estagio where id = ?)", m.id(), dados.estagio);
+        jdbc.update("update estagio set data_inicio = null, data_fim = null where id = ?", dados.estagio);
+        em.clear();
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(null, null, "O meu objetivo.", List.of(), List.of(),
+                List.of(new PlanoEstagioRequest.Fase(null, "Minha fase", null)), null), dados.comoEmpresa());
+        em.flush();
+        jdbc.update("update estagio set data_inicio = date '2027-03-01', data_fim = date '2027-03-30' where id = ?", dados.estagio);
+        em.clear();
+
+        plano.aplicarPlanoBaseSePossivel(estagios.findById(dados.estagio).orElseThrow(), null);
+
+        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEmpresa());
+        assertThat(p.objetivoGeral()).isEqualTo("O meu objetivo.");
+        assertThat(p.fases()).extracting(PlanoEstagioResponse.Fase::nome).containsExactly("Minha fase");
+    }
 }

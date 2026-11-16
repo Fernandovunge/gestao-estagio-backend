@@ -58,6 +58,7 @@ public class PlanoModelo {
     @ManyToMany
     @JoinTable(name = "plano_modelo_competencia", joinColumns = @JoinColumn(name = "modelo_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
+    @OrderBy("nome")
     private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
 
     @OneToMany(mappedBy = "modelo", cascade = CascadeType.ALL, orphanRemoval = true)

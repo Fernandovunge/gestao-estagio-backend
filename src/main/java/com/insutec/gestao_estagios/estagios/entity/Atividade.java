@@ -69,6 +69,7 @@ public class Atividade {
     @ManyToMany
     @JoinTable(name = "atividade_competencia", joinColumns = @JoinColumn(name = "atividade_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
+    @OrderBy("nome")
     private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
 
     @Column(length = 2000)

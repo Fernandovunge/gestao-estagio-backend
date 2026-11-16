@@ -54,6 +54,7 @@ public class PlanoEstagio {
     @ManyToMany
     @JoinTable(name = "plano_estagio_competencia", joinColumns = @JoinColumn(name = "estagio_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
+    @OrderBy("nome")
     private Set<Competencia> competencias = new LinkedHashSet<>();
 
     @Column(name = "formalizado_em")
