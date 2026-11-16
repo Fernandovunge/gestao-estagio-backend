@@ -44,7 +44,11 @@ public enum TipoNotificacao {
     RELATORIO_COMENTADO(false),
     NOTA_FECHADA(true),
     EXTERNO_PEDIDO(false),
-    EXTERNO_RESPONDIDO(true);
+    EXTERNO_RESPONDIDO(true),
+
+    // Sistema
+    /** Uma tarefa em segundo plano falhou (para os ADMIN; no máximo um por tipo de falha por hora). */
+    FALHA_SISTEMA(true);
 
     private final boolean email;
 

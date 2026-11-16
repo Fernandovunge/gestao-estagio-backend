@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.notificacao.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
+import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
 import com.insutec.gestao_estagios.notificacao.entity.EstadoEmail;
 import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
 import com.insutec.gestao_estagios.notificacao.repository.NotificacaoRepository;
@@ -29,9 +32,12 @@ public class FilaEmailJob {
     private final NotificacaoRepository repositorio;
     private final EnvioEmail envio;
     private final ModeloEmail modelo;
+    private final FalhasService falhas;
     private final Clock relogio;
 
-    public FilaEmailJob(NotificacaoRepository repositorio, EnvioEmail envio, ModeloEmail modelo, Clock relogio) {
+    public FilaEmailJob(NotificacaoRepository repositorio, EnvioEmail envio, ModeloEmail modelo, FalhasService falhas,
+                        Clock relogio) {
+        this.falhas = falhas;
         this.repositorio = repositorio;
         this.envio = envio;
         this.modelo = modelo;
@@ -67,6 +73,12 @@ public class FilaEmailJob {
         short tentativas = (short) (n.getEmailTentativas() + 1);
         if (tentativas > ESPERAS.size()) {
             repositorio.registarEmail(n.getId(), EstadoEmail.FALHOU, tentativas, null);
+            // O aviso de uma falha que não segue não gera outra falha: seria um ciclo.
+            if (n.getTipo() != TipoNotificacao.FALHA_SISTEMA) {
+                String para = n.getDestinatario() == null ? "?" : n.getDestinatario().getEmail();
+                falhas.registar(TipoFalha.EMAIL, "notificacao:" + n.getId(), "Email para " + para + ": " + n.getTitulo(),
+                        "O email não foi entregue após " + tentativas + " tentativas.");
+            }
         } else {
             repositorio.registarEmail(n.getId(), EstadoEmail.PENDENTE, tentativas,
                     agora.plus(ESPERAS.get(tentativas - 1)));

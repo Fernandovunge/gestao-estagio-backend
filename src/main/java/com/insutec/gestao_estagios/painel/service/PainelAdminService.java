@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.painel.dto.EmailFalhadoResponse;
 import com.insutec.gestao_estagios.painel.dto.PainelAdminResponse;
 import com.insutec.gestao_estagios.painel.dto.PainelAdminResponse.*;
 import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
+import com.insutec.gestao_estagios.falhas.FalhasService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,10 +40,13 @@ public class PainelAdminService {
     private final ProtecaoLogin protecao;
     private final EnvioEmail envio;
     private final EstadoIaService ia;
+    private final FalhasService falhas;
     private final Clock relogio;
 
-    public PainelAdminService(JdbcTemplate jdbc, ProtecaoLogin protecao, EnvioEmail envio, EstadoIaService ia, Clock relogio) {
+    public PainelAdminService(JdbcTemplate jdbc, ProtecaoLogin protecao, EnvioEmail envio, EstadoIaService ia,
+                              FalhasService falhas, Clock relogio) {
         this.jdbc = jdbc;
+        this.falhas = falhas;
         this.protecao = protecao;
         this.envio = envio;
         this.ia = ia;
@@ -53,7 +57,8 @@ public class PainelAdminService {
     public PainelAdminResponse resumo() {
         Instant agora = Instant.now(relogio);
         LocalDate hoje = LocalDate.ofInstant(agora, LUANDA);
-        return new PainelAdminResponse(empresas(hoje), contas(agora, hoje), acessos(agora, hoje), email(agora), ia.estado());
+        return new PainelAdminResponse(empresas(hoje), contas(agora, hoje), acessos(agora, hoje), email(agora), ia.estado(),
+                falhas.contarEmAberto());
     }
 
     private Empresas empresas(LocalDate hoje) {

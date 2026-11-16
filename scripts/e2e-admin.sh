@@ -132,6 +132,18 @@ json POST /auth/redefinir-senha "" '{"token":"inventado","novaSenha":"UmaSenhaNo
 passo "link inventado dá 400" 400 "d['mensagem'] == 'Este link já não é válido. Peça outro a um administrador.'"
 pedido GET /painel/admin/emails-falhados "$ADMIN"; passo "sem emails falhados" 200 "d == []"
 
+# ---------- 5b. falhas em segundo plano ----------
+psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d "$BASE" -c "insert into falha_sistema (tipo, chave, descricao, mensagem, ocorrencias, primeira_em, ultima_em) values ('IA_LOTE', 'lote', 'Cálculo de vetores da IA', 'erro de teste', 3, now(), now())" >/dev/null
+pedido GET /admin/falhas "$ADMIN"; passo "a falha aparece em aberto" 200 "len(d) == 1 and d[0]['tipo'] == 'IA_LOTE' and d[0]['ocorrencias'] == 3 and d[0]['resolvidaEm'] is None"
+FALHA_ID=$(campo "d[0]['id']")
+pedido GET /painel/admin "$ADMIN"; passo "painel conta a falha em aberto" 200 "d['falhasEmAberto'] == 1"
+pedido GET /admin/falhas "$COORD"; passo "a coordenação não vê as falhas" 403
+pedido POST "/admin/falhas/$FALHA_ID/resolver" "$ADMIN"; passo "marcar como resolvida dá 204" 204
+pedido POST "/admin/falhas/$FALHA_ID/resolver" "$ADMIN"; passo "resolver de novo dá 409" 409 "d['mensagem'] == 'Esta falha já foi resolvida.'"
+pedido POST /admin/falhas/999999/resolver "$ADMIN"; passo "falha inexistente dá 404" 404
+pedido GET "/admin/falhas?resolvidas=true" "$ADMIN"; passo "aparece nas resolvidas com quem resolveu" 200 "len(d) == 1 and d[0]['resolvidaPor'] is not None"
+pedido GET /admin/falhas "$ADMIN"; passo "já não está em aberto" 200 "d == []"
+
 # ---------- 6. log limpo ----------
 C=200; printf '{}' > "$R"; grep -qE " ERROR |already committed" "$LOG" && C=500
 passo "log sem erros" 200

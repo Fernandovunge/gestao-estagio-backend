@@ -190,6 +190,18 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
 | **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
+### Alertas de falhas para o ADMIN (2026-11-16)
+
+| Decisão | Alternativas consideradas | Porquê |
+|---|---|---|
+| **Tabela `falha_sistema` com uma linha por falha em aberto** (índice único parcial em tipo + chave; repetições sobem o contador) | Uma linha por ocorrência; só log | Uma falha que se repete a cada 10 s não enche a tabela nem a página; o ADMIN vê quantas vezes |
+| **Registo numa transação própria que nunca lança** | Na transação de quem falhou | A operação que falhou é desfeita, e o registo da falha tem de ficar; um erro ao registar não pode parar a tarefa |
+| **Aviso no máximo um por tipo por hora** (sino + email) | Um por falha; resumo diário | Avisa logo sem inundar a caixa de correio |
+| **Falhas de email só no sino; o aviso de falha cujo email falha não cria outra falha** | Email também | O email que avisa do email partido falharia e geraria um ciclo |
+| **IA em baixo só conta ao fim de 30 min seguidos; resolve-se sozinha** (também na primeira volta depois de um reinício) | Avisar à primeira falha | Uma reinicialização do serviço Python não deve acordar o ADMIN |
+| **Descrição com o id nos estágios, atividades e emails**; com o nome nos vetores | Consultar o nome em todos | Os jobs só têm o id; nos vetores o processador já carrega a entidade |
+| **Resolvidas apagadas ao fim de 90 dias**; a página mostra as dos últimos 30 | Guardar para sempre | Igual à retenção dos avisos lidos |
+
 ### Estatísticas do ano letivo (Fase 7 A, 2026-11-10)
 
 | Decisão | Alternativas consideradas | Porquê |

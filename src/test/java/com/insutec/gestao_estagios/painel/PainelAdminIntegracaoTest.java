@@ -96,6 +96,7 @@ class PainelAdminIntegracaoTest {
 
     @BeforeEach
     void preparar() {
+        jdbc.update("delete from falha_sistema");
         jdbc.update("delete from notificacao"); jdbc.update("delete from registo_acesso"); jdbc.update("delete from tentativa_login");
         jdbc.update("delete from empresa"); jdbc.update("delete from usuario_papel"); jdbc.update("delete from usuario");
 
@@ -127,6 +128,18 @@ class PainelAdminIntegracaoTest {
         aviso(admin, "FALHOU", "2026-11-02T08:00:00Z");
         aviso(admin, "FALHOU", "2026-10-20T08:00:00Z");
         aviso(admin, "PENDENTE", "2026-11-04T09:59:00Z");
+    }
+
+    @Test
+    void falhasEmAbertoContaSoAsAbertas() {
+        jdbc.update("""
+                insert into falha_sistema (tipo, chave, descricao, mensagem, primeira_em, ultima_em, resolvida_em)
+                values ('IA_LOTE', 'lote', 'd', 'm', now(), now(), null),
+                       ('EMAIL', 'notificacao:1', 'd', 'm', now(), now(), null),
+                       ('EMAIL', 'notificacao:2', 'd', 'm', now(), now(), now())
+                """);
+
+        assertThat(servico.resumo().falhasEmAberto()).isEqualTo(2);
     }
 
     @Test
