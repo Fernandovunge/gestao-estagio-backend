@@ -27,6 +27,8 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
 
     boolean existsByDestinatario_IdAndTipoAndReferencia(Long destinatarioId, TipoNotificacao tipo, String referencia);
 
+    boolean existsByTipoAndReferenciaAndCriadaEmAfter(TipoNotificacao tipo, String referencia, Instant desde);
+
     @Modifying
     @Query("update Notificacao n set n.lidaEm = :agora where n.destinatario.id = :destinatarioId and n.lidaEm is null")
     int marcarTodasLidas(@Param("destinatarioId") Long destinatarioId, @Param("agora") Instant agora);
