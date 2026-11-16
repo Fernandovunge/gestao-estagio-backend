@@ -29,8 +29,8 @@ Cada conta tem um **papel**, que define o que pode fazer.
 | `INSTITUICAO` | Coordenação de estágios do INSUTEC | Gerir cursos, orientadores, estudantes, tipos de documento; validar documentos; consultar empresas e candidaturas | Pelo ADMIN |
 | `ORIENTADOR` | Docente que acompanha o estágio pela escola | Consultar o perfil, o CV e os documentos dos estudantes; acompanhar os estágios atribuídos e deixar observações | Pela coordenação ou ADMIN |
 | `ESTUDANTE` | Estudante finalista | Preencher o perfil, competências, idiomas, CV; enviar documentos; ver vagas e recomendações; candidatar-se e responder a ofertas | Pela coordenação ou ADMIN |
-| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas (com competências e cursos-alvo); criar supervisores; analisar candidaturas, marcar entrevistas e fazer ofertas | Regista-se sozinha → ADMIN aprova → ativa a conta por convite |
-| `SUPERVISOR` | Funcionário da empresa que acompanha o estagiário no local | Validar ou devolver os registos diários do estagiário, dar tarefas, marcar feriados e faltas justificadas | Pela própria empresa |
+| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas (com competências e cursos-alvo); criar supervisores; analisar candidaturas, marcar entrevistas e fazer ofertas; definir o plano de atividades de cada estagiário (com modelos reutilizáveis) | Regista-se sozinha → ADMIN aprova → ativa a conta por convite |
+| `SUPERVISOR` | Funcionário da empresa que acompanha o estagiário no local | Validar ou devolver os registos diários do estagiário, validar ou rejeitar as atividades do plano que ele entregou, marcar feriados e faltas justificadas | Pela própria empresa |
 
 > **Porquê dois acompanhantes (supervisor + orientador)?** Foi uma decisão de domínio: o supervisor valida as
 > atividades diárias no local de trabalho; o orientador acompanha pela escola e valida a avaliação. Na Fase 5 o
@@ -86,9 +86,9 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O estágio nasce **sozinho** quando o estudante confirma a oferta; a empresa indica o supervisor, as datas e o horário; a coordenação atribui o orientador.
 - **Começa sozinho** na data de início, quando não falta nada (incluindo os documentos validados), e **termina sozinho** no dia seguinte à data de fim.
 - O estudante faz um **registo diário** (até 3 dias depois); o supervisor valida ou devolve, um a um ou em lote.
-- **Tarefas** com conclusão por silêncio: o estudante conclui e o supervisor só intervém (reabre) se algo estiver errado.
+- **Plano de atividades da empresa** (desde 2026-11-15, no lugar das tarefas do supervisor): a empresa define as atividades e os prazos (com modelos), o estagiário entrega cada uma até ao prazo com descrição e anexos (a entrega fica fechada) e o supervisor valida ou rejeita; prazo falhado = não entregue, e só o supervisor dá novo prazo. Sem plano, o estágio não começa.
 - O orientador deixa **observações**; a coordenação pode **interromper** o estágio ou responder a pedidos de interrupção.
-- **Resumo** com assiduidade, pontualidade, horas e tarefas, que a Fase 5 usa na avaliação.
+- **Resumo** com assiduidade, pontualidade, horas e o cumprimento do plano de atividades, que a Fase 5 usa como prova na avaliação.
 
 ### Presença (Fase 5A)
 - A empresa define o **horário**, a **modalidade** (presencial, híbrido, remoto) e o **local** do estágio; o estágio tem de prever pelo menos **80 horas** (regulamento do INSUTEC).

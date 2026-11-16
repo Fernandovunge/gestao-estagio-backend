@@ -202,6 +202,7 @@ public class FichaService {
                 SugestaoFicha.de(resumo.assiduidade(), propriedades.getEscaloesSugestao()),
                 SugestaoFicha.de(resumo.pontualidadeChegada(), propriedades.getEscaloesSugestao()),
                 prova,
+                resumo.atividades(),
                 ficha == null ? null : ficha.getComentario(),
                 ficha == null ? null : ficha.getResultado(),
                 ficha == null ? null : ficha.getSubmetidaEm(),

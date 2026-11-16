@@ -22,7 +22,6 @@ public record RegistoResponse(
         Instant devolvidoEm,
         Instant validadoEm,
         Instant prazoCorrecao,
-        List<Ref> tarefas,
         // ---- Presença (Fase 5) ----
         Instant entradaEm,
         Instant saidaEm,

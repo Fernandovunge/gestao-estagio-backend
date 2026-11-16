@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.Set;
 
 /** O que o estudante fez num dia (um por data). */
@@ -99,12 +98,6 @@ public class RegistoDiario {
 
     @Column(name = "motivo_falta", length = 1000)
     private String motivoFalta;
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(name = "registo_tarefa",
-            joinColumns = @JoinColumn(name = "registo_id"),
-            inverseJoinColumns = @JoinColumn(name = "tarefa_id"))
-    private Set<Tarefa> tarefas = new HashSet<>();
 
     @Version
     private Long versao;

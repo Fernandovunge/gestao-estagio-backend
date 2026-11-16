@@ -74,7 +74,12 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `ORIENTADOR_ATRIBUIDO` | Orientador | Foi atribuído a um estágio |
 | `SUPERVISOR_ATRIBUIDO` | Supervisor | Passou a supervisionar um estágio |
 | `ESTAGIO_ALTERADO` | Estudante | Horário ou data de fim alterados |
-| `TAREFA_NOVA` | Estudante | Tarefa nova ou reaberta |
+| `PLANO_ALTERADO` | Estudante | A empresa (ou o orientador num externo) aplicou ou alterou o plano de atividades (um aviso por gravação) |
+| `ATIVIDADE_PRAZO` ★ | Estudante | Faltam 2 dias ou menos para o prazo de uma atividade por submeter (uma vez; volta a poder ser enviado depois de um novo prazo) |
+| `ATIVIDADE_SUBMETIDA` | Supervisor (orientador no externo) | O estagiário entregou uma atividade |
+| `ATIVIDADE_DECIDIDA` ★ | Estudante | Atividade validada, ou rejeitada com o comentário |
+| `ATIVIDADE_NAO_ENTREGUE` | Estudante e supervisor (orientador no externo) | O prazo passou sem entrega |
+| `ATIVIDADE_NOVO_PRAZO` ★ | Estudante | O supervisor deu um novo prazo |
 | `REGISTO_DEVOLVIDO` ★ | Estudante | Registo diário devolvido (com o motivo) |
 | `FALTA_MARCADA` | Estudante | Falta marcada |
 | `INTERRUPCAO_PEDIDA` | Coordenação | Pedido de interrupção |
@@ -132,4 +137,4 @@ Os emails dos avisos saem por uma fila na base (de 30 em 30 s, até 20 de cada v
 ## Como testar
 
 1. `bash scripts/e2e-fase6.sh`: percurso completo (33 passos), com o email desligado.
-2. À mão: entrar como estudante e abrir `curl -N … /api/notificacoes/stream` noutro terminal. Como supervisor, criar uma tarefa: o evento `notificacao` aparece logo no primeiro terminal.
+2. À mão: abrir `curl -N … /api/notificacoes/stream` noutro terminal. Abrir o stream como supervisor e, como estudante, entregar uma atividade (`POST /api/atividades/{id}/submeter`): o evento `notificacao` (`ATIVIDADE_SUBMETIDA`) aparece logo no primeiro terminal.

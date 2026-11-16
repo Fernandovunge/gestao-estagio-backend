@@ -12,7 +12,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB    # Fase 5B: relatório final
-      max-request-size: 11MB
+      max-request-size: 31MB  # plano de atividades: até 3 anexos de 10 MB
 
   jpa:
     open-in-view: false

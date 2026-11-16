@@ -16,7 +16,7 @@ public final class Pendencias {
     private Pendencias() {
     }
 
-    public static List<String> de(Estagio e, SituacaoDocumental docs) {
+    public static List<String> de(Estagio e, SituacaoDocumental docs, boolean planoPronto) {
         List<String> falta = new ArrayList<>();
         if (e.isExterno()) {
             // Sem supervisor: o orientador confirma o horário que a empresa definiu.
@@ -29,7 +29,7 @@ public final class Pendencias {
         if (e.getOrientador() == null) {
             falta.add("Falta o orientador.");
         }
-        falta.addAll(preparacaoSemSupervisor(e));
+        falta.addAll(preparacaoSemSupervisor(e, planoPronto));
         if (!docs.documentosValidados()) {
             List<String> nomes = Stream.of(docs.obrigatoriosEmFalta(), docs.pendentes(), docs.rejeitados())
                     .flatMap(List::stream)
@@ -40,18 +40,19 @@ public final class Pendencias {
     }
 
     private static final String FALTA_SUPERVISOR = "Falta o supervisor.";
+    static final String FALTA_PLANO = "Falta o plano de atividades.";
 
-    /** Só o que cabe à empresa preparar: supervisor, datas, horário e local (sem orientador nem documentos). */
-    public static List<String> daPreparacao(Estagio e) {
+    /** Só o que cabe à empresa preparar: supervisor, datas, horário, local e plano (sem orientador nem documentos). */
+    public static List<String> daPreparacao(Estagio e, boolean planoPronto) {
         List<String> falta = new ArrayList<>();
         if (e.getSupervisor() == null) {
             falta.add(FALTA_SUPERVISOR);
         }
-        falta.addAll(preparacaoSemSupervisor(e));
+        falta.addAll(preparacaoSemSupervisor(e, planoPronto));
         return falta;
     }
 
-    private static List<String> preparacaoSemSupervisor(Estagio e) {
+    private static List<String> preparacaoSemSupervisor(Estagio e, boolean planoPronto) {
         List<String> falta = new ArrayList<>();
         if (e.getDataInicio() == null || e.getDataFim() == null) {
             falta.add("Faltam as datas de início e fim.");
@@ -61,6 +62,9 @@ public final class Pendencias {
         }
         if (e.getModalidade() == null || (e.getModalidade() != Modalidade.REMOTO && e.getLocal() == null)) {
             falta.add("Falta o local do estágio.");
+        }
+        if (!planoPronto) {
+            falta.add(FALTA_PLANO);
         }
         return falta;
     }

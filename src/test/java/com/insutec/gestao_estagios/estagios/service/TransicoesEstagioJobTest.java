@@ -17,6 +17,7 @@ class TransicoesEstagioJobTest {
 
     @Mock private EstagioRepository estagioRepository;
     @Mock private TransicoesEstagio transicoes;
+    @Mock private PrazosAtividades prazos;
 
     @Test
     void erroNumNaoTravaOsOutros() {
@@ -25,9 +26,32 @@ class TransicoesEstagioJobTest {
         when(transicoes.iniciarSePronto(1L)).thenThrow(new IllegalStateException("falhou"));
         when(transicoes.concluirSeTerminado(3L)).thenThrow(new IllegalStateException("falhou"));
 
-        new TransicoesEstagioJob(estagioRepository, transicoes).executar();
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar();
 
         verify(transicoes).iniciarSePronto(2L);
         verify(transicoes).concluirSeTerminado(4L);
+    }
+
+    @Test
+    void prazosDasAtividadesCorremDepoisDasTransicoes() {
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_PREPARACAO)).thenReturn(List.of(1L));
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_CURSO)).thenReturn(List.of());
+
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar();
+
+        var ordem = org.mockito.Mockito.inOrder(transicoes, prazos);
+        ordem.verify(transicoes).iniciarSePronto(1L);
+        ordem.verify(prazos).processar();
+    }
+
+    @Test
+    void falhaNosPrazosNaoRebentaOJob() {
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_PREPARACAO)).thenReturn(List.of(1L));
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_CURSO)).thenReturn(List.of());
+        when(prazos.processar()).thenThrow(new IllegalStateException("falhou"));
+
+        org.assertj.core.api.Assertions.assertThatCode(
+                () -> new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar()).doesNotThrowAnyException();
+        verify(transicoes).iniciarSePronto(1L);
     }
 }

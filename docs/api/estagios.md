@@ -6,10 +6,10 @@ O estágio nasce **automaticamente** quando o estudante confirma uma oferta (`PO
 
 | Quem | O que faz |
 |---|---|
-| Empresa | Prepara o estágio |
+| Empresa | Prepara o estágio e define o plano de atividades ([atividades.md](atividades.md)) |
 | Coordenação | Atribui o orientador |
-| Estudante | Regista o dia a dia |
-| Supervisor | Valida os registos e dá tarefas |
+| Estudante | Regista o dia a dia e entrega as atividades do plano |
+| Supervisor | Valida os registos e as atividades entregues |
 | Orientador | Deixa observações |
 
 O estágio começa e termina sozinho.
@@ -31,6 +31,7 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 - `Faltam as datas de início e fim.`
 - `Falta o horário e os dias de trabalho.`
 - `Falta o local do estágio.` (não aparece nos estágios `REMOTO`)
+- `Falta o plano de atividades.` (sem atividades, ou com algum prazo fora das datas; ver [atividades.md](atividades.md))
 - `Documentos por validar: …`
 
 **Atrasado** (`atrasado: true`): ainda em preparação, a data de início já passou e há pendências.
@@ -39,14 +40,14 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 
 | Perfil | Estágios que vê | Pode fazer |
 |---|---|---|
-| ESTUDANTE | O seu | "Cheguei"/"Saí", registos, concluir tarefas, pedir interrupção |
-| EMPRESA | Os da sua empresa | Preparação, horário, trocar supervisor, data de fim, pedir interrupção |
-| SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar, devolver e marcar falta, dias especiais, tarefas, horário |
+| ESTUDANTE | O seu | "Cheguei"/"Saí", registos, entregar atividades, pedir interrupção |
+| EMPRESA | Os da sua empresa | Preparação, plano de atividades, horário, trocar supervisor, data de fim, pedir interrupção |
+| SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar, devolver e marcar falta, dias especiais, validar ou rejeitar atividades, horário |
 | ORIENTADOR | Aqueles em que é o orientador atual | Observações; num **estágio externo**, também o que o supervisor faria, o horário e a data de fim (ver [estagios-externos.md](estagios-externos.md)) |
 | INSTITUICAO | Os dos estudantes da sua instituição | Orientador, interromper, responder a pedidos |
 | ADMIN | Todos | Só leitura |
 
-Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede dá **404**.
+Um estágio (ou registo, atividade, observação…) fora do alcance de quem pede dá **404**.
 
 ## Rotas
 
@@ -78,11 +79,8 @@ Um estágio (ou registo, tarefa, observação…) fora do alcance de quem pede d
 | POST | `/api/registos/validar-lote` | SUPERVISOR, ORIENTADOR (só externos) |
 | GET · POST | `/api/estagios/{id}/dias-especiais` | Todos · SUPERVISOR |
 | DELETE | `/api/dias-especiais/{id}` | SUPERVISOR |
-| POST | `/api/dias-especiais/lote` · `/api/tarefas/lote` | SUPERVISOR, ORIENTADOR (só externos) |
-| GET · POST | `/api/estagios/{id}/tarefas` | Todos (`?estado=`) · SUPERVISOR |
-| GET · PUT | `/api/tarefas/{id}` | Todos · SUPERVISOR |
-| POST | `/api/tarefas/{id}/concluir` | ESTUDANTE, SUPERVISOR |
-| POST | `/api/tarefas/{id}/reabrir` · `/cancelar` | SUPERVISOR |
+| POST | `/api/dias-especiais/lote` | SUPERVISOR, ORIENTADOR (só externos) |
+| GET · PUT | `/api/estagios/{id}/atividades` | Plano de atividades — ver [atividades.md](atividades.md) (as rotas `/api/tarefas/**` saíram em 2026-11-15) |
 | GET · POST | `/api/estagios/{id}/observacoes` | Todos (`?registoId=`) · ORIENTADOR |
 | PUT · DELETE | `/api/observacoes/{id}` | O autor, nas primeiras 24 h |
 
@@ -208,7 +206,7 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 |---|---|---|
 | Estado do dia | `GET /{id}/presenca/hoje` | `{ data, diaDeTrabalho, diaEspecial, registo }`. `registo` é null se ainda não entrou |
 | **Cheguei** | `POST /{id}/presenca/entrada` com `{ "latitude": -8.81, "longitude": 13.23, "precisaoMetros": 10 }` (tudo opcional) | Cria o registo do dia em **`ABERTO`**, com a hora de entrada e o horário em vigor copiado. Responde **201** |
-| **Saí** | `POST /{id}/presenca/saida` com `{ "atividades": "…", "tarefaIds": [7], "latitude": …, "longitude": …, "precisaoMetros": … }` | Fecha o registo: horas = saída − entrada (menos a pausa se passar de 6 h), arredondadas à meia hora **para baixo**, no máximo 12. Fica **`SUBMETIDO`** |
+| **Saí** | `POST /{id}/presenca/saida` com `{ "atividades": "…", "latitude": …, "longitude": …, "precisaoMetros": … }` | Fecha o registo: horas = saída − entrada (menos a pausa se passar de 6 h), arredondadas à meia hora **para baixo**, no máximo 12. Fica **`SUBMETIDO`** |
 | **Saída esquecida** | `PUT /api/registos/{id}/saida` com `{ "horaSaida": "17:00", "atividades": "…" }` | Só para um registo `ABERTO`, dentro do prazo de 3 dias. Fica com o aviso `SAIDA_MANUAL` |
 | **Não marcou nada** | `POST /{id}/registos` (registo tardio, abaixo) | Só para dias passados. Fica com o aviso `SEM_MARCACAO` |
 
@@ -242,7 +240,7 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 - 422 `A hora de saída tem de ser depois da entrada.`
 - 422 `A hora de saída não pode ser no futuro.` (saída esquecida)
 
-**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Cheguei" muda só as atividades e as tarefas; o campo `horas` é ignorado.
+**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Cheguei" muda só as atividades; o campo `horas` é ignorado.
 
 **Limitação:** a localização do telemóvel pode ser falsificada por quem souber. A garantia final é o supervisor, que está no local.
 
@@ -255,19 +253,18 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 Desde a Fase 5A, serve só para **dias passados sem marcação**: para hoje dá 422 `Para hoje use a marcação de entrada e saída.` Fica com o aviso `SEM_MARCACAO`.
 
 ```json
-{ "data": "2026-11-10", "atividades": "Implementei o ecrã de login.", "horas": 7.5, "tarefaIds": [7] }
+{ "data": "2026-11-10", "atividades": "Implementei o ecrã de login.", "horas": 7.5 }
 ```
 
 - `atividades`: de 10 a 2000 caracteres.
 - `horas`: de 0,5 a 12, em meias horas.
-- `tarefaIds`: opcional; só tarefas `ABERTA` deste estágio.
+- O registo diário já não liga tarefas: um `tarefaIds` antigo no pedido é ignorado.
 - Responde **201** com o registo:
 
 ```json
 { "id": 21, "data": "2026-11-10", "atividades": "…", "horas": 7.5, "estado": "SUBMETIDO",
   "noPrazo": true, "diaDeTrabalho": true, "comentarioDevolucao": null,
-  "submetidoEm": "…", "devolvidoEm": null, "validadoEm": null, "prazoCorrecao": null,
-  "tarefas": [ { "id": 7, "nome": "Ecrã de login" } ] }
+  "submetidoEm": "…", "devolvidoEm": null, "validadoEm": null, "prazoCorrecao": null }
 ```
 
 | Código | Mensagem | Quando |
@@ -279,7 +276,6 @@ Desde a Fase 5A, serve só para **dias passados sem marcação**: para hoje dá 
 | 422 | `Este dia está marcado como dia especial.` | Feriado ou falta justificada |
 | 409 | `Já existe um registo para este dia.` | Um registo por data |
 | 422 | `As horas devem ser em meias horas.` | Ex.: 7,3 |
-| 422 | `Só pode ligar tarefas abertas deste estágio.` | |
 
 Um dia fora dos dias de trabalho (por exemplo, um sábado) é aceite e conta como horas extra (`diaDeTrabalho: false`).
 
@@ -318,7 +314,7 @@ Os registos **submetidos** de todos os estagiários: para o supervisor, dos est�
 [ { "registoId": 51, "estagioId": 3, "estudante": { "id": 10, "nome": "Ana Silva" }, "numeroEstudante": "INF2026A01",
     "data": "2027-02-01", "entradaEm": "2027-02-01T07:02:00Z", "saidaEm": "2027-02-01T16:05:00Z", "pausaMinutos": 60,
     "horas": 8.0, "avisos": ["ATRASO"], "atividades": "Testes do módulo de autenticação.",
-    "tarefas": ["Ecrã de login"], "submetidoEm": "2027-02-01T17:10:00Z" } ]
+    "submetidoEm": "2027-02-01T17:10:00Z" } ]
 ```
 
 ### `POST /api/registos/validar-lote`
@@ -330,16 +326,17 @@ Os registos **submetidos** de todos os estagiários: para o supervisor, dos est�
 | 400 | `Indique os registos a validar.` · `No máximo 100 registos de cada vez.` |
 | 422 | `Alguns registos não podem ser validados: 52, 60.` |
 
-## Ações para vários estágios — `POST /api/tarefas/lote` e `POST /api/dias-especiais/lote`
+As **atividades** submetidas têm a sua própria fila, `GET /api/atividades/por-validar` (ver [atividades.md](atividades.md)).
 
-A mesma tarefa, ou o mesmo dia especial, em vários estágios de uma vez (de 1 a 50). O supervisor usa os seus estágios; o orientador, só os externos. Cada estágio segue as mesmas regras da criação individual.
+## Ações para vários estágios — `POST /api/dias-especiais/lote`
+
+O mesmo dia especial em vários estágios de uma vez (de 1 a 50). As tarefas em lote saíram com o plano de atividades. O supervisor usa os seus estágios; o orientador, só os externos. Cada estágio segue as mesmas regras da criação individual.
 
 ```json
-{ "estagioIds": [3, 4, 7], "titulo": "Relatório semanal", "descricao": "Resumo da semana.", "dataPrevista": "2027-02-12" }
 { "estagioIds": [3, 4, 7], "data": "2027-02-15", "tipo": "FERIADO_DISPENSA", "nota": "Feriado municipal" }
 ```
 
-- **201:** a lista do que foi criado (uma tarefa ou um dia em cada estágio).
+- **201:** a lista do que foi criado (um dia em cada estágio).
 - **Tudo ou nada:** tenta todos; se algum falhar, nada é criado e o 422 traz uma linha por estudante, `"<nome>: <motivo>"` (por exemplo `Bruno Costa: A data está fora do período do estágio.`). Um estágio fora do alcance aparece como `Estágio <id>: Estágio não encontrado.`, sem revelar de quem é.
 - **400:** `Escolha pelo menos um estagiário.` · `No máximo 50 estágios de cada vez.` e as validações dos campos.
 
@@ -360,27 +357,9 @@ A mesma tarefa, ou o mesmo dia especial, em vários estágios de uma vez (de 1 a
 
 ---
 
-## Tarefas — conclusão por silêncio
+## Plano de atividades (substitui as tarefas)
 
-O supervisor cria a tarefa com `{ "titulo": "…3 a 150…", "descricao": "…", "dataPrevista": "2026-11-13" }`. A data prevista não pode ser anterior a hoje.
-
-| Ação | Quem | Efeito |
-|---|---|---|
-| `concluir` | Estudante | Passa logo a `CONCLUIDA`. `noPrazo` = concluída até ao fim do dia previsto (hora de Luanda). O supervisor pode **reabrir durante 3 dias** (`podeReabrirAte`) |
-| `concluir` | Supervisor | `CONCLUIDA` definitiva (`podeReabrirAte: null`) |
-| `reabrir` | Supervisor | `{ "motivo": "…" }`. Volta a `ABERTA`, `reaberturas + 1`; possível mesmo com o estágio terminado — nesse caso a tarefa reaberta ainda pode ser concluída ou cancelada |
-| `cancelar` | Supervisor | `{ "motivo": "…" }`. Só tarefas abertas |
-
-Assim o supervisor **não precisa de aprovar todas as tarefas**: só intervém quando há algo errado.
-
-`GET /api/tarefas/{id}` mostra a tarefa, os registos ligados e o histórico (`CRIADA`, `CONCLUIDA`, `REABERTA`, `CANCELADA`).
-
-**Erros:**
-- 422 `A tarefa não está aberta.`
-- 422 `Só é possível alterar tarefas abertas.`
-- 422 `Só é possível reabrir tarefas concluídas pelo estudante há menos de 3 dias.`
-- 422 `A data prevista não pode ser anterior a hoje.`
-- 422 `O estágio já terminou.`
+Desde 2026-11-15 o supervisor já não cria tarefas: a empresa define o plano, o estudante entrega cada atividade até ao prazo (a entrega fica fechada) e o supervisor valida ou rejeita. Tudo em [atividades.md](atividades.md).
 
 ---
 
@@ -421,9 +400,9 @@ ORIENTADOR, SUPERVISOR e EMPRESA (os outros recebem 403). Os estágios em que é
 | `supervisor` | O supervisor atual (`id`, `nome`); `null` sem supervisor |
 | `pendencias` | Só em preparação: o que falta à empresa preparar ("Falta o supervisor.", "Faltam as datas de início e fim.", "Falta o horário e os dias de trabalho.", "Falta o local do estágio."); vazia nos outros estados |
 | `interrupcaoPedidaEm` | Quando foi feito o pedido de interrupção ainda aberto; `null` sem pedido |
-| `emRisco`, `motivoRisco` | Só em curso: `HORAS` se as horas validadas ficam abaixo de 80% das esperadas; senão `ASSIDUIDADE` se a assiduidade fica abaixo de 85% |
+| `emRisco`, `motivoRisco` | Só em curso: `HORAS` se as horas validadas ficam abaixo de 80% das esperadas; senão `ASSIDUIDADE` se a assiduidade fica abaixo de 85%; senão `ATIVIDADES` se há 2 ou mais atividades do plano não entregues ou rejeitadas |
 
-Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o estudante, a empresa e o supervisor, registos, pedidos de interrupção abertos, dias especiais, tarefas, avaliações, relatórios, fichas).
+Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o estudante, a empresa e o supervisor, registos, pedidos de interrupção abertos, dias especiais, atividades do plano, avaliações, relatórios, fichas).
 
 ## Resumo — `GET /api/estagios/{id}/resumo`
 
@@ -435,7 +414,7 @@ Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o
   "assiduidade": 92.3, "pontualidade": 100.0,
   "horasValidadas": 88.0, "horasSubmetidas": 96.0, "horasPrevistas": 85.7, "horasExtra": 4.0,
   "registos": { "submetidos": 1, "validados": 11, "devolvidos": 0, "devolvidosNaoCorrigidos": 0 },
-  "tarefas": { "atribuidas": 5, "concluidas": 3, "concluidasNoPrazo": 2, "canceladas": 0, "abertasAtrasadas": 1, "reaberturas": 1 },
+  "atividades": { "total": 8, "validadas": 3, "rejeitadas": 1, "naoEntregues": 1, "porSubmeter": 2, "submetidas": 1, "percentagemCumprida": 60.0 },
   "observacoes": 4
 }
 ```
@@ -452,6 +431,7 @@ Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o
 | `pontualidadeChegada` (5A) | Registos com "Cheguei" sem `ATRASO` ÷ registos com "Cheguei", em %; `null` sem entradas |
 | `avisos` (5A) | Número de registos com cada aviso (todos os tipos, 0 quando não há) |
 | `registos.faltas`, `registos.abertos` (5A) | Registos `FALTA` e `ABERTO`. Nenhum dos dois conta como presença |
+| `atividades` (2026-11-15) | Plano de atividades: `total` sem as canceladas; `percentagemCumprida` = validadas ÷ (atividades com prazo passado ou já decididas), `null` sem base |
 
 ## Como testar (resumo)
 
@@ -459,7 +439,7 @@ Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o
 2. **Preparação:** a empresa prepara, a coordenação atribui o orientador e valida os documentos.
 3. **Início:** até 1 h depois (ou 5 s no e2e) o estágio fica `EM_CURSO`.
 4. **Dia a dia:** registar o dia → o supervisor devolve → o estudante corrige → o supervisor valida.
-5. **Tarefas:** o supervisor cria uma tarefa → o estudante conclui → o supervisor reabre.
+5. **Plano:** a empresa grava o plano antes do início → o estudante entrega → o supervisor valida (percurso completo em `scripts/e2e-plano.sh`).
 6. **Resumo:** `GET /resumo`.
 
 O percurso completo está em `scripts/e2e-fase4.sh`.

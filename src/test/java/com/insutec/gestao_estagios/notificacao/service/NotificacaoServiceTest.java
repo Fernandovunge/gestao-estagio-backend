@@ -68,7 +68,7 @@ class NotificacaoServiceTest {
         conta(10, true);
         conta(20, true);
 
-        servico.notificar(List.of(aviso(10, TipoNotificacao.TAREFA_NOVA), aviso(20, TipoNotificacao.TAREFA_NOVA)), 20L);
+        servico.notificar(List.of(aviso(10, TipoNotificacao.CANDIDATURA_NOVA), aviso(20, TipoNotificacao.CANDIDATURA_NOVA)), 20L);
 
         assertThat(gravadas()).extracting(n -> n.getDestinatario().getId()).containsExactly(10L);
     }
@@ -102,7 +102,7 @@ class NotificacaoServiceTest {
     void avisoNormalSemEmail() {
         conta(10, true);
 
-        servico.notificar(List.of(aviso(10, TipoNotificacao.TAREFA_NOVA)), null);
+        servico.notificar(List.of(aviso(10, TipoNotificacao.CANDIDATURA_NOVA)), null);
 
         assertThat(gravadas().getFirst().getEmailEstado()).isEqualTo(EstadoEmail.NAO_APLICAVEL);
     }
@@ -120,7 +120,7 @@ class NotificacaoServiceTest {
     void repetidosNaMesmaChamadaContamUmaVez() {
         conta(10, true);
 
-        servico.notificar(List.of(aviso(10, TipoNotificacao.TAREFA_NOVA), aviso(10, TipoNotificacao.TAREFA_NOVA)), null);
+        servico.notificar(List.of(aviso(10, TipoNotificacao.CANDIDATURA_NOVA), aviso(10, TipoNotificacao.CANDIDATURA_NOVA)), null);
 
         assertThat(gravadas()).hasSize(1);
     }
@@ -129,8 +129,8 @@ class NotificacaoServiceTest {
     void destinatarioInexistenteOuNuloIgnorado() {
         when(usuarioRepository.findById(99L)).thenReturn(Optional.empty());
 
-        servico.notificar(List.of(aviso(99, TipoNotificacao.TAREFA_NOVA),
-                Aviso.de(null, TipoNotificacao.TAREFA_NOVA, "T", "M", null, null)), null);
+        servico.notificar(List.of(aviso(99, TipoNotificacao.CANDIDATURA_NOVA),
+                Aviso.de(null, TipoNotificacao.CANDIDATURA_NOVA, "T", "M", null, null)), null);
 
         assertThat(gravadas()).isEmpty();
     }
@@ -139,7 +139,7 @@ class NotificacaoServiceTest {
     void semTransacaoEntregaLogoNoCanal() {
         conta(10, true);
 
-        servico.notificar(List.of(aviso(10, TipoNotificacao.TAREFA_NOVA)), null);
+        servico.notificar(List.of(aviso(10, TipoNotificacao.CANDIDATURA_NOVA)), null);
 
         verify(canal).enviar(eq(10L), any());
     }

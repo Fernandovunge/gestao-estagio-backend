@@ -59,11 +59,14 @@ Uma entrega depois do prazo é aceite, mas fica marcada (`foraDoPrazo` / `noPraz
   "sugestaoAssiduidade": 5, "sugestaoPontualidade": 3,
   "prova": { "diasPrevistos": 40, "diasPresentes": 38, "faltas": 2, "faltasJustificadas": 1, "atrasos": 3,
              "avisos": { "ATRASO": 3, "FORA_DO_LOCAL": 0, "…": 0 }, "horasValidadas": 320.0 },
+  "atividades": { "total": 8, "validadas": 6, "rejeitadas": 1, "naoEntregues": 1, "porSubmeter": 0, "submetidas": 0,
+                  "percentagemCumprida": 75.0 },
   "comentario": "Bom estagiário.", "resultado": 4.1, "submetidaEm": "…", "foraDoPrazo": false, "prazo": "2027-02-05"
 }
 ```
 
 - **Cabeçalho:** tal como o modelo oficial. O `horasTotal` é a soma das horas validadas.
+- **Plano de atividades** (`atividades`, desde 2026-11-15): os mesmos números do resumo, como **prova** para o "desempenho" (e para o critério e) do orientador). Não entram na nota. Ver [atividades.md](atividades.md).
 - **Escala:** 5 excelente, 4 muito bom, 3 bom, 2 regular, 1 insuficiente.
 - **Sugestões** (a partir da presença da Fase 5A):
   - assiduidade e pontualidade de chegada, em %;

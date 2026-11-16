@@ -1,0 +1,70 @@
+package com.insutec.gestao_estagios.estagios.entity;
+
+import com.insutec.gestao_estagios.identity.entity.Usuario;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Atividade do plano de um estágio, definida pela empresa (ou pelo orientador num externo). */
+@Getter
+@Setter
+@NoArgsConstructor
+@Entity
+@Table(name = "atividade")
+public class Atividade {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "estagio_id", nullable = false)
+    private Estagio estagio;
+
+    @Column(nullable = false)
+    private int ordem;
+
+    @Column(nullable = false, length = 150)
+    private String titulo;
+
+    @Column(length = 2000)
+    private String descricao;
+
+    @Column(nullable = false)
+    private LocalDate prazo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EstadoAtividade estado;
+
+    @Column(name = "lembrete_enviado", nullable = false)
+    private boolean lembreteEnviado;
+
+    @Column(name = "motivo_cancelamento", length = 1000)
+    private String motivoCancelamento;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "criada_por_id")
+    private Usuario criadaPor;
+
+    @Column(name = "criada_em", nullable = false)
+    private Instant criadaEm;
+
+    @OneToMany(mappedBy = "atividade", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("numero")
+    private List<SubmissaoAtividade> submissoes = new ArrayList<>();
+
+    @Version
+    private Long versao;
+
+    /** A entrega mais recente, ou null se nunca foi submetida. */
+    public SubmissaoAtividade ultimaSubmissao() {
+        return submissoes.isEmpty() ? null : submissoes.get(submissoes.size() - 1);
+    }
+}

@@ -20,6 +20,5 @@ public record PorValidarResponse(
         BigDecimal horas,
         List<Aviso> avisos,
         String atividades,
-        List<String> tarefas,
         Instant submetidoEm) {
 }

@@ -48,7 +48,7 @@ class CanalTempoRealTest {
     };
 
     private static NotificacaoResponse resposta() {
-        return new NotificacaoResponse(1L, TipoNotificacao.TAREFA_NOVA, "Nova tarefa", "«Relatório»", null, false,
+        return new NotificacaoResponse(1L, TipoNotificacao.CANDIDATURA_NOVA, "Nova tarefa", "«Relatório»", null, false,
                 Instant.parse("2026-11-04T10:00:00Z"));
     }
 
@@ -78,7 +78,7 @@ class CanalTempoRealTest {
 
         canal.enviar(1L, resposta());
 
-        assertThat(criados.get(0).eventos).anyMatch(t -> t.contains("event:notificacao") && t.contains("TAREFA_NOVA"));
+        assertThat(criados.get(0).eventos).anyMatch(t -> t.contains("event:notificacao") && t.contains("CANDIDATURA_NOVA"));
         assertThat(criados.get(1).eventos).anyMatch(t -> t.contains("event:notificacao"));
         assertThat(criados.get(2).eventos).noneMatch(t -> t.contains("event:notificacao"));
     }

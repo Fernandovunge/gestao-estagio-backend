@@ -20,12 +20,12 @@ import com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
-import com.insutec.gestao_estagios.estagios.entity.Tarefa;
+import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.estagios.repository.AtividadeRepository;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import org.springframework.security.core.Authentication;
@@ -54,11 +54,13 @@ public class AcompanhamentoService {
     /** Em risco: horas validadas abaixo desta fração do esperado, ou assiduidade abaixo do limite. */
     static final BigDecimal FRACAO_HORAS = new BigDecimal("0.8");
     static final double ASSIDUIDADE_MINIMA = 85.0;
+    /** Atividades não entregues + rejeitadas a partir das quais o estágio fica em risco. */
+    static final int ATIVIDADES_EM_FALTA = 2;
 
     private final EstagioRepository estagios;
     private final RegistoDiarioRepository registos;
     private final DiaEspecialRepository dias;
-    private final TarefaRepository tarefas;
+    private final AtividadeRepository atividades;
     private final AvaliacaoRepository avaliacoes;
     private final RelatorioEstagioRepository relatorios;
     private final FichaEmpresaRepository fichas;
@@ -70,7 +72,7 @@ public class AcompanhamentoService {
     private final Clock relogio;
 
     public AcompanhamentoService(EstagioRepository estagios, RegistoDiarioRepository registos, DiaEspecialRepository dias,
-                                 TarefaRepository tarefas, AvaliacaoRepository avaliacoes,
+                                 AtividadeRepository atividades, AvaliacaoRepository avaliacoes,
                                  RelatorioEstagioRepository relatorios, FichaEmpresaRepository fichas,
                                  PedidoInterrupcaoRepository pedidos, UsuarioAtual usuarioAtual,
                                  EmpresaAtual empresaAtual, EstagiosProperties propriedades,
@@ -78,7 +80,7 @@ public class AcompanhamentoService {
         this.estagios = estagios;
         this.registos = registos;
         this.dias = dias;
-        this.tarefas = tarefas;
+        this.atividades = atividades;
         this.avaliacoes = avaliacoes;
         this.relatorios = relatorios;
         this.fichas = fichas;
@@ -112,7 +114,7 @@ public class AcompanhamentoService {
         List<Long> ids = lista.stream().map(Estagio::getId).toList();
         Map<Long, List<RegistoDiario>> registosPor = agrupar(registos.findByEstagio_IdIn(ids), r -> r.getEstagio().getId());
         Map<Long, List<DiaEspecial>> diasPor = agrupar(dias.findByEstagio_IdIn(ids), d -> d.getEstagio().getId());
-        Map<Long, List<Tarefa>> tarefasPor = agrupar(tarefas.findByEstagio_IdIn(ids), t -> t.getEstagio().getId());
+        Map<Long, List<Atividade>> atividadesPor = agrupar(atividades.findByEstagio_IdIn(ids), t -> t.getEstagio().getId());
         Map<Long, Avaliacao> avaliacaoPor = avaliacoes.findByEstagio_IdIn(ids).stream()
                 .collect(Collectors.toMap(a -> a.getEstagio().getId(), a -> a, (a, b) -> a));
         Set<Long> avaliacoesComRelatorio = avaliacaoPor.isEmpty() ? Set.of()
@@ -130,7 +132,7 @@ public class AcompanhamentoService {
                 .filter(e -> todos || (empresa ? emPreparacaoOuCurso(e) : visivelPorOmissao(e, avaliacaoPor.get(e.getId()),
                         supervisor ? fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor) : null)))
                 .map(e -> item(e, registosPor.getOrDefault(e.getId(), List.of()), diasPor.getOrDefault(e.getId(), List.of()),
-                        tarefasPor.getOrDefault(e.getId(), List.of()), avaliacaoPor.get(e.getId()), avaliacoesComRelatorio,
+                        atividadesPor.getOrDefault(e.getId(), List.of()), avaliacaoPor.get(e.getId()), avaliacoesComRelatorio,
                         fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor), supervisor || empresa,
                         interrupcaoPor.get(e.getId()), hoje, agora))
                 .toList();
@@ -155,13 +157,13 @@ public class AcompanhamentoService {
         return !(e.getEstado() == EstadoEstagio.CONCLUIDO && a != null && a.getEstado() == EstadoAvaliacao.FECHADA);
     }
 
-    private AcompanhamentoResponse item(Estagio e, List<RegistoDiario> regs, List<DiaEspecial> especiais, List<Tarefa> tars,
+    private AcompanhamentoResponse item(Estagio e, List<RegistoDiario> regs, List<DiaEspecial> especiais, List<Atividade> ativs,
                                         Avaliacao a, Set<Long> comRelatorio, Boolean fichaSubmetida,
                                         boolean daEmpresa, Instant interrupcaoPedidaEm, LocalDate hoje, Instant agora) {
         BigDecimal semanais = e.getHorasSemanais() == null ? BigDecimal.ZERO : e.getHorasSemanais();
         ResumoResponse resumo = e.getDataFim() == null ? null : ResumoEstagio.calcular(new ResumoEstagio.Dados(
                 e.getInicioEfetivo(), e.getDataFim(), e.getInterrompidoEm(), e.getDiasTrabalho(), semanais,
-                regs, especiais, tars, 0), hoje, agora, propriedades);
+                regs, especiais, ativs, 0), hoje, agora, propriedades);
         BigDecimal validadas = resumo == null ? BigDecimal.ZERO : resumo.horasValidadas();
         BigDecimal esperadas = resumo == null ? BigDecimal.ZERO : resumo.horasPrevistas();
         Double assiduidade = resumo == null ? null : resumo.assiduidade();
@@ -172,6 +174,9 @@ public class AcompanhamentoService {
                 motivo = "HORAS";
             } else if (assiduidade != null && assiduidade < ASSIDUIDADE_MINIMA) {
                 motivo = "ASSIDUIDADE";
+            } else if (resumo != null
+                    && resumo.atividades().naoEntregues() + resumo.atividades().rejeitadas() >= ATIVIDADES_EM_FALTA) {
+                motivo = "ATIVIDADES";
             }
         }
         int porValidar = daEmpresa || e.isExterno()
@@ -201,7 +206,7 @@ public class AcompanhamentoService {
                 e.getDataFim() == null ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
                 e.getSupervisor() == null ? null : new Ref(e.getSupervisor().getId(),
                         e.getSupervisor().getUsuario() == null ? null : e.getSupervisor().getUsuario().getNomeCompleto()),
-                e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e) : List.of(),
+                e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, hoje, ativs)) : List.of(),
                 interrupcaoPedidaEm);
     }
 

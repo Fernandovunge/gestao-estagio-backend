@@ -16,7 +16,7 @@ import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
+import com.insutec.gestao_estagios.estagios.repository.AtividadeRepository;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,7 @@ class AcompanhamentoServiceTest {
     @Mock private EstagioRepository estagios;
     @Mock private RegistoDiarioRepository registos;
     @Mock private DiaEspecialRepository dias;
-    @Mock private TarefaRepository tarefas;
+    @Mock private AtividadeRepository atividades;
     @Mock private AvaliacaoRepository avaliacoes;
     @Mock private RelatorioEstagioRepository relatorios;
     @Mock private UsuarioAtual usuarioAtual;
@@ -69,7 +69,7 @@ class AcompanhamentoServiceTest {
 
     @BeforeEach
     void preparar() {
-        servico = new AcompanhamentoService(estagios, registos, dias, tarefas, avaliacoes, relatorios, fichas, pedidos, usuarioAtual,
+        servico = new AcompanhamentoService(estagios, registos, dias, atividades, avaliacoes, relatorios, fichas, pedidos, usuarioAtual,
                 empresaAtual, new EstagiosProperties(), propsAvaliacao, relogio("2027-02-03T10:00:00Z"));
         lenient().when(pedidos.findByEstagio_IdInAndEstado(anyCollection(), any())).thenReturn(List.of());
         lenient().when(usuarioAtual.id(orientador)).thenReturn(30L);
@@ -77,7 +77,7 @@ class AcompanhamentoServiceTest {
         lenient().when(fichas.findByAvaliacao_IdIn(anyCollection())).thenReturn(List.of());
         lenient().when(registos.findByEstagio_IdIn(anyCollection())).thenReturn(lista);
         lenient().when(dias.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
-        lenient().when(tarefas.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
+        lenient().when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
         lenient().when(avaliacoes.findByEstagio_IdIn(anyCollection())).thenReturn(List.of());
         lenient().when(relatorios.findByAvaliacao_IdInAndTipo(anyCollection(), any())).thenReturn(List.of());
     }
@@ -165,6 +165,42 @@ class AcompanhamentoServiceTest {
     }
 
     @Test
+    void emRiscoPorAtividadesNaoEntreguesOuRejeitadas() {
+        Estagio e = estagioEmCurso(5, INICIO, LocalDate.of(2027, 4, 30));
+        comEstagios(e);
+        validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
+        when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.REJEITADA),
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.VALIDADA)));
+
+        AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
+
+        assertThat(a.emRisco()).isTrue();
+        assertThat(a.motivoRisco()).isEqualTo("ATIVIDADES");
+    }
+
+    @Test
+    void umaSoAtividadeEmFaltaNaoEhRisco() {
+        Estagio e = estagioEmCurso(6, INICIO, LocalDate.of(2027, 4, 30));
+        comEstagios(e);
+        validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
+        when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
+                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE)));
+
+        assertThat(servico.listar(false, orientador).get(0).emRisco()).isFalse();
+    }
+
+    private static com.insutec.gestao_estagios.estagios.entity.Atividade atividade(
+            Estagio e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade estado) {
+        var a = new com.insutec.gestao_estagios.estagios.entity.Atividade();
+        a.setEstagio(e);
+        a.setEstado(estado);
+        a.setPrazo(LocalDate.of(2027, 1, 15));
+        return a;
+    }
+
+    @Test
     void emPreparacaoNuncaEmRisco() {
         Estagio e = estagioPronto(5, LocalDate.of(2027, 3, 1), LocalDate.of(2027, 5, 28));
         comEstagios(e);
@@ -230,7 +266,7 @@ class AcompanhamentoServiceTest {
         servico.listar(false, orientador);
         verify(registos, times(1)).findByEstagio_IdIn(anyCollection());
         verify(dias, times(1)).findByEstagio_IdIn(anyCollection());
-        verify(tarefas, times(1)).findByEstagio_IdIn(anyCollection());
+        verify(atividades, times(1)).findByEstagio_IdIn(anyCollection());
     }
 
     @Test

@@ -138,9 +138,13 @@ dados (sobrevive a reinícios).
 
 ### Estágio (Fase 4)
 
-Em `app.estagios`: `prazo-registo-dias` (3), `prazo-correcao-dias` (3), `prazo-reabrir-tarefa-dias` (3),
+Em `app.estagios`: `prazo-registo-dias` (3), `prazo-correcao-dias` (3),
 `prazo-editar-observacao-horas` (24), `duracao-maxima-meses` (12) e `transicoes-cron` (`0 5 * * * *`, de hora a
-hora, hora de Luanda: início e conclusão automáticos).
+hora, hora de Luanda: início e conclusão automáticos e, desde 2026-11-15, os prazos do plano de atividades — "não
+entregue" e o lembrete de 2 dias).
+
+Uploads: `spring.servlet.multipart.max-file-size` 10MB por ficheiro e `max-request-size` 31MB por pedido (a entrega
+de uma atividade leva até 3 anexos de 10 MB).
 
 **Fase 5A:** `app.estagios.tolerancia-minutos` (15) para os avisos de atraso e de saída antecipada, e
 `app.avaliacao.horas-minimas` (80, regulamento do INSUTEC), verificado na preparação.

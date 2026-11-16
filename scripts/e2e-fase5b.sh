@@ -78,7 +78,7 @@ DIA() { TZ=Africa/Luanda date -d "$1 days" +%F; }   # DIA -3 · DIA +60
 T=$(DIA 0)
 AMANHA_ISO=$(date -d "+1 day" +%Y-%m-%dT10:00:00%:z)
 TODOS_DIAS='["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"]'
-registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8${4:+,\"tarefaIds\":[$4]}}"; }
+registo() { json POST "/estagios/$1/registos" "$2" "{\"data\":\"$3\",\"atividades\":\"Trabalhei no módulo de login.\",\"horas\":8}"; }
 
 # ---------- contas ----------
 login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"
@@ -144,6 +144,7 @@ preparar() {  # preparar TOKEN_ESTUDANTE -> imprime id do estágio
   pedido GET /estagios/meu "$1"; local id; id=$(campo "d['id']")
   json PUT "/estagios/$id/preparacao" "$EX" "{\"supervisorId\":$S_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +60)\",\"diasTrabalho\":$TODOS_DIAS,$HORARIO}" >/dev/null
   json PATCH "/estagios/$id/orientador" "$COORD" "{\"orientadorId\":$O_ID}" >/dev/null
+  json PUT "/estagios/$id/atividades" "$EX" "{\"atividades\":[{\"titulo\":\"Ecrã de login\",\"prazo\":\"$(DIA +5)\"}]}" >/dev/null
   echo "$id"
 }
 pedido POST "/candidaturas/$CA/confirmar" "$EA"; pedido POST "/candidaturas/$CB/confirmar" "$EB"

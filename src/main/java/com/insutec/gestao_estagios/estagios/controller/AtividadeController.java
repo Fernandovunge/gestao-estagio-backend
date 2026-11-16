@@ -1,0 +1,106 @@
+package com.insutec.gestao_estagios.estagios.controller;
+
+import com.insutec.gestao_estagios.estagios.dto.AplicarModeloRequest;
+import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
+import com.insutec.gestao_estagios.estagios.dto.AtividadePorValidarResponse;
+import com.insutec.gestao_estagios.estagios.dto.DecisaoAtividadeRequest;
+import com.insutec.gestao_estagios.estagios.dto.NovoPrazoRequest;
+import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
+import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
+import com.insutec.gestao_estagios.estagios.service.DecisaoAtividadeService;
+import com.insutec.gestao_estagios.estagios.service.PlanoEstagioService;
+import com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService;
+import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+/** Plano de atividades do estágio, entregas e decisões (spec 2026-11-15). */
+@RestController
+@RequestMapping("/api")
+public class AtividadeController {
+
+    private final PlanoEstagioService plano;
+    private final SubmissaoAtividadeService submissoes;
+    private final DecisaoAtividadeService decisoes;
+
+    public AtividadeController(PlanoEstagioService plano, SubmissaoAtividadeService submissoes,
+                               DecisaoAtividadeService decisoes) {
+        this.plano = plano;
+        this.submissoes = submissoes;
+        this.decisoes = decisoes;
+    }
+
+    @GetMapping("/estagios/{id}/atividades")
+    public List<AtividadeResponse> listar(@PathVariable Long id, Authentication autor) {
+        return plano.listar(id, autor);
+    }
+
+    @PutMapping("/estagios/{id}/atividades")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'ORIENTADOR')")
+    public List<AtividadeResponse> gravar(@PathVariable Long id, @Valid @RequestBody PlanoRequest pedido,
+                                          Authentication autor) {
+        return plano.gravar(id, pedido, autor);
+    }
+
+    @PostMapping("/estagios/{id}/atividades/aplicar-modelo")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public List<AtividadeResponse> aplicarModelo(@PathVariable Long id, @Valid @RequestBody AplicarModeloRequest pedido,
+                                                 Authentication autor) {
+        return plano.aplicarModelo(id, pedido.modeloId(), autor);
+    }
+
+    @GetMapping("/atividades/{id}")
+    public AtividadeDetalheResponse obter(@PathVariable Long id, Authentication autor) {
+        return submissoes.obter(id, autor);
+    }
+
+    /** Uma entrega nunca é alterada: não há PUT para atividades. */
+    @PostMapping(value = "/atividades/{id}/submeter", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public AtividadeDetalheResponse submeter(@PathVariable Long id, @RequestParam("descricao") String descricao,
+                                             @RequestParam(value = "anexos", required = false) List<MultipartFile> anexos,
+                                             Authentication autor) {
+        return submissoes.submeter(id, descricao, anexos, autor);
+    }
+
+    @GetMapping("/atividades/anexos/{ficheiroId}")
+    public ResponseEntity<Resource> anexo(@PathVariable Long ficheiroId, Authentication autor) {
+        return submissoes.anexo(ficheiroId, autor);
+    }
+
+    @GetMapping("/atividades/por-validar")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public List<AtividadePorValidarResponse> porValidar(Authentication autor) {
+        return decisoes.porValidar(autor);
+    }
+
+    @PostMapping("/atividades/{id}/validar")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse validar(@PathVariable Long id,
+                                            @Valid @RequestBody(required = false) DecisaoAtividadeRequest pedido,
+                                            Authentication autor) {
+        return decisoes.validar(id, pedido, autor);
+    }
+
+    @PostMapping("/atividades/{id}/rejeitar")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse rejeitar(@PathVariable Long id,
+                                             @Valid @RequestBody(required = false) DecisaoAtividadeRequest pedido,
+                                             Authentication autor) {
+        return decisoes.rejeitar(id, pedido, autor);
+    }
+
+    @PostMapping("/atividades/{id}/novo-prazo")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse novoPrazo(@PathVariable Long id, @Valid @RequestBody NovoPrazoRequest pedido,
+                                              Authentication autor) {
+        return decisoes.novoPrazo(id, pedido, autor);
+    }
+}

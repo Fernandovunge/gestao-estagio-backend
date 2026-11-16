@@ -31,7 +31,7 @@ public record AcompanhamentoResponse(
         boolean relatorioEntregue,
         EstadoAvaliacao avaliacaoEstado,
         boolean emRisco,
-        /** HORAS ou ASSIDUIDADE; null se não está em risco. */
+        /** HORAS, ASSIDUIDADE ou ATIVIDADES; null se não está em risco. */
         String motivoRisco,
         /** A ficha da empresa já foi submetida; null se ainda não há avaliação. */
         Boolean fichaSubmetida,

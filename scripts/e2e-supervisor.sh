@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Percurso do supervisor e das ações de grupo (Fase 4 do frontend, entrega A):
-# painel do supervisor, fila "Por validar", validar entre estágios, tarefa e dia especial para vários.
+# painel do supervisor, fila "Por validar" (registos e atividades), validar entre estágios, dia especial para vários.
 # Base e porta próprias; tudo é apagado no fim.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -149,19 +149,24 @@ json POST /registos/validar-lote "$SUP" "{\"registoIds\":[$RA,$RB2]}"
 passo "lote com um já validado não valida nenhum" 422 "d['mensagem'] == 'Alguns registos não podem ser validados: $RA.'"
 pedido GET /registos/por-validar "$SUP"; passo "o que ficou por validar continua na fila" 200 "[x['registoId'] for x in d] == [$RB2]"
 json POST /registos/validar-lote "$SUP" "{\"registoIds\":[$RC]}"; passo "o supervisor não valida o externo do orientador" 422
+AT=$(sql "insert into atividade (estagio_id, ordem, titulo, prazo, estado, lembrete_enviado, criada_em)
+          values ($ESTA, 1, 'Ecrã de login', current_date + 3, 'SUBMETIDA', false, now()) returning id")
+sql "insert into atividade_submissao (atividade_id, numero, descricao, submetida_em)
+     values ($AT, 1, 'Fiz o formulário de login com validação.', now())" >/dev/null
+pedido GET /atividades/por-validar "$SUP"; passo "a fila de atividades do supervisor" 200 "[x['atividadeId'] for x in d] == [$AT]"
+pedido GET /atividades/por-validar "$ORI"; passo "a fila de atividades do orientador não tem estágios normais" 200 "d == []"
+json POST "/atividades/$AT/rejeitar" "$SUP" '{"comentario":"Falta a ligação à API."}'
+passo "supervisor rejeita com comentário" 200 "d['atividade']['estado'] == 'REJEITADA'"
 
 # ---------- 3. ações para vários ----------
-json POST /tarefas/lote "$SUP" "{\"estagioIds\":[$ESTA,$ESTB],\"titulo\":\"Relatório semanal\",\"descricao\":\"Resumo da semana.\",\"dataPrevista\":\"$(DIA +3)\"}"
-passo "a mesma tarefa para dois estagiários" 201 "len(d) == 2"
+json POST /tarefas/lote "$SUP" "{\"estagioIds\":[$ESTA,$ESTB],\"titulo\":\"Relatório semanal\",\"dataPrevista\":\"$(DIA +3)\"}"
+passo "já não há tarefas para vários (o plano é da empresa)" 404
 sql "update estagio set data_fim = current_date + 3 where id = $ESTB"
 json POST /dias-especiais/lote "$SUP" "{\"estagioIds\":[$ESTA,$ESTB],\"data\":\"$(DIA +10)\",\"tipo\":\"FERIADO_DISPENSA\",\"nota\":\"Feriado municipal\"}"
 passo "dia especial fora do período de um deles: nada é criado e diz quem" 422 "d['mensagem'] == 'Estudante INF702: A data está fora do período do estágio.'"
 pedido GET "/estagios/$ESTA/dias-especiais" "$SUP"; passo "o outro estágio também ficou sem o dia" 200 "d == []"
 json POST /dias-especiais/lote "$SUP" "{\"estagioIds\":[$ESTA],\"data\":\"$(DIA +10)\",\"tipo\":\"FERIADO_DISPENSA\"}"
 passo "dia especial para um, dentro do período" 201 "len(d) == 1"
-json POST /tarefas/lote "$ORI" "{\"estagioIds\":[$ESTA],\"titulo\":\"Tarefa\",\"dataPrevista\":\"$(DIA +3)\"}"
-passo "o orientador não cria tarefas num estágio normal" 422 "d['mensagem'] == 'Estágio $ESTA: Estágio não encontrado.'"
-json POST /tarefas/lote "$EA" "{\"estagioIds\":[$ESTA],\"titulo\":\"Tarefa\",\"dataPrevista\":\"$(DIA +3)\"}"; passo "o estudante não cria tarefas" 403
 
 # ---------- 4. painel da empresa ----------
 json POST "/vagas/$V/candidaturas" "$ED" '{}'; CD=$(campo "d['id']")

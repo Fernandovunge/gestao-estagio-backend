@@ -73,7 +73,7 @@ gestao-estagios/
     │   │   ├── externos/         Estágio externo: pedido do estudante e aprovação pela coordenação
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estatisticas/     Fase 7 A: estatísticas do ano letivo (JdbcTemplate, uma consulta por bloco)
-    │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, tarefas, observações, resumo, transições automáticas
+    │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, plano de atividades (modelos, entregas, decisão, prazos), observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
     │   │   ├── orientadores/     Docentes orientadores
@@ -222,13 +222,16 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V7__vagas` | `vaga`, `vaga_competencia` (obrigatória/desejável, nível mínimo), `vaga_curso_alvo` |
 | `V8__candidaturas` | `candidatura` (uma por vaga e estudante; no máximo uma CONFIRMADA por estudante, por índice único parcial), `entrevista`, `historico_candidatura` |
 | `V9__vetores_ia` | `vetor_ia` (um `vector(384)` por estudante, vaga, área da vaga e curso; índice HNSW para as vagas) |
-| `V10__estagios_e_presenca` | `estagio` (horário, modalidade, local e raio, interrupção), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por dia, com entrada/saída, localização, avisos e falta), `tarefa`, `tarefa_historico`, `registo_tarefa`, `dia_especial`, `observacao` |
+| `V10__estagios_e_presenca` | `estagio` (horário, modalidade, local e raio, interrupção), `estagio_historico`, `pedido_interrupcao` (um aberto por estágio), `registo_diario` (um por dia, com entrada/saída, localização, avisos e falta), `tarefa`, `tarefa_historico`, `registo_tarefa` (apagadas na V19), `dia_especial`, `observacao` |
 | `V11__avaliacao` | `avaliacao` (uma por estágio), `ficha_empresa` (8 critérios 1–5), `relatorio_estagio`, `classificacao_criterio` (a–h, 0–20), `avaliacao_historico` |
 | `V12__ano_letivo` | `ano_letivo` (um ativo por instituição) e `etapa_ano_letivo` (cinco etapas com datas) |
 | `V13__documentos_apoio_e_estagio_externo` | `documento_apoio` (destinatários), `pedido_estagio_externo` (um pendente por estudante); `estagio.externo`, `horario_confirmado_em`, `acompanhamento`, sem vaga nem candidatura no externo; `empresa` aceita `EXTERNA`; `ficha_empresa.ficheiro_id` |
 | `V14__estagio_normal_com_vaga` | `ck_estagio_origem`: um estágio normal tem candidatura **e** vaga; só o externo dispensa as duas |
 | `V15__notificacoes` | `notificacao` (destinatário, tipo, título, mensagem, link, `referencia` para não repetir lembretes, `lida_em`; fila do email: `email_estado` NAO_APLICAVEL/PENDENTE/ENVIADO/FALHOU, `email_tentativas`, `email_proxima_tentativa`) |
 | `V16__redefinicao_senha` | `redefinicao_senha` (link de redefinição da senha de um ADMIN: `token_hash` SHA-256 único, `criado_por_id`, `expira_em` 24 h, `usado_em`, `anulado_em`) |
+| `V17__vaga_alteracao` | `vaga_alteracao` (histórico das alterações de uma vaga publicada) |
+| `V18__tipo_documento_aplica_a` | `tipo_documento.aplica_a` (TODOS, ATE_INICIO, SEM_ESTAGIO) |
+| `V19__plano_atividades` | Apaga `tarefa`, `tarefa_historico` e `registo_tarefa`; cria `plano_modelo` + `plano_modelo_atividade` (modelos da empresa, prazo em "dia N"), `atividade` (plano de cada estágio: prazo, estado, lembrete), `atividade_submissao` (entregas fechadas, com a decisão), `atividade_anexo` (até 3 ficheiros por entrega) e `atividade_historico` |
 
 > **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre era a **V13** (depois usada pelos documentos de apoio e o estágio externo).
 

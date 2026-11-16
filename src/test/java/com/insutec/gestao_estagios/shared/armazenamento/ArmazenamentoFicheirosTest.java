@@ -56,6 +56,28 @@ class ArmazenamentoFicheirosTest {
     }
 
     @Test
+    void provaAceitaPdfPngEJpegPeloConteudo() {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0};
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0};
+
+        assertThat(armazenamento.guardarProva(pdf, "atividades", dono).getTipoConteudo()).isEqualTo("application/pdf");
+        Ficheiro p = armazenamento.guardarProva(new MockMultipartFile("anexos", "ecra.png", "image/png", png), "atividades", dono);
+        assertThat(p.getTipoConteudo()).isEqualTo("image/png");
+        assertThat(p.getCaminhoRelativo()).endsWith(".png");
+        assertThat(armazenamento.guardarProva(new MockMultipartFile("anexos", "foto.jpg", "application/octet-stream", jpeg),
+                "atividades", dono).getTipoConteudo()).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void provaRecusaOutroConteudoMesmoComNomeDeImagem() {
+        var texto = new MockMultipartFile("anexos", "falso.png", "image/png", "ola mundo".getBytes());
+
+        assertThatThrownBy(() -> armazenamento.guardarProva(texto, "atividades", dono))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("O anexo deve ser PDF, PNG ou JPEG.");
+    }
+
+    @Test
     void pastaComPontoPontoEhRecusada() {
         assertThatThrownBy(() -> armazenamento.guardarPdf(pdf, "../fora", dono))
                 .isInstanceOf(RegraNegocioException.class);

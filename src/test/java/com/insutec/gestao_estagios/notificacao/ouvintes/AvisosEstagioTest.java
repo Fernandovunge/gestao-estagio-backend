@@ -3,11 +3,9 @@ package com.insutec.gestao_estagios.notificacao.ouvintes;
 import com.insutec.gestao_estagios.estagios.entity.*;
 import com.insutec.gestao_estagios.estagios.eventos.EstagioRegistado;
 import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
-import com.insutec.gestao_estagios.estagios.eventos.TarefaAtribuida;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.repository.PedidoInterrupcaoRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
-import com.insutec.gestao_estagios.estagios.repository.TarefaRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
 import com.insutec.gestao_estagios.notificacao.service.Aviso;
@@ -33,12 +31,11 @@ import static org.mockito.Mockito.*;
 class AvisosEstagioTest {
 
     private final EstagioRepository estagios = mock(EstagioRepository.class);
-    private final TarefaRepository tarefas = mock(TarefaRepository.class);
     private final RegistoDiarioRepository registos = mock(RegistoDiarioRepository.class);
     private final PedidoInterrupcaoRepository pedidos = mock(PedidoInterrupcaoRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final NotificacaoService notificacoes = mock(NotificacaoService.class);
-    private final AvisosEstagio ouvinte = new AvisosEstagio(mock(PlatformTransactionManager.class), estagios, tarefas,
+    private final AvisosEstagio ouvinte = new AvisosEstagio(mock(PlatformTransactionManager.class), estagios,
             registos, pedidos, usuarios, notificacoes);
 
     private Estagio e;
@@ -201,27 +198,6 @@ class AvisosEstagioTest {
         ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 20L, null));
 
         verify(notificacoes, never()).notificar(anyList(), any());
-    }
-
-    @Test
-    void tarefaNovaEReaberta() {
-        Tarefa t = new Tarefa();
-        t.setId(7L);
-        t.setEstagio(e);
-        t.setTitulo("Ecrã de login");
-        when(tarefas.findById(7L)).thenReturn(Optional.of(t));
-
-        assertThat(avisos(() -> ouvinte.aoAtribuirTarefa(new TarefaAtribuida(7L, false, 20L)), 20L))
-                .singleElement().satisfies(x -> {
-                    assertThat(x.destinatarioId()).isEqualTo(10L);
-                    assertThat(x.tipo()).isEqualTo(TipoNotificacao.TAREFA_NOVA);
-                    assertThat(x.titulo()).isEqualTo("Nova tarefa");
-                    assertThat(x.mensagem()).isEqualTo("«Ecrã de login»");
-                    assertThat(x.referencia()).isEqualTo("tarefa:7");
-                });
-        reset(notificacoes);
-        assertThat(avisos(() -> ouvinte.aoAtribuirTarefa(new TarefaAtribuida(7L, true, 20L)), 20L).getFirst().titulo())
-                .isEqualTo("Tarefa reaberta");
     }
 
     private void registo(String comentario) {

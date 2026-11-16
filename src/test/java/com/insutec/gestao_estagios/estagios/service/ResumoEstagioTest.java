@@ -4,9 +4,9 @@ import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
-import com.insutec.gestao_estagios.estagios.entity.EstadoTarefa;
+import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
+import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
-import com.insutec.gestao_estagios.estagios.entity.Tarefa;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
 import org.junit.jupiter.api.Test;
 
@@ -49,15 +49,15 @@ class ResumoEstagioTest {
     }
 
     private ResumoResponse calcular(LocalDate inicio, LocalDate fim, List<RegistoDiario> registos,
-                                    List<DiaEspecial> especiais, List<Tarefa> tarefas) {
-        return calcularInterrompido(inicio, fim, null, registos, especiais, tarefas);
+                                    List<DiaEspecial> especiais, List<Atividade> atividades) {
+        return calcularInterrompido(inicio, fim, null, registos, especiais, atividades);
     }
 
     private ResumoResponse calcularInterrompido(LocalDate inicio, LocalDate fim, LocalDate interrompidoEm,
                                                 List<RegistoDiario> registos, List<DiaEspecial> especiais,
-                                                List<Tarefa> tarefas) {
+                                                List<Atividade> atividades) {
         return ResumoEstagio.calcular(new ResumoEstagio.Dados(inicio, fim, interrompidoEm, SEG_SEX, new BigDecimal("40"), registos,
-                especiais, tarefas, 2), HOJE, AGORA, props);
+                especiais, atividades, 2), HOJE, AGORA, props);
     }
 
     @Test
@@ -197,31 +197,38 @@ class ResumoEstagioTest {
     }
 
     @Test
-    void tarefasContagens() {
-        Tarefa atrasada = tarefa(EstadoTarefa.ABERTA, nov(10), null, 0);
-        Tarefa emDia = tarefa(EstadoTarefa.ABERTA, nov(12), null, 0);
-        Tarefa noPrazo = tarefa(EstadoTarefa.CONCLUIDA, nov(5), true, 2);
-        Tarefa tarde = tarefa(EstadoTarefa.CONCLUIDA, nov(5), false, 1);
-        Tarefa cancelada = tarefa(EstadoTarefa.CANCELADA, nov(5), null, 0);
+    void atividadesContaPorEstado() {
+        List<Atividade> atividades = List.of(
+                atividade(EstadoAtividade.VALIDADA, nov(5)),
+                atividade(EstadoAtividade.REJEITADA, nov(6)),
+                atividade(EstadoAtividade.NAO_ENTREGUE, nov(9)),
+                atividade(EstadoAtividade.POR_SUBMETER, nov(20)),
+                atividade(EstadoAtividade.CANCELADA, nov(7)));
 
-        ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29), List.of(), List.of(),
-                List.of(atrasada, emDia, noPrazo, tarde, cancelada));
+        ResumoResponse r = calcular(INICIO, nov(30), List.of(), List.of(), atividades);
 
-        assertThat(r.tarefas().atribuidas()).isEqualTo(5);
-        assertThat(r.tarefas().concluidas()).isEqualTo(2);
-        assertThat(r.tarefas().concluidasNoPrazo()).isEqualTo(1);
-        assertThat(r.tarefas().canceladas()).isEqualTo(1);
-        assertThat(r.tarefas().abertasAtrasadas()).isEqualTo(1);
-        assertThat(r.tarefas().reaberturas()).isEqualTo(3);
+        assertThat(r.atividades().total()).isEqualTo(4);
+        assertThat(r.atividades().validadas()).isEqualTo(1);
+        assertThat(r.atividades().rejeitadas()).isEqualTo(1);
+        assertThat(r.atividades().naoEntregues()).isEqualTo(1);
+        assertThat(r.atividades().porSubmeter()).isEqualTo(1);
+        assertThat(r.atividades().submetidas()).isZero();
+        assertThat(r.atividades().percentagemCumprida()).isEqualTo(33.3);
     }
 
-    private static Tarefa tarefa(EstadoTarefa estado, LocalDate prevista, Boolean noPrazo, int reaberturas) {
-        Tarefa t = new Tarefa();
-        t.setEstado(estado);
-        t.setDataPrevista(prevista);
-        t.setNoPrazo(noPrazo);
-        t.setReaberturas(reaberturas);
-        return t;
+    @Test
+    void atividadesSemBaseDaPercentagemNula() {
+        ResumoResponse r = calcular(INICIO, nov(30), List.of(), List.of(),
+                List.of(atividade(EstadoAtividade.POR_SUBMETER, nov(20))));
+
+        assertThat(r.atividades().percentagemCumprida()).isNull();
+    }
+
+    private static Atividade atividade(EstadoAtividade estado, LocalDate prazo) {
+        Atividade a = new Atividade();
+        a.setEstado(estado);
+        a.setPrazo(prazo);
+        return a;
     }
 
     // ---- Fase 5A ----

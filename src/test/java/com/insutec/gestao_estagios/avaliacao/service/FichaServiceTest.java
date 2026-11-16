@@ -98,7 +98,7 @@ class FichaServiceTest {
         }
         return new ResumoResponse(40, 38, 1, 2, assiduidade, 100.0, pontualidadeChegada,
                 new BigDecimal("320.0"), new BigDecimal("330.0"), new BigDecimal("320.0"), BigDecimal.ZERO,
-                new ResumoResponse.Registos(0, 38, 0, 0, 2, 0), new ResumoResponse.Tarefas(0, 0, 0, 0, 0, 0), 0, avisos);
+                new ResumoResponse.Registos(0, 38, 0, 0, 2, 0), new ResumoResponse.Atividades(8, 5, 1, 1, 1, 0, 71.4), 0, avisos);
     }
 
     private static Map<CriterioFicha, Integer> notas(int... v) {
@@ -122,6 +122,7 @@ class FichaServiceTest {
         assertThat(f.sugestaoAssiduidade()).isEqualTo(5);
         assertThat(f.sugestaoPontualidade()).isEqualTo(3);
         assertThat(f.prova().atrasos()).isEqualTo(3);
+        assertThat(f.atividades()).isEqualTo(new ResumoResponse.Atividades(8, 5, 1, 1, 1, 0, 71.4));
         assertThat(f.horasTotal()).isEqualByComparingTo("320.0");
         assertThat(f.prazo()).isEqualTo(LocalDate.of(2027, 1, 7));
     }

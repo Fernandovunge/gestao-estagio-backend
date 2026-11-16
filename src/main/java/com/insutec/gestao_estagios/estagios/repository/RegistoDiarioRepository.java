@@ -20,7 +20,6 @@ public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Lo
 
     List<RegistoDiario> findByEstagio_Id(Long estagioId);
 
-    List<RegistoDiario> findByTarefas_IdOrderByDataDesc(Long tarefaId);
 
     /** Fase 5B: soma das horas dos registos validados. */
     @Query("select coalesce(sum(r.horas), 0) from RegistoDiario r where r.estagio.id = :estagioId and r.estado = com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.VALIDADO")
@@ -45,11 +44,11 @@ public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Lo
     List<RegistoDiario> findByEstagio_IdIn(Collection<Long> estagioIds);
 
     /** Fila "Por validar" do supervisor: os registos num estado, dos estágios em que é o supervisor atual. */
-    @EntityGraph(attributePaths = {"estagio.estudante.usuario", "tarefas"})
+    @EntityGraph(attributePaths = {"estagio.estudante.usuario"})
     List<RegistoDiario> findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(EstadoRegisto estado, Long supervisorId);
 
     /** Fila "Por validar" do orientador: só os estágios externos (nos outros decide o supervisor). */
-    @EntityGraph(attributePaths = {"estagio.estudante.usuario", "tarefas"})
+    @EntityGraph(attributePaths = {"estagio.estudante.usuario"})
     List<RegistoDiario> findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
             EstadoRegisto estado, Long orientadorId);
 
