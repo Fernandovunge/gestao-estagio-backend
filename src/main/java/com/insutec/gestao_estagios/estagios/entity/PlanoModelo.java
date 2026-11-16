@@ -35,6 +35,35 @@ public class PlanoModelo {
     @Column(nullable = false)
     private boolean ativo = true;
 
+    @Column(length = 120)
+    private String departamento;
+
+    @Column(length = 200)
+    private String regime;
+
+    @Column(name = "objetivo_geral", length = 1000)
+    private String objetivoGeral;
+
+    @ElementCollection
+    @CollectionTable(name = "plano_modelo_objetivo", joinColumns = @JoinColumn(name = "modelo_id"))
+    @OrderColumn(name = "ordem")
+    @Column(name = "texto", nullable = false, length = 300)
+    private List<String> objetivosEspecificos = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "plano_modelo_curso", joinColumns = @JoinColumn(name = "modelo_id"),
+            inverseJoinColumns = @JoinColumn(name = "curso_id"))
+    private java.util.Set<com.insutec.gestao_estagios.cursos.entity.Curso> cursos = new java.util.LinkedHashSet<>();
+
+    @ManyToMany
+    @JoinTable(name = "plano_modelo_competencia", joinColumns = @JoinColumn(name = "modelo_id"),
+            inverseJoinColumns = @JoinColumn(name = "competencia_id"))
+    private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "modelo", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("ordem")
+    private List<PlanoModeloFase> fases = new ArrayList<>();
+
     @OneToMany(mappedBy = "modelo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem")
     private List<PlanoModeloAtividade> atividades = new ArrayList<>();

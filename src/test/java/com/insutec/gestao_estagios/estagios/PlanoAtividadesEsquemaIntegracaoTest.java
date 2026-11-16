@@ -69,4 +69,35 @@ class PlanoAtividadesEsquemaIntegracaoTest {
 
         assertThat(r.atividades()).isEqualTo("Implementei o ecrã de login.");
     }
+
+    private boolean coluna(String tabela, String coluna) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from information_schema.columns where table_name = ? and column_name = ?)""",
+                Boolean.class, tabela, coluna));
+    }
+
+    /** V21: plano ajustado ao documento de estruturação (spec 2026-11-16). */
+    @Test
+    void v21CriaTabelasEColunas() {
+        assertThat(List.of("plano_modelo_objetivo", "plano_modelo_curso", "plano_modelo_competencia", "plano_modelo_fase",
+                "plano_modelo_atividade_competencia", "plano_estagio", "plano_estagio_objetivo", "plano_estagio_competencia",
+                "plano_estagio_historico", "atividade_fase", "atividade_competencia", "atividade_tarefa")).allMatch(this::existe);
+        assertThat(List.of("departamento", "regime", "objetivo_geral")).allMatch(c -> coluna("plano_modelo", c));
+        assertThat(List.of("fase_id", "codigo", "objetivo", "orientacoes", "dia_inicio", "responsavel", "resultado_esperado",
+                "criterio_conclusao", "evidencia")).allMatch(c -> coluna("plano_modelo_atividade", c));
+        assertThat(List.of("fase_id", "codigo", "objetivo", "orientacoes", "data_inicio_prevista", "responsavel",
+                "resultado_esperado", "criterio_conclusao", "evidencia", "iniciada_em", "concluida_em"))
+                .allMatch(c -> coluna("atividade", c));
+        assertThat(List.of("modelo_origem_id", "formalizado_em")).allMatch(c -> coluna("plano_estagio", c));
+        assertThat(coluna("vaga", "plano_modelo_id")).isTrue();
+    }
+
+    @Test
+    void v21EstadosEDecisoesNovos() {
+        String defs = String.join(" ", jdbc.queryForList("""
+                select pg_get_constraintdef(c.oid) from pg_constraint c join pg_class t on t.oid = c.conrelid
+                where t.relname in ('atividade', 'atividade_submissao') and c.contype = 'c'""", String.class));
+
+        assertThat(defs).contains("EM_EXECUCAO", "EM_CORRECAO", "CORRECAO");
+    }
 }

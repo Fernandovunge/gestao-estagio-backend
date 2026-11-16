@@ -25,6 +25,11 @@ public class Vaga {
     @JoinColumn(name = "empresa_id", nullable = false)
     private Empresa empresa;
 
+    /** Plano Base mostrado aos candidatos (spec 2026-11-16); opcional. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "plano_modelo_id")
+    private com.insutec.gestao_estagios.estagios.entity.PlanoModelo planoModelo;
+
     @Column(nullable = false, length = 180)
     private String titulo;
 
