@@ -232,6 +232,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V17__vaga_alteracao` | `vaga_alteracao` (histórico das alterações de uma vaga publicada) |
 | `V18__tipo_documento_aplica_a` | `tipo_documento.aplica_a` (TODOS, ATE_INICIO, SEM_ESTAGIO) |
 | `V19__plano_atividades` | Apaga `tarefa`, `tarefa_historico` e `registo_tarefa`; cria `plano_modelo` + `plano_modelo_atividade` (modelos da empresa, prazo em "dia N"), `atividade` (plano de cada estágio: prazo, estado, lembrete), `atividade_submissao` (entregas fechadas, com a decisão), `atividade_anexo` (até 3 ficheiros por entrega) e `atividade_historico` |
+| `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |
 
 > **2026-11-01:** as migrações foram reescritas de raiz, em português e organizadas por módulo (antes eram V1–V20, as primeiras em inglês). O esquema final é o mesmo, exceto `papeis` → `papel`, `convites_empresas` → `convite_empresa` e `registo_acesso.user_agent` → `navegador`. As bases existentes têm de ser recriadas; a próxima migração livre era a **V13** (depois usada pelos documentos de apoio e o estágio externo).
 

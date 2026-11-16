@@ -20,7 +20,8 @@
   "acessos": { "falhas24h": 14, "bloqueios24h": 1, "limitesIp24h": 0, "mediaFalhasDiaria7Dias": 5.0,
                "falhasPorHora24h": [1, 1, 0, …24 valores], "falhasPorDia7Dias": [4, 3, 5, 4, 6, 5, 14] },
   "email": { "ligado": true, "enviados7Dias": 41, "falhados7Dias": 2, "naFila": 0, "ultimoEnvio": "2026-11-04T09:57:00Z" },
-  "ia": { "ligada": true, "servico": "DISPONIVEL", "modelo": "…", "vetores": { "PENDENTE": 3, "ATUALIZADO": 120, "SEM_TEXTO": 2, "ERRO": 0 } }
+  "ia": { "ligada": true, "servico": "DISPONIVEL", "modelo": "…", "vetores": { "PENDENTE": 3, "ATUALIZADO": 120, "SEM_TEXTO": 2, "ERRO": 0 } },
+  "falhasEmAberto": 1
 }
 ```
 
@@ -35,6 +36,7 @@
 | `externas` | Empresas dos estágios externos (sem conta) |
 | `email.ultimoEnvio` | Criação do aviso mais recente cujo email foi enviado |
 | `ia` | Igual a `GET /api/ia/estado` |
+| `falhasEmAberto` | Falhas em segundo plano por resolver (ver [falhas.md](falhas.md)) |
 
 ## `GET /api/painel/admin/emails-falhados`
 

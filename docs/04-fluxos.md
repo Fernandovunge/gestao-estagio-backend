@@ -473,6 +473,26 @@ sequenceDiagram
 - Quem repõe nunca vê senha nem link. Sem email ligado → 422; se o email falhar → 502 e nada fica gravado.
 - As outras contas continuam com a senha temporária ([4.2](#42-ciclo-de-vida-de-uma-conta-criada-por-outra-pessoa)).
 
+## 4.6.9 Falha numa tarefa em segundo plano (alerta ao ADMIN)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant J as Tarefa (IA, estágios, prazos, email)
+    participant F as FalhasService
+    participant DB as falha_sistema
+    actor A as ADMIN
+    J->>J: Erro (o log.warn fica)
+    J->>F: registar(tipo, chave, descrição, mensagem)
+    F->>DB: Transação própria: abre a falha ou sobe o contador da que está em aberto
+    alt Linha nova e nenhum aviso deste tipo na última hora
+        F-->>A: Aviso FALHA_SISTEMA no sino (+ email, exceto falhas de email)
+    end
+    A->>DB: Página Serviços → "Marcar como resolvida" (POST /api/admin/falhas/{id}/resolver)
+```
+
+- A IA em baixo só regista ao fim de 30 min seguidos e resolve-se sozinha quando volta. Ver [api/falhas.md](api/falhas.md).
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid
