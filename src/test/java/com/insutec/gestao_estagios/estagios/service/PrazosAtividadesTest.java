@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
+
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.eventos.AtividadeNaoEntregue;
@@ -27,6 +30,7 @@ class PrazosAtividadesTest {
     private final HistoricoAtividades historico = mock(HistoricoAtividades.class);
     private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
     private final PlatformTransactionManager transacoes = mock(PlatformTransactionManager.class);
+    private final FalhasService falhas = mock(FalhasService.class);
 
     private static Atividade atrasada(long id) {
         Atividade a = new Atividade();
@@ -46,7 +50,7 @@ class PrazosAtividadesTest {
         when(atividades.findById(2L)).thenReturn(Optional.of(a2));
         doThrow(new IllegalStateException("conflito")).when(historico).registar(eq(a1), eq("NAO_ENTREGUE"), isNull(), isNull());
 
-        PrazosAtividades.Resultado r = new PrazosAtividades(atividades, historico, eventos, transacoes,
+        PrazosAtividades.Resultado r = new PrazosAtividades(atividades, historico, eventos, transacoes, falhas,
                 relogio("2027-02-10T10:00:00Z")).processar();
 
         assertThat(r.naoEntregues()).isEqualTo(1);
@@ -54,5 +58,7 @@ class PrazosAtividadesTest {
         verify(eventos).publishEvent(new AtividadeNaoEntregue(2L));
         verify(eventos, never()).publishEvent(new AtividadeNaoEntregue(1L));
         verify(transacoes, atLeastOnce()).rollback(any());
+        verify(falhas).registar(TipoFalha.ATIVIDADE_PRAZO, "atividade:1", "Prazo da atividade #1", "conflito");
+        verify(falhas, never()).registar(any(), eq("atividade:2"), any(), any());
     }
 }

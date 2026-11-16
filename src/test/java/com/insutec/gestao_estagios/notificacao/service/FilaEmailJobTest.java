@@ -1,5 +1,11 @@
 package com.insutec.gestao_estagios.notificacao.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
+import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
+import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import static org.mockito.Mockito.verifyNoInteractions;
+
 import com.insutec.gestao_estagios.notificacao.entity.EstadoEmail;
 import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
 import com.insutec.gestao_estagios.notificacao.repository.NotificacaoRepository;
@@ -24,11 +30,12 @@ class FilaEmailJobTest {
     private final NotificacaoRepository repositorio = mock(NotificacaoRepository.class);
     private final EnvioEmail envio = mock(EnvioEmail.class);
     private final ModeloEmail modelo = mock(ModeloEmail.class);
+    private final FalhasService falhas = mock(FalhasService.class);
     private FilaEmailJob job;
 
     @BeforeEach
     void preparar() {
-        job = new FilaEmailJob(repositorio, envio, modelo, Clock.fixed(AGORA, ZoneOffset.UTC));
+        job = new FilaEmailJob(repositorio, envio, modelo, falhas, Clock.fixed(AGORA, ZoneOffset.UTC));
         when(envio.ligado()).thenReturn(true);
         when(modelo.aviso(any())).thenReturn(new Email("a@x.ao", "T", "t", "h"));
     }
@@ -39,6 +46,9 @@ class FilaEmailJobTest {
         n.setEmailEstado(EstadoEmail.PENDENTE);
         n.setEmailTentativas((short) tentativas);
         n.setEmailProximaTentativa(AGORA);
+        n.setTipo(TipoNotificacao.REGISTO_DEVOLVIDO);
+        n.setTitulo("Registo devolvido");
+        n.setDestinatario(usuario(9, "ana@x.ao", "ESTUDANTE"));
         when(repositorio.pendentesDeEmail(eq(AGORA), any())).thenReturn(List.of(n));
         return n;
     }
@@ -127,5 +137,34 @@ class FilaEmailJobTest {
 
         verify(repositorio).registarEmail(eq(1L), eq(EstadoEmail.PENDENTE), eq((short) 1), any());
         verify(repositorio).registarEmail(2L, EstadoEmail.ENVIADO, (short) 0, null);
+    }
+
+    @Test
+    void emailQueEsgotaTentativasRegistaFalha() {
+        pendente(2);
+
+        job.processar();
+
+        verify(falhas).registar(TipoFalha.EMAIL, "notificacao:1", "Email para ana@x.ao: Registo devolvido",
+                "O email não foi entregue após 3 tentativas.");
+    }
+
+    @Test
+    void emailQueAindaVaiRepetirNaoRegista() {
+        pendente(1);
+
+        job.processar();
+
+        verifyNoInteractions(falhas);
+    }
+
+    @Test
+    void avisoDeFalhaQueNaoSegueNaoGeraNovaFalha() {
+        pendente(2).setTipo(TipoNotificacao.FALHA_SISTEMA);
+
+        job.processar();
+
+        verify(repositorio).registarEmail(1L, EstadoEmail.FALHOU, (short) 3, null);
+        verifyNoInteractions(falhas);
     }
 }

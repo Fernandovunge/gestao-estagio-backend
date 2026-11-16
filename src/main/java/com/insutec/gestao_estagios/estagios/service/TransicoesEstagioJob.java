@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import org.slf4j.Logger;
@@ -18,9 +20,11 @@ public class TransicoesEstagioJob {
     private final EstagioRepository estagioRepository;
     private final TransicoesEstagio transicoes;
     private final PrazosAtividades prazos;
+    private final FalhasService falhas;
 
     public TransicoesEstagioJob(EstagioRepository estagioRepository, TransicoesEstagio transicoes,
-                                PrazosAtividades prazos) {
+                                PrazosAtividades prazos, FalhasService falhas) {
+        this.falhas = falhas;
         this.estagioRepository = estagioRepository;
         this.transicoes = transicoes;
         this.prazos = prazos;
@@ -41,6 +45,7 @@ public class TransicoesEstagioJob {
             }
         } catch (RuntimeException ex) {
             log.warn("Os prazos das atividades falharam: {}", ex.getMessage());
+            falhas.registar(TipoFalha.ATIVIDADE_PRAZO, "prazos", "Prazos das atividades", ex.getMessage());
         }
     }
 
@@ -54,6 +59,9 @@ public class TransicoesEstagioJob {
                 }
             } catch (RuntimeException ex) {
                 log.warn("Estágio {}: a transição automática falhou: {}", id, ex.getMessage());
+                String o = estado == EstadoEstagio.EM_PREPARACAO ? "Início" : "Fim";
+                falhas.registar(TipoFalha.ESTAGIO_TRANSICAO, "estagio:" + id,
+                        o + " automático do estágio #" + id, ex.getMessage());
             }
         }
         return feitos;

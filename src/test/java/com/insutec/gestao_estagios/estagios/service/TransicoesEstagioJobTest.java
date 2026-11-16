@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
+
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,7 @@ class TransicoesEstagioJobTest {
     @Mock private EstagioRepository estagioRepository;
     @Mock private TransicoesEstagio transicoes;
     @Mock private PrazosAtividades prazos;
+    @Mock private FalhasService falhas;
 
     @Test
     void erroNumNaoTravaOsOutros() {
@@ -26,7 +30,7 @@ class TransicoesEstagioJobTest {
         when(transicoes.iniciarSePronto(1L)).thenThrow(new IllegalStateException("falhou"));
         when(transicoes.concluirSeTerminado(3L)).thenThrow(new IllegalStateException("falhou"));
 
-        new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar();
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas).executar();
 
         verify(transicoes).iniciarSePronto(2L);
         verify(transicoes).concluirSeTerminado(4L);
@@ -37,7 +41,7 @@ class TransicoesEstagioJobTest {
         when(estagioRepository.idsPorEstado(EstadoEstagio.EM_PREPARACAO)).thenReturn(List.of(1L));
         when(estagioRepository.idsPorEstado(EstadoEstagio.EM_CURSO)).thenReturn(List.of());
 
-        new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar();
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas).executar();
 
         var ordem = org.mockito.Mockito.inOrder(transicoes, prazos);
         ordem.verify(transicoes).iniciarSePronto(1L);
@@ -51,7 +55,29 @@ class TransicoesEstagioJobTest {
         when(prazos.processar()).thenThrow(new IllegalStateException("falhou"));
 
         org.assertj.core.api.Assertions.assertThatCode(
-                () -> new TransicoesEstagioJob(estagioRepository, transicoes, prazos).executar()).doesNotThrowAnyException();
+                () -> new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas).executar()).doesNotThrowAnyException();
         verify(transicoes).iniciarSePronto(1L);
+    }
+
+    @Test
+    void transicaoQueFalhaRegistaFalha() {
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_PREPARACAO)).thenReturn(List.of(7L));
+        when(estagioRepository.idsPorEstado(EstadoEstagio.EM_CURSO)).thenReturn(List.of(8L));
+        when(transicoes.iniciarSePronto(7L)).thenThrow(new IllegalStateException("sem orientador"));
+        when(transicoes.concluirSeTerminado(8L)).thenThrow(new IllegalStateException("sem nota"));
+
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas).executar();
+
+        verify(falhas).registar(TipoFalha.ESTAGIO_TRANSICAO, "estagio:7", "Início automático do estágio #7", "sem orientador");
+        verify(falhas).registar(TipoFalha.ESTAGIO_TRANSICAO, "estagio:8", "Fim automático do estágio #8", "sem nota");
+    }
+
+    @Test
+    void prazosQueFalhamPorInteiroRegistam() {
+        when(prazos.processar()).thenThrow(new IllegalStateException("base em baixo"));
+
+        new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas).executar();
+
+        verify(falhas).registar(TipoFalha.ATIVIDADE_PRAZO, "prazos", "Prazos das atividades", "base em baixo");
     }
 }

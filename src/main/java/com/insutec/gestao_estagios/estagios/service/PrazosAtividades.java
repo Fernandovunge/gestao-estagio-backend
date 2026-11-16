@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.falhas.FalhasService;
+import com.insutec.gestao_estagios.falhas.TipoFalha;
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.eventos.AtividadeNaoEntregue;
@@ -33,10 +35,13 @@ public class PrazosAtividades {
     private final HistoricoAtividades historico;
     private final ApplicationEventPublisher eventos;
     private final TransactionTemplate transacao;
+    private final FalhasService falhas;
     private final Clock relogio;
 
     public PrazosAtividades(AtividadeRepository atividades, HistoricoAtividades historico,
-                            ApplicationEventPublisher eventos, PlatformTransactionManager transacoes, Clock relogio) {
+                            ApplicationEventPublisher eventos, PlatformTransactionManager transacoes,
+                            FalhasService falhas, Clock relogio) {
+        this.falhas = falhas;
         this.atividades = atividades;
         this.historico = historico;
         this.eventos = eventos;
@@ -82,6 +87,7 @@ public class PrazosAtividades {
             }));
         } catch (RuntimeException ex) {
             log.warn("Atividade {}: o prazo não foi tratado: {}", id, ex.getMessage());
+            falhas.registar(TipoFalha.ATIVIDADE_PRAZO, "atividade:" + id, "Prazo da atividade #" + id, ex.getMessage());
             return false;
         }
     }
