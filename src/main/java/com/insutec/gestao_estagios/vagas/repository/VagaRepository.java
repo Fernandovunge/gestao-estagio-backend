@@ -11,9 +11,14 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 import java.util.Optional;
 
 public interface VagaRepository extends JpaRepository<Vaga, Long> {
+
+    /** Vagas num estado que mostram um Plano Base (spec 2026-11-16). */
+    List<Vaga> findByPlanoModelo_IdAndEstadoOrderByIdAsc(Long planoModeloId, EstadoVaga estado);
 
     /** Bloqueia a linha da vaga até ao fim da transação (confirmações simultâneas). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
