@@ -9,11 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * O plano de atividades está pronto quando há atividades não canceladas e todas têm prazo dentro
@@ -39,19 +35,6 @@ public class ProntidaoPlano {
         return LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
     }
 
-    /** Os estágios com plano pronto, numa só consulta. */
-    public Set<Long> prontos(Collection<Estagio> estagios) {
-        if (estagios.isEmpty()) {
-            return Set.of();
-        }
-        Map<Long, List<Atividade>> porEstagio = atividades.findByEstagio_IdIn(
-                        estagios.stream().map(Estagio::getId).toList()).stream()
-                .collect(Collectors.groupingBy(a -> a.getEstagio().getId()));
-        return estagios.stream()
-                .filter(e -> pronto(e, hoje(), porEstagio.getOrDefault(e.getId(), List.of())))
-                .map(Estagio::getId)
-                .collect(Collectors.toSet());
-    }
 
     public static boolean pronto(Estagio e, LocalDate hoje, List<Atividade> doEstagio) {
         if (e.getDataInicio() == null || e.getDataFim() == null) {

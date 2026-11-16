@@ -52,7 +52,7 @@ O **prazo** termina às **23:59 do dia do prazo, hora de Luanda**.
 ```
 
 **Regras:**
-- O nome tem 3 a 120 caracteres.
+- O nome tem 3 a 120 caracteres, sem contar os espaços à volta (o mesmo para os títulos: 3 a 150). Um item nulo na lista dá 400.
 - Há de 1 a 50 atividades. Cada título tem 3 a 150 caracteres e o `diaPrazo` vai de 1 a 366, contado a partir do início (dia 1 = data de início do estágio).
 - A ordem das atividades é a da lista.
 - Editar um modelo **não toca** nos estágios onde já foi aplicado.
@@ -174,7 +174,7 @@ A tarefa de hora a hora (`app.estagios.transicoes-cron`), depois das transiçõe
 - **Não entregue:** as atividades `POR_SUBMETER` com o prazo já passado, em estágios em curso ou concluídos, passam a `NAO_ENTREGUE` e geram o aviso `ATIVIDADE_NAO_ENTREGUE`.
 - **Lembrete:** as atividades `POR_SUBMETER` de estágios em curso cujo prazo termina nos próximos 2 dias geram o aviso `ATIVIDADE_PRAZO`, uma só vez. Um novo prazo volta a permitir o lembrete.
 
-Nas duas, correr outra vez no mesmo dia não repete nada. Se esta parte falhar, a falha fica no log e não trava as transições do estágio.
+Nas duas, correr outra vez no mesmo dia não repete nada. Cada atividade é tratada na sua transação: um conflito (por exemplo, a empresa a editar a mesma atividade) fica no log e essa atividade fica para a hora seguinte, sem desfazer as outras nem travar as transições do estágio.
 
 ## No resumo e na avaliação
 
@@ -183,7 +183,7 @@ Nas duas, correr outra vez no mesmo dia não repete nada. Se esta parte falhar, 
   - `validadas`, `rejeitadas`, `naoEntregues`, `porSubmeter` e `submetidas`;
   - `percentagemCumprida`: validadas ÷ (atividades com prazo já passado ou já decididas); vem `null` sem base.
 - A ficha da empresa (`/avaliacao/ficha`) traz os mesmos números em `atividades`, como **prova**. Não entram na nota.
-- O painel de acompanhamento marca `motivoRisco: "ATIVIDADES"` quando há 2 ou mais atividades não entregues ou rejeitadas. Esta verificação só se faz depois das horas e da assiduidade.
+- O painel de acompanhamento traz `atividadesPorValidar` (submetidas por verificar; para o orientador só nos externos) e marca `motivoRisco: "ATIVIDADES"` quando há 2 ou mais atividades não entregues ou rejeitadas. Esta verificação só se faz depois das horas e da assiduidade.
 
 ## Teste de ponta a ponta
 

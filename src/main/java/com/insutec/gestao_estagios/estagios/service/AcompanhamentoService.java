@@ -181,6 +181,8 @@ public class AcompanhamentoService {
         }
         int porValidar = daEmpresa || e.isExterno()
                 ? (int) regs.stream().filter(r -> r.getEstado() == EstadoRegisto.SUBMETIDO).count() : 0;
+        int atividadesPorValidar = daEmpresa || e.isExterno()
+                ? (int) ativs.stream().filter(x -> x.getEstado() == com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA).count() : 0;
         var u = e.getEstudante().getUsuario();
         return new AcompanhamentoResponse(
                 e.getId(),
@@ -197,6 +199,7 @@ public class AcompanhamentoService {
                 esperadas,
                 assiduidade,
                 porValidar,
+                atividadesPorValidar,
                 e.isExterno() && e.getHorarioConfirmadoEm() == null && e.getEstado() == EstadoEstagio.EM_PREPARACAO,
                 a != null && comRelatorio.contains(a.getId()),
                 a == null ? null : a.getEstado(),

@@ -256,4 +256,20 @@ class PlanoEstagioIntegracaoTest {
         assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(novo("A", "2027-01-05")), dados.comoEmpresa()))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("O estágio já terminou.");
     }
+
+    @Test
+    void canceladaNaoRepeteAOrdemDeUmaAtiva() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        long login = dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
+        dados.atividade(dados.estagio, "Testes", "2027-02-25", "POR_SUBMETER");
+        AtividadeResponse testes = plano.listar(dados.estagio, dados.comoEmpresa()).stream()
+                .filter(a -> a.titulo().equals("Testes")).findFirst().orElseThrow();
+
+        plano.gravar(dados.estagio, new PlanoRequest(List.of(igual(testes)), "Já não é preciso."), dados.comoEmpresa());
+        em.flush();
+
+        List<Integer> ordens = jdbc.queryForList("select ordem from atividade where estagio_id = ? order by ordem", Integer.class, dados.estagio);
+        assertThat(ordens).doesNotHaveDuplicates();
+        assertThat(jdbc.queryForObject("select ordem from atividade where id = ?", Integer.class, login)).isEqualTo(2);
+    }
 }
