@@ -33,7 +33,13 @@ public record ResumoResponse(
      * Plano de atividades. total = não canceladas; percentagemCumprida = validadas ÷ (não canceladas com
      * prazo já passado ou já decididas), null sem base.
      */
+    /** emExecucao, emCorrecao e progressoTarefas: spec 2026-11-16 (os outros como na V19). */
     public record Atividades(int total, int validadas, int rejeitadas, int naoEntregues, int porSubmeter,
-                             int submetidas, Double percentagemCumprida) {
+                             int submetidas, Double percentagemCumprida, int emExecucao, int emCorrecao,
+                             Progresso progressoTarefas) {
+    }
+
+    /** Tarefas feitas / total, somadas em todas as atividades não canceladas. */
+    public record Progresso(int feitas, int total) {
     }
 }

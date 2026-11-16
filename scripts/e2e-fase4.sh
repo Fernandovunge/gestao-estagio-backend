@@ -204,7 +204,7 @@ passo "dia com registo não se marca" 422 "d['mensagem'] == 'Este dia já tem um
 pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Fiz o formulário de login com validação dos campos."
 passo "estudante submete a atividade" 200 "d['atividade']['estado'] == 'SUBMETIDA'"
 pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Quero mudar a entrega que já submeti antes."
-passo "a entrega não se altera" 422 "d['mensagem'] == 'Só é possível submeter atividades por submeter.'"
+passo "a entrega não se altera" 422 "d['mensagem'] == 'Esta atividade não está à espera de entrega.'"
 json POST "/atividades/$A1/validar" "$SUP" '{}'; passo "supervisor valida" 200 "d['atividade']['estado'] == 'VALIDADA'"
 
 # ---------- 7. observações ----------

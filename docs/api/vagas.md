@@ -48,6 +48,8 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 
 `estado`: `RASCUNHO`, `PUBLICADA`, `ENCERRADA` (`CANCELADA` existe mas ainda não tem rota). `dataPublicacao` é `null` em rascunho.
 
+`planoBase` (2026-11-16, `null` sem plano): o que o candidato vê do Plano Base — `modeloId`, `objetivoGeral`, `objetivosEspecificos[]`, `competencias[]` e `fases[]` (`nome`, `finalidade`, `atividades[]` com `titulo` e `resultadoEsperado`; as atividades sem fase vêm numa fase `Geral`). Sem prazos, orientações nem responsáveis.
+
 ---
 
 ## `POST /api/vagas` — Criar
@@ -177,6 +179,14 @@ Só vagas **PUBLICADAS** de empresas **aprovadas e ativas**. [Paginação](READM
 **Como testar:** como empresa, criar → `GET /api/vagas/{id}` → 404 (rascunho) → publicar → como estudante, `GET /api/vagas` → aparece → encerrar → desaparece.
 
 ---
+
+## `PUT /api/vagas/{id}/plano-base` — Plano Base mostrado aos candidatos (2026-11-16)
+
+EMPRESA. Corpo `{ "planoModeloId": 3, "confirmarCriticas": true }`; `planoModeloId: null` retira-o. Devolve a `VagaResponse`.
+
+- O modelo tem de ser da empresa, ativo e completo → 422 `Escolha um Plano Base ativo e completo da sua empresa.`
+- Numa vaga **publicada com candidaturas ativas**, trocar ou retirar é crítico: **409** (`camposCriticos: ["planoBase"]`) até `confirmarCriticas: true`; depois fica em `/alteracoes` (campo `planoBase`) e os candidatos recebem `VAGA_ALTERADA` (no máximo um por vaga por dia, também quando é o próprio modelo que muda — ver [atividades.md](atividades.md)).
+- Quando o estágio desta vaga recebe as datas pela primeira vez, o plano é aplicado sozinho.
 
 ## `PUT /api/vagas/{id}/competencias` — Competências pedidas (Fase 3)
 

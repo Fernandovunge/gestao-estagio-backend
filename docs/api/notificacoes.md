@@ -76,10 +76,11 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `ESTAGIO_ALTERADO` | Estudante | Horário ou data de fim alterados |
 | `PLANO_ALTERADO` | Estudante | A empresa (ou o orientador num externo) aplicou ou alterou o plano de atividades (um aviso por gravação) |
 | `ATIVIDADE_PRAZO` ★ | Estudante | Faltam 2 dias ou menos para o prazo de uma atividade por submeter (uma vez; volta a poder ser enviado depois de um novo prazo) |
-| `ATIVIDADE_SUBMETIDA` | Supervisor (orientador no externo) | O estagiário entregou uma atividade |
-| `ATIVIDADE_DECIDIDA` ★ | Estudante | Atividade validada, ou rejeitada com o comentário |
+| `ATIVIDADE_SUBMETIDA` | Supervisor (orientador no externo) | O estagiário entregou uma atividade, ou uma nova versão ("Nova versão submetida") |
+| `ATIVIDADE_DECIDIDA` ★ | Estudante | "Atividade concluída" (validada) ou "Atividade não validada", com o comentário |
 | `ATIVIDADE_NAO_ENTREGUE` | Estudante e supervisor (orientador no externo) | O prazo passou sem entrega |
 | `ATIVIDADE_NOVO_PRAZO` ★ | Estudante | O supervisor deu um novo prazo |
+| `ATIVIDADE_CORRECAO` ★ | Estudante | O supervisor pediu correções (observações e prazo da nova versão) |
 | `REGISTO_DEVOLVIDO` ★ | Estudante | Registo diário devolvido (com o motivo) |
 | `FALTA_MARCADA` | Estudante | Falta marcada |
 | `INTERRUPCAO_PEDIDA` | Coordenação | Pedido de interrupção |

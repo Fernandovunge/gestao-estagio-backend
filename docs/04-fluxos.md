@@ -493,6 +493,31 @@ sequenceDiagram
 
 - A IA em baixo só regista ao fim de 30 min seguidos e resolve-se sozinha quando volta. Ver [api/falhas.md](api/falhas.md).
 
+## 4.6.10 Plano de atividades ajustado: do Plano Base à atividade concluída
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Emp as Empresa
+    actor Can as Candidato / Estagiário
+    actor Sup as Supervisor
+    participant API as Backend
+    Emp->>API: Plano Base por etapas (PUT /planos-modelo/{id}) e PUT /vagas/{id}/plano-base
+    Can->>API: GET /vagas/{id} — vê objetivos, competências e fases
+    Emp->>API: Prepara o estágio com as datas → Plano Base aplicado sozinho
+    API->>API: Estágio começa → plano formalizado (alterações pedem justificação)
+    Sup->>API: POST /atividades/{id}/tarefas (com justificação)
+    Can->>API: Marca tarefas → Em execução · POST /submeter → Aguarda validação
+    alt Validar
+        Sup->>API: /validar → Concluída
+    else Pedir correções
+        Sup->>API: /pedir-correcoes → Em correção (aviso ★)
+        Can->>API: /submeter (nova versão; a anterior fica)
+    else Não validar
+        Sup->>API: /rejeitar → Rejeitada · depois /novo-prazo
+    end
+```
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid
