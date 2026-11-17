@@ -84,7 +84,7 @@ class RecomendacaoServiceTest {
         lenient().when(vagaService.paraResposta(any())).thenAnswer(inv -> {
             Vaga v = inv.getArgument(0);
             return new VagaResponse(v.getId(), 10L, "Empresa", v.getTitulo(), null, null, null, null, null, 1,
-                    v.getDataPublicacao(), null, v.getEstado(), null, null, List.of(), List.of(), null);
+                    v.getDataPublicacao(), null, v.getEstado(), null, null, List.of(), List.of(), null, null);
         });
     }
 

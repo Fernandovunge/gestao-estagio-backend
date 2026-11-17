@@ -56,6 +56,52 @@ public class Atividade {
     @Column(name = "criada_em", nullable = false)
     private Instant criadaEm;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fase_id")
+    private AtividadeFase fase;
+
+    @Column(length = 10)
+    private String codigo;
+
+    @Column(length = 500)
+    private String objetivo;
+
+    @ManyToMany
+    @JoinTable(name = "atividade_competencia", joinColumns = @JoinColumn(name = "atividade_id"),
+            inverseJoinColumns = @JoinColumn(name = "competencia_id"))
+    @OrderBy("nome")
+    private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
+
+    @Column(length = 2000)
+    private String orientacoes;
+
+    @Column(name = "data_inicio_prevista")
+    private LocalDate dataInicioPrevista;
+
+    @Column(length = 120)
+    private String responsavel;
+
+    @Column(name = "resultado_esperado", length = 500)
+    private String resultadoEsperado;
+
+    @Column(name = "criterio_conclusao", length = 500)
+    private String criterioConclusao;
+
+    @Column(length = 300)
+    private String evidencia;
+
+    /** Quando o estagiário começou (primeira tarefa marcada ou "Começar"). */
+    @Column(name = "iniciada_em")
+    private Instant iniciadaEm;
+
+    /** Quando o supervisor validou. */
+    @Column(name = "concluida_em")
+    private Instant concluidaEm;
+
+    @OneToMany(mappedBy = "atividade", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("ordem")
+    private List<AtividadeTarefa> tarefas = new ArrayList<>();
+
     @OneToMany(mappedBy = "atividade", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("numero")
     private List<SubmissaoAtividade> submissoes = new ArrayList<>();

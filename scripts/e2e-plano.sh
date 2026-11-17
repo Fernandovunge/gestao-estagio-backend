@@ -167,7 +167,7 @@ pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Ambiente configurado 
 passo "estudante entrega com anexo" 200 "d['atividade']['estado'] == 'SUBMETIDA' and len(d['submissoes'][0]['anexos']) == 1"
 FIC=$(campo "d['submissoes'][0]['anexos'][0]['ficheiroId']")
 pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Quero acrescentar mais uma coisa à entrega."
-passo "a entrega já submetida não se altera" 422 "d['mensagem'] == 'Só é possível submeter atividades por submeter.'"
+passo "a entrega já submetida não se altera" 422 "d['mensagem'] == 'Esta atividade não está à espera de entrega.'"
 pedido PUT "/atividades/$A1" "$EA"; passo "não há rota para alterar uma entrega" 405
 pedido GET "/atividades/anexos/$FIC" "$SUP"; passo "o supervisor abre o anexo" 200
 pedido GET "/atividades/anexos/$FIC" "$EY"; passo "outra empresa não abre o anexo" 404
@@ -178,7 +178,7 @@ pedido GET /notificacoes "$SUP"; passo "supervisor recebe ATIVIDADE_SUBMETIDA" 2
 json POST "/atividades/$A1/rejeitar" "$SUP" '{}'; passo "rejeitar sem comentário dá 400" 400 "d['mensagem'] == 'Indique o motivo da rejeição.'"
 json POST "/atividades/$A1/rejeitar" "$SUP" '{"comentario":"Faltam os testes de integração."}'
 passo "supervisor rejeita" 200 "d['atividade']['estado'] == 'REJEITADA'"
-pedido GET /notificacoes "$EA"; passo "estudante recebe ATIVIDADE_DECIDIDA" 200 "any(n['tipo'] == 'ATIVIDADE_DECIDIDA' and 'rejeitada' in n['mensagem'] for n in d['content'])"
+pedido GET /notificacoes "$EA"; passo "estudante recebe ATIVIDADE_DECIDIDA" 200 "any(n['tipo'] == 'ATIVIDADE_DECIDIDA' and 'não foi validada' in n['mensagem'] for n in d['content'])"
 json POST "/atividades/$A1/novo-prazo" "$SUP" "{\"prazo\":\"$(DIA +2)\",\"motivo\":\"Mais uma oportunidade.\"}"
 passo "supervisor dá novo prazo" 200 "d['atividade']['estado'] == 'POR_SUBMETER'"
 pedido POST "/atividades/$A1/submeter" "$EA" -F "descricao=Ambiente configurado, agora com testes de integração."
@@ -190,16 +190,50 @@ sql "update atividade set prazo = current_date - 1 where id = $A2"
 sleep 7
 pedido GET "/estagios/$ESTA/atividades" "$EA"; passo "a tarefa automática marca não entregue" 200 "[a['estado'] for a in d if a['id'] == $A2] == ['NAO_ENTREGUE']"
 pedido POST "/atividades/$A2/submeter" "$EA" -F "descricao=Tentei entregar depois do prazo terminar."
-passo "não se entrega depois do prazo" 422 "d['mensagem'] == 'Só é possível submeter atividades por submeter.'"
+passo "não se entrega depois do prazo" 422 "d['mensagem'] == 'Esta atividade não está à espera de entrega.'"
 pedido GET /notificacoes "$EA"; passo "estudante recebe ATIVIDADE_NAO_ENTREGUE" 200 "any(n['tipo'] == 'ATIVIDADE_NAO_ENTREGUE' for n in d['content'])"
 pedido GET "/estagios/$ESTA/resumo" "$COORD"; passo "o resumo conta o plano" 200 "d['atividades']['validadas'] == 1 and d['atividades']['naoEntregues'] == 1"
 
 # ---------- 5. plano depois do início ----------
 pedido GET "/estagios/$ESTA/atividades" "$EX"
 ATUAL=$(python3 -c "import json; d=json.load(open('$R')); print(json.dumps({'atividades':[{'id':a['id'],'titulo':a['titulo'],'descricao':a['descricao'],'prazo':a['prazo']} for a in d if a['estado'] != 'CANCELADA'] + [{'titulo':'Documentação da API','prazo':'$(DIA +10)'}]}))")
-json PUT "/estagios/$ESTA/atividades" "$EX" "$ATUAL"; passo "empresa acrescenta uma atividade depois do início" 200 "len(d) == 3"
-json PUT "/estagios/$ESTA/atividades" "$SUP" "$ATUAL"; passo "o supervisor não mexe no plano" 403
+json PUT "/estagios/$ESTA/atividades" "$EX" "$ATUAL"; passo "depois do início, alterar o plano pede justificação" 422 "d['mensagem'] == 'Indique a justificação da alteração.'"
+JUSTO=$(python3 -c "import json,sys; d=json.loads(sys.argv[1]); d['justificacao']='Acrescentada a pedido do supervisor.'; print(json.dumps(d))" "$ATUAL")
+json PUT "/estagios/$ESTA/atividades" "$EX" "$JUSTO"; passo "empresa acrescenta uma atividade com justificação" 200 "len(d) == 3"
+json PUT "/estagios/$ESTA/atividades" "$SUP" "$JUSTO"; passo "o supervisor não cria atividades" 422 "d['mensagem'] == 'O supervisor só ajusta datas, orientações e responsável.'"
+pedido GET "/estagios/$ESTA/plano" "$EA"; passo "o plano ficou formalizado no início" 200 "d['formalizadoEm'] is not None and any(h['evento'] == 'FORMALIZADO' for h in d['historico'])"
 pedido GET "/estagios/$ESTA/tarefas" "$SUP"; passo "as tarefas do supervisor já não existem" 404
+
+# ---------- 6. Plano Base na vaga, tarefas e correções (spec 2026-11-16) ----------
+PB='{"nome":"Frontend — Plano Base","departamento":"Produto","regime":"remoto","objetivoGeral":"Construir ecrãs reais com a equipa.","objetivosEspecificos":["Aprender Angular"],"competencias":["Angular"],"fases":[{"chave":"f1","nome":"Integração"}],"atividades":[{"titulo":"Ecrã de entrada","faseChave":"f1","diaInicio":1,"diaPrazo":10,"resultadoEsperado":"Ecrã funcional","criterioConclusao":"Revisto pelo supervisor"}]}'
+json POST /planos-modelo "$EY" "$PB"; passo "Plano Base completo com fases" 201 "d['completo'] and d['fases'][0]['nome'] == 'Integração'"; PBID=$(campo "d['id']")
+json PUT "/vagas/$V2/plano-base" "$EY" "{\"planoModeloId\":$PBID}"; passo "a vaga mostra o Plano Base" 200 "d['planoBase']['objetivoGeral'] == 'Construir ecrãs reais com a equipa.'"
+pedido GET "/vagas/$V2" "$EB"; passo "o candidato vê as fases sem prazos" 200 "d['planoBase']['fases'][0]['atividades'][0]['titulo'] == 'Ecrã de entrada' and 'diaPrazo' not in str(d['planoBase'])"
+json POST "/vagas/$V2/candidaturas" "$EB" '{}'; CB=$(campo "d['id']")
+json PUT "/candidaturas/$CB/entrevista" "$EY" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"
+json POST "/candidaturas/$CB/aprovar" "$EY" '{}'
+pedido POST "/candidaturas/$CB/confirmar" "$EB"; pedido GET /estagios/meu "$EB"; ESTB=$(campo "d['id']")
+json POST /empresas/me/supervisores "$EY" '{"nomeCompleto":"Supervisor Y","email":"sup@empresay.ao","cargo":"Designer"}'
+SY_ID=$(campo "d['id']"); TMPY=$(campo "d['senhaTemporaria']"); login sup@empresay.ao "$TMPY"; SUPY=$(trocar_senha "$(campo "d['token']")" "$TMPY" "$SENHA")
+json PUT "/estagios/$ESTB/preparacao" "$EY" "{\"supervisorId\":$SY_ID,\"dataInicio\":\"$T\",\"dataFim\":\"$(DIA +60)\",\"diasTrabalho\":$TODOS_DIAS,$HORARIO}"
+json PATCH "/estagios/$ESTB/orientador" "$COORD" "{\"orientadorId\":$O_ID}"
+pedido GET "/estagios/$ESTB/atividades" "$EY"; passo "ao definir as datas, o Plano Base entra sozinho" 200 "[a['titulo'] for a in d] == ['Ecrã de entrada'] and d[0]['dataInicioPrevista'] == '$T'"
+B1=$(campo "d[0]['id']")
+sleep 7
+pedido GET "/estagios/$ESTB" "$EB"; passo "o estágio com Plano Base começa" 200 "d['estado'] == 'EM_CURSO'"
+json POST "/atividades/$B1/tarefas" "$SUPY" '{"titulo":"Desenhar o formulário"}'; passo "depois do início, a tarefa pede justificação" 422
+json POST "/atividades/$B1/tarefas" "$SUPY" '{"titulo":"Desenhar o formulário","justificacao":"Detalhe combinado na reunião."}'
+passo "supervisor detalha uma tarefa" 200 "len(d['tarefas']) == 1"; TB=$(campo "d['tarefas'][0]['id']")
+json POST "/atividades/$B1/tarefas/$TB/marcar" "$EB" '{"feita":true}'; passo "estagiário marca a tarefa: Em execução" 200 "d['atividade']['estado'] == 'EM_EXECUCAO' and d['atividade']['tarefasFeitas'] == 1"
+pedido POST "/atividades/$B1/submeter" "$EB" -F "descricao=Ecrã de entrada feito, com o formulário validado."
+passo "estagiário entrega" 200 "d['atividade']['estado'] == 'SUBMETIDA'"
+json POST "/atividades/$B1/pedir-correcoes" "$SUPY" '{"observacoes":"Falta a mensagem de erro do login."}'
+passo "supervisor pede correções" 200 "d['atividade']['estado'] == 'EM_CORRECAO' and d['submissoes'][0]['decisao'] == 'CORRECAO'"
+pedido GET /notificacoes "$EB"; passo "estagiário recebe ATIVIDADE_CORRECAO" 200 "any(n['tipo'] == 'ATIVIDADE_CORRECAO' for n in d['content'])"
+pedido POST "/atividades/$B1/submeter" "$EB" -F "descricao=Acrescentei a mensagem de erro do login pedida."
+passo "nova versão guarda a anterior" 200 "[s['numero'] for s in d['submissoes']] == [1, 2] and d['submissoes'][0]['descricao'].startswith('Ecrã de entrada')"
+json POST "/atividades/$B1/validar" "$SUPY" '{}'; passo "supervisor valida: concluída" 200 "d['atividade']['estado'] == 'VALIDADA' and d['atividade']['concluidaEm'] is not None"
+pedido GET "/estagios/$ESTB/resumo" "$COORD"; passo "o resumo conta o progresso das tarefas" 200 "d['atividades']['progressoTarefas'] == {'feitas': 1, 'total': 1}"
 
 # ---------- resultado ----------
 echo

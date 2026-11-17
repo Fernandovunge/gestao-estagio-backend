@@ -32,13 +32,14 @@ class TransicoesEstagioTest {
     @Mock private HistoricoEstagios historico;
     @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacaoRepository;
     @Mock private ProntidaoPlano prontidaoPlano;
+    @Mock private PlanoEstagioService planoEstagio;
 
     private static final SituacaoDocumental OK = new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
 
     /** hoje (Luanda) = dia indicado; 10:00 UTC = 11:00 em Luanda. */
     private TransicoesEstagio em(String dia) {
         return new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
-                prontidaoPlano, relogio(dia + "T10:00:00Z"));
+                prontidaoPlano, planoEstagio, relogio(dia + "T10:00:00Z"));
     }
 
     private Estagio pronto(LocalDate inicio, LocalDate fim) {
@@ -57,6 +58,7 @@ class TransicoesEstagioTest {
         assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_CURSO);
         assertThat(e.getInicioEfetivo()).isEqualTo(LocalDate.of(2026, 11, 2));
         verify(historico).registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);
+        verify(planoEstagio).formalizar(e);
     }
 
     @Test

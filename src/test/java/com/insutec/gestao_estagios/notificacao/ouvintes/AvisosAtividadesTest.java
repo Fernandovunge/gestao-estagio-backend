@@ -113,6 +113,38 @@ class AvisosAtividadesTest {
     }
 
     @Test
+    void novaVersaoTemOutroTexto() {
+        a.getSubmissoes().add(new SubmissaoAtividade());
+        a.getSubmissoes().add(new SubmissaoAtividade());
+
+        List<Aviso> r = avisos(() -> ouvinte.aoSubmeter(new AtividadeSubmetida(7L, 10L)), 10L);
+
+        assertThat(r.getFirst().titulo()).isEqualTo("Nova versão submetida");
+        assertThat(r.getFirst().mensagem()).isEqualTo("Ana Silva enviou uma nova versão de «Ecrã de login».");
+    }
+
+    @Test
+    void correcaoPedidaAvisaComEmail() {
+        SubmissaoAtividade s = new SubmissaoAtividade();
+        s.setDecisao(DecisaoAtividade.CORRECAO);
+        s.setComentario("Documente o PUT.");
+        a.getSubmissoes().add(s);
+        a.setEstado(EstadoAtividade.EM_CORRECAO);
+        a.setPrazo(LocalDate.of(2027, 2, 20));
+
+        List<Aviso> r = avisos(() -> ouvinte.aoPedirCorrecoes(
+                new com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida(7L, 20L)), 20L);
+
+        assertThat(r).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(10L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.ATIVIDADE_CORRECAO);
+            assertThat(x.titulo()).isEqualTo("Correções pedidas");
+            assertThat(x.mensagem()).isEqualTo("«Ecrã de login»: Documente o PUT. Envie a nova versão até 20/02.");
+            assertThat(x.email()).isTrue();
+        });
+    }
+
+    @Test
     void submetidaNoExternoVaiParaOOrientador() {
         Estagio ext = estagioExterno(2);
         ext.getEstudante().getUsuario().setNomeCompleto("Bruno");
@@ -140,8 +172,8 @@ class AvisosAtividadesTest {
         assertThat(r).singleElement().satisfies(x -> {
             assertThat(x.destinatarioId()).isEqualTo(10L);
             assertThat(x.tipo()).isEqualTo(TipoNotificacao.ATIVIDADE_DECIDIDA);
-            assertThat(x.titulo()).isEqualTo("Atividade rejeitada");
-            assertThat(x.mensagem()).isEqualTo("«Ecrã de login» foi rejeitada: Falta a ligação à API.");
+            assertThat(x.titulo()).isEqualTo("Atividade não validada");
+            assertThat(x.mensagem()).isEqualTo("«Ecrã de login» não foi validada: Falta a ligação à API.");
             assertThat(x.email()).isTrue();
         });
     }
@@ -155,8 +187,8 @@ class AvisosAtividadesTest {
 
         List<Aviso> r = avisos(() -> ouvinte.aoDecidir(new AtividadeDecidida(7L, 20L)), 20L);
 
-        assertThat(r.getFirst().titulo()).isEqualTo("Atividade validada");
-        assertThat(r.getFirst().mensagem()).isEqualTo("«Ecrã de login» foi validada.");
+        assertThat(r.getFirst().titulo()).isEqualTo("Atividade concluída");
+        assertThat(r.getFirst().mensagem()).isEqualTo("«Ecrã de login» foi validada e está concluída.");
     }
 
     @Test

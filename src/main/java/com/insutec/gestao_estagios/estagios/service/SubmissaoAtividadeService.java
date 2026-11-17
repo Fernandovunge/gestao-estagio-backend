@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
 import com.insutec.gestao_estagios.estagios.dto.HistoricoAtividadeResponse;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
@@ -94,9 +95,10 @@ public class SubmissaoAtividadeService {
         if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
             throw new RegraNegocioException("O estágio não está em curso.");
         }
-        if (a.getEstado() != EstadoAtividade.POR_SUBMETER) {
-            throw new RegraNegocioException("Só é possível submeter atividades por submeter.");
+        if (!EstadoAtividade.ABERTOS.contains(a.getEstado())) {
+            throw new RegraNegocioException("Esta atividade não está à espera de entrega.");
         }
+        boolean novaVersao = a.getEstado() == EstadoAtividade.EM_CORRECAO;
         Instant agora = Instant.now(relogio);
         if (LocalDate.ofInstant(agora, RegrasVaga.LUANDA).isAfter(a.getPrazo())) {
             throw new RegraNegocioException("O prazo para submeter esta atividade terminou.");
@@ -113,7 +115,8 @@ public class SubmissaoAtividadeService {
         a.getSubmissoes().add(s);
         a.setEstado(EstadoAtividade.SUBMETIDA);
         atividades.saveAndFlush(a);
-        historico.registar(a, "SUBMETIDA", quem, s.getAnexos().isEmpty() ? null : s.getAnexos().size() + " anexo(s)");
+        historico.registar(a, novaVersao ? "NOVA_VERSAO" : "SUBMETIDA", quem,
+                s.getAnexos().isEmpty() ? null : s.getAnexos().size() + " anexo(s)");
         eventos.publishEvent(new AtividadeSubmetida(a.getId(), quem.getId()));
         return detalhe(a);
     }
@@ -158,7 +161,9 @@ public class SubmissaoAtividadeService {
                 historicoRepository.findByAtividade_IdOrderByCriadoEmAscIdAsc(a.getId()).stream()
                         .map(h -> new HistoricoAtividadeResponse(h.getEvento(), Ref.de(h.getAutor()), h.getDetalhe(),
                                 h.getCriadoEm()))
-                        .toList());
+                        .toList(),
+                a.getTarefas().stream().map(t -> new TarefaResponse(t.getId(), t.getOrdem(), t.getTitulo(), t.isFeita(),
+                        t.getFeitaEm())).toList());
     }
 
     private static SubmissaoResponse paraResponse(SubmissaoAtividade s) {

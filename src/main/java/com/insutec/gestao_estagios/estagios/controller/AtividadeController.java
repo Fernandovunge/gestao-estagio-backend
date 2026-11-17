@@ -6,7 +6,14 @@ import com.insutec.gestao_estagios.estagios.dto.AtividadePorValidarResponse;
 import com.insutec.gestao_estagios.estagios.dto.DecisaoAtividadeRequest;
 import com.insutec.gestao_estagios.estagios.dto.NovoPrazoRequest;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest;
+import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
+import com.insutec.gestao_estagios.estagios.dto.PedirCorrecoesRequest;
+import com.insutec.gestao_estagios.estagios.dto.MarcarTarefaRequest;
+import com.insutec.gestao_estagios.estagios.dto.OrdenarTarefasRequest;
+import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
+import com.insutec.gestao_estagios.estagios.service.TarefaAtividadeService;
 import com.insutec.gestao_estagios.estagios.service.DecisaoAtividadeService;
 import com.insutec.gestao_estagios.estagios.service.PlanoEstagioService;
 import com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService;
@@ -29,12 +36,57 @@ public class AtividadeController {
     private final PlanoEstagioService plano;
     private final SubmissaoAtividadeService submissoes;
     private final DecisaoAtividadeService decisoes;
+    private final TarefaAtividadeService tarefas;
 
     public AtividadeController(PlanoEstagioService plano, SubmissaoAtividadeService submissoes,
-                               DecisaoAtividadeService decisoes) {
+                               DecisaoAtividadeService decisoes, TarefaAtividadeService tarefas) {
+        this.tarefas = tarefas;
         this.plano = plano;
         this.submissoes = submissoes;
         this.decisoes = decisoes;
+    }
+
+    // ---------- Tarefas (passos) de uma atividade — spec 2026-11-16 §5 ----------
+
+    @PostMapping("/atividades/{id}/tarefas")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse criarTarefa(@PathVariable Long id, @Valid @RequestBody TarefaRequest pedido,
+                                                Authentication autor) {
+        return tarefas.criar(id, pedido, autor);
+    }
+
+    @PutMapping("/atividades/{id}/tarefas/ordem")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse ordenarTarefas(@PathVariable Long id, @Valid @RequestBody OrdenarTarefasRequest pedido,
+                                                   Authentication autor) {
+        return tarefas.ordenar(id, pedido.ids(), pedido.justificacao(), autor);
+    }
+
+    @PutMapping("/atividades/{id}/tarefas/{tarefaId}")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse editarTarefa(@PathVariable Long id, @PathVariable Long tarefaId,
+                                                 @Valid @RequestBody TarefaRequest pedido, Authentication autor) {
+        return tarefas.editar(id, tarefaId, pedido, autor);
+    }
+
+    @DeleteMapping("/atividades/{id}/tarefas/{tarefaId}")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse apagarTarefa(@PathVariable Long id, @PathVariable Long tarefaId,
+                                                 @RequestParam(required = false) String justificacao, Authentication autor) {
+        return tarefas.apagar(id, tarefaId, justificacao, autor);
+    }
+
+    @PostMapping("/atividades/{id}/tarefas/{tarefaId}/marcar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public AtividadeDetalheResponse marcarTarefa(@PathVariable Long id, @PathVariable Long tarefaId,
+                                                 @Valid @RequestBody MarcarTarefaRequest pedido, Authentication autor) {
+        return tarefas.marcar(id, tarefaId, pedido.feita(), autor);
+    }
+
+    @PostMapping("/atividades/{id}/comecar")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public AtividadeDetalheResponse comecar(@PathVariable Long id, Authentication autor) {
+        return tarefas.comecar(id, autor);
     }
 
     @GetMapping("/estagios/{id}/atividades")
@@ -42,8 +94,21 @@ public class AtividadeController {
         return plano.listar(id, autor);
     }
 
-    @PutMapping("/estagios/{id}/atividades")
+    /** Cabeçalho do plano: enquadramento, objetivos, competências, fases e histórico (spec 2026-11-16). */
+    @GetMapping("/estagios/{id}/plano")
+    public PlanoEstagioResponse obterPlano(@PathVariable Long id, Authentication autor) {
+        return plano.obterPlano(id, autor);
+    }
+
+    @PutMapping("/estagios/{id}/plano")
     @PreAuthorize("hasAnyRole('EMPRESA', 'ORIENTADOR')")
+    public PlanoEstagioResponse gravarPlano(@PathVariable Long id, @Valid @RequestBody PlanoEstagioRequest pedido,
+                                            Authentication autor) {
+        return plano.gravarPlano(id, pedido, autor);
+    }
+
+    @PutMapping("/estagios/{id}/atividades")
+    @PreAuthorize("hasAnyRole('EMPRESA', 'ORIENTADOR', 'SUPERVISOR')")
     public List<AtividadeResponse> gravar(@PathVariable Long id, @Valid @RequestBody PlanoRequest pedido,
                                           Authentication autor) {
         return plano.gravar(id, pedido, autor);
@@ -95,6 +160,14 @@ public class AtividadeController {
                                              @Valid @RequestBody(required = false) DecisaoAtividadeRequest pedido,
                                              Authentication autor) {
         return decisoes.rejeitar(id, pedido, autor);
+    }
+
+    /** "Pedir correções": o estagiário envia uma nova versão (spec 2026-11-16 §6). */
+    @PostMapping("/atividades/{id}/pedir-correcoes")
+    @PreAuthorize("hasAnyRole('SUPERVISOR', 'ORIENTADOR')")
+    public AtividadeDetalheResponse pedirCorrecoes(@PathVariable Long id, @Valid @RequestBody PedirCorrecoesRequest pedido,
+                                                   Authentication autor) {
+        return decisoes.pedirCorrecoes(id, pedido, autor);
     }
 
     @PostMapping("/atividades/{id}/novo-prazo")

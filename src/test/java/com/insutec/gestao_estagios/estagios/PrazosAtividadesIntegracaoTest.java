@@ -135,4 +135,27 @@ class PrazosAtividadesIntegracaoTest {
 
         assertThat(prazos.processar().lembretes()).isZero();
     }
+
+    @Test
+    void correcaoEExecucaoComPrazoPassadoFicamNaoEntregues() {
+        long correcao = dados.atividade(dados.estagio, "Correção", "2027-02-09", "EM_CORRECAO");
+        long execucao = dados.atividade(dados.estagio, "Execução", "2027-02-09", "EM_EXECUCAO");
+
+        prazos.processar();
+
+        assertThat(estado(correcao)).isEqualTo("NAO_ENTREGUE");
+        assertThat(estado(execucao)).isEqualTo("NAO_ENTREGUE");
+    }
+
+    @Test
+    void lembreteTambemEmExecucaoECorrecao() {
+        long execucao = dados.atividade(dados.estagio, "Execução", "2027-02-11", "EM_EXECUCAO");
+        long correcao = dados.atividade(dados.estagio, "Correção", "2027-02-12", "EM_CORRECAO");
+
+        PrazosAtividades.Resultado r = prazos.processar();
+
+        assertThat(r.lembretes()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from atividade where id in (?, ?) and lembrete_enviado", Long.class,
+                execucao, correcao)).isEqualTo(2);
+    }
 }

@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.vagas.controller;
 
 
 import com.insutec.gestao_estagios.estudantes.dto.CursoResumo;
+import com.insutec.gestao_estagios.vagas.dto.DefinirPlanoBaseRequest;
 import com.insutec.gestao_estagios.vagas.dto.RegistrarVagaRequest;
 import com.insutec.gestao_estagios.vagas.dto.SubstituirCursosAlvoRequest;
 import com.insutec.gestao_estagios.vagas.dto.SubstituirVagaCompetenciasRequest;
@@ -29,13 +30,24 @@ public class VagaController {
     /** Com um estágio externo, o estudante não vê as vagas. */
     private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
 
+    private final com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga planoBase;
+
     public VagaController(VagaService vagaService, VagaRequisitosService requisitosService,
                           com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo,
-                          com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao) {
+                          com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao, com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga planoBase) {
         this.externo = externo;
         this.edicao = edicao;
+        this.planoBase = planoBase;
         this.vagaService = vagaService;
         this.requisitosService = requisitosService;
+    }
+
+    /** Plano Base mostrado aos candidatos (spec 2026-11-16 §3). */
+    @PutMapping("/{id}/plano-base")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public VagaResponse definirPlanoBase(@PathVariable Long id, @RequestBody DefinirPlanoBaseRequest pedido,
+                                         Authentication autenticacao) {
+        return planoBase.definir(id, pedido.planoModeloId(), pedido.confirmarCriticas(), autenticacao);
     }
 
     @PutMapping("/{id}/competencias")

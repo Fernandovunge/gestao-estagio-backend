@@ -190,6 +190,21 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
 | **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
+### Plano de atividades ajustado ao documento de estruturação (2026-11-16)
+
+| Decisão | Alternativas consideradas | Porquê |
+|---|---|---|
+| **Ajustar o plano da V19 em vez de o refazer** (colunas e tabelas novas na V21; códigos de estado mantidos, etiquetas novas) | Novo modelo de dados | Pedido do utilizador ("sem alterações bruscas"); nada do que existe deixa de funcionar |
+| **Entrega e validação por atividade; as tarefas são passos que o estagiário marca** | Cada tarefa entregue e validada (fluxo 7.2 à letra) | Não multiplica o trabalho do supervisor; a "tarefa" do 7.2 corresponde à nossa atividade |
+| **O supervisor detalha as tarefas e ajusta datas, orientações e responsável** | Só acompanhar e validar (regra anterior) | É o que o documento define para depois da seleção; criar e cancelar atividades continua com a empresa |
+| **Plano formalizado quando o estágio começa; daí em diante qualquer alteração pede justificação** | Só o cancelamento pedir motivo | Rastreabilidade (autor, data, justificação) exigida pelo documento |
+| **"Pedir correções" com nova versão; a versão anterior nunca muda** | Deixar o estagiário editar a entrega | Respeita "a entrega não se altera" e o fluxo do documento |
+| **Plano Base na vaga, visível antes da candidatura; mudar o que o candidato vê é alteração crítica** (confirmação, registo, um aviso por vaga por dia) | Mostrar só depois da seleção | Transparência para os candidatos sem alterações silenciosas |
+| **Plano Base aplicado sozinho quando o estágio recebe as datas pela primeira vez**, só se ainda não houver atividades | Aplicar ao criar o estágio | Sem datas não há prazos; nunca substitui trabalho feito à mão |
+| **Estágios já em curso na V21 ficam formalizados na data de início** | Deixar sem formalização | Sem isso, esses planos mudariam sem rasto |
+| **"Pendente", "Concluída", "Atrasada"… só como etiquetas** | Renomear os códigos | Os códigos estão em avisos, filtros e dados de demonstração |
+| **A IA não participa no plano** | Sugerir ou avaliar entregas | Validação é sempre humana (documento, secção 7) |
+
 ### Alertas de falhas para o ADMIN (2026-11-16)
 
 | Decisão | Alternativas consideradas | Porquê |

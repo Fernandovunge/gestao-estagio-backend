@@ -75,6 +75,25 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehEmpresa(e, autor) || (e.isExterno() && ehOrientador(e, autor)));
     }
 
+    /** Quem pode mexer no plano de um estágio: empresa, supervisor atual, ou orientador num externo (spec 2026-11-16). */
+    public Estagio doEditorDoPlano(Long id, Authentication autor) {
+        return paraEscrita(id, e -> papelNoPlano(e, autor) != null);
+    }
+
+    /** O papel de quem mexe no plano, ou null se não pode. */
+    public PapelPlano papelNoPlano(Estagio e, Authentication autor) {
+        if (ehEmpresa(e, autor)) {
+            return PapelPlano.EMPRESA;
+        }
+        if (e.isExterno() && ehOrientador(e, autor)) {
+            return PapelPlano.ORIENTADOR_EXTERNO;
+        }
+        return ehSupervisor(e, autor) ? PapelPlano.SUPERVISOR : null;
+    }
+
+    /** Papéis no plano de atividades: a empresa (ou o orientador num externo) define-o; o supervisor detalha-o. */
+    public enum PapelPlano { EMPRESA, SUPERVISOR, ORIENTADOR_EXTERNO }
+
     /** Estudante ou empresa do estágio (ex.: pedido de interrupção). */
     public Estagio doEstudanteOuEmpresa(Long id, Authentication autor) {
         return paraEscrita(id, e -> ehEstudante(e, autor) || ehEmpresa(e, autor));

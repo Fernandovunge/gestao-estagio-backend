@@ -27,11 +27,13 @@ public class TransicoesEstagio {
     private final HistoricoEstagios historico;
     private final AvaliacaoRepository avaliacaoRepository;
     private final ProntidaoPlano prontidaoPlano;
+    private final PlanoEstagioService planoEstagio;
     private final Clock relogio;
 
     public TransicoesEstagio(EstagioRepository estagioRepository, DocumentacaoService documentacaoService,
                              HistoricoEstagios historico, AvaliacaoRepository avaliacaoRepository,
-                             ProntidaoPlano prontidaoPlano, Clock relogio) {
+                             ProntidaoPlano prontidaoPlano, PlanoEstagioService planoEstagio, Clock relogio) {
+        this.planoEstagio = planoEstagio;
         this.estagioRepository = estagioRepository;
         this.documentacaoService = documentacaoService;
         this.historico = historico;
@@ -57,6 +59,8 @@ public class TransicoesEstagio {
         if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()), prontidaoPlano.pronto(e)).isEmpty()) {
             return false;
         }
+        // O plano fica formalizado: daqui em diante as alterações pedem justificação (spec 2026-11-16 §4).
+        planoEstagio.formalizar(e);
         e.setEstado(EstadoEstagio.EM_CURSO);
         e.setInicioEfetivo(hoje);
         historico.registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);

@@ -125,7 +125,7 @@ class SubmissaoAtividadeIntegracaoTest {
 
         assertThatThrownBy(() -> submissoes.submeter(id, DESCRICAO + " Outra vez.", List.of(), dados.comoEstudante()))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("Só é possível submeter atividades por submeter.");
+                .hasMessage("Esta atividade não está à espera de entrega.");
     }
 
     @Test
@@ -205,6 +205,7 @@ class SubmissaoAtividadeIntegracaoTest {
         assertThat(Arrays.stream(AtividadeController.class.getMethods())
                 .filter(m -> m.isAnnotationPresent(PutMapping.class))
                 .flatMap(m -> Arrays.stream(m.getAnnotation(PutMapping.class).value())))
-                .noneMatch(rota -> rota.startsWith("/atividades"));
+                // As tarefas (passos) mudam-se por PUT; a atividade e as suas entregas nunca (spec 2026-11-16).
+                .noneMatch(rota -> rota.equals("/atividades/{id}") || rota.contains("submiss") || rota.contains("anexo"));
     }
 }

@@ -57,7 +57,7 @@ public class PrazosAtividades {
         int naoEntregues = 0;
         for (Atividade a : atividades.porSubmeterAtrasadas(hoje)) {
             if (cada(a.getId(), x -> {
-                if (x.getEstado() != EstadoAtividade.POR_SUBMETER || !x.getPrazo().isBefore(hoje)) return false;
+                if (!EstadoAtividade.ABERTOS.contains(x.getEstado()) || !x.getPrazo().isBefore(hoje)) return false;
                 x.setEstado(EstadoAtividade.NAO_ENTREGUE);
                 historico.registar(x, "NAO_ENTREGUE", null, null);
                 eventos.publishEvent(new AtividadeNaoEntregue(x.getId()));
@@ -67,7 +67,7 @@ public class PrazosAtividades {
         int lembretes = 0;
         for (Atividade a : atividades.paraLembrar(hoje, hoje.plusDays(DIAS_LEMBRETE))) {
             if (cada(a.getId(), x -> {
-                if (x.getEstado() != EstadoAtividade.POR_SUBMETER || x.isLembreteEnviado()) return false;
+                if (!EstadoAtividade.ABERTOS.contains(x.getEstado()) || x.isLembreteEnviado()) return false;
                 x.setLembreteEnviado(true);
                 eventos.publishEvent(new AtividadePrazoProximo(x.getId()));
                 return true;

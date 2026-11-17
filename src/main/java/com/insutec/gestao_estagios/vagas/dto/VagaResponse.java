@@ -26,6 +26,8 @@ public record VagaResponse(
         List<VagaCompetenciaResponse> competencias,
         List<CursoResumo> cursosAlvo,
         /** Só em GET /vagas/minhas: candidaturas por etapa; null nas outras rotas. */
-        ResumoCandidaturas candidaturas
+        ResumoCandidaturas candidaturas,
+        /** O Plano Base que o candidato vê (spec 2026-11-16); null se a vaga não tiver. */
+        PlanoBaseResumo planoBase
 ) {
 }

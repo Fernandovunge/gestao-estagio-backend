@@ -217,6 +217,31 @@ class ResumoEstagioTest {
     }
 
     @Test
+    void resumoContaEmExecucaoEmCorrecaoEProgresso() {
+        Atividade execucao = atividade(EstadoAtividade.EM_EXECUCAO, nov(9));          // prazo passado: conta na base
+        Atividade correcao = atividade(EstadoAtividade.EM_CORRECAO, nov(20));         // correção aberta: fora da base
+        Atividade validada = atividade(EstadoAtividade.VALIDADA, nov(5));
+        execucao.getTarefas().add(tarefa(true));
+        execucao.getTarefas().add(tarefa(false));
+        correcao.getTarefas().add(tarefa(true));
+
+        ResumoResponse r = calcular(INICIO, nov(30), List.of(), List.of(), List.of(execucao, correcao, validada));
+
+        assertThat(r.atividades().emExecucao()).isEqualTo(1);
+        assertThat(r.atividades().emCorrecao()).isEqualTo(1);
+        assertThat(r.atividades().rejeitadas()).isZero();
+        assertThat(r.atividades().progressoTarefas().feitas()).isEqualTo(2);
+        assertThat(r.atividades().progressoTarefas().total()).isEqualTo(3);
+        assertThat(r.atividades().percentagemCumprida()).isEqualTo(50.0);
+    }
+
+    private static com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa tarefa(boolean feita) {
+        var t = new com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa();
+        t.setFeita(feita);
+        return t;
+    }
+
+    @Test
     void atividadesSemBaseDaPercentagemNula() {
         ResumoResponse r = calcular(INICIO, nov(30), List.of(), List.of(),
                 List.of(atividade(EstadoAtividade.POR_SUBMETER, nov(20))));

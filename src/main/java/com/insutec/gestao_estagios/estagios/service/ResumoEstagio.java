@@ -138,7 +138,13 @@ public final class ResumoEstagio {
                 contar(ativas, a -> a.getEstado() == EstadoAtividade.NAO_ENTREGUE),
                 contar(ativas, a -> a.getEstado() == EstadoAtividade.POR_SUBMETER),
                 contar(ativas, a -> a.getEstado() == EstadoAtividade.SUBMETIDA),
-                percentagem(validadas, base));
+                percentagem(validadas, base),
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.EM_EXECUCAO),
+                contar(ativas, a -> a.getEstado() == EstadoAtividade.EM_CORRECAO),
+                new ResumoResponse.Progresso(
+                        (int) ativas.stream().flatMap(a -> a.getTarefas().stream())
+                                .filter(com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa::isFeita).count(),
+                        (int) ativas.stream().mapToLong(a -> a.getTarefas().size()).sum()));
     }
 
     private static <T> int contar(List<T> lista, Predicate<T> filtro) {

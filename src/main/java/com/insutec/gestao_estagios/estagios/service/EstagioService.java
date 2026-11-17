@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import java.util.stream.Collectors;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
@@ -49,12 +50,14 @@ public class EstagioService {
     private final ConsultaEstagioService consulta;
     private final UsuarioAtual usuarioAtual;
     private final PreparacaoEstagio preparacao;
+    private final PlanoEstagioService planoEstagio;
     private final Clock relogio;
 
     public EstagioService(AcessoEstagio acesso, SupervisorRepository supervisorRepository,
                           OrientadorRepository orientadorRepository, HistoricoEstagios historico,
                           ConsultaEstagioService consulta, UsuarioAtual usuarioAtual,
-                          PreparacaoEstagio preparacao, Clock relogio) {
+                          PreparacaoEstagio preparacao, PlanoEstagioService planoEstagio, Clock relogio) {
+        this.planoEstagio = planoEstagio;
         this.acesso = acesso;
         this.supervisorRepository = supervisorRepository;
         this.orientadorRepository = orientadorRepository;
@@ -80,8 +83,14 @@ public class EstagioService {
         }
 
         e.setSupervisor(supervisor);
+        boolean semDatas = e.getDataInicio() == null || e.getDataFim() == null;
         preparacao.aplicar(e, horario);
-        historico.registar(e, EventoEstagio.PREPARADO, OrigemEstagio.EMPRESA, usuarioAtual.usuario(autor), null);
+        Usuario quem = usuarioAtual.usuario(autor);
+        historico.registar(e, EventoEstagio.PREPARADO, OrigemEstagio.EMPRESA, quem, null);
+        // Primeira vez com datas: entra o Plano Base da vaga, se a empresa ainda não pôs atividades (spec 2026-11-16).
+        if (semDatas) {
+            planoEstagio.aplicarPlanoBaseSePossivel(e, quem);
+        }
         return consulta.paraResponse(e, autor);
     }
 

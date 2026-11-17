@@ -32,6 +32,8 @@ public enum TipoNotificacao {
     ATIVIDADE_DECIDIDA(true),
     ATIVIDADE_NAO_ENTREGUE(false),
     ATIVIDADE_NOVO_PRAZO(true),
+    /** O supervisor pediu correções; o estagiário envia uma nova versão (spec 2026-11-16). */
+    ATIVIDADE_CORRECAO(true),
     FALTA_MARCADA(false),
     INTERRUPCAO_PEDIDA(false),
     INTERRUPCAO_RESPONDIDA(false),
