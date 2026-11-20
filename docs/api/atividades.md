@@ -87,6 +87,7 @@ O **estagiário só vê o plano depois de formalizado** (quando o estágio come�
 - `GET /api/estagios/{id}/atividades` → `[]`;
 - `GET /api/estagios/{id}/plano` → cabeçalho vazio (sem fases nem histórico);
 - `GET /api/atividades/{id}` e os anexos → 404;
+- começar, marcar tarefas e submeter → 404 `Atividade não encontrada.` (como se a atividade não existisse);
 - os avisos `PLANO_ALTERADO` não lhe são enviados.
 
 Os outros papéis não mudam.
@@ -166,7 +167,7 @@ O `PUT /api/estagios/{id}/atividades` aceita em cada item `faseId`, `codigo` (nu
 | POST | `/api/atividades/{id}/tarefas/{tarefaId}/marcar` | ESTUDANTE | `{feita: true|false}`; a primeira marcação passa a atividade a `EM_EXECUCAO` |
 | POST | `/api/atividades/{id}/comecar` | ESTUDANTE | Pendente → Em execução sem tarefas; noutro estado 422 `Esta atividade já foi começada.` |
 
-Todas devolvem o detalhe da atividade (com `tarefas[]`). Só em atividades ainda não entregues (422 `Esta atividade já foi entregue.` / `Esta atividade já não está aberta.`); o estudante só marca com o estágio em curso ou concluído (422 `O estágio ainda não começou.`). Desmarcar todas não volta a Pendente. Uma atividade pode ser entregue com tarefas por marcar.
+Todas devolvem o detalhe da atividade (com `tarefas[]`). Só em atividades ainda não entregues (422 `Esta atividade já foi entregue.` / `Esta atividade já não está aberta.`); o estudante só marca com o estágio em curso ou concluído (antes do início, 404 `Atividade não encontrada.`). Desmarcar todas não volta a Pendente. Uma atividade pode ser entregue com tarefas por marcar.
 
 ## Entrega do estagiário
 
@@ -192,7 +193,7 @@ Responde **200** com o detalhe:
 | 422 | `O estágio não está em curso.` (num estágio concluído, só se aceita se o prazo ainda não passou) |
 | 422 | `Esta atividade não está à espera de entrega.` |
 | 422 | `O prazo para submeter esta atividade terminou.` |
-| 404 | `Atividade não encontrada.` (de outro estudante) |
+| 404 | `Atividade não encontrada.` (de outro estudante, ou o estágio ainda não começou) |
 
 Não há rota para alterar uma entrega: `PUT /api/atividades/{id}` dá **405**.
 

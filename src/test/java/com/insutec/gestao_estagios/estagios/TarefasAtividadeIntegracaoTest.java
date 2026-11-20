@@ -141,8 +141,11 @@ class TarefasAtividadeIntegracaoTest {
         long a = dados.atividade(dados.estagio, "API REST", "2027-03-20", "POR_SUBMETER");
         Long tarefa = tarefas.criar(a, t("Um"), dados.comoSupervisor()).tarefas().get(0).id();
 
+        // O plano ainda é interno da empresa: para o estudante, a atividade não existe (spec 2026-11-20).
         assertThatThrownBy(() -> tarefas.marcar(a, tarefa, true, dados.comoEstudante()))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("O estágio ainda não começou.");
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Atividade não encontrada.");
+        assertThatThrownBy(() -> tarefas.comecar(a, dados.comoEstudante()))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Atividade não encontrada.");
     }
 
     @Test

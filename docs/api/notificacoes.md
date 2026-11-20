@@ -74,7 +74,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `ORIENTADOR_ATRIBUIDO` | Orientador | Foi atribuído a um estágio |
 | `SUPERVISOR_ATRIBUIDO` | Supervisor | Passou a supervisionar um estágio |
 | `ESTAGIO_ALTERADO` | Estudante | Horário ou data de fim alterados |
-| `PLANO_ALTERADO` | Estudante | A empresa (ou o orientador num externo) alterou o plano de atividades já formalizado (um aviso por gravação; na preparação não há aviso, porque o estagiário ainda não vê o plano) |
+| `PLANO_ALTERADO` | Estudante | A empresa (ou o orientador num externo) alterou o plano de atividades já formalizado (um aviso por gravação; na preparação não há aviso, porque o estagiário ainda não vê o plano; a V23 apagou os que tinham sido enviados antes desta regra) |
 | `ATIVIDADE_PRAZO` ★ | Estudante | Faltam 2 dias ou menos para o prazo de uma atividade por submeter (uma vez; volta a poder ser enviado depois de um novo prazo) |
 | `ATIVIDADE_SUBMETIDA` | Supervisor (orientador no externo) | O estagiário entregou uma atividade, ou uma nova versão ("Nova versão submetida") |
 | `ATIVIDADE_DECIDIDA` ★ | Estudante | "Atividade concluída" (validada) ou "Atividade não validada", com o comentário |

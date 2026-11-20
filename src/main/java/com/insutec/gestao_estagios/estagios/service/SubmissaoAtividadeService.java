@@ -80,7 +80,8 @@ public class SubmissaoAtividadeService {
         // Sem bloquear a linha do estágio: a escrita dos anexos pode demorar e o @Version da atividade
         // já resolve duas entregas em simultâneo (a segunda dá 409).
         Estagio e = a.getEstagio();
-        if (!acesso.ehEstudante(e, autor)) {
+        if (!acesso.ehEstudante(e, autor) || AcessoEstagio.antesDoInicio(e)) {
+            // Antes do início, o plano é interno da empresa: para o estudante, a atividade não existe (spec 2026-11-20).
             throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
         }
         String texto = descricao == null ? "" : descricao.trim();
