@@ -55,4 +55,14 @@ class InicializadorAdministradorTest {
 
         verify(usuarios).save(any());
     }
+
+    @Test
+    void comADMINJaExistenteNaoAvaliaASenhaNemRegistaErro(CapturedOutput saida) {
+        when(usuarios.existsByPapeis_Nome("ADMIN")).thenReturn(true);
+        new InicializadorAdministrador(usuarios, papeis, codificador, "Administrador Geral", "admin@insutec.ao", "aaaaaaaaaaaaz")
+                .run(new DefaultApplicationArguments());
+
+        verify(usuarios, never()).save(any());
+        assertThat(saida.getOut()).doesNotContain("não cumpre a política");
+    }
 }

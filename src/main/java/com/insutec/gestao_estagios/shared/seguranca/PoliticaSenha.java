@@ -39,7 +39,8 @@ public class PoliticaSenha {
     public Optional<String> erro(String senha, int minimo, String nome, String email) {
         String s = senha == null ? "" : senha;
         int tamanho = s.codePointCount(0, s.length());
-        if (tamanho < minimo || tamanho > MAXIMO) {
+        // O BCrypt não aceita mais de 72 bytes: um texto com acentos ou emoji pode passar de 72 bytes antes dos 72 caracteres.
+        if (tamanho < minimo || tamanho > MAXIMO || s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAXIMO) {
             return Optional.of("A senha deve ter entre " + minimo + " e " + MAXIMO + " caracteres.");
         }
         if (s.codePoints().noneMatch(Character::isUpperCase) || s.codePoints().noneMatch(Character::isLowerCase)) {

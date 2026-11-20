@@ -66,6 +66,13 @@ class PoliticaSenhaTest {
     }
 
     @Test
+    void maisDe72BytesEmUtf8EhRecusadoComoTamanho() {
+        // 26 caracteres mas 80 bytes: o BCrypt não aceita mais de 72 bytes.
+        String emojis = "Senha#1x" + "\uD83D\uDE00".repeat(18);
+        assertThat(politica.erro(emojis, 8, null, null)).contains(TAMANHO_8);
+    }
+
+    @Test
     void exigirLancaComAMesmaMensagem() {
         assertThatThrownBy(() -> politica.exigir("abcdef#1x", 8, null, null))
                 .isInstanceOf(RegraNegocioException.class).hasMessage(MAIUSCULAS);

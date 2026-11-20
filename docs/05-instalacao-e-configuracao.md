@@ -42,7 +42,7 @@ cp .env.example .env
 | `JWT_SECRET` | sim | (gerar, ver abaixo) | Chave que assina os tokens. Base64, **mínimo 32 bytes**. |
 | `BOOTSTRAP_ADMIN_NOME` | no 1º arranque | `Administrador` | Nome do primeiro ADMIN |
 | `BOOTSTRAP_ADMIN_EMAIL` | no 1º arranque | `admin@insutec.ao` | Email do primeiro ADMIN |
-| `BOOTSTRAP_ADMIN_SENHA` | no 1º arranque | `UmaSenhaLonga2026` | Senha inicial (**12+ caracteres**, máx. 72 bytes). Tem de ser trocada no 1º login. |
+| `BOOTSTRAP_ADMIN_SENHA` | no 1º arranque | `Arranque#Insutec27` | Senha inicial: [senha forte](api/autenticacao.md#senha-forte-2026-11-20) com **12+ caracteres** (maiúscula, minúscula, algarismo e símbolo, sem sequências nem o nome ou o email), máx. 72 bytes. Tem de ser trocada no 1º login. |
 | `FRONTEND_URL` | não | `http://localhost:4200` | Origem autorizada no CORS e base do link de convite das empresas |
 | `STORAGE_DIR` | não | `./storage` | Pasta onde ficam os PDFs |
 | `SERVER_PORT` | não | `8080` | Porta da API |
@@ -170,7 +170,7 @@ Qualquer valor do `.env` pode ser substituído na linha de comando, por exemplo 
 | `O JWT_SECRET deve conter uma chave codificada em Base64` | `JWT_SECRET` vazio ou com caracteres inválidos | Gerar com `openssl rand -base64 48` |
 | `O JWT_SECRET deve ter pelo menos 32 bytes` | Chave curta | Gerar uma nova com o comando acima |
 | `Configure as três variáveis do administrador inicial` | Só algumas `BOOTSTRAP_ADMIN_*` preenchidas | Preencher as três ou apagar as três |
-| `A senha inicial deve ter pelo menos 12 caracteres` | `BOOTSTRAP_ADMIN_SENHA` curta | Usar 12+ caracteres |
+| Log `A senha inicial do ADMIN não cumpre a política: … Conta não criada.` (a aplicação arranca, mas sem ADMIN) | `BOOTSTRAP_ADMIN_SENHA` não cumpre a senha forte (a mensagem diz que regra falhou) | Trocar a senha no `.env` e reiniciar |
 | `extension "vector" is not available` | pgvector não instalado | Instalar `postgresql-16-pgvector` |
 | `Migration checksum mismatch` / `Validate failed` | Uma migration já aplicada foi editada | Repor o ficheiro original e criar uma migration nova |
 | `Schema-validation: missing column/table` | Entidade e esquema não batem | Criar a migration em falta |
