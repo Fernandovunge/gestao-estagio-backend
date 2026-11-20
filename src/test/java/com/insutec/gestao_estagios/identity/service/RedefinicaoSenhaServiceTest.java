@@ -214,11 +214,21 @@ class RedefinicaoSenhaServiceTest {
     }
 
     @Test
-    void usarSenhaCurtaDa400() {
-        existente("abc");
+    void usarSenhaCurtaDa422ComAMensagemDaPolitica() {
+        RedefinicaoSenha r = existente("abc");
 
-        assertThatThrownBy(() -> servico.usar("abc", "curta123")).isInstanceOf(ResponseStatusException.class)
-                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getReason()).contains("12 caracteres"));
+        assertThatThrownBy(() -> servico.usar("abc", "Curta#2027x")).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha deve ter entre 12 e 72 caracteres.");
         verify(codificador, never()).encode(anyString());
+        assertThat(r.getUsadoEm()).isNull();
+    }
+
+    @Test
+    void usarSenhaSemSimboloDa422EOLinkContinuaPorUsar() {
+        RedefinicaoSenha r = existente("abc");
+
+        assertThatThrownBy(() -> servico.usar("abc", "Abcdefgh1234")).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha precisa de um símbolo (por exemplo # ! @ ?).");
+        assertThat(r.getUsadoEm()).isNull();
     }
 }

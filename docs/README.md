@@ -100,3 +100,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-11-16 | Plano de atividades ajustado (backend) | [api/atividades.md](api/atividades.md) (Plano Base, cabeçalho do plano, formalização e justificação, tarefas, estados novos com etiquetas, pedir correções e nova versão, resumo); [api/vagas.md](api/vagas.md) (`plano-base`, `planoBase`); [api/notificacoes.md](api/notificacoes.md) (`ATIVIDADE_CORRECAO`, textos novos); decisões em 02; V21 em 03; fluxo 4.6.10 em 04; estado em 07; e2e-plano com a secção 6 |
 | 2026-11-17 | Plano de atividades ajustado (frontend) | Estado em 07 (os ecrãs; o contrato da API não mudou) |
 | 2026-11-17 | Documentos centralizados (frontend) | Estado em 07 (uma só área Documentos por papel; a API não mudou) |
+| 2026-11-20 | Senhas fortes | [api/autenticacao.md](api/autenticacao.md) (secção Senha forte e erros de `alterar-senha`); [api/empresas.md](api/empresas.md) (`definirSenha`); decisão em 02 |

@@ -162,12 +162,23 @@ class EmpresaServiceTest {
         responsavel.setAlteracaoSenhaObrigatoria(true);
         when(conviteEmpresaRepository.findByToken("tok"))
                 .thenReturn(Optional.of(new ConviteEmpresa("tok", ZonedDateTime.now().plusHours(1), empresa)));
-        when(passwordEncoder.encode("SenhaNova123")).thenReturn("hash");
+        when(passwordEncoder.encode("SenhaNova#123")).thenReturn("hash");
 
-        empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "SenhaNova123"));
+        empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "SenhaNova#123"));
 
         assertThat(responsavel.getContaAtiva()).isTrue();
         assertThat(responsavel.getAlteracaoSenhaObrigatoria()).isFalse();
+    }
+
+    @Test
+    void ativarContaComSenhaFracaRecusaENaoAtiva() {
+        when(conviteEmpresaRepository.findByToken("tok"))
+                .thenReturn(Optional.of(new ConviteEmpresa("tok", ZonedDateTime.now().plusHours(1), empresa)));
+
+        assertThatThrownBy(() -> empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "12345678")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha precisa de uma letra maiúscula e de uma minúscula.");
+        assertThat(responsavel.getContaAtiva()).isFalse();
     }
 
     @Test

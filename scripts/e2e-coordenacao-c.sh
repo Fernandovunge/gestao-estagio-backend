@@ -55,7 +55,10 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
   -c "drop database if exists $BASE" -c "create database $BASE" >/dev/null 2>&1
 ./mvnw -o -q package -DskipTests || { echo "A compilação falhou"; exit 1; }
 
+# ADMIN inicial do teste com uma senha forte própria (não depende do .env; spec senhas fortes 2026-11-20).
+BOOT_SENHA='ArranqueE2e#Kz27'
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
+  --app.bootstrap-admin.senha="$BOOT_SENHA" \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 \
   "--app.estagios.transicoes-cron=*/5 * * * * *" >"$LOG" 2>&1 &
@@ -73,8 +76,8 @@ AMANHA_ISO=$(date -d "+1 day" +%Y-%m-%dT10:00:00%:z)
 multipart_json() { printf '%s' "$4" > "$TMP/dados.json"; pedido "$1" "$2" "$3" -F "dados=@$TMP/dados.json;type=application/json" -F "$5=@$6;type=$7"; }
 
 # ---------- contas ----------
-login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"
-ADMIN=$(trocar_senha "$(campo "d['token']")" "$(getv BOOTSTRAP_ADMIN_SENHA)" "$SENHA")
+login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$BOOT_SENHA"
+ADMIN=$(trocar_senha "$(campo "d['token']")" "$BOOT_SENHA" "$SENHA")
 json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação","email":"coord@insutec.ao"}'; TMPC=$(campo "d['senhaTemporaria']")
 login coord@insutec.ao "$TMPC"; COORD=$(trocar_senha "$(campo "d['token']")" "$TMPC" "$SENHA")
 json POST /tipos-documento "$COORD" '{"nome":"Declaração de frequência","obrigatorio":true}'; T_FREQ=$(campo "d['id']")

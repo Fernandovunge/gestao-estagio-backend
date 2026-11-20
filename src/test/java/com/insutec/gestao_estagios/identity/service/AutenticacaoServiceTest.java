@@ -224,7 +224,7 @@ class AutenticacaoServiceTest {
 
         assertThatThrownBy(() -> autenticacaoService.alterarSenha(9L, "Atual#2026abc", "Curta#2026"))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.");
+                .hasMessage("A senha deve ter entre 12 e 72 caracteres.");
         verify(usuarioRepository, never()).atualizarSenha(any(), any());
     }
 
@@ -264,5 +264,28 @@ class AutenticacaoServiceTest {
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("A senha atual está incorreta.");
         verify(registoAcessos).registar(EventoAcesso.SENHA_ALTERACAO_FALHADA, 10L, "est@insutec.ao");
+    }
+
+    @Test
+    void trocaRecusaSenhaComRepeticoesESemMudarNada() {
+        Usuario est = usuario(10L, "est@insutec.ao", "ESTUDANTE");
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(est));
+        when(passwordEncoder.matches("Atual#2026", "hash-antigo")).thenReturn(true);
+
+        assertThatThrownBy(() -> autenticacaoService.alterarSenha(10L, "Atual#2026", "aaaaaaaaA1#x"))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha não pode ter sequências nem repetições (por exemplo 1234, abcd, aaaa).");
+        verify(usuarioRepository, never()).atualizarSenha(any(), any());
+    }
+
+    @Test
+    void trocaRecusaSenhaComONome() {
+        Usuario est = usuario(10L, "joaquim.sapalo@insutec.ao", "ESTUDANTE");
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(est));
+        when(passwordEncoder.matches("Atual#2026", "hash-antigo")).thenReturn(true);
+
+        assertThatThrownBy(() -> autenticacaoService.alterarSenha(10L, "Atual#2026", "Sapalo#2027x"))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha não pode conter o seu nome nem o seu email.");
     }
 }

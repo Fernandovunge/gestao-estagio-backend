@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.empresas.service;
 
+import com.insutec.gestao_estagios.shared.seguranca.PoliticaSenha;
+
 import java.util.stream.Collectors;
 
 import java.util.Map;
@@ -49,6 +51,9 @@ import java.util.UUID;
 @Service
 public class EmpresaService {
 
+    /** Sem estado: a regra da senha forte (spec 2026-11-20). */
+    private final PoliticaSenha politica = new PoliticaSenha();
+
     private static final Logger log = LoggerFactory.getLogger(EmpresaService.class);
 
     private static final String PAPEL_EMPRESA = "EMPRESA";
@@ -60,7 +65,6 @@ public class EmpresaService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
 
-    private static final int TAMANHO_SENHA_MINIMO = 8;
 
     private final EmpresaRepository empresaRepository;
     private final ApplicationEventPublisher eventos;
@@ -363,7 +367,6 @@ public class EmpresaService {
             );
         }
 
-        validarNovaSenha(request.definirSenha());
 
         ConviteEmpresa convite = conviteEmpresaRepository
                 .findByToken(request.token().trim())
@@ -421,6 +424,7 @@ public class EmpresaService {
             );
         }
 
+        politica.exigir(request.definirSenha(), PoliticaSenha.MINIMO, responsavel.getNomeCompleto(), responsavel.getEmail());
         responsavel.setHashSenha(
                 passwordEncoder.encode(request.definirSenha())
         );
@@ -434,22 +438,6 @@ public class EmpresaService {
         // A eliminação ocorre na mesma transação da ativação.
         // Se houver rollback, a ativação e a eliminação são revertidas.
         conviteEmpresaRepository.delete(convite);
-    }
-
-    private void validarNovaSenha(String senha) {
-
-        if (senha == null || senha.isBlank()) {
-            throw new RegraNegocioException(
-                    "A palavra-passe é obrigatória."
-            );
-        }
-
-        if (senha.length() < TAMANHO_SENHA_MINIMO) {
-            throw new RegraNegocioException(
-                    "A palavra-passe deve ter pelo menos " +
-                            TAMANHO_SENHA_MINIMO + " caracteres."
-            );
-        }
     }
 
     // =========================================================

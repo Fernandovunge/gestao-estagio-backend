@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.config;
 
+import com.insutec.gestao_estagios.shared.seguranca.PoliticaSenha;
+
 import com.insutec.gestao_estagios.identity.entity.Papel;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.PapelRepository;
@@ -81,11 +83,15 @@ public class InicializadorAdministrador implements ApplicationRunner {
                     "O email configurado para o administrador não é válido.");
         }
 
-        if (senha.length() < 12
-                || senha.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException(
-                    "A senha inicial deve ter pelo menos 12 caracteres "
-                            + "e no máximo 72 bytes em UTF-8.");
+        // A mesma regra da senha forte de todas as contas de gestão (spec 2026-11-20); a senha nunca vai para o log.
+        java.util.Optional<String> erro = new PoliticaSenha()
+                .erro(senha, PoliticaSenha.MINIMO_GESTAO, nomeNormalizado, emailNormalizado);
+        if (erro.isEmpty() && senha.getBytes(StandardCharsets.UTF_8).length > PoliticaSenha.MAXIMO) {
+            erro = java.util.Optional.of("A senha não pode exceder 72 bytes em UTF-8.");
+        }
+        if (erro.isPresent()) {
+            log.error("A senha inicial do ADMIN não cumpre a política: {} Conta não criada.", erro.get());
+            return;
         }
 
         if (usuarioRepository.existsByPapeis_Nome("ADMIN")) {

@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.identity.service;
 
+import com.insutec.gestao_estagios.shared.seguranca.PoliticaSenha;
+
 import com.insutec.gestao_estagios.config.JwtProperties;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.identity.dto.LoginRequest;
@@ -32,6 +34,9 @@ import java.util.stream.Collectors;
 
 @Service
 public class AutenticacaoService {
+
+    /** Sem estado: a regra da senha forte (spec 2026-11-20). */
+    private final PoliticaSenha politica = new PoliticaSenha();
 
     private static final String CREDENCIAIS_INVALIDAS = "Credencias inválidas ou conta indisponivel";
 
@@ -158,10 +163,8 @@ public class AutenticacaoService {
             registoAcessos.registar(EventoAcesso.SENHA_ALTERACAO_FALHADA, usuario.getId(), usuario.getEmail());
             throw  new RegraNegocioException("A senha atual está incorreta.");
         }
-        if (ehGestao(usuario) && tamanho(novaSenha) < seguranca.getSenhaMinimaGestao()) {
-            throw new RegraNegocioException("A senha deve ter pelo menos " + seguranca.getSenhaMinimaGestao()
-                    + " caracteres para contas de administração e coordenação.");
-        }
+        politica.exigir(novaSenha, ehGestao(usuario) ? seguranca.getSenhaMinimaGestao() : PoliticaSenha.MINIMO,
+                usuario.getNomeCompleto(), usuario.getEmail());
         if (passwordEncoder.matches(novaSenha, usuario.getHashSenha())){
             throw new RegraNegocioException("A nova senha deve ser diferente da senha atual.");
         }
