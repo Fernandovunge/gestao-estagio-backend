@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GeradorSenhaTemporariaTest {
 
     private static final String ALFABETO =
-            "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+            "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789#@!?%+=";
 
     private final GeradorSenhaTemporaria gerador = new GeradorSenhaTemporaria();
 
@@ -23,5 +23,14 @@ class GeradorSenhaTemporariaTest {
     @Test
     void duasSenhasSeguidasSaoDiferentes() {
         assertThat(gerador.gerar()).isNotEqualTo(gerador.gerar());
+    }
+
+    @Test
+    void milSenhasTodasCumpremAPolitica() {
+        PoliticaSenha politica = new PoliticaSenha();
+        for (int i = 0; i < 1000; i++) {
+            String senha = gerador.gerar();
+            assertThat(politica.erro(senha, PoliticaSenha.MINIMO_GESTAO, null, null)).as(senha).isEmpty();
+        }
     }
 }

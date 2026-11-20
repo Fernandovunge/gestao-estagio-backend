@@ -115,12 +115,11 @@
 | Código | Mensagem | Quando |
 |---|---|---|
 | 400 | `A senha atual é obrigatória.` / `É obrigatório informar a nova senha` | Campo vazio |
-| 400 | `Uma senha válida deve conter entre 8 a 72 caracteres.` | `novaSenha` fora do tamanho |
 | 400 | `A senha atual não pode exceder 72 caracteres.` | `senhaAtual` com mais de 72 caracteres |
 | 401 | (sem corpo) | Sem token ou token inválido/expirado |
 | 404 | `A conta de utilizador não foi encontrada` | A conta do token já não existe |
 | 422 | `A senha atual está incorreta.` | `senhaAtual` errada |
-| 422 | `A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.` | Conta ADMIN ou INSTITUICAO com `novaSenha` de 8 a 11 caracteres |
+| 422 | Uma das mensagens da [senha forte](#senha-forte-2026-11-20) | `novaSenha` não cumpre a regra (12 caracteres no mínimo para ADMIN e INSTITUICAO) |
 | 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos por minuto do mesmo IP |
 | 422 | `A nova senha deve ser diferente da senha atual.` | Nova igual à atual |
 | 422 | `A conta não está disponivel para está operação.` | Conta desativada ou bloqueada |
@@ -154,3 +153,23 @@ O link chega por email quando um administrador repõe a senha de **outro adminis
 | 400 | `A senha deve ter pelo menos 12 caracteres para contas de administração e coordenação.` | Senha curta |
 | 400 | `Uma senha válida deve conter entre 8 a 72 caracteres.` | Validação |
 | 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos por minuto do mesmo IP |
+## Senha forte (2026-11-20)
+
+Aplica-se sempre que alguém escolhe uma senha:
+- `alterar-senha` (primeiro acesso e troca);
+- `redefinir-senha`;
+- `POST /api/empresas/ativar-conta`;
+- o ADMIN inicial da configuração. Se a senha for fraca, a conta não é criada e o motivo fica no log, sem a senha.
+
+As regras verificam-se por ordem, e a resposta é **422** com a mensagem da primeira que falha:
+
+| # | Regra | Mensagem |
+|---|---|---|
+| 1 | Entre 8 e 72 caracteres (12 para ADMIN e INSTITUICAO) | `A senha deve ter entre {min} e 72 caracteres.` |
+| 2 | Uma maiúscula e uma minúscula | `A senha precisa de uma letra maiúscula e de uma minúscula.` |
+| 3 | Um algarismo | `A senha precisa de um algarismo.` |
+| 4 | Um símbolo (nem letra, nem algarismo, nem espaço) | `A senha precisa de um símbolo (por exemplo # ! @ ?).` |
+| 5 | Sem 4 caracteres seguidos repetidos ou em sequência (`aaaa`, `1234`, `dcba`), sem distinguir maiúsculas | `A senha não pode ter sequências nem repetições (por exemplo 1234, abcd, aaaa).` |
+| 6 | Não contém partes do nome nem do email (antes do `@`) com 4 ou mais letras, sem distinguir maiúsculas nem acentos | `A senha não pode conter o seu nome nem o seu email.` |
+
+As senhas temporárias geradas pelo sistema cumprem sempre estas regras: 12 caracteres, com símbolos de `# @ ! ? % + =`. As contas que já existem só são obrigadas a cumprir a regra na próxima troca de senha. O frontend mostra as regras ao vivo (`regras-senha.ts`).

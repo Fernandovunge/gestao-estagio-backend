@@ -59,7 +59,10 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
   -c "drop database if exists $BASE" -c "create database $BASE" >/dev/null 2>&1
 ./mvnw -o -q package -DskipTests || { echo "A compilação falhou"; exit 1; }
 
+# ADMIN inicial do teste com uma senha forte própria (não depende do .env; spec senhas fortes 2026-11-20).
+BOOT_SENHA='ArranqueE2e#Kz27'
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
+  --app.bootstrap-admin.senha="$BOOT_SENHA" \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 >"$LOG" 2>&1 &
 PID=$!
@@ -74,8 +77,8 @@ printf '\x89PNG\r\n\x1a\n0000' > "$TMP/falso.pdf"
 SENHA="SenhaForte#2026"
 
 # ---------- administrador ----------
-login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"; passo "admin entra" 200
-ADMIN=$(trocar_senha "$(campo "d['token']")" "$(getv BOOTSTRAP_ADMIN_SENHA)" "$SENHA"); passo "admin troca a senha" 200
+login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$BOOT_SENHA"; passo "admin entra" 200
+ADMIN=$(trocar_senha "$(campo "d['token']")" "$BOOT_SENHA" "$SENHA"); passo "admin troca a senha" 200
 ADMIN_ID=$(python3 -c "import base64,json,sys; p=sys.argv[1].split('.')[1]; p+='='*(-len(p)%4); print(json.loads(base64.urlsafe_b64decode(p))['sub'])" "$ADMIN")
 
 json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação de Estágios","email":"Coord@INSUTEC.ao"}'

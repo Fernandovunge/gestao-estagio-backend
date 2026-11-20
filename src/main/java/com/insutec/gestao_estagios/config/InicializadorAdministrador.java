@@ -1,6 +1,8 @@
 
 package com.insutec.gestao_estagios.config;
 
+import com.insutec.gestao_estagios.shared.seguranca.PoliticaSenha;
+
 import com.insutec.gestao_estagios.identity.entity.Papel;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.PapelRepository;
@@ -15,7 +17,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 
@@ -81,12 +82,6 @@ public class InicializadorAdministrador implements ApplicationRunner {
                     "O email configurado para o administrador não é válido.");
         }
 
-        if (senha.length() < 12
-                || senha.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException(
-                    "A senha inicial deve ter pelo menos 12 caracteres "
-                            + "e no máximo 72 bytes em UTF-8.");
-        }
 
         if (usuarioRepository.existsByPapeis_Nome("ADMIN")) {
             log.info("Já existe um administrador. Bootstrap ignorado.");
@@ -97,6 +92,15 @@ public class InicializadorAdministrador implements ApplicationRunner {
             log.warn(
                     "O email configurado já pertence a uma conta. "
                             + "Nenhuma conta foi alterada.");
+            return;
+        }
+
+        // Só depois de saber que é preciso criar a conta (senão o log diria "Conta não criada" a cada arranque).
+        // A mesma regra da senha forte de todas as contas de gestão (spec 2026-11-20); a senha nunca vai para o log.
+        java.util.Optional<String> erro = new PoliticaSenha()
+                .erro(senha, PoliticaSenha.MINIMO_GESTAO, nomeNormalizado, emailNormalizado);
+        if (erro.isPresent()) {
+            log.error("A senha inicial do ADMIN não cumpre a política: {} Conta não criada.", erro.get());
             return;
         }
 

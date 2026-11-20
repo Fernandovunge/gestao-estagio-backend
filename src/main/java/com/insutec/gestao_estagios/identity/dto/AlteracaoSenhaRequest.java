@@ -10,7 +10,6 @@ public record AlteracaoSenhaRequest (
         @Size(max = 72, message = "A senha atual não pode exceder 72 caracteres.")
         String senhaAtual,
         @NotBlank(message = "É obrigatório informar a nova senha")
-        @Size(min = 8, max = 72, message = "Uma senha válida deve conter entre 8 a 72 caracteres.")
         String novaSenha
 ){
 }

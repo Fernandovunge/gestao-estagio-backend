@@ -140,7 +140,7 @@ O link aponta para o frontend (`FRONTEND_URL`). Para testar só a API, copiar o 
 | Campo | Tipo | Obrigatório | Regras |
 |---|---|---|---|
 | `token` | texto | sim | O valor depois de `token=` no link |
-| `definirSenha` | texto | sim | 8 a 72 caracteres |
+| `definirSenha` | texto | sim | [Senha forte](autenticacao.md#senha-forte-2026-11-20): 8 a 72 caracteres, maiúscula, minúscula, algarismo e símbolo, sem sequências nem o nome ou o email |
 
 ```json
 { "token": "Q2x4b3l...", "definirSenha": "SenhaDaEmpresa#2026" }

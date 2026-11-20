@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.identity.service;
 
+import com.insutec.gestao_estagios.shared.seguranca.PoliticaSenha;
+
 import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.identity.entity.RedefinicaoSenha;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
@@ -38,6 +40,9 @@ import java.util.HexFormat;
  */
 @Service
 public class RedefinicaoSenhaService {
+
+    /** Sem estado: a regra da senha forte (spec 2026-11-20). */
+    private final PoliticaSenha politica = new PoliticaSenha();
 
     static final Duration VALIDADE = Duration.ofHours(24);
     static final String LINK_INVALIDO = "Este link já não é válido. Peça outro a um administrador.";
@@ -119,11 +124,9 @@ public class RedefinicaoSenhaService {
         RedefinicaoSenha r = repositorio.findByTokenHash(hash(token))
                 .filter(x -> x.valido(agora))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, LINK_INVALIDO));
-        if (novaSenha.codePointCount(0, novaSenha.length()) < seguranca.getSenhaMinimaGestao()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A senha deve ter pelo menos "
-                    + seguranca.getSenhaMinimaGestao() + " caracteres para contas de administração e coordenação.");
-        }
         Usuario u = r.getUsuario();
+        // Os links de redefinição são só para contas de gestão (ADMIN): mínimo de 12.
+        politica.exigir(novaSenha, seguranca.getSenhaMinimaGestao(), u.getNomeCompleto(), u.getEmail());
         u.setHashSenha(codificador.encode(novaSenha));
         u.setAlteracaoSenhaObrigatoria(false);
         r.setUsadoEm(agora);

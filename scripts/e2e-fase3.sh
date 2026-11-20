@@ -81,7 +81,10 @@ psql -q -h "$DB_H" -p "$DB_P" -U "$DB_U" -d postgres \
     --host 127.0.0.1 --port $PORTA_IA ) >"$LOG_IA" 2>&1 &
 PID_IA=$!
 
+# ADMIN inicial do teste com uma senha forte própria (não depende do .env; spec senhas fortes 2026-11-20).
+BOOT_SENHA='ArranqueE2e#Kz27'
 STORAGE_DIR="$TMP/storage" java -jar target/gestao-estagios-0.0.1-SNAPSHOT.jar --spring.mail.host= \
+  --app.bootstrap-admin.senha="$BOOT_SENHA" \
   --server.port=$PORTA --spring.datasource.url="jdbc:postgresql://$DB_H:$DB_P/$BASE" \
   --app.seguranca.limite-ip-por-minuto=1000 \
   --app.ia.url=http://127.0.0.1:$PORTA_IA --app.ia.chave=$CHAVE_IA --app.ia.intervalo-ms=1000 >"$LOG" 2>&1 &
@@ -99,8 +102,8 @@ curl -s "http://127.0.0.1:$PORTA_IA/v1/saude" >/dev/null || { echo "O serviço d
 SENHA="SenhaForte#2026"
 
 # ---------- preparação ----------
-login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$(getv BOOTSTRAP_ADMIN_SENHA)"
-ADMIN=$(trocar_senha "$(campo "d['token']")" "$(getv BOOTSTRAP_ADMIN_SENHA)" "$SENHA")
+login "$(getv BOOTSTRAP_ADMIN_EMAIL)" "$BOOT_SENHA"
+ADMIN=$(trocar_senha "$(campo "d['token']")" "$BOOT_SENHA" "$SENHA")
 json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação","email":"coord@insutec.ao"}'; TMPC=$(campo "d['senhaTemporaria']")
 login coord@insutec.ao "$TMPC"; COORD=$(trocar_senha "$(campo "d['token']")" "$TMPC" "$SENHA")
 
