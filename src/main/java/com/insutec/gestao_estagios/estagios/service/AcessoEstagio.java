@@ -47,7 +47,16 @@ public class AcessoEstagio {
      * começar (spec 2026-11-20). Na preparação, o plano é interno da empresa.
      */
     public boolean planoOcultoAoEstudante(Estagio e, Authentication autor) {
-        return e.getEstado() == EstadoEstagio.EM_PREPARACAO && ehEstudante(e, autor);
+        return antesDoInicio(e) && ehEstudante(e, autor);
+    }
+
+    /**
+     * O estágio nunca chegou a começar, por isso o plano não foi formalizado: ainda em preparação, ou interrompido
+     * na preparação (o início efetivo só se grava quando o estágio começa, ao mesmo tempo que a formalização).
+     */
+    public static boolean antesDoInicio(Estagio e) {
+        return e.getEstado() == EstadoEstagio.EM_PREPARACAO
+                || (e.getEstado() == EstadoEstagio.INTERROMPIDO && e.getInicioEfetivo() == null);
     }
 
     public Estagio doEstudante(Long id, Authentication autor) {

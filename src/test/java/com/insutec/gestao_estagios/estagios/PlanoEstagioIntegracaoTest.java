@@ -290,6 +290,34 @@ class PlanoEstagioIntegracaoTest {
     }
 
     @Test
+    void estagioInterrompidoNaPreparacaoNuncaMostraOPlanoAoEstudante() {
+        // A coordenação pode interromper antes do início: o plano nunca foi formalizado e continua interno.
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
+        plano.gravarPlano(dados.estagio, new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest(
+                "Engenharia", null, "Objetivo.", List.of(), List.of(),
+                List.of(new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest.Fase(null, "Integração", null)), null),
+                dados.comoEmpresa());
+        long atividade = plano.listar(dados.estagio, dados.comoEmpresa()).get(0).id();
+
+        em.flush();
+        jdbc.update("update estagio set estado = 'INTERROMPIDO', inicio_efetivo = null where id = ?", dados.estagio);
+        em.clear();
+
+        assertThat(plano.listar(dados.estagio, dados.comoEstudante())).isEmpty();
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEstudante()).objetivoGeral()).isNull();
+        assertThatThrownBy(() -> submissoes.obter(atividade, dados.comoEstudante()))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Atividade não encontrada.");
+        assertThat(plano.listar(dados.estagio, dados.comoEmpresa())).hasSize(1);
+
+        // Interrompido depois de começar: o plano foi formalizado e o estudante continua a vê-lo.
+        em.flush();
+        jdbc.update("update estagio set inicio_efetivo = data_inicio where id = ?", dados.estagio);
+        em.clear();
+        assertThat(plano.listar(dados.estagio, dados.comoEstudante())).hasSize(1);
+    }
+
+    @Test
     void avisaUmaVezESoQuandoMuda() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         List<AtividadeResponse> r = plano.gravar(dados.estagio,

@@ -83,7 +83,7 @@ O pedido aceita também (todos opcionais; o pedido antigo continua válido):
 
 ## Quem vê o plano do estágio (2026-11-20)
 
-O **estagiário só vê o plano depois de formalizado** (quando o estágio começa). Durante a preparação, o plano é interno da empresa:
+O **estagiário só vê o plano depois de formalizado** (quando o estágio começa). Durante a preparação — e também num estágio **interrompido antes de começar** (sem `inicioEfetivo`), cujo plano nunca foi formalizado — o plano é interno da empresa:
 - `GET /api/estagios/{id}/atividades` → `[]`;
 - `GET /api/estagios/{id}/plano` → cabeçalho vazio (sem fases nem histórico);
 - `GET /api/atividades/{id}` e os anexos → 404;
