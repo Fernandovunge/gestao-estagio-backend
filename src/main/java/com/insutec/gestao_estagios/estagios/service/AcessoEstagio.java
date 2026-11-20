@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
@@ -38,6 +40,14 @@ public class AcessoEstagio {
     /** Qualquer perfil envolvido no estágio, a coordenação da instituição ou o ADMIN. */
     public Estagio paraLeitura(Long id, Authentication autor) {
         return obter(id, estagioRepository::findById, e -> podeLer(e, autor));
+    }
+
+    /**
+     * O estagiário só vê o plano e as atividades depois de o plano estar formalizado, isto é, depois de o estágio
+     * começar (spec 2026-11-20). Na preparação, o plano é interno da empresa.
+     */
+    public boolean planoOcultoAoEstudante(Estagio e, Authentication autor) {
+        return e.getEstado() == EstadoEstagio.EM_PREPARACAO && ehEstudante(e, autor);
     }
 
     public Estagio doEstudante(Long id, Authentication autor) {

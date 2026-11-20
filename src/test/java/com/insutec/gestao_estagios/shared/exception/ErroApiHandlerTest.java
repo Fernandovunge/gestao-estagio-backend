@@ -28,4 +28,30 @@ class ErroApiHandlerTest {
         assertThat(resposta.getBody().mensagem())
                 .isEqualTo("O pedido entrou em conflito com outro feito ao mesmo tempo. Tente novamente.");
     }
+
+    @Test
+    void campoDesconhecidoDa400ComONomeDoCampo() {
+        var json = tools.jackson.databind.json.JsonMapper.builder()
+                .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
+        Exception causa = org.assertj.core.api.Assertions.catchException(
+                () -> json.readValue("{\"nome\":\"Web\",\"descricao\":\"x\"}", Pedido.class));
+        var resposta = new ErroApiHandler().tratarPedidoMalFormado(
+                new org.springframework.http.converter.HttpMessageNotReadableException("JSON", causa,
+                        new org.springframework.mock.http.MockHttpInputMessage(new byte[0])));
+
+        assertThat(resposta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(resposta.getBody().mensagem()).isEqualTo("O campo «descricao» não existe neste pedido.");
+    }
+
+    @Test
+    void outroPedidoMalFormadoMantemAMensagemGeral() {
+        var resposta = new ErroApiHandler().tratarPedidoMalFormado(
+                new org.springframework.http.converter.HttpMessageNotReadableException("JSON",
+                        new org.springframework.mock.http.MockHttpInputMessage(new byte[0])));
+
+        assertThat(resposta.getBody().mensagem()).isEqualTo("O pedido contém dados em falta ou num formato inválido.");
+    }
+
+    record Pedido(String nome) {
+    }
 }

@@ -29,9 +29,6 @@ public class PlanoModelo {
     @Column(nullable = false, length = 120)
     private String nome;
 
-    @Column(length = 1000)
-    private String descricao;
-
     @Column(nullable = false)
     private boolean ativo = true;
 

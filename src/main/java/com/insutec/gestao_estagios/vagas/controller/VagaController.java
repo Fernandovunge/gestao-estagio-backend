@@ -47,7 +47,7 @@ public class VagaController {
     @PreAuthorize("hasRole('EMPRESA')")
     public VagaResponse definirPlanoBase(@PathVariable Long id, @RequestBody DefinirPlanoBaseRequest pedido,
                                          Authentication autenticacao) {
-        return planoBase.definir(id, pedido.planoModeloId(), pedido.confirmarCriticas(), autenticacao);
+        return planoBase.definir(id, pedido.planoModeloId(), autenticacao);
     }
 
     @PutMapping("/{id}/competencias")

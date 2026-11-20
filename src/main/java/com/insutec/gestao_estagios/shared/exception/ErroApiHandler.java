@@ -102,6 +102,14 @@ public class ErroApiHandler {
     })
     public ResponseEntity<MensagemErro> tratarPedidoMalFormado(
             Exception excecao) {
+        // Um campo que o pedido não tem (por exemplo um que deixou de existir) é recusado e dito pelo nome
+        // (spec 2026-11-20): FAIL_ON_UNKNOWN_PROPERTIES está ligado em application.yaml.
+        for (Throwable c = excecao; c != null; c = c.getCause()) {
+            if (c instanceof tools.jackson.databind.exc.UnrecognizedPropertyException u) {
+                return resposta(HttpStatus.BAD_REQUEST,
+                        "O campo «" + u.getPropertyName() + "» não existe neste pedido.");
+            }
+        }
         return resposta(HttpStatus.BAD_REQUEST,
                 "O pedido contém dados em falta ou num formato inválido.");
     }

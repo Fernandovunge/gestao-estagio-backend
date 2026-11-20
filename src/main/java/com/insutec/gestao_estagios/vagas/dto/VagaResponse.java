@@ -28,6 +28,8 @@ public record VagaResponse(
         /** Só em GET /vagas/minhas: candidaturas por etapa; null nas outras rotas. */
         ResumoCandidaturas candidaturas,
         /** O Plano Base que o candidato vê (spec 2026-11-16); null se a vaga não tiver. */
+        /** Só nas rotas da empresa; omitido nas respostas públicas (o candidato não vê o plano). */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
         PlanoBaseResumo planoBase
 ) {
 }

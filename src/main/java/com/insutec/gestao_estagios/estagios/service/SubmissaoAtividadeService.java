@@ -132,7 +132,10 @@ public class SubmissaoAtividadeService {
         SubmissaoAtividade s = submissoes.doAnexo(ficheiroId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Anexo não encontrado."));
         try {
-            acesso.paraLeitura(s.getAtividade().getEstagio().getId(), autor);
+            Estagio e = acesso.paraLeitura(s.getAtividade().getEstagio().getId(), autor);
+            if (acesso.planoOcultoAoEstudante(e, autor)) {
+                throw new RecursoNaoEncontradoException("Anexo não encontrado.");
+            }
         } catch (RecursoNaoEncontradoException ex) {
             throw new RecursoNaoEncontradoException("Anexo não encontrado.");
         }
@@ -145,7 +148,11 @@ public class SubmissaoAtividadeService {
         Atividade a = atividades.findById(atividadeId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(NAO_ENCONTRADA));
         try {
-            acesso.paraLeitura(a.getEstagio().getId(), autor);
+            Estagio e = acesso.paraLeitura(a.getEstagio().getId(), autor);
+            // Antes de formalizado, o plano é interno da empresa: para o estagiário a atividade "não existe".
+            if (acesso.planoOcultoAoEstudante(e, autor)) {
+                throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
+            }
         } catch (RecursoNaoEncontradoException ex) {
             throw new RecursoNaoEncontradoException(NAO_ENCONTRADA);
         }

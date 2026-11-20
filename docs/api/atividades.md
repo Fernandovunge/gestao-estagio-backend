@@ -57,7 +57,7 @@ O **prazo** termina às **23:59 do dia do prazo, hora de Luanda**.
 | POST | `/api/planos-modelo/{id}/desativar` · `/ativar` | Desativa ou reativa |
 
 ```json
-{ "nome": "Desenvolvimento web — 8 semanas", "descricao": "Plano base.",
+{ "nome": "Desenvolvimento web — 8 semanas",
   "atividades": [ { "titulo": "Ambiente e repositório", "descricao": "…", "diaPrazo": 1 },
                   { "titulo": "Ecrã de login", "diaPrazo": 5 } ] }
 ```
@@ -79,7 +79,17 @@ O pedido aceita também (todos opcionais; o pedido antigo continua válido):
 
 - Grava-se **incompleto** (etapa a etapa). A resposta traz `completo`, `avisos[]` (`Falta o objetivo geral.`, `O plano não tem atividades.`, `A atividade «X» não tem resultado esperado.`, `… critério de conclusão.`, `A fase «X» não tem atividades.`) e `vagas[]` (vagas publicadas que o mostram).
 - Um plano usado numa vaga publicada: não se desativa (422 `Este plano está a ser usado em vagas publicadas.`) e tem de ficar completo (422 `O plano é mostrado em vagas publicadas e ficaria incompleto: …`).
-- Mudar o que o candidato vê (objetivos, competências, fases, títulos e resultados esperados) com candidaturas ativas: **409** como nas vagas (`camposCriticos: ["planoBase"]`) até vir `confirmarCriticas: true`; depois, registo em cada vaga e **um** `VAGA_ALTERADA` por vaga por dia. Ver [vagas.md](vagas.md).
+- **Desde 2026-11-20** mudar um modelo usado em vagas publicadas **não é crítico** (o candidato não vê o plano): grava sem 409 nem avisos. Continua a ter de ficar completo. O modelo **não tem descrição** (removida na V22; um pedido com `descricao` recebe 400 `O campo «descricao» não existe neste pedido.`), e `confirmarCriticas` também deixou de existir.
+
+## Quem vê o plano do estágio (2026-11-20)
+
+O **estagiário só vê o plano depois de formalizado** (quando o estágio começa). Durante a preparação, o plano é interno da empresa:
+- `GET /api/estagios/{id}/atividades` → `[]`;
+- `GET /api/estagios/{id}/plano` → cabeçalho vazio (sem fases nem histórico);
+- `GET /api/atividades/{id}` e os anexos → 404;
+- os avisos `PLANO_ALTERADO` não lhe são enviados.
+
+Os outros papéis não mudam.
 
 ## Plano de um estágio — cabeçalho (2026-11-16)
 

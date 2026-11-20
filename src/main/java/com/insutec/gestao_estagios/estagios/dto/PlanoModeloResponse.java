@@ -10,7 +10,6 @@ import java.util.List;
 public record PlanoModeloResponse(
         Long id,
         String nome,
-        String descricao,
         boolean ativo,
         String departamento,
         String regime,

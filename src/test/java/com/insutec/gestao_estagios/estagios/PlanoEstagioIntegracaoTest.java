@@ -69,6 +69,7 @@ class PlanoEstagioIntegracaoTest {
     }
 
     @Autowired private PlanoEstagioService plano;
+    @Autowired private com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService submissoes;
     @Autowired private PlanoModeloService modelos;
     @Autowired private ProntidaoPlano prontidao;
     @Autowired private EstagioRepository estagios;
@@ -104,18 +105,18 @@ class PlanoEstagioIntegracaoTest {
     }
 
     private PlanoModeloResponse modeloCompleto(DadosPlano dados) {
-        return modelos.criar(new PlanoModeloRequest("Web completo", null, "Engenharia", "presencial",
+        return modelos.criar(new PlanoModeloRequest("Web completo", "Engenharia", "presencial",
                 "Participar numa aplicação real.", List.of("Aprender Spring"), List.of(), List.of("Java"),
                 List.of(new PlanoModeloRequest.Fase("f1", "Integração", "Conhecer a equipa")),
                 List.of(new PlanoModeloRequest.Item("API REST", "Endpoints", "f1", null, "Backend", List.of("Java"),
                         "Analisar, fazer, testar", 3, 10, "Supervisor", "Endpoints documentados", "Testes a passar",
-                        "Código")), null), dados.comoEmpresa());
+                        "Código"))), dados.comoEmpresa());
     }
 
     @Test
     void aplicarModeloCalculaOsPrazosEDeixaForaComoPendencia() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
-        var m = modelos.criar(new PlanoModeloRequest("Web", null, List.of(
+        var m = modelos.criar(new PlanoModeloRequest("Web", List.of(
                 new PlanoModeloRequest.Item("Ambiente", null, 1),
                 new PlanoModeloRequest.Item("Login", null, 5),
                 new PlanoModeloRequest.Item("Final", null, 60))), dados.comoEmpresa());
@@ -133,7 +134,7 @@ class PlanoEstagioIntegracaoTest {
     @Test
     void aplicarModeloSoNaPreparacaoEComDatas() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
-        var m = modelos.criar(new PlanoModeloRequest("Web", null, List.of(new PlanoModeloRequest.Item("A", null, 1))),
+        var m = modelos.criar(new PlanoModeloRequest("Web", List.of(new PlanoModeloRequest.Item("A", null, 1))),
                 dados.comoEmpresa());
 
         assertThatThrownBy(() -> plano.aplicarModelo(dados.estagio, m.id(), dados.comoEmpresa()))
@@ -255,9 +256,37 @@ class PlanoEstagioIntegracaoTest {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
 
-        assertThat(plano.listar(dados.estagio, dados.comoEstudante())).hasSize(1);
+        // Na preparação o plano ainda não é do estagiário: só o vê depois de formalizado (spec 2026-11-20).
+        assertThat(plano.listar(dados.estagio, dados.comoEstudante())).isEmpty();
         assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(novo("B", "2027-03-05")), dados.comoEstudante()))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void estudanteSoVeOPlanoDepoisDeFormalizado() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
+        plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
+        plano.gravarPlano(dados.estagio, new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest(
+                "Engenharia", null, "Objetivo.", List.of(), List.of(),
+                List.of(new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest.Fase(null, "Integração", null)), null),
+                dados.comoEmpresa());
+        long atividade = plano.listar(dados.estagio, dados.comoEmpresa()).get(0).id();
+
+        var cabecalho = plano.obterPlano(dados.estagio, dados.comoEstudante());
+        assertThat(cabecalho.objetivoGeral()).isNull();
+        assertThat(cabecalho.fases()).isEmpty();
+        assertThat(cabecalho.historico()).isEmpty();
+        assertThatThrownBy(() -> submissoes.obter(atividade, dados.comoEstudante()))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Atividade não encontrada.");
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEmpresa()).objetivoGeral()).isEqualTo("Objetivo.");
+        assertThat(submissoes.obter(atividade, dados.comoSupervisor()).atividade().titulo()).isEqualTo("A");
+
+        em.flush();
+        jdbc.update("update estagio set estado = 'EM_CURSO', inicio_efetivo = data_inicio where id = ?", dados.estagio);
+        em.clear();
+        assertThat(plano.listar(dados.estagio, dados.comoEstudante())).hasSize(1);
+        assertThat(plano.obterPlano(dados.estagio, dados.comoEstudante()).objetivoGeral()).isEqualTo("Objetivo.");
+        assertThat(submissoes.obter(atividade, dados.comoEstudante()).atividade().titulo()).isEqualTo("A");
     }
 
     @Test
@@ -305,7 +334,7 @@ class PlanoEstagioIntegracaoTest {
 
         List<AtividadeResponse> r = plano.aplicarModelo(dados.estagio, m.id(), dados.comoEmpresa());
 
-        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEstudante());
+        PlanoEstagioResponse p = plano.obterPlano(dados.estagio, dados.comoEmpresa());
         assertThat(p.departamento()).isEqualTo("Engenharia");
         assertThat(p.objetivoGeral()).isEqualTo("Participar numa aplicação real.");
         assertThat(p.objetivosEspecificos()).containsExactly("Aprender Spring");

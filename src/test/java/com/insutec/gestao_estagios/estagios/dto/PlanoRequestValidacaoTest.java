@@ -24,7 +24,7 @@ class PlanoRequestValidacaoTest {
 
     @Test
     void itemNuloNoModeloEhRecusado() {
-        PlanoModeloRequest r = new PlanoModeloRequest("Web", null, Arrays.asList((PlanoModeloRequest.Item) null));
+        PlanoModeloRequest r = new PlanoModeloRequest("Web", Arrays.asList((PlanoModeloRequest.Item) null));
         assertThat(validador.validate(r)).isNotEmpty();
     }
 
@@ -33,7 +33,7 @@ class PlanoRequestValidacaoTest {
         assertThat(validador.validate(new PlanoRequest(List.of(new PlanoRequest.Item(null, "  ab  ", null, DIA)), null)))
                 .extracting(v -> v.getMessage()).contains("O título deve ter entre 3 e 150 caracteres.");
         assertThat(validador.validate(new PlanoRequest(List.of(new PlanoRequest.Item(null, "  abc  ", null, DIA)), null))).isEmpty();
-        assertThat(validador.validate(new PlanoModeloRequest("  ab ", null, List.of(new PlanoModeloRequest.Item(" xy ", null, 1)))))
+        assertThat(validador.validate(new PlanoModeloRequest("  ab ", List.of(new PlanoModeloRequest.Item(" xy ", null, 1)))))
                 .extracting(v -> v.getMessage())
                 .contains("O nome deve ter entre 3 e 120 caracteres.", "O título deve ter entre 3 e 150 caracteres.");
     }

@@ -48,7 +48,7 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 
 `estado`: `RASCUNHO`, `PUBLICADA`, `ENCERRADA` (`CANCELADA` existe mas ainda não tem rota). `dataPublicacao` é `null` em rascunho.
 
-`planoBase` (2026-11-16, `null` sem plano): o que o candidato vê do Plano Base — `modeloId`, `objetivoGeral`, `objetivosEspecificos[]`, `competencias[]` e `fases[]` (`nome`, `finalidade`, `atividades[]` com `titulo` e `resultadoEsperado`; as atividades sem fase vêm numa fase `Geral`). Sem prazos, orientações nem responsáveis.
+`planoBase` (2026-11-16; **desde 2026-11-20 só nas rotas da empresa** — `/vagas/minhas…`, `PUT/POST` da empresa e `plano-base`): resumo do Plano Base escolhido — `modeloId`, `objetivoGeral`, `objetivosEspecificos[]`, `competencias[]` e `fases[]`. Nas rotas públicas (`GET /api/vagas`, `GET /api/vagas/{id}`, recomendações) a chave **não aparece**: o plano é interno até o estágio estar formalizado.
 
 ---
 
@@ -182,10 +182,10 @@ Só vagas **PUBLICADAS** de empresas **aprovadas e ativas**. [Paginação](READM
 
 ## `PUT /api/vagas/{id}/plano-base` — Plano Base mostrado aos candidatos (2026-11-16)
 
-EMPRESA. Corpo `{ "planoModeloId": 3, "confirmarCriticas": true }`; `planoModeloId: null` retira-o. Devolve a `VagaResponse`.
+EMPRESA. Corpo `{ "planoModeloId": 3 }`; `planoModeloId: null` retira-o. Devolve a `VagaResponse`.
 
 - O modelo tem de ser da empresa, ativo e completo → 422 `Escolha um Plano Base ativo e completo da sua empresa.`
-- Numa vaga **publicada com candidaturas ativas**, trocar ou retirar é crítico: **409** (`camposCriticos: ["planoBase"]`) até `confirmarCriticas: true`; depois fica em `/alteracoes` (campo `planoBase`) e os candidatos recebem `VAGA_ALTERADA` (no máximo um por vaga por dia, também quando é o próprio modelo que muda — ver [atividades.md](atividades.md)).
+- **Desde 2026-11-20 o Plano Base é interno:** o candidato não o vê, por isso trocá-lo ou retirá-lo numa vaga publicada com candidatos **não é crítico** (sem 409, sem registo em `/alteracoes`, sem aviso). O campo `confirmarCriticas` deixou de existir neste pedido (um pedido que o envie recebe 400).
 - Quando o estágio desta vaga recebe as datas pela primeira vez, o plano é aplicado sozinho.
 
 ## `PUT /api/vagas/{id}/competencias` — Competências pedidas (Fase 3)

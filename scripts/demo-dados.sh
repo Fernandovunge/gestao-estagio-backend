@@ -127,7 +127,7 @@ pedido GET /estagios/meu "$ANA"; EST=$(campo "d['id']")
 json PUT "/estagios/$EST/preparacao" "$EMP" "{\"supervisorId\":$S_ID,\"dataInicio\":\"$(DIA 0)\",\"dataFim\":\"$(DIA +50)\",\"diasTrabalho\":[\"MONDAY\",\"TUESDAY\",\"WEDNESDAY\",\"THURSDAY\",\"FRIDAY\"],\"horaEntrada\":\"08:00\",\"horaSaida\":\"17:00\",\"pausaMinutos\":60,\"modalidade\":\"PRESENCIAL\",\"local\":{\"latitude\":-8.8147,\"longitude\":13.2302,\"raioMetros\":300}}"
 exigir 200 "estágio preparado"
 json PATCH "/estagios/$EST/orientador" "$COORD" "{\"orientadorId\":$O_ID}"; exigir 200 "orientador atribuído"
-json POST /planos-modelo "$EMP" '{"nome":"Desenvolvimento web — 8 semanas","descricao":"Plano base dos estagiários de desenvolvimento.","atividades":[
+json POST /planos-modelo "$EMP" '{"nome":"Desenvolvimento web — 8 semanas","atividades":[
   {"titulo":"Ambiente e repositório","descricao":"Configurar o ambiente, clonar o projeto e correr os testes.","diaPrazo":1},
   {"titulo":"Ecrã de login","descricao":"Formulário, validação e ligação à API.","diaPrazo":5},
   {"titulo":"Testes automáticos do módulo","descricao":"Cobrir o login com testes unitários.","diaPrazo":15},

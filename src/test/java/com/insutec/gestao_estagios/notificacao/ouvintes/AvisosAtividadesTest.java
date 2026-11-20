@@ -87,6 +87,15 @@ class AvisosAtividadesTest {
     }
 
     @Test
+    void planoAlteradoNaPreparacaoNaoAvisaOEstagiario() {
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO);
+
+        ouvinte.aoAlterarPlano(new PlanoAlterado(1L, 5L));
+
+        org.mockito.Mockito.verifyNoInteractions(notificacoes);
+    }
+
+    @Test
     void prazoProximoComEmail() {
         List<Aviso> r = avisos(() -> ouvinte.aoAproximarPrazo(new AtividadePrazoProximo(7L)), null);
 

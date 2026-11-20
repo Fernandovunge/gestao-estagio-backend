@@ -90,12 +90,17 @@ public class PlanoEstagioService {
 
     @Transactional(readOnly = true)
     public List<AtividadeResponse> listar(Long estagioId, Authentication autor) {
-        return lista(acesso.paraLeitura(estagioId, autor).getId());
+        Estagio e = acesso.paraLeitura(estagioId, autor);
+        return acesso.planoOcultoAoEstudante(e, autor) ? List.of() : lista(e.getId());
     }
 
     @Transactional
     public PlanoEstagioResponse obterPlano(Long estagioId, Authentication autor) {
-        return paraResponse(planoDe(acesso.paraLeitura(estagioId, autor)));
+        Estagio e = acesso.paraLeitura(estagioId, autor);
+        if (acesso.planoOcultoAoEstudante(e, autor)) {
+            return new PlanoEstagioResponse(null, null, null, List.of(), List.of(), List.of(), null, null, List.of());
+        }
+        return paraResponse(planoDe(e));
     }
 
     // ---------- Aplicar um Plano Base ----------
