@@ -12,14 +12,12 @@ import java.util.List;
 
 /**
  * Plano Base (modelo) da empresa — spec 2026-11-16. Pode gravar-se incompleto (rascunho, etapa a etapa).
- * A ordem das fases e das atividades é a da lista. confirmarCriticas: a empresa já viu o aviso de que o plano
- * é mostrado em vagas com candidatos.
+ * A ordem das fases e das atividades é a da lista. Sem descrição (removida em 2026-11-20: repetia o objetivo geral).
  */
 public record PlanoModeloRequest(
         @NotBlank(message = "O nome é obrigatório.")
         @Size(max = 120, message = "O nome deve ter entre 3 e 120 caracteres.")
         @Pattern(regexp = "(?s)\\s*\\S.{1,118}\\S\\s*", message = "O nome deve ter entre 3 e 120 caracteres.") String nome,
-        @Size(max = 1000, message = "A descrição não pode exceder 1000 caracteres.") String descricao,
         @Size(max = 120, message = "O departamento não pode exceder 120 caracteres.") String departamento,
         @Size(max = 200, message = "O regime não pode exceder 200 caracteres.") String regime,
         @Size(max = 1000, message = "O objetivo geral não pode exceder 1000 caracteres.") String objetivoGeral,
@@ -29,12 +27,11 @@ public record PlanoModeloRequest(
         @Size(max = 30, message = "No máximo 30 competências.")
         List<@NotBlank(message = "Competência vazia.") @Size(max = 100, message = "Cada competência tem no máximo 100 caracteres.") String> competencias,
         @Size(max = 12, message = "No máximo 12 fases.") List<@NotNull(message = "Fase em falta.") @Valid Fase> fases,
-        @Size(max = 50, message = "No máximo 50 atividades.") List<@NotNull(message = "Atividade em falta.") @Valid Item> atividades,
-        Boolean confirmarCriticas) {
+        @Size(max = 50, message = "No máximo 50 atividades.") List<@NotNull(message = "Atividade em falta.") @Valid Item> atividades) {
 
-    /** Pedido antigo (só nome, descrição e atividades) — continua aceite. */
-    public PlanoModeloRequest(String nome, String descricao, List<Item> atividades) {
-        this(nome, descricao, null, null, null, null, null, null, null, atividades, null);
+    /** Só nome e atividades (o resto vazio). */
+    public PlanoModeloRequest(String nome, List<Item> atividades) {
+        this(nome, null, null, null, null, null, null, null, atividades);
     }
 
     /** chave: identificador escolhido pelo cliente para ligar atividades a fases (novas ou existentes). */

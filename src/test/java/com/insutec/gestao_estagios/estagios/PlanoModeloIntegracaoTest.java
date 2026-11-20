@@ -83,7 +83,7 @@ class PlanoModeloIntegracaoTest {
     }
 
     private static PlanoModeloRequest pedido(String nome, PlanoModeloRequest.Item... itens) {
-        return new PlanoModeloRequest(nome, "Plano base.", List.of(itens));
+        return new PlanoModeloRequest(nome, List.of(itens));
     }
 
     private static PlanoModeloRequest.Item item(String titulo, int dia) {
@@ -173,9 +173,9 @@ class PlanoModeloIntegracaoTest {
     }
 
     private static PlanoModeloRequest base(String nome, List<PlanoModeloRequest.Fase> fases, PlanoModeloRequest.Item... itens) {
-        return new PlanoModeloRequest(nome, "Plano base.", "Engenharia de Software", "presencial, 8 h/dia",
+        return new PlanoModeloRequest(nome, "Engenharia de Software", "presencial, 8 h/dia",
                 "Participar no desenvolvimento de uma aplicação web real.", List.of("Aprender Spring", "Escrever testes"),
-                List.of(), List.of("Java", "Git"), fases, List.of(itens), null);
+                List.of(), List.of("Java", "Git"), fases, List.of(itens));
     }
 
     private long vagaPublicadaCom(long modeloId) {
@@ -226,8 +226,8 @@ class PlanoModeloIntegracaoTest {
 
     @Test
     void rascunhoSemAtividadesGravaComAvisos() {
-        var r = new PlanoModeloRequest("Rascunho", null, null, null, null, List.of(), List.of(), List.of(), List.of(),
-                List.of(), null);
+        var r = new PlanoModeloRequest("Rascunho", null, null, null, List.of(), List.of(), List.of(), List.of(),
+                List.of());
         PlanoModeloResponse m = comoEmpresa(empresaA, () -> controller.criar(r, empresaA));
 
         assertThat(m.completo()).isFalse();

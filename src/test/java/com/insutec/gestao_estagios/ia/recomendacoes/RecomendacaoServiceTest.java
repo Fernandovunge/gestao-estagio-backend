@@ -81,7 +81,7 @@ class RecomendacaoServiceTest {
         empresa.setEstadoAprovacao(EstadoAprovacaoEmpresa.APROVADA);
         lenient().when(estudanteAtual.obter(aluno)).thenReturn(estudante);
         lenient().when(vetores.estado(TipoVetor.ESTUDANTE, 5L)).thenReturn(Optional.of(EstadoVetor.ATUALIZADO));
-        lenient().when(vagaService.paraResposta(any())).thenAnswer(inv -> {
+        lenient().when(vagaService.paraRespostaPublica(any())).thenAnswer(inv -> {
             Vaga v = inv.getArgument(0);
             return new VagaResponse(v.getId(), 10L, "Empresa", v.getTitulo(), null, null, null, null, null, 1,
                     v.getDataPublicacao(), null, v.getEstado(), null, null, List.of(), List.of(), null, null);

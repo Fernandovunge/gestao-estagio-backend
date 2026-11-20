@@ -15,6 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** V19: o plano de atividades substitui as tarefas. */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
@@ -47,6 +48,14 @@ class PlanoAtividadesEsquemaIntegracaoTest {
     }
 
     @Test
+    void v22RetiraADescricaoDoPlanoBase() {
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns where table_name = 'plano_modelo' "
+                + "and column_name = 'descricao'", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns where table_name = 'plano_modelo_atividade' "
+                + "and column_name = 'descricao'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
     void tabelasDoPlanoExistem() {
         assertThat(List.of("plano_modelo", "plano_modelo_atividade", "atividade", "atividade_submissao",
                 "atividade_anexo", "atividade_historico")).allMatch(this::existe);
@@ -62,12 +71,11 @@ class PlanoAtividadesEsquemaIntegracaoTest {
     }
 
     @Test
-    void registoAceitaTarefaIdsAntigosEIgnora() {
-        RegistoRequest r = json.readValue("""
+    void registoComTarefaIdsAntigosERecusado() {
+        // Desde 2026-11-20 um campo que já não existe é recusado (fail-on-unknown-properties), em vez de ignorado.
+        assertThatThrownBy(() -> json.readValue("""
                 {"data":"2026-11-10","atividades":"Implementei o ecrã de login.","horas":7.5,"tarefaIds":[7]}""",
-                RegistoRequest.class);
-
-        assertThat(r.atividades()).isEqualTo("Implementei o ecrã de login.");
+                RegistoRequest.class)).isInstanceOf(tools.jackson.databind.exc.UnrecognizedPropertyException.class);
     }
 
     private boolean coluna(String tabela, String coluna) {

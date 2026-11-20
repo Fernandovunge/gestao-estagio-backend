@@ -174,8 +174,9 @@ public class TarefaAtividadeService {
     private Atividade doEstudante(Long atividadeId, Authentication autor) {
         Atividade a = atividade(atividadeId);
         Estagio e = comAcesso(() -> acesso.doEstudante(a.getEstagio().getId(), autor));
-        if (e.getEstado() == EstadoEstagio.EM_PREPARACAO) {
-            throw new RegraNegocioException("O estágio ainda não começou.");
+        if (AcessoEstagio.antesDoInicio(e)) {
+            // O plano ainda é interno da empresa: para o estudante, a atividade não existe (spec 2026-11-20).
+            throw new RecursoNaoEncontradoException(SubmissaoAtividadeService.NAO_ENCONTRADA);
         }
         if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
             throw new RegraNegocioException("O estágio não está em curso.");

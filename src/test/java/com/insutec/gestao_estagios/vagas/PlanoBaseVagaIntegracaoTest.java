@@ -8,7 +8,6 @@ import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.dto.PlanoBaseResumo;
 import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
-import com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException;
 import com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +52,9 @@ class PlanoBaseVagaIntegracaoTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ApplicationEvents eventos;
     @Autowired private jakarta.persistence.EntityManager em;
+    @Autowired private com.insutec.gestao_estagios.vagas.service.VagaService vagas;
+    @Autowired private com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao;
+    @Autowired private tools.jackson.databind.ObjectMapper json;
 
     private Authentication empresa;
     private Authentication outra;
@@ -114,14 +116,14 @@ class PlanoBaseVagaIntegracaoTest {
                 1, dia, "Supervisor", "Resultado de " + titulo, "Critério", "Código");
     }
 
-    private static PlanoModeloRequest pedido(String nome, String objetivo, Boolean confirmar, PlanoModeloRequest.Item... itens) {
-        return new PlanoModeloRequest(nome, null, "Engenharia", "presencial", objetivo, List.of("Aprender Spring"),
+    private static PlanoModeloRequest pedido(String nome, String objetivo, PlanoModeloRequest.Item... itens) {
+        return new PlanoModeloRequest(nome, "Engenharia", "presencial", objetivo, List.of("Aprender Spring"),
                 List.of(), List.of("Java"), List.of(new PlanoModeloRequest.Fase("f1", "Integração", null)),
-                List.of(itens), confirmar);
+                List.of(itens));
     }
 
     private PlanoModeloResponse modelo(Authentication a, String nome) {
-        return modelos.criar(pedido(nome, "Participar numa aplicação real.", null, item("API REST", 20, "Passos")), a);
+        return modelos.criar(pedido(nome, "Participar numa aplicação real.", item("API REST", 20, "Passos")), a);
     }
 
     private long avisos() {
@@ -133,7 +135,7 @@ class PlanoBaseVagaIntegracaoTest {
         PlanoModeloResponse m = modelo(empresa, "Web");
         long v = vaga(empresa, "RASCUNHO");
 
-        VagaResponse r = planoBase.definir(v, m.id(), null, empresa);
+        VagaResponse r = planoBase.definir(v, m.id(), empresa);
 
         PlanoBaseResumo p = r.planoBase();
         assertThat(p.modeloId()).isEqualTo(m.id());
@@ -153,112 +155,78 @@ class PlanoBaseVagaIntegracaoTest {
     void planoDeOutraEmpresaOuInativoOuIncompletoRecusado() {
         long v = vaga(empresa, "RASCUNHO");
         PlanoModeloResponse alheio = modelo(outra, "Alheio");
-        PlanoModeloResponse incompleto = modelos.criar(new PlanoModeloRequest("Rascunho", null, List.of()), empresa);
+        PlanoModeloResponse incompleto = modelos.criar(new PlanoModeloRequest("Rascunho", List.of()), empresa);
         PlanoModeloResponse inativo = modelo(empresa, "Inativo");
         modelos.desativar(inativo.id(), empresa);
 
         for (Long id : List.of(alheio.id(), incompleto.id(), inativo.id())) {
-            assertThatThrownBy(() -> planoBase.definir(v, id, null, empresa))
+            assertThatThrownBy(() -> planoBase.definir(v, id, empresa))
                     .isInstanceOf(RegraNegocioException.class)
                     .hasMessage("Escolha um Plano Base ativo e completo da sua empresa.");
         }
     }
 
     @Test
-    void trocarPlanoBaseNumaVagaComCandidatosEhCritico() {
+    void trocarOuRetirarPlanoBaseNumaVagaComCandidatosNaoEhCritico() {
+        // O candidato já não vê o Plano Base (spec 2026-11-20): trocar não pede confirmação nem avisa ninguém.
         PlanoModeloResponse m1 = modelo(empresa, "Um");
         PlanoModeloResponse m2 = modelo(empresa, "Dois");
         long v = vaga(empresa, "RASCUNHO");
-        planoBase.definir(v, m1.id(), null, empresa);
+        planoBase.definir(v, m1.id(), empresa);
         publicar(v);
         candidato(v);
 
-        assertThatThrownBy(() -> planoBase.definir(v, m2.id(), null, empresa))
-                .isInstanceOfSatisfying(AlteracoesCriticasException.class,
-                        e -> assertThat(e.getCamposCriticos()).containsExactly("planoBase"));
-
-        planoBase.definir(v, m2.id(), true, empresa);
-        assertThat(avisos()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select count(*) from vaga_alteracao where vaga_id = ? and campo = 'planoBase'",
-                Long.class, v)).isEqualTo(1);
+        assertThat(planoBase.definir(v, m2.id(), empresa).planoBase().modeloId()).isEqualTo(m2.id());
+        assertThat(planoBase.definir(v, null, empresa).planoBase()).isNull();
+        assertThat(avisos()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from vaga_alteracao where vaga_id = ?", Long.class, v)).isZero();
     }
 
     @Test
-    void alterarModeloUsadoPorVagasComCandidatosPedeConfirmacao() {
+    void alterarModeloUsadoPorVagasComCandidatosNaoPedeConfirmacao() {
         PlanoModeloResponse m = modelo(empresa, "Usado");
         long v = vaga(empresa, "RASCUNHO");
-        planoBase.definir(v, m.id(), null, empresa);
+        planoBase.definir(v, m.id(), empresa);
         publicar(v);
         candidato(v);
 
-        // Só orientações e prazo mudam: o candidato não vê, não pede confirmação.
-        modelos.atualizar(m.id(), pedido("Usado", "Participar numa aplicação real.", null, item("API REST", 25, "Outros passos")), empresa);
-        assertThat(avisos()).isZero();
-
-        assertThatThrownBy(() -> modelos.atualizar(m.id(),
-                pedido("Usado", "Outro objetivo geral.", null, item("API REST", 25, "Outros passos")), empresa))
-                .isInstanceOfSatisfying(AlteracoesCriticasException.class,
-                        e -> assertThat(e.getCamposCriticos()).containsExactly("planoBase"));
-        em.clear();   // num pedido real, a gravação recusada é desfeita
-        modelos.atualizar(m.id(), pedido("Usado", "Outro objetivo geral.", true, item("API REST", 25, "Outros passos")), empresa);
-        assertThat(avisos()).isEqualTo(1);
-    }
-
-    @Test
-    void tresGravacoesNoMesmoDiaUmSoAvisoPorVaga() {
-        PlanoModeloResponse m = modelo(empresa, "Partilhado");
-        long v1 = vaga(empresa, "RASCUNHO");
-        long v2 = vaga(empresa, "RASCUNHO");
-        planoBase.definir(v1, m.id(), null, empresa);
-        planoBase.definir(v2, m.id(), null, empresa);
-        publicar(v1);
-        publicar(v2);
-        candidato(v1);
-        candidato(v2);
-
-        for (String objetivo : List.of("Objetivo 1.", "Objetivo 2.", "Objetivo 3.")) {
-            modelos.atualizar(m.id(), pedido("Partilhado", objetivo, true, item("API REST", 20, "Passos")), empresa);
-        }
-
-        assertThat(avisos()).isEqualTo(2);
-        assertThat(jdbc.queryForObject("select count(*) from vaga_alteracao where vaga_id in (?, ?) and campo = 'planoBase'",
-                Long.class, v1, v2)).isEqualTo(6);
-    }
-
-    @Test
-    void retirarPlanoBaseDeVagaPublicadaComCandidatosEhCritico() {
-        PlanoModeloResponse m = modelo(empresa, "Retirar");
-        long v = vaga(empresa, "RASCUNHO");
-        planoBase.definir(v, m.id(), null, empresa);
-        publicar(v);
-        candidato(v);
-
-        assertThatThrownBy(() -> planoBase.definir(v, null, null, empresa)).isInstanceOf(AlteracoesCriticasException.class);
-        assertThat(planoBase.definir(v, null, true, empresa).planoBase()).isNull();
-    }
-
-    @Test
-    void mudarSoONomeComCompetenciasPorOutraOrdemNaoEhCritico() {
-        List<String> comp = List.of("Java", "Git", "SQL", "Docker");
-        PlanoModeloRequest base = new PlanoModeloRequest("Ordem", "Descrição 1", "Engenharia", "presencial", "Objetivo.",
-                List.of("Aprender"), List.of(), comp, List.of(new PlanoModeloRequest.Fase("f1", "Integração", null)),
-                List.of(item("API REST", 20, "Passos")), null);
-        PlanoModeloResponse m = modelos.criar(base, empresa);
-        long v = vaga(empresa, "RASCUNHO");
-        planoBase.definir(v, m.id(), null, empresa);
-        publicar(v);
-        candidato(v);
-
-        for (List<String> ordem : List.of(comp, comp.reversed())) {
-            em.flush();
-            em.clear();
-            modelos.atualizar(m.id(), new PlanoModeloRequest("Ordem", "Outra descrição " + ordem.get(0), "Engenharia",
-                    "presencial", "Objetivo.", List.of("Aprender"), List.of(), ordem,
-                    List.of(new PlanoModeloRequest.Fase("f1", "Integração", null)), List.of(item("API REST", 20, "Passos")),
-                    null), empresa);
-        }
+        modelos.atualizar(m.id(), pedido("Usado", "Outro objetivo geral.", item("API REST", 25, "Outros passos")), empresa);
 
         assertThat(avisos()).isZero();
         assertThat(jdbc.queryForObject("select count(*) from vaga_alteracao where vaga_id = ?", Long.class, v)).isZero();
+    }
+
+    @Test
+    void modeloUsadoEmVagaPublicadaContinuaATerDeFicarCompleto() {
+        PlanoModeloResponse m = modelo(empresa, "Completo");
+        long v = vaga(empresa, "RASCUNHO");
+        planoBase.definir(v, m.id(), empresa);
+        publicar(v);
+
+        assertThatThrownBy(() -> modelos.atualizar(m.id(), pedido("Completo", null, item("API REST", 25, "Passos")), empresa))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessageStartingWith("O plano é mostrado em vagas publicadas e ficaria incompleto:");
+    }
+
+    @Test
+    void asRespostasPublicasDaVagaNaoTrazemOPlanoBase() throws Exception {
+        PlanoModeloResponse m = modelo(empresa, "Interno");
+        long v = vaga(empresa, "RASCUNHO");
+        planoBase.definir(v, m.id(), empresa);
+        publicar(v);
+
+        VagaResponse publica = vagas.obterVagaPublicada(v);
+        assertThat(publica.planoBase()).isNull();
+        assertThat(json.writeValueAsString(publica)).doesNotContain("planoBase");
+        assertThat(vagas.listarVagasPublicadas(org.springframework.data.domain.PageRequest.of(0, 50)).getContent())
+                .filteredOn(x -> x.id() == v).singleElement().satisfies(x -> assertThat(x.planoBase()).isNull());
+        assertThat(edicao.obterMinha(v, empresa).planoBase().modeloId()).isEqualTo(m.id());
+    }
+
+    @Test
+    void umPedidoComUmCampoQueNaoExisteERecusado() {
+        assertThatThrownBy(() -> json.readValue("{\"nome\":\"Web\",\"descricao\":\"Antiga.\"}", PlanoModeloRequest.class))
+                .isInstanceOf(tools.jackson.databind.exc.UnrecognizedPropertyException.class)
+                .hasMessageContaining("descricao");
     }
 }

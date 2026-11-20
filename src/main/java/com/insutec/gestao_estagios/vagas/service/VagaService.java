@@ -138,7 +138,7 @@ public class VagaService {
                         EstadoAprovacaoEmpresa.APROVADA,
                         pageable
                 )
-                .map(this::converterParaResposta);
+                .map(this::paraRespostaPublica);
     }
 
     @Transactional(readOnly = true)
@@ -190,7 +190,7 @@ public class VagaService {
             );
         }
 
-        return converterParaResposta(vaga);
+        return paraRespostaPublica(vaga);
     }
 
     private static final Set<String> MODALIDADES =
@@ -260,12 +260,24 @@ public class VagaService {
         return paraResposta(vaga);
     }
 
+    /**
+     * A vaga como a vê quem não é a empresa (estudantes, coordenação): sem o Plano Base, que é interno até o estágio
+     * estar formalizado (spec 2026-11-20). Tem de correr com a transação aberta.
+     */
+    public VagaResponse paraRespostaPublica(Vaga vaga) {
+        return paraResposta(vaga, null, false);
+    }
+
     /** Tem de correr com a transação aberta (relações LAZY). */
     public VagaResponse paraResposta(Vaga vaga) {
         return paraResposta(vaga, null);
     }
 
     private VagaResponse paraResposta(Vaga vaga, ResumoCandidaturas resumo) {
+        return paraResposta(vaga, resumo, true);
+    }
+
+    private VagaResponse paraResposta(Vaga vaga, ResumoCandidaturas resumo, boolean comPlanoBase) {
         return new VagaResponse(
                 vaga.getId(),
                 vaga.getEmpresa().getId(),
@@ -285,7 +297,7 @@ public class VagaService {
                 VagaRequisitosService.competencias(vaga),
                 VagaRequisitosService.cursosAlvo(vaga),
                 resumo,
-                PlanoBaseVaga.resumoDe(vaga.getPlanoModelo())
+                comPlanoBase ? PlanoBaseVaga.resumoDe(vaga.getPlanoModelo()) : null
         );
     }
 }

@@ -101,3 +101,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-11-17 | Plano de atividades ajustado (frontend) | Estado em 07 (os ecrãs; o contrato da API não mudou) |
 | 2026-11-17 | Documentos centralizados (frontend) | Estado em 07 (uma só área Documentos por papel; a API não mudou) |
 | 2026-11-20 | Senhas fortes | [api/autenticacao.md](api/autenticacao.md) (secção Senha forte e erros de `alterar-senha`); [api/empresas.md](api/empresas.md) (`definirSenha`); decisão em 02 |
+| 2026-11-20 | Plano só depois da formalização | [api/atividades.md](api/atividades.md) (quem vê o plano; modelo sem descrição); [api/vagas.md](api/vagas.md) (`planoBase` só para a empresa, já não crítico); [api/notificacoes.md](api/notificacoes.md); V22 em 03; decisões em 02; estado em 07 (V23 apaga os avisos antigos do plano; próxima migração V24) |

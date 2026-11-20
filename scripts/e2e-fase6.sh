@@ -140,7 +140,7 @@ json PATCH "/estagios/$ESTA/orientador" "$COORD" "{\"orientadorId\":$O_ID}"
 avisos "$ORI"; passo "orientador recebe ORIENTADOR_ATRIBUIDO" 200 "$(tem ORIENTADOR_ATRIBUIDO)"
 json PUT "/estagios/$ESTA/atividades" "$EX" "{\"atividades\":[{\"titulo\":\"Ecrã de login\",\"prazo\":\"$(DIA +5)\"},{\"titulo\":\"Testes\",\"prazo\":\"$(DIA +20)\"}]}"
 passo "empresa define o plano de atividades" 200; A1=$(campo "d[0]['id']")
-avisos "$EA"; passo "estudante recebe PLANO_ALTERADO" 200 "$(tem PLANO_ALTERADO)"
+avisos "$EA"; passo "na preparação o estudante não é avisado do plano (ainda não o vê)" 200 "not $(tem PLANO_ALTERADO)"
 sleep 7
 pedido GET /estagios/meu "$EA"; passo "o estágio começou" 200 "d['estado'] == 'EM_CURSO'"
 avisos "$EA"; passo "estudante recebe ESTAGIO_INICIADO" 200 "$(tem ESTAGIO_INICIADO)"

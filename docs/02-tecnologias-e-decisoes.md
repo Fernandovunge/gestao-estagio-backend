@@ -191,6 +191,14 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
 | **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
+### Plano só depois da formalização (2026-11-20)
+
+| Decisão | Porquê |
+|---|---|
+| **O candidato não vê o Plano Base; o estagiário só vê o plano depois de formalizado** | Decisão do utilizador: "em ambientes reais um candidato a estágio só tem acesso ao plano de estágio e às atividades quando já está oficializado como estagiário da empresa". O Plano Base continua escolhido na vaga, mas só para ser aplicado sozinho ao estágio. Trocá-lo deixou de ser alteração crítica, porque ninguém de fora o vê. |
+| **Campos retirados são removidos de facto (V22) e não escondidos** | Decisão do utilizador ("só ocultar não é uma boa prática"): a descrição do Plano Base saiu da base, do código e da API. |
+| **Pedidos JSON com campos desconhecidos são recusados (400 `O campo «X» não existe neste pedido.`)**, em todas as rotas (`fail-on-unknown-properties`) | Um cliente que envie um campo que deixou de existir (ou com um erro de escrita) falha logo e de forma visível, em vez de ver os dados ignorados em silêncio. |
+
 ### Plano de atividades ajustado ao documento de estruturação (2026-11-16)
 
 | Decisão | Alternativas consideradas | Porquê |

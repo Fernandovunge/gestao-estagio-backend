@@ -31,6 +31,15 @@ public final class BaseTemporaria {
         return "jdbc:postgresql://" + ENV.getProperty("DB_HOST") + ":" + ENV.getProperty("DB_PORT") + "/" + base;
     }
 
+    /** As credenciais do .env, para quem precise de ligar à base sem o Spring (por exemplo, testes de migrações). */
+    public static String utilizador() {
+        return ENV.getProperty("DB_USER");
+    }
+
+    public static String senha() {
+        return ENV.getProperty("DB_PASSWORD");
+    }
+
     private static void executar(String sql) {
         try (Connection c = DriverManager.getConnection(url("postgres"), ENV.getProperty("DB_USER"), ENV.getProperty("DB_PASSWORD"))) {
             c.createStatement().execute(sql);

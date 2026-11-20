@@ -104,7 +104,7 @@ public class RecomendacaoService {
         List<VagaRecomendada> itens = ordenadas.stream()
                 .skip((long) pagina * tamanho)
                 .limit(tamanho)
-                .map(v -> new VagaRecomendada(vagaService.paraResposta(v), pontuacoes.get(v.getId())))
+                .map(v -> new VagaRecomendada(vagaService.paraRespostaPublica(v), pontuacoes.get(v.getId())))
                 .toList();
         return new RecomendacoesResponse(EstadoRecomendacoes.PRONTO, itens, pagina, tamanho, ordenadas.size());
     }

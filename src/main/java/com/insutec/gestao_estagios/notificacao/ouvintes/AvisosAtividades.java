@@ -48,7 +48,10 @@ public class AvisosAtividades extends OuvinteAvisos {
 
     @TransactionalEventListener
     public void aoAlterarPlano(PlanoAlterado ev) {
-        executar(ev, () -> estagios.findById(ev.estagioId()).ifPresent(e -> enviar(List.of(Aviso.de(
+        // Antes de formalizado (preparação), o plano é interno da empresa: o estagiário não é avisado (spec 2026-11-20).
+        executar(ev, () -> estagios.findById(ev.estagioId())
+                .filter(e -> !com.insutec.gestao_estagios.estagios.service.AcessoEstagio.antesDoInicio(e))
+                .ifPresent(e -> enviar(List.of(Aviso.de(
                 estudante(e), PLANO_ALTERADO, "Plano de atividades atualizado",
                 "O plano de atividades do seu estágio foi atualizado.", LINK_ESTUDANTE, "plano:" + e.getId())),
                 ev.autorId())));

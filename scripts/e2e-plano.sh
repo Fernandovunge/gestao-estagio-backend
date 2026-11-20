@@ -160,7 +160,8 @@ json POST "/estagios/$ESTA/atividades/aplicar-modelo" "$EY" "{\"modeloId\":$MOD}
 json POST "/estagios/$ESTA/atividades/aplicar-modelo" "$EX" "{\"modeloId\":$MOD}"
 passo "empresa aplica o modelo: prazos a partir do início" 200 "[a['prazo'] for a in d] == ['$T', '$(DIA +4)']"
 A1=$(campo "d[0]['id']"); A2=$(campo "d[1]['id']")
-pedido GET /notificacoes "$EA"; passo "estudante recebe PLANO_ALTERADO" 200 "any(n['tipo'] == 'PLANO_ALTERADO' for n in d['content'])"
+pedido GET /notificacoes "$EA"; passo "na preparação o estudante não é avisado do plano (ainda não o vê)" 200 "not any(n['tipo'] == 'PLANO_ALTERADO' for n in d['content'])"
+pedido GET "/estagios/$ESTA/atividades" "$EA"; passo "na preparação o estudante não vê as atividades" 200 "d == []"
 sleep 7
 pedido GET "/estagios/$ESTA" "$EA"; passo "com plano o estágio começa" 200 "d['estado'] == 'EM_CURSO'"
 
@@ -210,8 +211,9 @@ pedido GET "/estagios/$ESTA/tarefas" "$SUP"; passo "as tarefas do supervisor já
 # ---------- 6. Plano Base na vaga, tarefas e correções (spec 2026-11-16) ----------
 PB='{"nome":"Frontend — Plano Base","departamento":"Produto","regime":"remoto","objetivoGeral":"Construir ecrãs reais com a equipa.","objetivosEspecificos":["Aprender Angular"],"competencias":["Angular"],"fases":[{"chave":"f1","nome":"Integração"}],"atividades":[{"titulo":"Ecrã de entrada","faseChave":"f1","diaInicio":1,"diaPrazo":10,"resultadoEsperado":"Ecrã funcional","criterioConclusao":"Revisto pelo supervisor"}]}'
 json POST /planos-modelo "$EY" "$PB"; passo "Plano Base completo com fases" 201 "d['completo'] and d['fases'][0]['nome'] == 'Integração'"; PBID=$(campo "d['id']")
-json PUT "/vagas/$V2/plano-base" "$EY" "{\"planoModeloId\":$PBID}"; passo "a vaga mostra o Plano Base" 200 "d['planoBase']['objetivoGeral'] == 'Construir ecrãs reais com a equipa.'"
-pedido GET "/vagas/$V2" "$EB"; passo "o candidato vê as fases sem prazos" 200 "d['planoBase']['fases'][0]['atividades'][0]['titulo'] == 'Ecrã de entrada' and 'diaPrazo' not in str(d['planoBase'])"
+json PUT "/vagas/$V2/plano-base" "$EY" "{\"planoModeloId\":$PBID}"; passo "a empresa vê o Plano Base da vaga" 200 "d['planoBase']['objetivoGeral'] == 'Construir ecrãs reais com a equipa.'"
+pedido GET "/vagas/$V2" "$EB"; passo "o candidato não vê o Plano Base (é interno)" 200 "'planoBase' not in d"
+json POST /planos-modelo "$EY" '{"nome":"Com descrição","descricao":"Antiga."}'; passo "um campo que já não existe é recusado" 400 "d['mensagem'] == 'O campo «descricao» não existe neste pedido.'"
 json POST "/vagas/$V2/candidaturas" "$EB" '{}'; CB=$(campo "d['id']")
 json PUT "/candidaturas/$CB/entrevista" "$EY" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"
 json POST "/candidaturas/$CB/aprovar" "$EY" '{}'

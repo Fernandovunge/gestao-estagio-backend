@@ -72,6 +72,7 @@ class SubmissaoAtividadeIntegracaoTest {
 
     @Autowired private SubmissaoAtividadeService submissoes;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private jakarta.persistence.EntityManager em;
     @Autowired private ApplicationEvents eventos;
 
     private DadosPlano dados;
@@ -133,8 +134,23 @@ class SubmissaoAtividadeIntegracaoTest {
         jdbc.update("update estagio set estado = 'EM_PREPARACAO', inicio_efetivo = null where id = ?", dados.estagio);
         long id = dados.atividade(dados.estagio, "A", "2027-02-20", "POR_SUBMETER");
 
+        // O plano ainda é interno da empresa: para o estudante, a atividade não existe (spec 2026-11-20).
         assertThatThrownBy(() -> submissoes.submeter(id, DESCRICAO, List.of(), dados.comoEstudante()))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("O estágio não está em curso.");
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Atividade não encontrada.");
+    }
+
+    @Test
+    void anexoEscondidoAoEstudanteAntesDoInicio() {
+        long id = dados.atividade(dados.estagio, "A", "2027-02-20", "POR_SUBMETER");
+        long ficheiro = submissoes.submeter(id, DESCRICAO, List.of(pdf("prova.pdf")), dados.comoEstudante())
+                .submissoes().getFirst().anexos().getFirst().ficheiroId();
+        em.flush();
+        jdbc.update("update estagio set estado = 'EM_PREPARACAO', inicio_efetivo = null where id = ?", dados.estagio);
+        em.clear();
+
+        assertThatThrownBy(() -> submissoes.anexo(ficheiro, dados.comoEstudante()))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Anexo não encontrado.");
+        assertThat(submissoes.anexo(ficheiro, dados.comoEmpresa()).getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 
     @Test
