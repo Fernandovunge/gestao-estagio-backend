@@ -74,6 +74,8 @@ class AprovacaoExternoServiceTest {
     @Mock private ContaService contaService;
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorios;
 
     private AprovacaoExternoService servico;
     private final Authentication coordenacao = autenticacao(3, "INSTITUICAO");
@@ -82,7 +84,9 @@ class AprovacaoExternoServiceTest {
     void preparar() {
         servico = new AprovacaoExternoService(pedidos, empresas, estagios, orientadores, encerramento, historico,
                 new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), contaService, usuarioAtual,
-                armazenamento, relogio("2026-11-01T10:00:00Z"), eventos);
+                armazenamento, avaliacoes, relatorios, relogio("2026-11-01T10:00:00Z"), eventos);
+        lenient().when(avaliacoes.save(any(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
         lenient().when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(INSUTEC);
         lenient().when(usuarioAtual.usuario(coordenacao)).thenReturn(usuario(3, "coord@x.ao", "INSTITUICAO"));
         lenient().when(empresas.save(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -120,6 +124,95 @@ class AprovacaoExternoServiceTest {
         lenient().when(pedidos.findByIdParaAtualizar(4L)).thenReturn(Optional.of(p));
         lenient().when(pedidos.findById(4L)).thenReturn(Optional.of(p));
         return p;
+    }
+
+    private PedidoEstagioExterno pedidoConcluido() {
+        PedidoEstagioExterno p = pedido(EstadoPedidoExterno.PENDENTE);
+        p.setConcluido(true);
+        p.setDataInicio(LocalDate.of(2026, 7, 1));
+        p.setDataFim(LocalDate.of(2026, 10, 31));
+        p.setModalidade(null);
+        p.setDiasTrabalho(null);
+        p.setHoraEntrada(null);
+        p.setHoraSaida(null);
+        p.setPausaMinutos(null);
+        p.setLocal(null);
+        p.setHorasTotais(new java.math.BigDecimal("120.0"));
+        Ficheiro rel = new Ficheiro();
+        rel.setId(8L);
+        rel.setTamanhoBytes(9L);
+        p.setRelatorio(rel);
+        org.springframework.test.util.ReflectionTestUtils.setField(p, "criadoEm", java.time.Instant.parse("2026-11-01T08:00:00Z"));
+        return p;
+    }
+
+    @Test
+    void aprovarConcluidoCriaEstagioConcluidoComAvaliacaoERelatorio() {
+        pedidoConcluido();
+        when(empresas.findByNif("5417000999")).thenReturn(Optional.empty());
+
+        servico.aprovar(4L, 30L, coordenacao);
+
+        ArgumentCaptor<Estagio> estagio = ArgumentCaptor.forClass(Estagio.class);
+        verify(estagios).save(estagio.capture());
+        Estagio e = estagio.getValue();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.CONCLUIDO);
+        assertThat(e.isExterno()).isTrue();
+        assertThat(e.isSemAcompanhamento()).isTrue();
+        assertThat(e.getHorasDeclaradas()).isEqualByComparingTo("120");
+        assertThat(e.getDataInicio()).isEqualTo(LocalDate.of(2026, 7, 1));
+        assertThat(e.getInicioEfetivo()).isEqualTo(LocalDate.of(2026, 7, 1));
+        assertThat(e.getDataFim()).isEqualTo(LocalDate.of(2026, 10, 31));
+        // Conta nas estatísticas pelo ano em que terminou: o dia seguinte ao fim, 00:00 de Luanda.
+        assertThat(e.getConfirmadoEm()).isEqualTo(java.time.Instant.parse("2026-10-31T23:00:00Z"));
+        assertThat(e.getHoraEntrada()).isNull();
+        assertThat(e.getModalidade()).isNull();
+        verify(historico).registar(eq(e), eq(EventoEstagio.CRIADO), eq(OrigemEstagio.COORDENACAO), any(),
+                eq("Estágio externo concluído: Família & Filhos, Lda"));
+        verify(historico).registar(eq(e), eq(EventoEstagio.CONCLUIDO), eq(OrigemEstagio.COORDENACAO), any(), any());
+
+        ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.Avaliacao> av =
+                ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class);
+        verify(avaliacoes).save(av.capture());
+        assertThat(av.getValue().getEstado()).isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
+        assertThat(av.getValue().getEstagio()).isSameAs(e);
+
+        ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio> rel =
+                ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio.class);
+        verify(relatorios).save(rel.capture());
+        assertThat(rel.getValue().getTipo()).isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL);
+        assertThat(rel.getValue().getFicheiro().getId()).isEqualTo(8L);
+        assertThat(rel.getValue().isNoPrazo()).isTrue();
+        assertThat(rel.getValue().getEntregueEm()).isEqualTo(java.time.Instant.parse("2026-11-01T08:00:00Z"));
+        verify(encerramento).retirarAtivasDoEstudante(10L, "Retirada: o estudante tem um estágio externo.");
+    }
+
+    @Test
+    void aprovarNaoConcluidoNaoCriaAvaliacao() {
+        pedido(EstadoPedidoExterno.PENDENTE);
+        when(empresas.findByNif("5417000999")).thenReturn(Optional.empty());
+        servico.aprovar(4L, 30L, coordenacao);
+        verify(avaliacoes, never()).save(any());
+        verify(relatorios, never()).save(any());
+    }
+
+    @Test
+    void relatorioDePedidoSemRelatorioDa404() {
+        pedido(EstadoPedidoExterno.PENDENTE);
+        assertThatThrownBy(() -> servico.relatorio(4L, coordenacao)).isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void relatorioDoPedidoParaCoordenacao() {
+        pedidoConcluido();
+        when(armazenamento.ler(any())).thenReturn(new org.springframework.core.io.ByteArrayResource(new byte[]{1}));
+        assertThat(servico.relatorio(4L, coordenacao).getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
+    void relatorioDePedidoDeOutraInstituicaoDa404() {
+        pedidoConcluido().getEstudante().setInstituicao(OUTRA);
+        assertThatThrownBy(() -> servico.relatorio(4L, coordenacao)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     @Test

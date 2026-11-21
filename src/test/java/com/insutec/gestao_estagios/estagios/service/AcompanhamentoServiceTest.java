@@ -429,4 +429,37 @@ class AcompanhamentoServiceTest {
         assertThat(servico.listar(false, rh).get(0).interrupcaoPedidaEm()).isEqualTo(java.time.Instant.parse("2027-02-01T10:00:00Z"));
         verify(pedidos, times(1)).findByEstagio_IdInAndEstado(anyCollection(), any());
     }
+
+    @Test
+    void semAcompanhamentoMostraHorasDeclaradasESemPrazoDaFicha() {
+        Estagio e = externoEmCurso(9);
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        e.setSemAcompanhamento(true);
+        e.setHorasDeclaradas(new BigDecimal("120.0"));
+        comEstagios(e);
+        AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
+        assertThat(a.semAcompanhamento()).isTrue();
+        assertThat(a.horasDeclaradas()).isEqualByComparingTo("120");
+        assertThat(a.prazoFicha()).isNull();
+    }
+
+    @Test
+    void relatorioDevolvidoVemMarcado() {
+        Estagio e = externoEmCurso(10);
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        e.setSemAcompanhamento(true);
+        comEstagios(e);
+        var av = new com.insutec.gestao_estagios.avaliacao.entity.Avaliacao();
+        av.setId(70L);
+        av.setEstagio(e);
+        av.setEstado(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
+        when(avaliacoes.findByEstagio_IdIn(any())).thenReturn(List.of(av));
+        var r = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        r.setAvaliacao(av);
+        r.setDevolvidoEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
+        when(relatorios.findByAvaliacao_IdInAndTipo(any(), any())).thenReturn(List.of(r));
+        AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
+        assertThat(a.relatorioEntregue()).isTrue();
+        assertThat(a.relatorioDevolvido()).isTrue();
+    }
 }

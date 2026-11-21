@@ -54,6 +54,8 @@ class RelatorioServiceTest {
     @Mock private ArmazenamentoFicheiros armazenamento;
     @Mock private HistoricoAvaliacoes historico;
     @Mock private UsuarioAtual usuarioAtual;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichaRepository;
+    @Mock private com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository pedidosExternos;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
@@ -92,8 +94,8 @@ class RelatorioServiceTest {
 
     private RelatorioService em(String instante) {
         return new RelatorioService(new AcessoAvaliacao(acessoEstagio, avaliacaoRepository), acessoEstagio,
-                relatorioRepository, classificacaoRepository, armazenamento, historico, usuarioAtual, props,
-                relogio(instante), eventos);
+                relatorioRepository, classificacaoRepository, fichaRepository, armazenamento, historico, usuarioAtual, props,
+                pedidosExternos, relogio(instante), eventos);
     }
 
     private static void falha(Runnable r, String mensagem) {
@@ -179,5 +181,130 @@ class RelatorioServiceTest {
     void pdfInvalido422() {
         MockMultipartFile png = new MockMultipartFile("ficheiro", "x.png", "image/png", new byte[]{1, 2, 3});
         falha(() -> em("2027-01-10T10:00:00Z").entregarFinal(1L, png, aluno), "Só são aceites ficheiros PDF.");
+    }
+
+    // ---- estágio sem acompanhamento (externo já concluído, spec 2026-11-21) ----
+
+    @Test
+    void estudanteNaoSubstituiRelatorioSemDevolucao() {
+        estagio.setSemAcompanhamento(true);
+        guardado = new RelatorioEstagio();
+        guardado.setTipo(TipoRelatorio.FINAL);
+        guardado.setFicheiro(new Ficheiro());
+        falha(() -> em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno),
+                "O relatório só se substitui quando o orientador o devolver.");
+    }
+
+    @Test
+    void prazoNuloSemAcompanhamento() {
+        estagio.setSemAcompanhamento(true);
+        assertThat(em("2027-01-10T10:00:00Z").prazo(avaliacao, TipoRelatorio.FINAL)).isNull();
+    }
+
+    private final Authentication ori = autenticacao(30, "ORIENTADOR");
+    private final com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest motivo =
+            new com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest(" Falta a ficha da empresa. ");
+
+    /** Estágio sem acompanhamento com o relatório do pedido (ficheiro 8) já entregue. */
+    private Ficheiro doPedido() {
+        estagio.setExterno(true);
+        estagio.setSemAcompanhamento(true);
+        lenient().when(acessoEstagio.doOrientador(1L, ori)).thenReturn(estagio);
+        Ficheiro f = new Ficheiro();
+        f.setId(8L);
+        f.setNomeOriginal("relatorio.pdf");
+        f.setTamanhoBytes(9L);
+        guardado = new RelatorioEstagio();
+        guardado.setAvaliacao(avaliacao);
+        guardado.setTipo(TipoRelatorio.FINAL);
+        guardado.setFicheiro(f);
+        guardado.setNoPrazo(true);
+        lenient().when(pedidosExternos.existsByRelatorio_Id(8L)).thenReturn(true);
+        return f;
+    }
+
+    @Test
+    void devolverGuardaMotivo() {
+        doPedido();
+        RelatorioResponse r = em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori);
+        assertThat(guardado.getDevolvidoEm()).isNotNull();
+        assertThat(guardado.getMotivoDevolucao()).isEqualTo("Falta a ficha da empresa.");
+        assertThat(r.motivoDevolucao()).isEqualTo("Falta a ficha da empresa.");
+        verify(historico).registar(org.mockito.ArgumentMatchers.eq(avaliacao), org.mockito.ArgumentMatchers.eq("RELATORIO_DEVOLVIDO"),
+                any(), org.mockito.ArgumentMatchers.eq("Falta a ficha da empresa."));
+    }
+
+    @Test
+    void devolverDepoisDaFichaSubmetidaDa422() {
+        doPedido();
+        when(fichaRepository.findByAvaliacao_Id(9L)).thenReturn(Optional.of(fichaSubmetida()));
+        falha(() -> em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori), "Já não é possível devolver o relatório.");
+    }
+
+    @Test
+    void devolverDuasVezesSemReenvioDa422() {
+        doPedido();
+        em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori);
+        falha(() -> em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori), "Já não é possível devolver o relatório.");
+    }
+
+    @Test
+    void devolverComAvaliacaoFechadaDa422() {
+        doPedido();
+        avaliacao.setEstado(EstadoAvaliacao.FECHADA);
+        falha(() -> em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori), "Já não é possível devolver o relatório.");
+    }
+
+    @Test
+    void devolverEstagioNormalDa404() {
+        lenient().when(acessoEstagio.doOrientador(1L, ori)).thenReturn(estagio);
+        guardado = new RelatorioEstagio();
+        guardado.setTipo(TipoRelatorio.FINAL);
+        assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
+                .hasMessage("Relatório não encontrado.");
+    }
+
+    @Test
+    void reenvioLimpaDevolucaoENaoApagaORelatorioDoPedido() {
+        Ficheiro original = doPedido();
+        em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori);
+
+        RelatorioResponse r = em("2027-01-12T10:00:00Z").entregarFinal(1L, PDF, aluno);
+
+        assertThat(guardado.getDevolvidoEm()).isNull();
+        assertThat(guardado.getMotivoDevolucao()).isNull();
+        assertThat(guardado.getFicheiro()).isNotSameAs(original);
+        assertThat(r.noPrazo()).isTrue();
+        verify(armazenamento, org.mockito.Mockito.never()).apagar(any());
+        verify(historico).registar(org.mockito.ArgumentMatchers.eq(avaliacao), org.mockito.ArgumentMatchers.eq("RELATORIO_REENVIADO"),
+                any(), anyString());
+    }
+
+    private com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa fichaSubmetida() {
+        var f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+        f.setSubmetidaEm(java.time.Instant.parse("2027-01-09T10:00:00Z"));
+        return f;
+    }
+
+    @Test
+    void reenvioApagaVersoesIntermediasMasNuncaODoPedido() {
+        Ficheiro original = doPedido();
+        em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori);
+        em("2027-01-12T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        Ficheiro segunda = guardado.getFicheiro();
+        segunda.setId(20L);
+        em("2027-01-13T10:00:00Z").devolver(1L, motivo, ori);
+        em("2027-01-14T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        verify(armazenamento, org.mockito.Mockito.never()).apagar(original);
+        verify(armazenamento).apagar(segunda);
+    }
+
+    @Test
+    void intercalarSemAcompanhamentoDa404() {
+        props.setRelatorioIntercalar(true);
+        doPedido();
+        assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").entregarIntercalar(1L, PDF, aluno))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
     }
 }

@@ -413,6 +413,12 @@ stateDiagram-v2
 4. O estágio começa e termina como os outros. O orientador faz o papel do supervisor e da empresa no plano: escreve o plano de atividades, valida o diário e as entregas, e gere os dias especiais.
 5. No fim, o estudante envia a ficha oficial assinada pela empresa (PDF); o orientador transcreve as notas e submete. Relatório, classificação e fecho seguem como nos outros estágios.
 
+### Estágio já concluído (2026-11-21)
+
+1. O estudante escolhe "O estágio já terminou": indica a empresa, as datas (terminado no ano letivo ativo ou no anterior) e as horas (≥ 80) e envia a declaração e o relatório final com a ficha da empresa anexada (modelo nos documentos de apoio).
+2. A coordenação vê os dois PDF, confirma a ficha e as horas, e aprova com um orientador: o estágio nasce `CONCLUIDO`, **sem acompanhamento**, com a avaliação aberta e o relatório entregue. O orientador é avisado.
+3. O orientador transcreve a ficha (h), classifica a)–g), escreve o parecer e fecha. Se a ficha faltar ou estiver ilegível, **devolve** o relatório com motivo; o estudante envia a versão corrigida.
+
 ## 4.6.7 Notificações: como nasce um aviso (Fase 6)
 
 ```mermaid

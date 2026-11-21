@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.avaliacao.controller;
 
 import com.insutec.gestao_estagios.avaliacao.dto.ComentarioRequest;
+import com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.avaliacao.dto.RelatorioResponse;
 import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import com.insutec.gestao_estagios.avaliacao.service.RelatorioService;
@@ -33,6 +34,13 @@ public class RelatorioController {
     public RelatorioResponse entregarFinal(@PathVariable Long id, @RequestPart("ficheiro") MultipartFile ficheiro,
                                            Authentication autor) {
         return relatorios.entregarFinal(id, ficheiro, autor);
+    }
+
+    @PostMapping("/relatorio-final/devolver")
+    @PreAuthorize("hasRole('ORIENTADOR')")
+    public RelatorioResponse devolverFinal(@PathVariable Long id, @Valid @RequestBody DevolucaoRequest pedido,
+                                           Authentication autor) {
+        return relatorios.devolver(id, pedido, autor);
     }
 
     @GetMapping("/relatorio-final/ficheiro")

@@ -49,6 +49,14 @@ public class Estagio {
     @Column(nullable = false)
     private boolean externo;
 
+    /** Estágio externo registado depois de terminar: sem diário, plano, presença nem horário (spec 2026-11-21). */
+    @Column(name = "sem_acompanhamento", nullable = false)
+    private boolean semAcompanhamento;
+
+    /** Só sem acompanhamento: as horas totais declaradas pela empresa (no lugar das horas validadas). */
+    @Column(name = "horas_declaradas", precision = 6, scale = 1)
+    private java.math.BigDecimal horasDeclaradas;
+
     /** Só no externo: quando o orientador confirmou o horário da empresa. */
     @Column(name = "horario_confirmado_em")
     private Instant horarioConfirmadoEm;

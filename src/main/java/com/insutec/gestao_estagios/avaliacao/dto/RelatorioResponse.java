@@ -13,5 +13,8 @@ public record RelatorioResponse(
         boolean noPrazo,
         LocalDate prazo,
         String comentarioOrientador,
-        Instant comentadoEm) {
+        Instant comentadoEm,
+        /** Estágio sem acompanhamento: o orientador devolveu o relatório e espera a nova versão. */
+        Instant devolvidoEm,
+        String motivoDevolucao) {
 }

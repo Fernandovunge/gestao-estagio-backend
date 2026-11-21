@@ -94,13 +94,26 @@ public class AvisosGerais extends OuvinteAvisos {
                     "INSTITUICAO").stream().map(c -> Aviso.de(c.getId(), EXTERNO_PEDIDO, "Pedido de estágio externo",
                     estudante.getUsuario().getNomeCompleto() + " pediu aprovação de um estágio na " + empresa + ".",
                     "/coordenacao/estagios-externos", ref)).toList();
-            case APROVADO -> List.of(Aviso.de(aluno, EXTERNO_RESPONDIDO, "Estágio externo aprovado",
-                    "O seu pedido de estágio na " + empresa + " foi aprovado.", "/estudante/estagio-externo", ref));
+            case APROVADO -> aprovado(p, aluno, empresa, ref);
             case REJEITADO -> List.of(Aviso.de(aluno, EXTERNO_RESPONDIDO, "Estágio externo rejeitado",
                     "O seu pedido de estágio na " + empresa + " foi rejeitado: " + curto(p.getMotivoRejeicao(), 200),
                     "/estudante/estagio-externo", ref));
             default -> List.of();
         };
+    }
+
+    /** Num estágio já concluído, o orientador fica também a saber que tem o relatório para avaliar. */
+    private static List<Aviso> aprovado(PedidoEstagioExterno p, Long aluno, String empresa, String ref) {
+        Aviso estudante = Aviso.de(aluno, EXTERNO_RESPONDIDO, "Estágio externo aprovado",
+                "O seu pedido de estágio na " + empresa + " foi aprovado.", "/estudante/estagio-externo", ref);
+        var e = p.getEstagio();
+        if (!p.isConcluido() || e == null || e.getOrientador() == null || e.getOrientador().getUsuario() == null) {
+            return List.of(estudante);
+        }
+        return List.of(estudante, Aviso.de(e.getOrientador().getUsuario().getId(), EXTERNO_PARA_AVALIAR,
+                "Relatório para avaliar", "Tem um relatório de estágio externo para avaliar: "
+                        + p.getEstudante().getUsuario().getNomeCompleto() + " (" + empresa + ").",
+                "/orientador/estagios/" + e.getId(), ref));
     }
 
     private void enviar(List<Aviso> avisos, Long autorId) {

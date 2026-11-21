@@ -1,10 +1,11 @@
 package com.insutec.gestao_estagios.externos.service;
 
-import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
-import org.springframework.context.ApplicationEventPublisher;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
@@ -20,7 +21,9 @@ import com.insutec.gestao_estagios.estagios.service.PreparacaoEstagio;
 import com.insutec.gestao_estagios.externos.dto.PedidoExternoCoordResponse;
 import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
 import com.insutec.gestao_estagios.externos.entity.PedidoEstagioExterno;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
 import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.orientadores.entity.Orientador;
 import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
@@ -29,6 +32,8 @@ import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,7 +44,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** A coordenação decide os pedidos de estágio externo (spec 2026-11-01, Parte 2). */
 @Service
@@ -57,6 +65,8 @@ public class AprovacaoExternoService {
     private final ContaService contaService;
     private final UsuarioAtual usuarioAtual;
     private final ArmazenamentoFicheiros armazenamento;
+    private final AvaliacaoRepository avaliacoes;
+    private final RelatorioEstagioRepository relatorios;
     private final Clock relogio;
     private final ApplicationEventPublisher eventos;
 
@@ -64,8 +74,11 @@ public class AprovacaoExternoService {
                                    EstagioRepository estagios, OrientadorRepository orientadores,
                                    EncerramentoCandidaturas encerramento, HistoricoEstagios historico,
                                    PreparacaoEstagio preparacao, ContaService contaService, UsuarioAtual usuarioAtual,
-                                   ArmazenamentoFicheiros armazenamento, Clock relogio,
+                                   ArmazenamentoFicheiros armazenamento, AvaliacaoRepository avaliacoes,
+                                   RelatorioEstagioRepository relatorios, Clock relogio,
                                    ApplicationEventPublisher eventos) {
+        this.avaliacoes = avaliacoes;
+        this.relatorios = relatorios;
         this.eventos = eventos;
         this.pedidos = pedidos;
         this.empresas = empresas;
@@ -102,9 +115,20 @@ public class AprovacaoExternoService {
         return RespostaFicheiro.pdf(p.getComprovativo(), armazenamento.ler(p.getComprovativo()));
     }
 
+    /** O relatório final de um pedido de estágio já concluído (a coordenação confirma a ficha e as horas). */
+    @Transactional(readOnly = true)
+    public ResponseEntity<Resource> relatorio(Long id, Authentication autor) {
+        PedidoEstagioExterno p = daInstituicao(id, autor, false);
+        if (p.getRelatorio() == null) {
+            throw new RecursoNaoEncontradoException("Pedido não encontrado.");
+        }
+        return RespostaFicheiro.pdf(p.getRelatorio(), armazenamento.ler(p.getRelatorio()));
+    }
+
     /**
      * Cria (ou reutiliza, pelo NIF) a empresa, cria o estágio externo com o orientador e o horário do pedido,
-     * e retira as candidaturas ativas do estudante. A avaliação nasce no arranque, como nos outros estágios.
+     * e retira as candidaturas ativas do estudante. A avaliação nasce no arranque, como nos outros estágios; num
+     * estágio já concluído, nasce logo, com o relatório do pedido (spec 2026-11-21).
      */
     @Transactional
     public PedidoExternoCoordResponse aprovar(Long id, Long orientadorId, Authentication autor) {
@@ -122,16 +146,21 @@ public class AprovacaoExternoService {
         e.setEstudante(p.getEstudante());
         e.setEmpresa(empresas.findByNif(p.getEmpresaNif()).orElseGet(() -> empresas.save(empresaExterna(p))));
         e.setOrientador(orientador);
-        e.setEstado(EstadoEstagio.EM_PREPARACAO);
-        e.setConfirmadoEm(relogio.instant());
-        preparacao.aplicar(e, new PreparacaoEstagio.Horario(p.getDataInicio(), p.getDataFim(),
-                EnumSet.copyOf(p.getDiasTrabalho()), p.getHoraEntrada(), p.getHoraSaida(), p.getPausaMinutos(),
-                PreparacaoEstagio.horasSemanais(p.getHoraEntrada(), p.getHoraSaida(), p.getPausaMinutos(), p.getDiasTrabalho()),
-                p.getModalidade(), copia(p), p.getLocal()));
-        Estagio guardado = estagios.save(e);
         var quem = usuarioAtual.usuario(autor);
-        historico.registar(guardado, EventoEstagio.CRIADO, OrigemEstagio.COORDENACAO, quem,
-                "Estágio externo: " + p.getEmpresaNome());
+        Estagio guardado;
+        if (p.isConcluido()) {
+            guardado = estagioConcluido(e, p, quem);
+        } else {
+            e.setEstado(EstadoEstagio.EM_PREPARACAO);
+            e.setConfirmadoEm(relogio.instant());
+            preparacao.aplicar(e, new PreparacaoEstagio.Horario(p.getDataInicio(), p.getDataFim(),
+                    EnumSet.copyOf(p.getDiasTrabalho()), p.getHoraEntrada(), p.getHoraSaida(), p.getPausaMinutos(),
+                    PreparacaoEstagio.horasSemanais(p.getHoraEntrada(), p.getHoraSaida(), p.getPausaMinutos(), p.getDiasTrabalho()),
+                    p.getModalidade(), copia(p), p.getLocal()));
+            guardado = estagios.save(e);
+            historico.registar(guardado, EventoEstagio.CRIADO, OrigemEstagio.COORDENACAO, quem,
+                    "Estágio externo: " + p.getEmpresaNome());
+        }
 
         encerramento.retirarAtivasDoEstudante(p.getEstudante().getId(), RETIRADA);
 
@@ -156,6 +185,38 @@ public class AprovacaoExternoService {
         eventos.publishEvent(new PedidoExternoMudou(p.getId(),
                 p.getDecididoPor() == null ? null : p.getDecididoPor().getId()));
         return resposta(gravado);
+    }
+
+    /**
+     * Estágio já terminado (spec 2026-11-21): nasce CONCLUIDO, sem horário nem acompanhamento, com a avaliação
+     * aberta e o relatório do pedido como relatório final. Conta nas estatísticas pelo ano em que terminou.
+     */
+    private Estagio estagioConcluido(Estagio e, PedidoEstagioExterno p, Usuario quem) {
+        e.setSemAcompanhamento(true);
+        e.setHorasDeclaradas(p.getHorasTotais());
+        e.setDataInicio(p.getDataInicio());
+        e.setDataFim(p.getDataFim());
+        e.setInicioEfetivo(p.getDataInicio());
+        e.setEstado(EstadoEstagio.CONCLUIDO);
+        e.setConfirmadoEm(p.getDataFim().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant());
+        Estagio guardado = estagios.save(e);
+        historico.registar(guardado, EventoEstagio.CRIADO, OrigemEstagio.COORDENACAO, quem,
+                "Estágio externo concluído: " + p.getEmpresaNome());
+        historico.registar(guardado, EventoEstagio.CONCLUIDO, OrigemEstagio.COORDENACAO, quem, null);
+
+        Avaliacao a = new Avaliacao();
+        a.setEstagio(guardado);
+        a.setEstado(EstadoAvaliacao.EM_CURSO);
+        a.setCriadaEm(relogio.instant());
+        Avaliacao av = avaliacoes.save(a);
+        RelatorioEstagio r = new RelatorioEstagio();
+        r.setAvaliacao(av);
+        r.setTipo(TipoRelatorio.FINAL);
+        r.setFicheiro(p.getRelatorio());
+        r.setEntregueEm(p.getCriadoEm());
+        r.setNoPrazo(true);
+        relatorios.save(r);
+        return guardado;
     }
 
     private static EnumSet<java.time.DayOfWeek> copia(PedidoEstagioExterno p) {

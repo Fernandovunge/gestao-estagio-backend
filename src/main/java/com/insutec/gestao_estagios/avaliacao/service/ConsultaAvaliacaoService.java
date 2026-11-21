@@ -99,13 +99,21 @@ public class ConsultaAvaliacaoService {
         List<AvaliacaoResumoResponse> todas = avaliacaoRepository
                 .pesquisar(orientador, instituicao, estado, Pageable.unpaged()).stream()
                 .filter(a -> a.getEstado() != EstadoAvaliacao.FECHADA)
+                .filter(a -> !a.getEstagio().isSemAcompanhamento() || relatorioPorAvaliar(a))
                 .map(this::resumo)
-                .filter(r -> (r.fichaSubmetida() && r.relatorioEntregue())
+                .filter(r -> r.prazoRelatorio() == null
+                        || (r.fichaSubmetida() && r.relatorioEntregue())
                         || Prazos.passou(r.prazoRelatorio(), Instant.now(relogio)))
                 .toList();
         int inicio = (int) Math.min(pageable.isPaged() ? pageable.getOffset() : 0, todas.size());
         int fim = pageable.isPaged() ? Math.min(inicio + pageable.getPageSize(), todas.size()) : todas.size();
         return new PageImpl<>(todas.subList(inicio, fim), pageable, todas.size());
+    }
+
+    /** Sem acompanhamento, está pendente logo que tenha o relatório e enquanto não o tiver devolvido. */
+    private boolean relatorioPorAvaliar(Avaliacao a) {
+        return relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL)
+                .map(r -> r.getDevolvidoEm() == null).orElse(false);
     }
 
     public AvaliacaoResponse paraResponse(Avaliacao a, Authentication autor) {
@@ -129,9 +137,9 @@ public class ConsultaAvaliacaoService {
         return new AvaliacaoResponse(
                 e.getId(),
                 a.getEstado(),
-                Prazos.ficha(e.getDataFim(), propriedades),
-                Prazos.relatorio(e.getDataFim(), propriedades),
-                Prazos.intercalar(e.getDataInicio(), e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() ? null : Prazos.relatorio(e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() ? null : Prazos.intercalar(e.getDataInicio(), e.getDataFim(), propriedades),
                 fichaSubmetida,
                 relFinal,
                 relIntercalar,
@@ -148,7 +156,8 @@ public class ConsultaAvaliacaoService {
                 a.getFechadaEm(),
                 verNotas ? historicoRepository.findByAvaliacao_IdOrderByCriadoEmAscIdAsc(a.getId()).stream()
                         .map(h -> new HistoricoAvaliacaoResponse(h.getEvento(), Ref.de(h.getAutor()), h.getDetalhe(),
-                                h.getCriadoEm())).toList() : List.of());
+                                h.getCriadoEm())).toList() : List.of(),
+                e.isSemAcompanhamento());
     }
 
     /**
@@ -168,7 +177,8 @@ public class ConsultaAvaliacaoService {
         if (notas.size() < CriterioRelatorio.values().length) {
             return null;
         }
-        if (h == null && !Prazos.passou(Prazos.ficha(e.getDataFim(), propriedades), Instant.now(relogio))) {
+        if (h == null && (e.isSemAcompanhamento()
+                || !Prazos.passou(Prazos.ficha(e.getDataFim(), propriedades), Instant.now(relogio)))) {
             return null;
         }
         return NotaFinal.calcular(notas, h, propriedades.getPesos());
@@ -180,7 +190,8 @@ public class ConsultaAvaliacaoService {
         boolean relatorio = relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL).isPresent();
         return new AvaliacaoResumoResponse(e.getId(), Ref.de(e.getEstudante().getUsuario()),
                 e.getEstudante().getNumeroEstudante(), new Ref(e.getEmpresa().getId(), e.getEmpresa().getNome()),
-                a.getEstado(), ficha, relatorio, Prazos.relatorio(e.getDataFim(), propriedades), a.getNotaFinal(),
+                a.getEstado(), ficha, relatorio,
+                e.isSemAcompanhamento() ? null : Prazos.relatorio(e.getDataFim(), propriedades), a.getNotaFinal(),
                 a.getResultado());
     }
 }

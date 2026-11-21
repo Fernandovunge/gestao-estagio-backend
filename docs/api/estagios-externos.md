@@ -66,3 +66,35 @@ O acompanhamento **não pode coincidir** com o horário na empresa: **422** `O a
 No estágio externo, o orientador usa as rotas que o supervisor usaria: validar, devolver e marcar falta nos registos, validar ou rejeitar as atividades do plano (que é ele quem escreve), dias especiais, alterar o horário (sem chocar com o acompanhamento), mudar a data de fim (`PATCH /api/estagios/{id}/data-fim`) e preencher a ficha oficial. Vê também o local do estágio. Num estágio normal essas rotas continuam só do supervisor (o orientador recebe **404**).
 
 **Ficha oficial:** o estudante envia a ficha assinada e carimbada pela empresa, `POST /api/estagios/{id}/avaliacao/ficha/ficheiro` (multipart `ficheiro`, PDF). O orientador transcreve as 8 notas e submete; sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` Depois de submetida, o PDF já não se troca. Ver [avaliacoes.md](avaliacoes.md).
+
+## Estágio já concluído (2026-11-21)
+
+O INSUTEC aceita que um estudante que **já fez** o estágio numa empresa não parceira entregue só o relatório avaliativo. Não há acompanhamento: o estudante informa a empresa, as datas e as horas e envia a declaração e o relatório final, **com a ficha oficial da empresa (assinada e carimbada) anexada** (o modelo está nos [documentos de apoio](documentos-apoio.md)). A nota sai do relatório, como nos outros estágios.
+
+**Pedido:** a mesma rota `POST /api/estagios-externos/pedidos`, com `"concluido": true` em `dados` e **sem** `horario`:
+
+```json
+{ "empresaNome": "Família & Filhos, Lda", "empresaNif": "5000 123 456", "empresaContacto": "rh@familia.ao",
+  "empresaLocalidade": "Luanda", "empresaSetor": "Comércio", "empresaTipo": "PRIVADA",
+  "concluido": true, "dataInicio": "2026-07-01", "dataFim": "2026-10-31", "horasTotais": 120 }
+```
+
+Partes multipart: `comprovativo` (PDF, até 5 MB) e **`relatorio`** (PDF, até 10 MB).
+
+| Código | Mensagem |
+|---|---|
+| 422 | `Num estágio já concluído não se indica o horário.` · `Indique as datas de início e de fim.` |
+| 422 | `A data de fim tem de ser anterior a hoje.` · `A data de início tem de ser anterior à data de fim.` |
+| 422 | `Só são aceites estágios terminados no ano letivo atual ou no anterior.` (a data de fim tem de ser a partir do início do ano letivo anterior ao ativo — o mais recente que acaba antes de o ativo começar —, ou do ativo se não houver) · `Não há um ano letivo ativo.` |
+| 422 | `Indique as horas totais do estágio.` · `O estágio tem 72,5 horas; o mínimo é 80.` · `As horas totais não cabem no período indicado (no máximo 60 horas).` (12 h por dia do período, as duas datas incluídas) · `Envie o relatório final.` |
+| 422 | Num pedido normal, `horasTotais`, datas soltas ou `relatorio`: `Estes dados só se indicam num estágio já concluído.` Sem `horario`: `Indique as datas e o horário do estágio.` |
+
+A resposta traz `concluido`, `horasTotais` e `relatorio` (os campos do horário vêm a `null`). O PDF do relatório abre-se em `GET …/pedidos/meus/{id}/relatorio` (estudante) e `GET …/pedidos/{id}/relatorio` (coordenação, que confirma que traz a ficha e as horas).
+
+**Aprovar** (`{ "orientadorId": … }`, como os outros):
+1. Empresa pelo NIF ou `EXTERNA`, como hoje.
+2. Estágio `externo` com **`semAcompanhamento: true`**, já **`CONCLUIDO`**, com as datas do pedido e `horasDeclaradas`, sem horário. `confirmadoEm` é o dia seguinte à data de fim (00:00 de Luanda): as estatísticas contam-no no ano em que terminou.
+3. A avaliação nasce aberta e o relatório do pedido fica como **relatório final** (no prazo).
+4. O orientador recebe `EXTERNO_PARA_AVALIAR` (★): `Tem um relatório de estágio externo para avaliar: Nome (Empresa).`
+
+Num estágio sem acompanhamento, o diário, as atividades e as tarefas recusam escrita: **422** `Este estágio foi registado depois de terminar; não tem acompanhamento.` A avaliação segue em [avaliacoes.md](avaliacoes.md#estágio-sem-acompanhamento).

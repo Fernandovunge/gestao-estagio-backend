@@ -82,6 +82,7 @@ public class RegistoService {
         LocalDate hoje = hoje();
         LocalDate data = r.data();
 
+        SemAcompanhamento.exigirAcompanhamento(e);
         if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
             throw new RegraNegocioException("O estágio não está em curso.");
         }

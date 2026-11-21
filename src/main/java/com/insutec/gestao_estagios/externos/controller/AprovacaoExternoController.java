@@ -43,6 +43,11 @@ public class AprovacaoExternoController {
         return servico.comprovativo(id, autor);
     }
 
+    @GetMapping("/{id}/relatorio")
+    public ResponseEntity<Resource> relatorio(@PathVariable Long id, Authentication autor) {
+        return servico.relatorio(id, autor);
+    }
+
     @PostMapping("/{id}/aprovar")
     public PedidoExternoCoordResponse aprovar(@PathVariable Long id, @Valid @RequestBody AprovarRequest r,
                                               Authentication autor) {

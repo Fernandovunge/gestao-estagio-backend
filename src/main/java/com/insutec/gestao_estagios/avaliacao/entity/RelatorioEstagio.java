@@ -43,4 +43,11 @@ public class RelatorioEstagio {
 
     @Column(name = "comentado_em")
     private Instant comentadoEm;
+
+    /** Estágio sem acompanhamento: o orientador devolveu o relatório (ficha em falta ou ilegível). */
+    @Column(name = "devolvido_em")
+    private Instant devolvidoEm;
+
+    @Column(name = "motivo_devolucao", length = 500)
+    private String motivoDevolucao;
 }
