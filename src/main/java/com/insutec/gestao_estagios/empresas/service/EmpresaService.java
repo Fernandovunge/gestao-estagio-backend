@@ -76,6 +76,7 @@ public class EmpresaService {
     private final String urlFrontend;
 
     private final EmpresaAtual empresaAtual;
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
 
     public EmpresaService(
             EmpresaRepository empresaRepository,
@@ -86,7 +87,9 @@ public class EmpresaService {
 
             @Value("${app.frontend.url}") String urlFrontend,
             ApplicationEventPublisher eventos,
-            EmpresaAtual empresaAtual)  {
+            EmpresaAtual empresaAtual,
+            com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente)  {
+        this.emailPendente = emailPendente;
         this.eventos = eventos;
         this.empresaAtual = empresaAtual;
 
@@ -918,7 +921,8 @@ public class EmpresaService {
                 empresa.getLocalidade(),
                 empresa.getRepresentanteNome(),
                 empresa.getRepresentanteCargo(),
-                empresa.getWebsite()
+                empresa.getWebsite(),
+                responsavel == null ? null : emailPendente.pendente(responsavel.getId()).orElse(null)
         );
     }
 }

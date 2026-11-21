@@ -31,10 +31,14 @@ public class SupervisorService {
     private final ContaService contaService;
     private final EmpresaAtual empresaAtual;
 
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+
     public SupervisorService(SupervisorRepository supervisorRepository,
                              UsuarioRepository usuarioRepository,
                              ContaService contaService,
-                             EmpresaAtual empresaAtual) {
+                             EmpresaAtual empresaAtual,
+                             com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
+        this.emailPendente = emailPendente;
         this.supervisorRepository = supervisorRepository;
         this.usuarioRepository = usuarioRepository;
         this.contaService = contaService;
@@ -61,7 +65,7 @@ public class SupervisorService {
     @Transactional(readOnly = true)
     public Page<SupervisorResponse> listar(Authentication autor, Pageable pageable) {
         return supervisorRepository.findByEmpresa_Id(empresaAtual.obter(autor).getId(), pageable)
-                .map(SupervisorResponse::de);
+                .map(this::resposta);
     }
 
     @Transactional
@@ -69,7 +73,7 @@ public class SupervisorService {
         Supervisor supervisor = obterDaEmpresa(id, autor);
         supervisor.getUsuario().setContaAtiva(ativo);
         usuarioRepository.save(supervisor.getUsuario());
-        return SupervisorResponse.de(supervisor);
+        return resposta(supervisor);
     }
 
     @Transactional
@@ -82,7 +86,7 @@ public class SupervisorService {
     @Transactional(readOnly = true)
     public SupervisorResponse obterResumo(Long usuarioId) {
         return supervisorRepository.findById(usuarioId)
-                .map(SupervisorResponse::de)
+                .map(this::resposta)
                 .orElse(null);
     }
 
@@ -95,7 +99,11 @@ public class SupervisorService {
         supervisor.setCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.cargo()));
         supervisor.setDepartamento(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.departamento()));
         supervisor.setFormacao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.formacao()));
-        return SupervisorResponse.de(supervisor);
+        return resposta(supervisor);
+    }
+
+    private SupervisorResponse resposta(Supervisor s) {
+        return SupervisorResponse.de(s).comEmailPendente(emailPendente.pendente(s.getId()).orElse(null));
     }
 
     private Supervisor obterDaEmpresa(Long id, Authentication autor) {

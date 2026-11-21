@@ -41,6 +41,7 @@ class OrientadorServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
     @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
+    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
     @InjectMocks private OrientadorService orientadorService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");

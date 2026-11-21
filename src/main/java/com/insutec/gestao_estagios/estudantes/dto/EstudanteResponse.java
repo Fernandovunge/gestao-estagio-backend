@@ -15,5 +15,6 @@ public record EstudanteResponse(
         String turno,
         String emergenciaNome,
         String emergenciaParentesco,
-        String emergenciaTelefone
+        String emergenciaTelefone,
+        String emailPendente
 ) {}

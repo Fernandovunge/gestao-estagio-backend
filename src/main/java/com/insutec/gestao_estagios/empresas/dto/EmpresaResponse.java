@@ -27,6 +27,8 @@ public record EmpresaResponse(
         String localidade,
         String representanteNome,
         String representanteCargo,
-        String website
+        String website,
+        /** O email por confirmar do responsável (pedido de mudança; null sem pedido). */
+        String emailPendente
 ) {
 }

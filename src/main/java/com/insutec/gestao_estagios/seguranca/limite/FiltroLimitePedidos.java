@@ -26,7 +26,8 @@ public class FiltroLimitePedidos extends OncePerRequestFilter {
 
     static final String MENSAGEM = "Demasiadas tentativas. Tente novamente dentro de instantes.";
 
-    private static final Set<String> ROTAS = Set.of("/api/auth/login", "/api/auth/alterar-senha", "/api/auth/redefinir-senha");
+    private static final Set<String> ROTAS = Set.of("/api/auth/login", "/api/auth/alterar-senha", "/api/auth/redefinir-senha",
+            "/api/auth/confirmar-email");
 
     /**
      * Caminho já descodificado e sem ";...", como o Spring MVC o compara.

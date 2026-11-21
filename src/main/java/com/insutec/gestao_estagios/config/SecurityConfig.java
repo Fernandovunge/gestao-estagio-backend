@@ -73,7 +73,8 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/empresas",
                                 "/api/empresas/ativar-conta",
-                                "/api/auth/redefinir-senha"
+                                "/api/auth/redefinir-senha",
+                                "/api/auth/confirmar-email"
                         ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
 

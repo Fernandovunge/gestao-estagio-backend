@@ -42,6 +42,7 @@ class EstudanteServiceTest {
     @Mock private ContaService contaService;
     @Mock private CursoService cursoService;
     @Mock private MarcadorVetores marcador;
+    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
     @InjectMocks private EstudanteService estudanteService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");

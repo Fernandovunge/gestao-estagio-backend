@@ -26,10 +26,12 @@ public class UsuarioController {
     private final ContaService contaService;
     private final GestaoContasService gestaoContas;
     private final RedefinicaoSenhaService redefinicao;
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail;
 
     public UsuarioController(EntregaCredenciais entrega, ContaService contaService, GestaoContasService gestaoContas,
-                             RedefinicaoSenhaService redefinicao) {
+                             RedefinicaoSenhaService redefinicao, com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail) {
         this.redefinicao = redefinicao;
+        this.alteracaoEmail = alteracaoEmail;
         this.entrega = entrega;
         this.contaService = contaService;
         this.gestaoContas = gestaoContas;
@@ -96,6 +98,23 @@ public class UsuarioController {
 
         ContaCriadaResponse resposta = ContaCriadaResponse.de(criada, "INSTITUICAO");
         return resposta.entregue(entrega.senha(resposta.email(), resposta.nomeCompleto(), resposta.senhaTemporaria()));
+    }
+
+    /** Quem gere a conta pede a mudança do email de entrada (confirmada por link; spec 2026-11-21). */
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'EMPRESA')")
+    @PostMapping("/{id}/email")
+    public com.insutec.gestao_estagios.identity.dto.EmailPendenteResponse pedirEmail(
+            @PathVariable Long id, @jakarta.validation.Valid @RequestBody com.insutec.gestao_estagios.identity.dto.PedidoEmailRequest r,
+            org.springframework.security.core.Authentication autor) {
+        return alteracaoEmail.pedir(id, r.emailNovo(), autor);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'EMPRESA')")
+    @DeleteMapping("/{id}/email")
+    public org.springframework.http.ResponseEntity<Void> cancelarEmail(@PathVariable Long id,
+                                                                       org.springframework.security.core.Authentication autor) {
+        alteracaoEmail.cancelar(id, autor);
+        return org.springframework.http.ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/repor-senha")

@@ -19,10 +19,13 @@ public class AutenticacaoController {
 
     private final AutenticacaoService autenticacaoService;
     private final RedefinicaoSenhaService redefinicaoSenha;
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail;
 
     public AutenticacaoController(
-            AutenticacaoService autenticacaoService, RedefinicaoSenhaService redefinicaoSenha) {
+            AutenticacaoService autenticacaoService, RedefinicaoSenhaService redefinicaoSenha,
+            com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail) {
         this.autenticacaoService = autenticacaoService;
+        this.alteracaoEmail = alteracaoEmail;
         this.redefinicaoSenha = redefinicaoSenha;
     }
 
@@ -46,6 +49,14 @@ public class AutenticacaoController {
 
 
     /** Público: o dono define a senha nova com o link recebido por email (uso único). */
+    /** Página pública do link de confirmação do email novo (spec 2026-11-21). */
+    @PostMapping("/confirmar-email")
+    public org.springframework.http.ResponseEntity<Void> confirmarEmail(
+            @jakarta.validation.Valid @RequestBody com.insutec.gestao_estagios.identity.dto.ConfirmarEmailRequest r) {
+        alteracaoEmail.confirmar(r.token());
+        return org.springframework.http.ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/redefinir-senha")
     public ResponseEntity<Void> redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request) {
         redefinicaoSenha.usar(request.token(), request.novaSenha());

@@ -23,7 +23,8 @@ class UsuarioControllerTest {
     private final ContaService contas = mock(ContaService.class);
     private final com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService redefinicao =
             mock(com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService.class);
-    private final UsuarioController controller = new UsuarioController(entrega, contas, mock(GestaoContasService.class), redefinicao);
+    private final UsuarioController controller = new UsuarioController(entrega, contas, mock(GestaoContasService.class), redefinicao,
+            mock(com.insutec.gestao_estagios.identity.service.AlteracaoEmailService.class));
     private final Authentication admin = autenticacao(1, "ADMIN");
 
     @Test

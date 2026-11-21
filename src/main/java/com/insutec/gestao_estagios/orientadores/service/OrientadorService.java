@@ -29,10 +29,14 @@ public class OrientadorService {
     private final ContaService contaService;
     private final EstagioRepository estagioRepository;
 
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+
     public OrientadorService(OrientadorRepository orientadorRepository,
                              UsuarioRepository usuarioRepository,
                              ContaService contaService,
-                             EstagioRepository estagioRepository) {
+                             EstagioRepository estagioRepository,
+                             com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
+        this.emailPendente = emailPendente;
         this.orientadorRepository = orientadorRepository;
         this.usuarioRepository = usuarioRepository;
         this.contaService = contaService;
@@ -64,7 +68,8 @@ public class OrientadorService {
         Map<Long, Long> ativos = ids.isEmpty() ? Map.of()
                 : estagioRepository.contarAtivosPorOrientador(ids).stream()
                         .collect(Collectors.toMap(l -> ((Number) l[0]).longValue(), l -> ((Number) l[1]).longValue()));
-        return pagina.map(o -> OrientadorResponse.de(o, ativos.getOrDefault(o.getId(), 0L)));
+        return pagina.map(o -> OrientadorResponse.de(o, ativos.getOrDefault(o.getId(), 0L))
+                .comEmailPendente(emailPendente.pendente(o.getId()).orElse(null)));
     }
 
     @Transactional
@@ -76,7 +81,7 @@ public class OrientadorService {
 
         orientador.getUsuario().setContaAtiva(ativo);
         usuarioRepository.save(orientador.getUsuario());
-        return OrientadorResponse.de(orientador);
+        return OrientadorResponse.de(orientador).comEmailPendente(emailPendente.pendente(orientador.getId()).orElse(null));
     }
 
     @Transactional
@@ -89,7 +94,7 @@ public class OrientadorService {
         orientador.getUsuario().setNomeCompleto(r.nomeCompleto().trim());
         orientador.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
         orientador.setAreaEspecialidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.areaEspecialidade()));
-        return OrientadorResponse.de(orientador);
+        return OrientadorResponse.de(orientador).comEmailPendente(emailPendente.pendente(orientador.getId()).orElse(null));
     }
 
     /** Resumo para /api/me; null se o utilizador não for orientador. */

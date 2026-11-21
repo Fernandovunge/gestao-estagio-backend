@@ -36,13 +36,17 @@ public class EstudanteService {
     private final CursoService cursoService;
     private final MarcadorVetores marcador;
 
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+
     public EstudanteService(
             UsuarioRepository usuarioRepository,
             EstudanteRepository estudanteRepository,
             ContaService contaService,
             CursoService cursoService,
-            MarcadorVetores marcador) {
+            MarcadorVetores marcador,
+            com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
 
+        this.emailPendente = emailPendente;
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
         this.contaService = contaService;
@@ -253,7 +257,8 @@ public class EstudanteService {
                 estudante.getTurno() == null ? null : estudante.getTurno().name(),
                 estudante.getEmergenciaNome(),
                 estudante.getEmergenciaParentesco(),
-                estudante.getEmergenciaTelefone()
+                estudante.getEmergenciaTelefone(),
+                emailPendente.pendente(usuario.getId()).orElse(null)
         );
     }
 }

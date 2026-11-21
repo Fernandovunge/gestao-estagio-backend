@@ -38,6 +38,7 @@ class SupervisorServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
     @Mock private EmpresaAtual empresaAtual;
+    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
     @InjectMocks private SupervisorService supervisorService;
 
     private final Authentication empresaAutenticada = autenticacao(4, "EMPRESA");

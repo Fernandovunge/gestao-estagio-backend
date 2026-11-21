@@ -11,7 +11,8 @@ public record OrientadorResponse(
         /** Estágios em preparação ou em curso que acompanha. */
         long estagiosAtivos,
         String telefone,
-        String areaEspecialidade
+        String areaEspecialidade,
+        String emailPendente
 ) {
     public static OrientadorResponse de(Orientador orientador) {
         return de(orientador, 0);
@@ -26,6 +27,12 @@ public record OrientadorResponse(
                 Boolean.TRUE.equals(orientador.getUsuario().getContaAtiva()),
                 estagiosAtivos,
                 orientador.getUsuario().getTelefone(),
-                orientador.getAreaEspecialidade());
+                orientador.getAreaEspecialidade(),
+                null);
+    }
+
+    public OrientadorResponse comEmailPendente(String email) {
+        return new OrientadorResponse(id, nomeCompleto, this.email, departamento, contaAtiva, estagiosAtivos, telefone,
+                areaEspecialidade, email);
     }
 }
