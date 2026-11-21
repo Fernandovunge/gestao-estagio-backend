@@ -117,9 +117,13 @@ public class AcompanhamentoService {
         Map<Long, List<Atividade>> atividadesPor = agrupar(atividades.findByEstagio_IdIn(ids), t -> t.getEstagio().getId());
         Map<Long, Avaliacao> avaliacaoPor = avaliacoes.findByEstagio_IdIn(ids).stream()
                 .collect(Collectors.toMap(a -> a.getEstagio().getId(), a -> a, (a, b) -> a));
-        Set<Long> avaliacoesComRelatorio = avaliacaoPor.isEmpty() ? Set.of()
+        List<com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio> finais = avaliacaoPor.isEmpty() ? List.of()
                 : relatorios.findByAvaliacao_IdInAndTipo(avaliacaoPor.values().stream().map(Avaliacao::getId).toList(),
-                        TipoRelatorio.FINAL).stream().map(r -> r.getAvaliacao().getId()).collect(Collectors.toSet());
+                        TipoRelatorio.FINAL);
+        Set<Long> avaliacoesComRelatorio = finais.stream().map(r -> r.getAvaliacao().getId()).collect(Collectors.toSet());
+        // Estágio sem acompanhamento: o orientador devolveu o relatório e espera a nova versão.
+        Set<Long> relatorioDevolvido = finais.stream().filter(r -> r.getDevolvidoEm() != null)
+                .map(r -> r.getAvaliacao().getId()).collect(Collectors.toSet());
         Map<Long, Boolean> fichaSubmetidaPor = avaliacaoPor.isEmpty() ? Map.of()
                 : fichas.findByAvaliacao_IdIn(avaliacaoPor.values().stream().map(Avaliacao::getId).toList()).stream()
                         .collect(Collectors.toMap(f -> f.getAvaliacao().getId(), f -> f.getSubmetidaEm() != null, (a, b) -> a));
@@ -132,7 +136,7 @@ public class AcompanhamentoService {
                 .filter(e -> todos || (empresa ? emPreparacaoOuCurso(e) : visivelPorOmissao(e, avaliacaoPor.get(e.getId()),
                         supervisor ? fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor) : null)))
                 .map(e -> item(e, registosPor.getOrDefault(e.getId(), List.of()), diasPor.getOrDefault(e.getId(), List.of()),
-                        atividadesPor.getOrDefault(e.getId(), List.of()), avaliacaoPor.get(e.getId()), avaliacoesComRelatorio,
+                        atividadesPor.getOrDefault(e.getId(), List.of()), avaliacaoPor.get(e.getId()), avaliacoesComRelatorio, relatorioDevolvido,
                         fichaSubmetida(avaliacaoPor.get(e.getId()), fichaSubmetidaPor), supervisor || empresa,
                         interrupcaoPor.get(e.getId()), hoje, agora))
                 .toList();
@@ -158,7 +162,7 @@ public class AcompanhamentoService {
     }
 
     private AcompanhamentoResponse item(Estagio e, List<RegistoDiario> regs, List<DiaEspecial> especiais, List<Atividade> ativs,
-                                        Avaliacao a, Set<Long> comRelatorio, Boolean fichaSubmetida,
+                                        Avaliacao a, Set<Long> comRelatorio, Set<Long> devolvidos, Boolean fichaSubmetida,
                                         boolean daEmpresa, Instant interrupcaoPedidaEm, LocalDate hoje, Instant agora) {
         BigDecimal semanais = e.getHorasSemanais() == null ? BigDecimal.ZERO : e.getHorasSemanais();
         ResumoResponse resumo = e.getDataFim() == null ? null : ResumoEstagio.calcular(new ResumoEstagio.Dados(
@@ -212,7 +216,8 @@ public class AcompanhamentoService {
                 e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, hoje, ativs)) : List.of(),
                 interrupcaoPedidaEm,
                 e.isSemAcompanhamento(),
-                e.getHorasDeclaradas());
+                e.getHorasDeclaradas(),
+                a != null && devolvidos.contains(a.getId()));
     }
 
     /** Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7. */

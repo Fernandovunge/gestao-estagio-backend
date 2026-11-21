@@ -16,6 +16,9 @@ import java.util.Optional;
 
 public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEstagioExterno, Long> {
 
+    /** O ficheiro é o relatório de um pedido de estágio já concluído (nunca se apaga). */
+    boolean existsByRelatorio_Id(Long ficheiroId);
+
     boolean existsByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoPedidoExterno> estados);
 
     Optional<PedidoEstagioExterno> findFirstByEstudante_IdAndEstadoInOrderByCriadoEmDesc(

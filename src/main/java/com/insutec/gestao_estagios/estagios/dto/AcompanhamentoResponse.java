@@ -47,5 +47,7 @@ public record AcompanhamentoResponse(
         Instant interrupcaoPedidaEm,
         /** Estágio externo registado depois de terminar: sem diário nem prazos; conta as horas declaradas. */
         boolean semAcompanhamento,
-        BigDecimal horasDeclaradas) {
+        BigDecimal horasDeclaradas,
+        /** Sem acompanhamento: o relatório foi devolvido ao estudante (ainda não há nada para classificar). */
+        boolean relatorioDevolvido) {
 }

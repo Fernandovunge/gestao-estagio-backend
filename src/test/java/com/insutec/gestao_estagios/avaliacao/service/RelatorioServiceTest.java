@@ -55,6 +55,7 @@ class RelatorioServiceTest {
     @Mock private HistoricoAvaliacoes historico;
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichaRepository;
+    @Mock private com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository pedidosExternos;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
@@ -94,7 +95,7 @@ class RelatorioServiceTest {
     private RelatorioService em(String instante) {
         return new RelatorioService(new AcessoAvaliacao(acessoEstagio, avaliacaoRepository), acessoEstagio,
                 relatorioRepository, classificacaoRepository, fichaRepository, armazenamento, historico, usuarioAtual, props,
-                relogio(instante), eventos);
+                pedidosExternos, relogio(instante), eventos);
     }
 
     private static void falha(Runnable r, String mensagem) {
@@ -218,6 +219,7 @@ class RelatorioServiceTest {
         guardado.setTipo(TipoRelatorio.FINAL);
         guardado.setFicheiro(f);
         guardado.setNoPrazo(true);
+        lenient().when(pedidosExternos.existsByRelatorio_Id(8L)).thenReturn(true);
         return f;
     }
 
@@ -283,5 +285,26 @@ class RelatorioServiceTest {
         var f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
         f.setSubmetidaEm(java.time.Instant.parse("2027-01-09T10:00:00Z"));
         return f;
+    }
+
+    @Test
+    void reenvioApagaVersoesIntermediasMasNuncaODoPedido() {
+        Ficheiro original = doPedido();
+        em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori);
+        em("2027-01-12T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        Ficheiro segunda = guardado.getFicheiro();
+        segunda.setId(20L);
+        em("2027-01-13T10:00:00Z").devolver(1L, motivo, ori);
+        em("2027-01-14T10:00:00Z").entregarFinal(1L, PDF, aluno);
+        verify(armazenamento, org.mockito.Mockito.never()).apagar(original);
+        verify(armazenamento).apagar(segunda);
+    }
+
+    @Test
+    void intercalarSemAcompanhamentoDa404() {
+        props.setRelatorioIntercalar(true);
+        doPedido();
+        assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").entregarIntercalar(1L, PDF, aluno))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
     }
 }

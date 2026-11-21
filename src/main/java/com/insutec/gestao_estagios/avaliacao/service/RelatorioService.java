@@ -1,17 +1,20 @@
 package com.insutec.gestao_estagios.avaliacao.service;
 
-import com.insutec.gestao_estagios.avaliacao.eventos.AvaliacaoRegistada;
-import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.ComentarioRequest;
+import com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest;
 import com.insutec.gestao_estagios.avaliacao.dto.RelatorioResponse;
 import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
 import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.eventos.AvaliacaoRegistada;
 import com.insutec.gestao_estagios.avaliacao.repository.ClassificacaoCriterioRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.service.AcessoEstagio;
+import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
@@ -20,6 +23,7 @@ import com.insutec.gestao_estagios.shared.armazenamento.ValidadorPdf;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -27,9 +31,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest;
-import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
-import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -49,6 +50,7 @@ public class RelatorioService {
     private final RelatorioEstagioRepository relatorioRepository;
     private final ClassificacaoCriterioRepository classificacaoRepository;
     private final FichaEmpresaRepository fichaRepository;
+    private final PedidoEstagioExternoRepository pedidosExternos;
     private final ArmazenamentoFicheiros armazenamento;
     private final HistoricoAvaliacoes historico;
     private final UsuarioAtual usuarioAtual;
@@ -60,7 +62,8 @@ public class RelatorioService {
                             RelatorioEstagioRepository relatorioRepository,
                             ClassificacaoCriterioRepository classificacaoRepository, FichaEmpresaRepository fichaRepository,
                             ArmazenamentoFicheiros armazenamento, HistoricoAvaliacoes historico,
-                            UsuarioAtual usuarioAtual, AvaliacaoProperties propriedades, Clock relogio,
+                            UsuarioAtual usuarioAtual, AvaliacaoProperties propriedades,
+                            PedidoEstagioExternoRepository pedidosExternos, Clock relogio,
                             ApplicationEventPublisher eventos) {
         this.eventos = eventos;
         this.acesso = acesso;
@@ -68,6 +71,7 @@ public class RelatorioService {
         this.relatorioRepository = relatorioRepository;
         this.classificacaoRepository = classificacaoRepository;
         this.fichaRepository = fichaRepository;
+        this.pedidosExternos = pedidosExternos;
         this.armazenamento = armazenamento;
         this.historico = historico;
         this.usuarioAtual = usuarioAtual;
@@ -99,6 +103,9 @@ public class RelatorioService {
     public RelatorioResponse entregarIntercalar(Long estagioId, MultipartFile ficheiro, Authentication autor) {
         exigirIntercalarAtivo();
         Avaliacao a = acesso.doEstudante(estagioId, autor);
+        if (a.getEstagio().isSemAcompanhamento()) {
+            throw new RecursoNaoEncontradoException("O relatório intercalar não está ativo.");
+        }
         acesso.exigirAberta(a);
         relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.INTERCALAR)
                 .filter(r -> r.getComentarioOrientador() != null)
@@ -203,8 +210,10 @@ public class RelatorioService {
         r.setMotivoDevolucao(null);
         r.setNoPrazo(prazo == null || !Prazos.passou(prazo, agora));
         r = relatorioRepository.save(r);
-        // Sem acompanhamento, o primeiro relatório é o do pedido (verificado pela coordenação): nunca se apaga.
-        if (anterior != null && !a.getEstagio().isSemAcompanhamento()) {
+        // Sem acompanhamento, o relatório do pedido (verificado pela coordenação) nunca se apaga; as versões
+        // intermédias sim.
+        if (anterior != null && !(a.getEstagio().isSemAcompanhamento() && anterior.getId() != null
+                && pedidosExternos.existsByRelatorio_Id(anterior.getId()))) {
             armazenamento.apagar(anterior);
         }
         historico.registar(a, reenvio ? "RELATORIO_REENVIADO" : "RELATORIO_ENTREGUE", usuarioAtual.usuario(autor),

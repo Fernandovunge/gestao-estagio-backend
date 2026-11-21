@@ -1,12 +1,9 @@
 package com.insutec.gestao_estagios.externos.service;
 
-import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
-import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.empresas.service.Nif;
-import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
-import org.springframework.dao.DataIntegrityViolationException;
-import java.util.Locale;
-import java.util.regex.Pattern;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estagios.service.PreparacaoEstagio;
@@ -16,35 +13,39 @@ import com.insutec.gestao_estagios.externos.dto.PedidoExternoRequest;
 import com.insutec.gestao_estagios.externos.dto.PedidoExternoResponse;
 import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
 import com.insutec.gestao_estagios.externos.entity.PedidoEstagioExterno;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
 import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
+import com.insutec.gestao_estagios.shared.armazenamento.ValidadorPdf;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
-import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
-import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
-import com.insutec.gestao_estagios.shared.armazenamento.ValidadorPdf;
-import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** O estudante regista um estágio numa empresa fora do sistema (spec 2026-11-01, Parte 2). */
 @Service
 public class PedidoExternoService {
 
     static final String PASTA = "externos";
+    /** Teto de horas por dia do período (como o máximo de um registo diário). */
+    static final int HORAS_POR_DIA = 12;
 
     private final PedidoEstagioExternoRepository repositorio;
     private final EstudanteAtual estudanteAtual;
@@ -202,6 +203,10 @@ public class PedidoExternoService {
         if (r.horasTotais().compareTo(BigDecimal.valueOf(avaliacao.getHorasMinimas())) < 0) {
             throw new RegraNegocioException("O estágio tem " + r.horasTotais().stripTrailingZeros().toPlainString()
                     .replace('.', ',') + " horas; o mínimo é " + avaliacao.getHorasMinimas() + ".");
+        }
+        long maximo = (java.time.temporal.ChronoUnit.DAYS.between(r.dataInicio(), r.dataFim()) + 1) * HORAS_POR_DIA;
+        if (r.horasTotais().compareTo(BigDecimal.valueOf(maximo)) > 0) {
+            throw new RegraNegocioException("As horas totais não cabem no período indicado (no máximo " + maximo + " horas).");
         }
         if (!temRelatorio) {
             throw new RegraNegocioException("Envie o relatório final.");

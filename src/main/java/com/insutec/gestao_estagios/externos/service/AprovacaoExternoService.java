@@ -1,10 +1,11 @@
 package com.insutec.gestao_estagios.externos.service;
 
-import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
-import org.springframework.context.ApplicationEventPublisher;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.service.EncerramentoCandidaturas;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
@@ -20,7 +21,9 @@ import com.insutec.gestao_estagios.estagios.service.PreparacaoEstagio;
 import com.insutec.gestao_estagios.externos.dto.PedidoExternoCoordResponse;
 import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
 import com.insutec.gestao_estagios.externos.entity.PedidoEstagioExterno;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
 import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.orientadores.entity.Orientador;
 import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
@@ -29,6 +32,8 @@ import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,17 +42,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
-import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
-import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
-import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
-import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
-import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
-import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
-
 import java.time.Clock;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** A coordenação decide os pedidos de estágio externo (spec 2026-11-01, Parte 2). */
 @Service
@@ -115,10 +115,6 @@ public class AprovacaoExternoService {
         return RespostaFicheiro.pdf(p.getComprovativo(), armazenamento.ler(p.getComprovativo()));
     }
 
-    /**
-     * Cria (ou reutiliza, pelo NIF) a empresa, cria o estágio externo com o orientador e o horário do pedido,
-     * e retira as candidaturas ativas do estudante. A avaliação nasce no arranque, como nos outros estágios.
-     */
     /** O relatório final de um pedido de estágio já concluído (a coordenação confirma a ficha e as horas). */
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> relatorio(Long id, Authentication autor) {
@@ -129,6 +125,11 @@ public class AprovacaoExternoService {
         return RespostaFicheiro.pdf(p.getRelatorio(), armazenamento.ler(p.getRelatorio()));
     }
 
+    /**
+     * Cria (ou reutiliza, pelo NIF) a empresa, cria o estágio externo com o orientador e o horário do pedido,
+     * e retira as candidaturas ativas do estudante. A avaliação nasce no arranque, como nos outros estágios; num
+     * estágio já concluído, nasce logo, com o relatório do pedido (spec 2026-11-21).
+     */
     @Transactional
     public PedidoExternoCoordResponse aprovar(Long id, Long orientadorId, Authentication autor) {
         PedidoEstagioExterno p = pendente(id, autor);
@@ -190,7 +191,7 @@ public class AprovacaoExternoService {
      * Estágio já terminado (spec 2026-11-21): nasce CONCLUIDO, sem horário nem acompanhamento, com a avaliação
      * aberta e o relatório do pedido como relatório final. Conta nas estatísticas pelo ano em que terminou.
      */
-    private Estagio estagioConcluido(Estagio e, PedidoEstagioExterno p, com.insutec.gestao_estagios.identity.entity.Usuario quem) {
+    private Estagio estagioConcluido(Estagio e, PedidoEstagioExterno p, Usuario quem) {
         e.setSemAcompanhamento(true);
         e.setHorasDeclaradas(p.getHorasTotais());
         e.setDataInicio(p.getDataInicio());

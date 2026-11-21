@@ -396,4 +396,13 @@ class PedidoExternoServiceTest {
         assertThatThrownBy(() -> servico.criar(pedido(horario(LocalDate.of(2027, 4, 30), Modalidade.PRESENCIAL, LOCAL)), comprovativo, null, aluno))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("Já tem um pedido por decidir.");
     }
+
+    @Test
+    void horasQueNaoCabemNoPeriodoDa422() {
+        // 1 a 5 de outubro: 5 dias × 12 h = 60 h no máximo.
+        assertThatThrownBy(() -> servico.criar(concluido(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5), "100"),
+                comprovativo, relatorio, aluno))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("As horas totais não cabem no período indicado (no máximo 60 horas).");
+    }
 }

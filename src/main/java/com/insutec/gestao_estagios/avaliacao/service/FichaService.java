@@ -12,6 +12,7 @@ import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
 import com.insutec.gestao_estagios.avaliacao.entity.CriterioFicha;
 import com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa;
 import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
 import com.insutec.gestao_estagios.estagios.dto.ResumoResponse;
@@ -51,7 +52,7 @@ public class FichaService {
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties propriedades;
     private final ArmazenamentoFicheiros armazenamento;
-    private final com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository;
+    private final RelatorioEstagioRepository relatorioRepository;
     private final Clock relogio;
 
     public FichaService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio, FichaEmpresaRepository fichaRepository,
@@ -59,7 +60,7 @@ public class FichaService {
                         RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual,
                         AvaliacaoProperties propriedades,
                         ArmazenamentoFicheiros armazenamento,
-                        com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository,
+                        RelatorioEstagioRepository relatorioRepository,
                         Clock relogio) {
         this.relatorioRepository = relatorioRepository;
         this.acesso = acesso;
