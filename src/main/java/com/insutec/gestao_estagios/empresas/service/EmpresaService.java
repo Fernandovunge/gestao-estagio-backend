@@ -75,6 +75,8 @@ public class EmpresaService {
 
     private final String urlFrontend;
 
+    private final EmpresaAtual empresaAtual;
+
     public EmpresaService(
             EmpresaRepository empresaRepository,
             UsuarioRepository usuarioRepository,
@@ -83,8 +85,10 @@ public class EmpresaService {
             ConviteEmpresaRepository conviteEmpresaRepository,
 
             @Value("${app.frontend.url}") String urlFrontend,
-            ApplicationEventPublisher eventos)  {
+            ApplicationEventPublisher eventos,
+            EmpresaAtual empresaAtual)  {
         this.eventos = eventos;
+        this.empresaAtual = empresaAtual;
 
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -650,6 +654,30 @@ public class EmpresaService {
         conviteEmpresaRepository.deleteByEmpresaId(empresa.getId());
 
         return criarConvite(empresa);
+    }
+
+    /** A ficha da própria empresa (spec 2026-11-21). */
+    @Transactional(readOnly = true)
+    public EmpresaResponse minha(org.springframework.security.core.Authentication autor) {
+        Empresa empresa = empresaAtual.obter(autor);
+        return converterParaResponse(empresa, conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
+    }
+
+    /** A empresa edita a sua ficha; nome, NIF e email ficam com quem a gere. */
+    @Transactional
+    public EmpresaResponse editarMinha(com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
+                                       org.springframework.security.core.Authentication autor) {
+        Empresa empresa = empresaAtual.obter(autor);
+        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
+        empresa.setEndereco(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.endereco()));
+        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.localidade()));
+        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.website()));
+        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteNome()));
+        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteCargo()));
+        empresa.setSetorAtividade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.setorAtividade()));
+        empresa.setDescricao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.descricao()));
+        return converterParaResponse(empresaRepository.save(empresa),
+                conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
     }
 
     /** O email de contacto é também o de entrada de uma conta já ativa (então só muda pelo pedido com link). */

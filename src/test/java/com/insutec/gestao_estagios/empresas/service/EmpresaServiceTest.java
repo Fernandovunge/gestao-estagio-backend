@@ -61,7 +61,7 @@ class EmpresaServiceTest {
         empresaService = new EmpresaService(
                 empresaRepository, usuarioRepository, papelRepository,
                 passwordEncoder, conviteEmpresaRepository,
-                "http://localhost:4200/", eventos);
+                "http://localhost:4200/", eventos, null);
 
         Papel papelEmpresa = criarPapel("EMPRESA");
 
