@@ -3,11 +3,18 @@ package com.insutec.gestao_estagios.externos.dto;
 import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Digits;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Pedido de estágio externo: a empresa (fora do sistema) e o horário que ela definiu. */
+/**
+ * Pedido de estágio externo: a empresa (fora do sistema) e o horário que ela definiu. Com {@code concluido: true}
+ * (estágio que já terminou, spec 2026-11-21) não há horário: vêm as datas e as horas totais, e o relatório final
+ * chega como parte do multipart. O serviço decide o que é obrigatório em cada caso.
+ */
 public record PedidoExternoRequest(
         @NotBlank(message = "Indique o nome da empresa.")
         @Size(max = 150, message = "O nome da empresa não pode exceder 150 caracteres.") String empresaNome,
@@ -20,5 +27,13 @@ public record PedidoExternoRequest(
         @Pattern(regexp = "PUBLICA|PRIVADA", message = "O tipo da empresa é PUBLICA ou PRIVADA.") String empresaTipo,
         @Size(max = 150, message = "O nome do responsável não pode exceder 150 caracteres.") String responsavelNome,
         @Size(max = 120, message = "O cargo do responsável não pode exceder 120 caracteres.") String responsavelCargo,
-        @NotNull(message = "Indique as datas e o horário do estágio.") @Valid HorarioEstagio horario) {
+        @Valid HorarioEstagio horario,
+        Boolean concluido,
+        LocalDate dataInicio,
+        LocalDate dataFim,
+        @Digits(integer = 5, fraction = 1, message = "As horas totais têm no máximo uma casa decimal.") BigDecimal horasTotais) {
+
+    public boolean ehConcluido() {
+        return Boolean.TRUE.equals(concluido);
+    }
 }

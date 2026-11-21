@@ -37,7 +37,11 @@ public record PedidoExternoResponse(
         Instant decididoEm,
         /** O estágio criado na aprovação. */
         Long estagioId,
-        Instant criadoEm) {
+        Instant criadoEm,
+        /** Estágio já concluído (spec 2026-11-21): sem horário, com horas totais e relatório. */
+        boolean concluido,
+        java.math.BigDecimal horasTotais,
+        FicheiroResponse relatorio) {
 
     public static PedidoExternoResponse de(PedidoEstagioExterno p) {
         return new PedidoExternoResponse(p.getId(), p.getEstado(), p.getEmpresaNome(), p.getEmpresaNif(),
@@ -47,6 +51,7 @@ public record PedidoExternoResponse(
                 p.getDiasPresenciais() == null ? List.of() : List.copyOf(p.getDiasPresenciais()),
                 p.getHoraEntrada(), p.getHoraSaida(), p.getPausaMinutos(), p.getLocal(),
                 FicheiroResponse.de(p.getComprovativo()), p.getMotivoRejeicao(), p.getDecididoEm(),
-                p.getEstagio() == null ? null : p.getEstagio().getId(), p.getCriadoEm());
+                p.getEstagio() == null ? null : p.getEstagio().getId(), p.getCriadoEm(), p.isConcluido(), p.getHorasTotais(),
+                p.getRelatorio() == null ? null : FicheiroResponse.de(p.getRelatorio()));
     }
 }

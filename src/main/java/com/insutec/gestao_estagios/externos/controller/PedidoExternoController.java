@@ -30,8 +30,10 @@ public class PedidoExternoController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ESTUDANTE')")
     public PedidoExternoResponse criar(@Valid @RequestPart("dados") PedidoExternoRequest dados,
-                                       @RequestPart("comprovativo") MultipartFile comprovativo, Authentication autor) {
-        return servico.criar(dados, comprovativo, autor);
+                                       @RequestPart("comprovativo") MultipartFile comprovativo,
+                                       @RequestPart(value = "relatorio", required = false) MultipartFile relatorio,
+                                       Authentication autor) {
+        return servico.criar(dados, comprovativo, relatorio, autor);
     }
 
     @GetMapping("/meus")
@@ -44,6 +46,12 @@ public class PedidoExternoController {
     @PreAuthorize("hasRole('ESTUDANTE')")
     public ResponseEntity<Resource> meuComprovativo(@PathVariable Long id, Authentication autor) {
         return servico.meuComprovativo(id, autor);
+    }
+
+    @GetMapping("/meus/{id}/relatorio")
+    @PreAuthorize("hasRole('ESTUDANTE')")
+    public ResponseEntity<Resource> meuRelatorio(@PathVariable Long id, Authentication autor) {
+        return servico.meuRelatorio(id, autor);
     }
 
     @PatchMapping("/{id}/cancelar")
