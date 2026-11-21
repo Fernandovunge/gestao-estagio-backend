@@ -178,6 +178,7 @@ public class TarefaAtividadeService {
             // O plano ainda é interno da empresa: para o estudante, a atividade não existe (spec 2026-11-20).
             throw new RecursoNaoEncontradoException(SubmissaoAtividadeService.NAO_ENCONTRADA);
         }
+        SemAcompanhamento.exigirAcompanhamento(e);
         if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
             throw new RegraNegocioException("O estágio não está em curso.");
         }

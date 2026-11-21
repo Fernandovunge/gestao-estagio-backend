@@ -93,6 +93,7 @@ public class SubmissaoAtividadeService {
         if (ficheiros.size() > MAX_ANEXOS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No máximo 3 anexos.");
         }
+        SemAcompanhamento.exigirAcompanhamento(e);
         if (e.getEstado() != EstadoEstagio.EM_CURSO && e.getEstado() != EstadoEstagio.CONCLUIDO) {
             throw new RegraNegocioException("O estágio não está em curso.");
         }
