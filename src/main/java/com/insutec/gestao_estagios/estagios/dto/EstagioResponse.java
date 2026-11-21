@@ -43,5 +43,8 @@ public record EstagioResponse(
         java.time.Instant horarioConfirmadoEm,
         String acompanhamento,
         /** Telefones dos envolvidos e, a quem pode, a emergência do estagiário (spec 2026-11-21). */
-        Contactos contactos) {
+        Contactos contactos,
+        /** Estágio externo registado depois de terminar: sem diário, plano, presença nem horário (spec 2026-11-21). */
+        boolean semAcompanhamento,
+        java.math.BigDecimal horasDeclaradas) {
 }

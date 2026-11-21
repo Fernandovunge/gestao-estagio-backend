@@ -47,6 +47,12 @@ public enum TipoNotificacao {
     NOTA_FECHADA(true),
     EXTERNO_PEDIDO(false),
     EXTERNO_RESPONDIDO(true),
+    /** Estágio externo já concluído aprovado: o orientador tem o relatório para avaliar (spec 2026-11-21). */
+    EXTERNO_PARA_AVALIAR(true),
+    /** O orientador devolveu o relatório de um estágio concluído (ficha em falta ou ilegível). */
+    RELATORIO_DEVOLVIDO(true),
+    /** O estudante enviou o relatório corrigido depois de uma devolução. */
+    RELATORIO_REENVIADO(true),
 
     // Sistema
     /** Uma tarefa em segundo plano falhou (para os ADMIN; no máximo um por tipo de falha por hora). */

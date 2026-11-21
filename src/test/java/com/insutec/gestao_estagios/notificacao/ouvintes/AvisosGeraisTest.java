@@ -139,6 +139,26 @@ class AvisosGeraisTest {
     }
 
     @Test
+    void aprovarConcluidoAvisaOOrientador() {
+        PedidoEstagioExterno p = pedido(EstadoPedidoExterno.APROVADO, null);
+        p.setConcluido(true);
+        var estagio = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(50);
+        estagio.setOrientador(com.insutec.gestao_estagios.estagios.CenarioEstagio.orientador(30,
+                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC));
+        p.setEstagio(estagio);
+
+        ouvinte.aoMudarPedidoExterno(new PedidoExternoMudou(4L, 60L));
+
+        assertThat(capturados(60L)).hasSize(2).anySatisfy(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(30L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.EXTERNO_PARA_AVALIAR);
+            assertThat(x.titulo()).isEqualTo("Relatório para avaliar");
+            assertThat(x.mensagem()).isEqualTo("Tem um relatório de estágio externo para avaliar: Ana Silva (Loja do Tio).");
+            assertThat(x.link()).isEqualTo("/orientador/estagios/50");
+        });
+    }
+
+    @Test
     void pedidoExternoAprovadoERejeitado() {
         pedido(EstadoPedidoExterno.APROVADO, null);
         ouvinte.aoMudarPedidoExterno(new PedidoExternoMudou(4L, 60L));
