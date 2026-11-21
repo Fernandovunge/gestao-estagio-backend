@@ -4,7 +4,7 @@ Há três formas de testar, da mais rápida à mais completa:
 
 | Tipo | Comando | O que prova | Precisa de base de dados? |
 |---|---|---|---|
-| Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Só o teste de arranque (usa a base do `.env`) |
+| Testes unitários | `./mvnw test` | As regras de negócio de cada serviço | Cada teste que arranca o Spring cria e apaga a sua própria base temporária (nunca toca na de desenvolvimento) |
 | Verificação do esquema | `bash scripts/verificar-esquema.sh` | As migrations aplicam numa base vazia e as entidades batem com o esquema | Cria e apaga uma base temporária |
 | Percurso completo (e2e) | `bash scripts/e2e-fase1.sh` · `e2e-fase2.sh` · `e2e-fase3.sh` · `e2e-fase4.sh` · `e2e-fase5a.sh` · `e2e-fase5b.sh` · `e2e-fase3a.sh` · `e2e-externo.sh` · `e2e-supervisor.sh` · `e2e-coordenacao-c.sh` · `e2e-seguranca.sh` · `e2e-plano.sh` | A API inteira funciona de ponta a ponta, como um cliente real | Cria e apaga uma base temporária |
 | Serviço de IA (Python) | `cd ../gestao-estagios-ia && pytest -q` (e `pytest -q -m lento` com o modelo verdadeiro) | Rotas, chave, limites, blocos e extração do CV | Nenhuma |
@@ -202,7 +202,7 @@ bash scripts/e2e-admin.sh
 
 Usa a base `gestao_estagios_e2e_admin` e a porta 8092, com o email desligado. Verifica o painel (e o 403 da coordenação), a empresa por aprovar e a "conta por ativar", criar um segundo ADMIN, as proteções (própria conta, último ADMIN), repor a senha de um ADMIN sem email (422) e pela coordenação (403), os bloqueios em curso depois de 5 falhas (também em "bloqueada até" e no painel), o link inventado (400) e os emails falhados.
 
-Dois testes unitários correm numa **base temporária vazia** (`apoio/BaseTemporaria`, credenciais do `.env`, criada e apagada pelo próprio teste): `AdminsSimultaneosTest` (20 rondas de dois ADMIN a desativarem-se ao mesmo tempo) e `PainelAdminIntegracaoTest` (números exatos com relógio fixo). O utilizador da base precisa de poder criar bases.
+**Todos os testes que arrancam o Spring correm numa base temporária vazia** (`apoio/BaseTemporaria`, credenciais do `.env`, criada e apagada pelo próprio teste com `@DynamicPropertySource` e `@AfterAll`), com o ADMIN inicial desligado. Nunca usam a base de desenvolvimento `gestao_estagios`: se usassem, o Flyway aplicaria lá as migrações de um ramo ainda por juntar (aconteceu com a V22 a 2026-11-20). O teste `apoio/TestesUsamBaseTemporariaTest` falha se um `@SpringBootTest` novo não definir a sua base. O utilizador da base precisa de poder criar bases.
 
 > Os testes de integração chamam-se `*IntegracaoTest` (e não `*IT`): o Maven só corre automaticamente as classes que terminam em `Test`.
 

@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.seguranca;
 
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.junit.jupiter.api.AfterAll;
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.identity.dto.LoginRequest;
 import com.insutec.gestao_estagios.identity.service.AutenticacaoService;
 import org.junit.jupiter.api.AfterEach;
@@ -29,6 +33,23 @@ import static org.mockito.Mockito.when;
 @SpringBootTest(properties = {
         "app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 class LoginSemTransacaoAbertaTest {
+
+    private static final String BASE = "gestao_estagios_it_login_sem_transacao";
+
+    /** Base própria: nunca a de desenvolvimento (ver TestesUsamBaseTemporariaTest). */
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+        registo.add("app.bootstrap-admin.nome", () -> "");
+        registo.add("app.bootstrap-admin.email", () -> "");
+        registo.add("app.bootstrap-admin.senha", () -> "");
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
 
     private static final String DESCONHECIDO = "teste-sem-transacao@x.ao";
     private static final String EMAIL_CONTA = "teste-sem-transacao-conta@x.ao";
