@@ -197,3 +197,21 @@ O percurso completo está em `scripts/e2e-fase5b.sh`.
 ## Estágio externo
 
 Sem supervisor: o estudante envia a ficha oficial **assinada e carimbada pela empresa** (`POST /api/estagios/{id}/avaliacao/ficha/ficheiro`, multipart `ficheiro`, PDF até 5 MB; enviar de novo substitui) e o **orientador** transcreve as 8 notas (`PUT …/ficha`) e submete (`POST …/ficha/submeter`). Sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` O PDF abre-se em `GET …/ficha/ficheiro` (estudante, orientador, coordenação). A resposta da ficha traz `externo` e `ficheiro`. Ver [estagios-externos.md](estagios-externos.md).
+
+## Estágio sem acompanhamento
+
+Para o estágio externo **já concluído** (ver [estagios-externos.md](estagios-externos.md#estágio-já-concluído-2026-11-21)):
+
+- **Sem prazos:** `prazoFicha`, `prazoRelatorio` e `prazoIntercalar` vêm a `null`, nada fica fora do prazo e `semFicha`/`semRelatorio` no fecho não contam. A resposta traz `semAcompanhamento: true`.
+- **Ficha:** está **anexada ao relatório final**. O orientador transcreve as 8 notas (`PUT …/ficha`) e submete sem PDF à parte; `POST …/ficha/ficheiro` dá 404. `horasTotal` = horas declaradas.
+- **Fecho:** as horas são as declaradas (`horasDeclaradas`), não as validadas no diário.
+- **Pendentes:** a avaliação aparece em `?pendentes=true` logo que o relatório esteja entregue e não devolvido.
+- **Relatório:** o estudante **não o troca** por iniciativa própria (422 `O relatório só se substitui quando o orientador o devolver.`). O relatório do pedido nunca se apaga.
+
+### `POST …/avaliacao/relatorio-final/devolver` (ORIENTADOR)
+
+`{ "motivo": "…10 a 500…" }` — quando a ficha falta ou está ilegível. Só num estágio sem acompanhamento (senão 404 `Relatório não encontrado.`), com a avaliação aberta, a ficha por submeter e o relatório ainda não devolvido; senão 422 `Já não é possível devolver o relatório.`
+
+- O relatório traz `devolvidoEm` e `motivoDevolucao`; histórico `RELATORIO_DEVOLVIDO`; o estudante recebe `RELATORIO_DEVOLVIDO` (★) com o motivo.
+- Enquanto estiver devolvido, a ficha, a classificação e o fecho dão 422 `O relatório foi devolvido; aguarde a nova versão.`
+- O estudante envia a nova versão em `POST …/relatorio-final`: a devolução limpa-se, histórico `RELATORIO_REENVIADO`, o orientador recebe `RELATORIO_REENVIADO` (★). Pode haver várias devoluções.
