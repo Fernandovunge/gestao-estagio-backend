@@ -281,4 +281,12 @@ class ClassificacaoServiceTest {
         classificar(todos("14"), PARECER);
         falha(() -> em(DEPOIS).fechar(1L, new FechoRequest(true, null), ori), "A ficha da empresa ainda não foi submetida.");
     }
+
+    @Test
+    void relatorioDevolvidoBloqueiaClassificacaoEFecho() {
+        estagio.setSemAcompanhamento(true);
+        relatorio.setDevolvidoEm(Instant.parse("2027-01-04T10:00:00Z"));
+        falha(() -> classificar(todos("14"), PARECER), "O relatório foi devolvido; aguarde a nova versão.");
+        falha(() -> em(DENTRO).fechar(1L, NADA, ori), "O relatório foi devolvido; aguarde a nova versão.");
+    }
 }

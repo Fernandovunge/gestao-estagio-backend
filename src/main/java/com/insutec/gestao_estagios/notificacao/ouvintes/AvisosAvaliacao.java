@@ -43,7 +43,7 @@ public class AvisosAvaliacao extends OuvinteAvisos {
 
     private static boolean relevante(AvaliacaoRegistada ev) {
         return switch (ev.evento()) {
-            case "FICHA_SUBMETIDA", "INTERCALAR_COMENTADO", "FECHADA" -> true;
+            case "FICHA_SUBMETIDA", "INTERCALAR_COMENTADO", "FECHADA", "RELATORIO_DEVOLVIDO", "RELATORIO_REENVIADO" -> true;
             case "RELATORIO_ENTREGUE" -> ev.detalhe() != null && ev.detalhe().startsWith("FINAL");
             default -> false;
         };
@@ -66,6 +66,10 @@ public class AvisosAvaliacao extends OuvinteAvisos {
                     "O orientador comentou o seu relatório intercalar.", "/estudante/estagio", ref);
             case "FECHADA" -> Aviso.de(estudante, NOTA_FECHADA, "Nota final disponível",
                     "A nota final do seu estágio já está disponível.", "/estudante/estagio", ref);
+            case "RELATORIO_DEVOLVIDO" -> Aviso.de(estudante, RELATORIO_DEVOLVIDO, "Relatório devolvido",
+                    "O orientador devolveu o seu relatório: " + ev.detalhe(), "/estudante/estagio", ref);
+            case "RELATORIO_REENVIADO" -> Aviso.de(orientador, RELATORIO_REENVIADO, "Relatório corrigido",
+                    nome + " enviou o relatório corrigido.", linkOrientador, ref);
             default -> null;
         };
     }

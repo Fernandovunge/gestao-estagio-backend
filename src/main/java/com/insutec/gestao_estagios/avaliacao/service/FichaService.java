@@ -51,6 +51,7 @@ public class FichaService {
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties propriedades;
     private final ArmazenamentoFicheiros armazenamento;
+    private final com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository;
     private final Clock relogio;
 
     public FichaService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio, FichaEmpresaRepository fichaRepository,
@@ -58,7 +59,9 @@ public class FichaService {
                         RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual,
                         AvaliacaoProperties propriedades,
                         ArmazenamentoFicheiros armazenamento,
+                        com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository,
                         Clock relogio) {
+        this.relatorioRepository = relatorioRepository;
         this.acesso = acesso;
         this.acessoEstagio = acessoEstagio;
         this.fichaRepository = fichaRepository;
@@ -90,6 +93,7 @@ public class FichaService {
         Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
+        DevolucaoRelatorio.exigirNaoDevolvido(a, relatorioRepository);
         Map<CriterioFicha, Integer> criterios = r.criterios() == null ? Map.of() : r.criterios();
         if (criterios.values().stream().anyMatch(v -> v == null || v < 1 || v > 5)) {
             throw new RegraNegocioException("Cada critério tem de estar entre 1 e 5.");
@@ -115,6 +119,7 @@ public class FichaService {
         Avaliacao a = acesso.doAcompanhante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
+        DevolucaoRelatorio.exigirNaoDevolvido(a, relatorioRepository);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
         boolean semAcompanhamento = a.getEstagio().isSemAcompanhamento();
         // Sem acompanhamento, a ficha vem anexada ao relatório final (não há PDF à parte).

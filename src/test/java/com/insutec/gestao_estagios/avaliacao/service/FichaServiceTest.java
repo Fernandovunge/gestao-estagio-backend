@@ -57,6 +57,7 @@ class FichaServiceTest {
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento;
+    @Mock private com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository;
 
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -88,7 +89,7 @@ class FichaServiceTest {
     private FichaService em(String instante) {
         AcessoAvaliacao acesso = new AcessoAvaliacao(acessoEstagio, avaliacaoRepository);
         return new FichaService(acesso, acessoEstagio, fichaRepository, historico, resumoService, registoRepository,
-                usuarioAtual, new AvaliacaoProperties(), armazenamento, relogio(instante));
+                usuarioAtual, new AvaliacaoProperties(), armazenamento, relatorioRepository, relogio(instante));
     }
 
     private static ResumoResponse resumo(Double assiduidade, Double pontualidadeChegada) {
@@ -298,5 +299,17 @@ class FichaServiceTest {
         assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
                 .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
                 .hasMessage("Ficha não encontrada.");
+    }
+
+    @Test
+    void relatorioDevolvidoBloqueiaAFicha() {
+        semAcompanhamento();
+        var devolvido = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        devolvido.setDevolvidoEm(java.time.Instant.parse("2027-01-04T10:00:00Z"));
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
+                .thenReturn(Optional.of(devolvido));
+        falha(() -> em("2027-03-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, DADOS), sup),
+                "O relatório foi devolvido; aguarde a nova versão.");
+        falha(() -> em("2027-03-03T10:00:00Z").submeter(1L, sup), "O relatório foi devolvido; aguarde a nova versão.");
     }
 }

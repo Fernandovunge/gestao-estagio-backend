@@ -110,4 +110,26 @@ class AvisosAvaliacaoTest {
         assertThatCode(() -> ouvinte.aoRegistar(new AvaliacaoRegistada(9L, "FECHADA", 30L, null)))
                 .doesNotThrowAnyException();
     }
+
+    @Test
+    void devolucaoAvisaOEstudante() {
+        assertThat(avisos("RELATORIO_DEVOLVIDO", 30L, "Falta a ficha da empresa.")).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(10L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.RELATORIO_DEVOLVIDO);
+            assertThat(x.titulo()).isEqualTo("Relatório devolvido");
+            assertThat(x.mensagem()).isEqualTo("O orientador devolveu o seu relatório: Falta a ficha da empresa.");
+            assertThat(x.link()).isEqualTo("/estudante/estagio");
+        });
+    }
+
+    @Test
+    void reenvioAvisaOOrientador() {
+        assertThat(avisos("RELATORIO_REENVIADO", 10L, "FINAL")).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(30L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.RELATORIO_REENVIADO);
+            assertThat(x.titulo()).isEqualTo("Relatório corrigido");
+            assertThat(x.mensagem()).isEqualTo("Ana Silva enviou o relatório corrigido.");
+            assertThat(x.link()).isEqualTo("/orientador/estagios/1");
+        });
+    }
 }

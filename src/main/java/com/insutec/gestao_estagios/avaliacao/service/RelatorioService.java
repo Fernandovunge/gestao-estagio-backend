@@ -27,6 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -45,6 +48,7 @@ public class RelatorioService {
     private final AcessoEstagio acessoEstagio;
     private final RelatorioEstagioRepository relatorioRepository;
     private final ClassificacaoCriterioRepository classificacaoRepository;
+    private final FichaEmpresaRepository fichaRepository;
     private final ArmazenamentoFicheiros armazenamento;
     private final HistoricoAvaliacoes historico;
     private final UsuarioAtual usuarioAtual;
@@ -54,7 +58,7 @@ public class RelatorioService {
 
     public RelatorioService(AcessoAvaliacao acesso, AcessoEstagio acessoEstagio,
                             RelatorioEstagioRepository relatorioRepository,
-                            ClassificacaoCriterioRepository classificacaoRepository,
+                            ClassificacaoCriterioRepository classificacaoRepository, FichaEmpresaRepository fichaRepository,
                             ArmazenamentoFicheiros armazenamento, HistoricoAvaliacoes historico,
                             UsuarioAtual usuarioAtual, AvaliacaoProperties propriedades, Clock relogio,
                             ApplicationEventPublisher eventos) {
@@ -63,6 +67,7 @@ public class RelatorioService {
         this.acessoEstagio = acessoEstagio;
         this.relatorioRepository = relatorioRepository;
         this.classificacaoRepository = classificacaoRepository;
+        this.fichaRepository = fichaRepository;
         this.armazenamento = armazenamento;
         this.historico = historico;
         this.usuarioAtual = usuarioAtual;
@@ -116,6 +121,31 @@ public class RelatorioService {
         return paraResponse(gravado, prazo(a, TipoRelatorio.INTERCALAR));
     }
 
+    /**
+     * Estágio sem acompanhamento: o orientador devolve o relatório (ficha em falta ou ilegível) antes de
+     * transcrever a ficha. O estudante envia a nova versão por {@link #entregarFinal}.
+     */
+    @Transactional
+    public RelatorioResponse devolver(Long estagioId, DevolucaoRequest d, Authentication autor) {
+        Avaliacao a = acesso.doOrientador(estagioId, autor);
+        if (!a.getEstagio().isSemAcompanhamento()) {
+            throw new RecursoNaoEncontradoException(NAO_ENCONTRADO);
+        }
+        RelatorioEstagio r = relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(NAO_ENCONTRADO));
+        boolean fichaSubmetida = fichaRepository.findByAvaliacao_Id(a.getId())
+                .map(f -> f.getSubmetidaEm() != null).orElse(false);
+        if (a.getEstado() == EstadoAvaliacao.FECHADA || fichaSubmetida || r.getDevolvidoEm() != null) {
+            throw new RegraNegocioException("Já não é possível devolver o relatório.");
+        }
+        String motivo = d.motivo().trim();
+        r.setDevolvidoEm(Instant.now(relogio));
+        r.setMotivoDevolucao(motivo);
+        RelatorioEstagio gravado = relatorioRepository.save(r);
+        historico.registar(a, "RELATORIO_DEVOLVIDO", usuarioAtual.usuario(autor), motivo);
+        return paraResponse(gravado, prazo(a, TipoRelatorio.FINAL));
+    }
+
     /** O relatório é académico: o supervisor e a empresa não o descarregam. */
     @Transactional(readOnly = true)
     public ResponseEntity<Resource> descarregar(Long estagioId, TipoRelatorio tipo, Authentication autor) {
@@ -136,7 +166,8 @@ public class RelatorioService {
 
     public RelatorioResponse paraResponse(RelatorioEstagio r, LocalDate prazo) {
         return new RelatorioResponse(r.getTipo(), FicheiroResponse.de(r.getFicheiro()), r.getEntregueEm(),
-                r.isNoPrazo(), prazo, r.getComentarioOrientador(), r.getComentadoEm());
+                r.isNoPrazo(), prazo, r.getComentarioOrientador(), r.getComentadoEm(), r.getDevolvidoEm(),
+                r.getMotivoDevolucao());
     }
 
     /** Sem prazo (null) num estágio sem acompanhamento: o relatório chegou com o pedido. */
@@ -165,14 +196,18 @@ public class RelatorioService {
         } else {
             anterior = r.getFicheiro();
         }
+        boolean reenvio = r.getDevolvidoEm() != null;
         r.setFicheiro(novo);
         r.setEntregueEm(agora);
+        r.setDevolvidoEm(null);
+        r.setMotivoDevolucao(null);
         r.setNoPrazo(prazo == null || !Prazos.passou(prazo, agora));
         r = relatorioRepository.save(r);
-        if (anterior != null) {
+        // Sem acompanhamento, o primeiro relatório é o do pedido (verificado pela coordenação): nunca se apaga.
+        if (anterior != null && !a.getEstagio().isSemAcompanhamento()) {
             armazenamento.apagar(anterior);
         }
-        historico.registar(a, "RELATORIO_ENTREGUE", usuarioAtual.usuario(autor),
+        historico.registar(a, reenvio ? "RELATORIO_REENVIADO" : "RELATORIO_ENTREGUE", usuarioAtual.usuario(autor),
                 tipo + (r.isNoPrazo() ? "" : " (fora do prazo)"));
         return paraResponse(r, prazo);
     }
