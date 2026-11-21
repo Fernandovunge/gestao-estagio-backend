@@ -22,4 +22,8 @@ public class Orientador {
 
     @Column(length = 120)
     private String departamento;
+
+    /** Ajuda a coordenação a atribuir o orientador certo (spec 2026-11-21). */
+    @Column(name = "area_especialidade", length = 150)
+    private String areaEspecialidade;
 }

@@ -191,6 +191,16 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Bloqueios e último acesso por lote** (uma consulta por página de contas) | Uma consulta por conta | Sem N+1 |
 | **Testes do painel e da corrida numa base temporária vazia** (`apoio/BaseTemporaria`) com relógio fixo | Contra a base de desenvolvimento | Números exatos e nenhum risco de desativar o ADMIN real durante um teste |
 
+### Edição de dados e atributos novos (2026-11-21)
+
+| Decisão | Porquê |
+|---|---|
+| **Quem gere uma pessoa corrige os dados dela; cada pessoa mantém os seus não críticos** (empresa → supervisores; coordenação → orientadores e estudantes; ADMIN → empresas, coordenação, ADMIN) | Pedido do utilizador: "a empresa precisa ser capaz de alterar os dados do supervisor, não apenas criá-los". Rotas explícitas por papel; com a recusa de campos desconhecidos, nenhuma rota aceita um campo crítico que não seja seu. |
+| **Só atributos com uso real** (telefone; estudante: BI, emergência, turma, turno; supervisor: departamento, formação; orientador: área; empresa: representante, website) | Escolhidos pelo utilizador; ficaram de fora data de nascimento, morada completa, grau académico, gabinete, dimensão da empresa. |
+| **O email de entrada só muda por confirmação com link** (com a marca "crítico" no ecrã) | Decisão do utilizador. Até confirmar, vale o antigo, que recebe um aviso. |
+| **O n.º de estudante é fixo** | É o identificador de entrada e aparece nos documentos (decisão do utilizador). |
+| **O BI só a coordenação e o ADMIN; a emergência só a quem participa num estágio ativo** | Dados sensíveis. |
+
 ### Plano só depois da formalização (2026-11-20)
 
 | Decisão | Porquê |

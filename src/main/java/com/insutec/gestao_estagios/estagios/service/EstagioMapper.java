@@ -16,6 +16,11 @@ public final class EstagioMapper {
 
     public static EstagioResponse paraResponse(Estagio e, List<String> pendencias, boolean atrasado,
                                                boolean pedidoAberto, boolean verLocal) {
+        return paraResponse(e, pendencias, atrasado, pedidoAberto, verLocal, false);
+    }
+
+    public static EstagioResponse paraResponse(Estagio e, List<String> pendencias, boolean atrasado,
+                                               boolean pedidoAberto, boolean verLocal, boolean verEmergencia) {
         return new EstagioResponse(
                 e.getId(),
                 e.getEstado(),
@@ -43,7 +48,21 @@ public final class EstagioMapper {
                 e.getMotivoInterrupcao(),
                 e.isExterno(),
                 e.getHorarioConfirmadoEm(),
-                e.getAcompanhamento());
+                e.getAcompanhamento(),
+                contactos(e, verEmergencia));
+    }
+
+    private static com.insutec.gestao_estagios.estagios.dto.Contactos contactos(Estagio e, boolean verEmergencia) {
+        var est = e.getEstudante();
+        boolean temEmergencia = est.getEmergenciaNome() != null || est.getEmergenciaTelefone() != null;
+        return new com.insutec.gestao_estagios.estagios.dto.Contactos(
+                est.getUsuario().getTelefone(),
+                e.getSupervisor() == null ? null : e.getSupervisor().getUsuario().getTelefone(),
+                e.getOrientador() == null ? null : e.getOrientador().getUsuario().getTelefone(),
+                verEmergencia && temEmergencia
+                        ? new com.insutec.gestao_estagios.estagios.dto.Contactos.Emergencia(est.getEmergenciaNome(),
+                        est.getEmergenciaParentesco(), est.getEmergenciaTelefone())
+                        : null);
     }
 
     public static HistoricoEstagioResponse paraResponse(HistoricoEstagio h) {

@@ -45,6 +45,17 @@ public class Empresa {
     @Column(length = 120)
     private String localidade;
 
+    /** Quem assina os protocolos e as declarações (spec 2026-11-21). */
+    @Column(name = "representante_nome", length = 150)
+    private String representanteNome;
+
+    @Column(name = "representante_cargo", length = 100)
+    private String representanteCargo;
+
+    /** Opcional; o estudante vê-o na vaga. */
+    @Column(length = 255)
+    private String website;
+
     @Column(columnDefinition = "TEXT")
     private String descricao;
 

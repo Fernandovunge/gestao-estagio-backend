@@ -61,7 +61,7 @@ class EmpresaServiceTest {
         empresaService = new EmpresaService(
                 empresaRepository, usuarioRepository, papelRepository,
                 passwordEncoder, conviteEmpresaRepository,
-                "http://localhost:4200/", eventos);
+                "http://localhost:4200/", eventos, null, id -> java.util.Optional.empty());
 
         Papel papelEmpresa = criarPapel("EMPRESA");
 
@@ -98,7 +98,7 @@ class EmpresaServiceTest {
                 .thenReturn(Optional.empty());
 
         empresaService.atualizarEmpresa(3L, new AtualizarEmpresaRequest(
-                "Empresa X", "novo@empresa.ao", null, null, null, null));
+                "Empresa X", "novo@empresa.ao", null, null, null, null, null, null, null, null));
 
         assertThat(responsavel.getEmail()).isEqualTo("novo@empresa.ao");
         // A conta existente é reaproveitada: nenhum papel é procurado

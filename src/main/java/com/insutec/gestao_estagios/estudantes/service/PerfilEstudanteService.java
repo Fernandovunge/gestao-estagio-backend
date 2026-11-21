@@ -143,6 +143,8 @@ public class PerfilEstudanteService {
                 competenciaService.listar(e),
                 FicheiroResponse.de(e.getCv()),
                 documentacao,
-                CalculadoraCompletude.calcular(e, documentacao));
+                CalculadoraCompletude.calcular(e, documentacao),
+                e.getTurma(),
+                e.getTurno() == null ? null : e.getTurno().name());
     }
 }

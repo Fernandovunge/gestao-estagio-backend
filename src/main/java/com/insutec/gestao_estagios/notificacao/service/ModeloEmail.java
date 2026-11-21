@@ -74,6 +74,29 @@ public class ModeloEmail {
         return new Email(para, "Definir uma nova senha", texto, html("Definir uma nova senha", corpo, "Definir a senha", link));
     }
 
+    /** Link de confirmação, enviado ao email novo (spec 2026-11-21). */
+    public Email linkConfirmacaoEmail(String para, String nome, String link, Instant expiraEm) {
+        String validade = DATA_HORA.format(expiraEm);
+        String texto = "Olá " + nome + ",\n\nFoi pedido que este passe a ser o email da sua conta na Gestão de Estágios do INSUTEC.\n"
+                + "Confirme neste link (uso único, válido até " + validade + "):\n" + link + "\n\n"
+                + "Até confirmar, a conta continua a entrar com o email antigo. Se não reconhece este pedido, ignore este email.\n\n" + SISTEMA;
+        String corpo = "<p>Olá " + e(nome) + ",</p>"
+                + "<p>Foi pedido que este passe a ser o email da sua conta na Gestão de Estágios do INSUTEC.</p>"
+                + "<p>O link é de uso único e vale até " + validade + ". Até confirmar, a conta continua a entrar com o email antigo.</p>"
+                + "<p>Se não reconhece este pedido, ignore este email.</p>";
+        return new Email(para, "Confirmar o novo email", texto, html("Confirmar o novo email", corpo, "Confirmar o email", link));
+    }
+
+    /** Aviso ao email antigo de que foi pedida a mudança. */
+    public Email avisoAlteracaoEmail(String para, String nome, String emailNovoMascarado, String quem) {
+        String texto = "Olá " + nome + ",\n\nFoi pedida a alteração do email da sua conta para " + emailNovoMascarado
+                + " por " + quem + ".\nSe não reconhece este pedido, contacte " + quem + " ou a coordenação.\n\n" + SISTEMA;
+        String corpo = "<p>Olá " + e(nome) + ",</p>"
+                + "<p>Foi pedida a alteração do email da sua conta para <strong>" + e(emailNovoMascarado) + "</strong> por "
+                + e(quem) + ".</p><p>Se não reconhece este pedido, contacte " + e(quem) + " ou a coordenação.</p>";
+        return new Email(para, "Pedido de alteração do email", texto, html("Pedido de alteração do email", corpo, "Entrar", urlFrontend + "/login"));
+    }
+
     public Email conviteEmpresa(String para, String nomeEmpresa, String link, Instant expiraEm) {
         String validade = DATA_HORA.format(expiraEm);
         String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"

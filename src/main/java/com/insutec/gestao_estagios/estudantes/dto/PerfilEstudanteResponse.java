@@ -23,12 +23,15 @@ public record PerfilEstudanteResponse(
         List<CompetenciaNivelResponse> competencias,
         FicheiroResponse cv,
         SituacaoDocumental documentacao,
-        CompletudeResponse completude
+        CompletudeResponse completude,
+        /** Turma e turno (spec 2026-11-21): ajudam a empresa a pensar no horário. */
+        String turma,
+        String turno
 ) {
     /** Cópia sem a situação documental (para a empresa ver o candidato). */
     public PerfilEstudanteResponse semDocumentacao() {
         return new PerfilEstudanteResponse(id, nomeCompleto, email, numeroEstudante, curso, anoCurricular,
                 resumo, localizacao, disponibilidade, aceitaDeslocar, linkedinUrl, githubUrl, idiomas, competencias, cv,
-                null, completude);
+                null, completude, turma, turno);
     }
 }

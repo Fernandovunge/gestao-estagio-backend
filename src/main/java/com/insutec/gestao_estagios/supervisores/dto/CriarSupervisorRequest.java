@@ -17,7 +17,7 @@ public record CriarSupervisorRequest(
         @Size(max = 120, message = "O cargo não pode exceder 120 caracteres.")
         String cargo,
 
-        @Size(max = 30, message = "O telefone não pode exceder 30 caracteres.")
+        @com.insutec.gestao_estagios.shared.validacao.TelefoneValido
         String telefone
 ) {
 }

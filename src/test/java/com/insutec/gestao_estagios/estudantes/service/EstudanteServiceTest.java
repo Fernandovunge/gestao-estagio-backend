@@ -42,6 +42,7 @@ class EstudanteServiceTest {
     @Mock private ContaService contaService;
     @Mock private CursoService cursoService;
     @Mock private MarcadorVetores marcador;
+    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
     @InjectMocks private EstudanteService estudanteService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
@@ -131,25 +132,11 @@ class EstudanteServiceTest {
         when(cursoService.obterAtivo(8L, 1L)).thenReturn(curso(8, "Gestão"));
 
         EstudanteResponse resposta = estudanteService.atualizarEstudante(10L,
-                new AtualizarEstudanteRequest("Aluno Novo", "aluno@insutec.ao", 8L, (short) 4));
+                new AtualizarEstudanteRequest("Aluno Novo", 8L, (short) 4, null, null, null, null, null, null, null));
 
         assertThat(resposta.cursoNome()).isEqualTo("Gestão");
         assertThat(resposta.anoCurricular()).isEqualTo((short) 4);
         assertThat(resposta.nomeCompleto()).isEqualTo("Aluno Novo");
-    }
-
-    @Test
-    void atualizarComEmailDeOutraContaLancaDuplicado() {
-        Usuario usuario = usuario(10, "aluno@insutec.ao", "ESTUDANTE");
-        Estudante estudante = new Estudante(usuario, "INF1");
-        estudante.setId(10L);
-        estudante.setInstituicao(insutec);
-        when(estudanteRepository.findById(10L)).thenReturn(Optional.of(estudante));
-        when(usuarioRepository.existsByEmailAndIdNot("outro@insutec.ao", 10L)).thenReturn(true);
-
-        assertThatThrownBy(() -> estudanteService.atualizarEstudante(10L,
-                new AtualizarEstudanteRequest("Aluno", " Outro@insutec.ao", null, null)))
-                .isInstanceOf(RecursoDuplicadoException.class);
     }
 
     @Test
@@ -164,7 +151,7 @@ class EstudanteServiceTest {
         when(estudanteRepository.findById(10L)).thenReturn(Optional.of(estudante));
 
         EstudanteResponse resposta = estudanteService.atualizarEstudante(10L,
-                new AtualizarEstudanteRequest("Aluno Novo", "aluno@insutec.ao", null, null));
+                new AtualizarEstudanteRequest("Aluno Novo", null, null, null, null, null, null, null, null, null));
 
         assertThat(estudante.getCurso()).isSameAs(atual);
         assertThat(resposta.anoCurricular()).isEqualTo((short) 3);
@@ -187,7 +174,7 @@ class EstudanteServiceTest {
         estudante.setInstituicao(insutec);
         when(estudanteRepository.findById(10L)).thenReturn(Optional.of(estudante));
         estudanteService.atualizarEstudante(10L,
-                new AtualizarEstudanteRequest("Aluno", "aluno@insutec.ao", null, null));
+                new AtualizarEstudanteRequest("Aluno", null, null, null, null, null, null, null, null, null));
         verify(marcador).estudante(10L);
     }
 }

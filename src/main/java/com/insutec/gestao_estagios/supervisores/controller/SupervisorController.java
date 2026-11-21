@@ -43,6 +43,13 @@ public class SupervisorController {
         return supervisorService.listar(autenticacao, pageable);
     }
 
+    @PutMapping("/{id}")
+    public SupervisorResponse editar(@PathVariable Long id,
+                                     @Valid @RequestBody com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest r,
+                                     Authentication autor) {
+        return supervisorService.editar(id, r, autor);
+    }
+
     @PatchMapping("/{id}/ativar")
     public SupervisorResponse ativar(@PathVariable Long id, Authentication autenticacao) {
         return supervisorService.definirAtivo(id, true, autenticacao);

@@ -187,3 +187,24 @@ Resposta `200 OK`: `{ "usuarioId": 2, "senhaTemporaria": null, "credenciaisEnvia
 |---|---|---|
 | 403 | `Não tem permissão para repor a senha desta conta.` | A coordenação tenta um ADMIN ou uma conta que não é estudante/orientador da sua instituição |
 | 404 | `Utilizador não encontrado.` | ID inexistente |
+
+## Mudança do email de entrada, confirmada por link (2026-11-21)
+
+Decisão do utilizador: o email de entrada só muda depois de a pessoa confirmar pelo link enviado ao email novo.
+
+| Verbo | Rota | Quem | Faz |
+|---|---|---|---|
+| POST | `/api/usuarios/{id}/email` | quem gere a conta | `{ "emailNovo": "…" }` → pedido pendente; link (24 h, uso único) ao email novo; aviso ao antigo |
+| DELETE | `/api/usuarios/{id}/email` | quem gere a conta | Cancela o pedido pendente (204) |
+| POST | `/api/auth/confirmar-email` | pública | `{ "token": "…" }` → muda o email (204) |
+
+**Quem gere:** a empresa os seus supervisores; a coordenação os orientadores e estudantes da sua instituição; o ADMIN responsáveis de empresas, contas da coordenação, outros ADMIN e estudantes (nunca a própria conta). Outro caso → 404 `Conta não encontrada.`
+
+| Código | Mensagem |
+|---|---|
+| 409 | `Este email já está em uso.` (outra conta ou pedido pendente de outra conta; também ao confirmar) |
+| 422 | `É o email atual da conta.` · `O email não está ligado: não é possível confirmar o novo email.` |
+| 400 | `Este link já não é válido. Peça a quem gere a sua conta que o envie de novo.` (usado, expirado, anulado ou inventado) |
+| 502 | `Não foi possível enviar o email. Tente mais tarde.` (o pedido é desfeito) |
+
+Até confirmar, a conta entra com o email antigo. Um pedido novo anula o anterior. Ao confirmar: se a conta é o responsável de uma empresa, o `emailContacto` acompanha; o dono recebe o aviso `EMAIL_ALTERADO` no sino. As respostas de supervisor, orientador, estudante e empresa trazem `emailPendente`.

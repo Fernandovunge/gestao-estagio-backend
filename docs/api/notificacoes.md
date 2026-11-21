@@ -94,6 +94,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `EXTERNO_PEDIDO` | Coordenação | Pedido de estágio externo |
 | `EXTERNO_RESPONDIDO` ★ | Estudante | Pedido externo aprovado ou rejeitado |
 | `FALHA_SISTEMA` ★ | ADMIN ativos | Uma tarefa em segundo plano falhou; no máximo um por tipo de falha por hora; falhas de email só no sino (ver [falhas.md](falhas.md)) |
+| `EMAIL_ALTERADO` | Dono da conta | O email de entrada mudou depois de confirmado pelo link (só sino; 2026-11-21) |
 
 Uma conta desativada recebe o aviso no sino, mas não o email. Os avisos lidos há mais de 90 dias são apagados de madrugada.
 

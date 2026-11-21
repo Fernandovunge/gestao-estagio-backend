@@ -84,6 +84,20 @@ public class EmpresaController {
         return ResponseEntity.ok(empresaService.obterPorId(id));
     }
 
+    /** A ficha da própria empresa (spec 2026-11-21). */
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EmpresaResponse minha(org.springframework.security.core.Authentication autor) {
+        return empresaService.minha(autor);
+    }
+
+    @PutMapping("/me")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EmpresaResponse editarMinha(@Valid @RequestBody com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
+                                       org.springframework.security.core.Authentication autor) {
+        return empresaService.editarMinha(r, autor);
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
     public ResponseEntity<EmpresaResponse> atualizarEmpresa(

@@ -50,7 +50,9 @@ public enum TipoNotificacao {
 
     // Sistema
     /** Uma tarefa em segundo plano falhou (para os ADMIN; no máximo um por tipo de falha por hora). */
-    FALHA_SISTEMA(true);
+    FALHA_SISTEMA(true),
+    /** O email de entrada mudou depois de confirmado pelo link (spec 2026-11-21). */
+    EMAIL_ALTERADO(false);
 
     private final boolean email;
 

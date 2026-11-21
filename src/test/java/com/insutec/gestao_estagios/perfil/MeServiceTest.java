@@ -88,7 +88,7 @@ class MeServiceTest {
     @Test
     void supervisorRecebeSupervisorEEmpresa() {
         conta(30, "SUPERVISOR");
-        SupervisorResponse sup = new SupervisorResponse(30L, "Sup", "s@x.ao", "Eng", null, true, 10L, "Tech Angola");
+        SupervisorResponse sup = new SupervisorResponse(30L, "Sup", "s@x.ao", "Eng", null, true, 10L, "Tech Angola", null, null, null);
         when(supervisorService.obterResumo(30L)).thenReturn(sup);
         when(empresaRepository.findById(10L)).thenReturn(Optional.of(empresa()));
 

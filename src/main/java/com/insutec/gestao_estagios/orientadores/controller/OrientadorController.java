@@ -43,6 +43,13 @@ public class OrientadorController {
         return orientadorService.listar(termo, pageable, autenticacao);
     }
 
+    @PutMapping("/{id}")
+    public OrientadorResponse editar(@PathVariable Long id,
+                                     @Valid @RequestBody com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest r,
+                                     Authentication autor) {
+        return orientadorService.editar(id, r, autor);
+    }
+
     @PatchMapping("/{id}/ativar")
     public OrientadorResponse ativar(@PathVariable Long id, Authentication autenticacao) {
         return orientadorService.definirAtivo(id, true, autenticacao);

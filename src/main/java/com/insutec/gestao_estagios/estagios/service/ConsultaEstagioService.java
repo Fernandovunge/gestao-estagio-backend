@@ -125,8 +125,12 @@ public class ConsultaEstagioService {
                 || UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN")
                 // O orientador de um externo confirma o horário e o local.
                 || acesso.ehAcompanhante(e, autor);
+        // A emergência: o próprio, a coordenação e o ADMIN sempre; quem participa só em preparação ou em curso.
+        boolean verEmergencia = autor == null || UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN")
+                || acesso.ehEstudante(e, autor)
+                || e.getEstado() == EstadoEstagio.EM_PREPARACAO || e.getEstado() == EstadoEstagio.EM_CURSO;
         return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto,
-                verLocal);
+                verLocal, verEmergencia);
     }
 
     private LocalDate hoje() {

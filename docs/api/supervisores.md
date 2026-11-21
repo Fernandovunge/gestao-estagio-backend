@@ -87,3 +87,17 @@ A conta volta a ter troca de senha obrigatória. **Erro:** 404 `Supervisor não 
 
 **Como testar:** como empresa, criar supervisor → login do supervisor → `alterar-senha` → `GET /api/me` mostra `supervisor` e `empresa` →
 o supervisor tenta `GET /api/empresas/me/supervisores` → 403 → a empresa desativa-o → `GET /api/me` do supervisor → 403.
+
+## `PUT /api/empresas/me/supervisores/{id}` — Editar (2026-11-21)
+
+A empresa corrige os dados de um supervisor seu. O email muda pelo pedido confirmado por link ([contas.md](contas.md)).
+
+| Campo | Regras |
+|---|---|
+| `nomeCompleto` | Obrigatório, máx. 150 |
+| `cargo` | Máx. 120 |
+| `telefone` | Telefone: 9 dígitos começados por 9 ou 2, `+244` opcional; guarda-se `+244 XXX XXX XXX`. Vazio = `null`. (também ao criar) |
+| `departamento` | Máx. 100 |
+| `formacao` | Máx. 150 (o próprio supervisor também a edita em "os meus dados") |
+
+Resposta: o supervisor, agora com `departamento`, `formacao` e `emailPendente`. O telefone passou da tabela `supervisor` para a conta (`usuario.telefone`, V24). Outra empresa → 404 `Supervisor não encontrado.`

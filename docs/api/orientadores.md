@@ -72,3 +72,7 @@ Para repor a senha de um orientador: `POST /api/usuarios/{id}/repor-senha` ([con
 | 404 | `Orientador não encontrado.` | ID inexistente ou de outra instituição |
 
 **Como testar:** criar → login do orientador com a senha temporária → `alterar-senha` → `GET /api/estudantes/{id}/perfil` de um estudante → 200.
+
+## `PUT /api/orientadores/{id}` — Editar (2026-11-21)
+
+A coordenação corrige um orientador da sua instituição: `nomeCompleto` (obrigatório), `telefone` (Telefone: 9 dígitos começados por 9 ou 2, `+244` opcional; guarda-se `+244 XXX XXX XXX`. Vazio = `null`.), `areaEspecialidade` (máx. 150). A resposta (e a lista) traz `telefone`, `areaEspecialidade` e `emailPendente`. Outra instituição → 404 `Orientador não encontrado.`

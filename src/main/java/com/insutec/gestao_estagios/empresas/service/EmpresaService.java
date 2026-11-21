@@ -75,6 +75,9 @@ public class EmpresaService {
 
     private final String urlFrontend;
 
+    private final EmpresaAtual empresaAtual;
+    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+
     public EmpresaService(
             EmpresaRepository empresaRepository,
             UsuarioRepository usuarioRepository,
@@ -83,8 +86,12 @@ public class EmpresaService {
             ConviteEmpresaRepository conviteEmpresaRepository,
 
             @Value("${app.frontend.url}") String urlFrontend,
-            ApplicationEventPublisher eventos)  {
+            ApplicationEventPublisher eventos,
+            EmpresaAtual empresaAtual,
+            com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente)  {
+        this.emailPendente = emailPendente;
         this.eventos = eventos;
+        this.empresaAtual = empresaAtual;
 
         this.empresaRepository = empresaRepository;
         this.usuarioRepository = usuarioRepository;
@@ -569,6 +576,10 @@ public class EmpresaService {
         boolean emailAlterado =
                 !novoEmail.equalsIgnoreCase(emailAntigo);
 
+        if (emailAlterado && emailDeEntradaEmUso(empresa, emailAntigo)) {
+            // spec 2026-11-21: o email de entrada de uma conta ativa só muda pelo pedido confirmado por link.
+            throw new RegraNegocioException("O email de uma empresa com conta muda pelo pedido de alteração de email.");
+        }
         if (emailAlterado) {
             sincronizarEmailConta(
                     empresa,
@@ -580,9 +591,11 @@ public class EmpresaService {
         empresa.setNome(request.nome().trim());
         empresa.setEmailContacto(novoEmail);
 
-        empresa.setTelefone(
-                normalizarOpcional(request.telefone())
-        );
+        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.localidade()));
+        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteNome()));
+        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteCargo()));
+        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.website()));
 
         empresa.setEndereco(
                 normalizarOpcional(request.endereco())
@@ -644,6 +657,47 @@ public class EmpresaService {
         conviteEmpresaRepository.deleteByEmpresaId(empresa.getId());
 
         return criarConvite(empresa);
+    }
+
+    /** A ficha da própria empresa (spec 2026-11-21). */
+    @Transactional(readOnly = true)
+    public EmpresaResponse minha(org.springframework.security.core.Authentication autor) {
+        Empresa empresa = empresaAtual.obter(autor);
+        return converterParaResponse(empresa, conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
+    }
+
+    /** A empresa edita a sua ficha; nome, NIF e email ficam com quem a gere. */
+    @Transactional
+    public EmpresaResponse editarMinha(com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
+                                       org.springframework.security.core.Authentication autor) {
+        Empresa empresa = empresaAtual.obter(autor);
+        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
+        empresa.setEndereco(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.endereco()));
+        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.localidade()));
+        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.website()));
+        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteNome()));
+        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteCargo()));
+        empresa.setSetorAtividade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.setorAtividade()));
+        empresa.setDescricao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.descricao()));
+        return converterParaResponse(empresaRepository.save(empresa),
+                conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
+    }
+
+    /**
+     * O email de contacto é também o de entrada de uma conta que já foi (ou pode ter sido) usada: então só muda pelo
+     * pedido com link. Muda-se diretamente só enquanto a conta nunca foi ativada: empresa por aprovar, rejeitada, ou
+     * aprovada à espera da ativação (empresa ativa, responsável ainda inativo). Uma empresa desativada fica bloqueada.
+     */
+    private static boolean emailDeEntradaEmUso(Empresa empresa, String emailAntigo) {
+        Usuario responsavel = empresa.getUsuarioResponsavel();
+        if (responsavel == null || emailAntigo == null || !emailAntigo.equalsIgnoreCase(responsavel.getEmail())) {
+            return false;
+        }
+        EstadoAprovacaoEmpresa estado = empresa.getEstadoAprovacao();
+        boolean nuncaAtivada = estado == EstadoAprovacaoEmpresa.PENDENTE || estado == EstadoAprovacaoEmpresa.REJEITADA
+                || (estado == EstadoAprovacaoEmpresa.APROVADA && Boolean.TRUE.equals(empresa.getContaAtiva())
+                && !Boolean.TRUE.equals(responsavel.getContaAtiva()));
+        return !nuncaAtivada;
     }
 
     private boolean aguardaAtivacao(Empresa empresa) {
@@ -871,7 +925,12 @@ public class EmpresaService {
                         && Boolean.TRUE.equals(responsavel.getAlteracaoSenhaObrigatoria()),
                 convite != null && convite.getDataExpiracao() != null
                         ? convite.getDataExpiracao().toInstant()
-                        : null
+                        : null,
+                empresa.getLocalidade(),
+                empresa.getRepresentanteNome(),
+                empresa.getRepresentanteCargo(),
+                empresa.getWebsite(),
+                responsavel == null ? null : emailPendente.pendente(responsavel.getId()).orElse(null)
         );
     }
 }
