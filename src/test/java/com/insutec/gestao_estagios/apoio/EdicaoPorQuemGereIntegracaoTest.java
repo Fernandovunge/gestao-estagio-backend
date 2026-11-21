@@ -202,6 +202,18 @@ class EdicaoPorQuemGereIntegracaoTest {
     }
 
     @Test
+    void desativarAEmpresaNaoAbreCaminhoParaMudarOEmailDeEntrada() {
+        // Revisão final: desativar → mudar o email pela ficha → reativar mudava o login sem o link.
+        String login = jdbc.queryForObject("select email from usuario where id = ?", String.class, dados.empresaUsuario);
+        jdbc.update("update empresa set email_contacto = ?, conta_ativa = false where id = ?", login, dados.empresaId);
+        jdbc.update("update usuario set conta_ativa = false where id = ?", dados.empresaUsuario);
+
+        assertThatThrownBy(() -> empresas.atualizarEmpresa(dados.empresaId, empresa("desvio@tech.ao", null)))
+                .isInstanceOf(RegraNegocioException.class);
+        assertThat(jdbc.queryForObject("select email from usuario where id = ?", String.class, dados.empresaUsuario)).isEqualTo(login);
+    }
+
+    @Test
     void empresaExternaMudaOEmailDiretamente() {
         long externa = jdbc.queryForObject("select empresa_id from estagio where id = ?", Long.class, dados.externo);
 

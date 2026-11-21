@@ -683,13 +683,21 @@ public class EmpresaService {
                 conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
     }
 
-    /** O email de contacto é também o de entrada de uma conta já ativa (então só muda pelo pedido com link). */
+    /**
+     * O email de contacto é também o de entrada de uma conta que já foi (ou pode ter sido) usada: então só muda pelo
+     * pedido com link. Muda-se diretamente só enquanto a conta nunca foi ativada: empresa por aprovar, rejeitada, ou
+     * aprovada à espera da ativação (empresa ativa, responsável ainda inativo). Uma empresa desativada fica bloqueada.
+     */
     private static boolean emailDeEntradaEmUso(Empresa empresa, String emailAntigo) {
         Usuario responsavel = empresa.getUsuarioResponsavel();
-        return responsavel != null
-                && Boolean.TRUE.equals(responsavel.getContaAtiva())
-                && emailAntigo != null
-                && emailAntigo.equalsIgnoreCase(responsavel.getEmail());
+        if (responsavel == null || emailAntigo == null || !emailAntigo.equalsIgnoreCase(responsavel.getEmail())) {
+            return false;
+        }
+        EstadoAprovacaoEmpresa estado = empresa.getEstadoAprovacao();
+        boolean nuncaAtivada = estado == EstadoAprovacaoEmpresa.PENDENTE || estado == EstadoAprovacaoEmpresa.REJEITADA
+                || (estado == EstadoAprovacaoEmpresa.APROVADA && Boolean.TRUE.equals(empresa.getContaAtiva())
+                && !Boolean.TRUE.equals(responsavel.getContaAtiva()));
+        return !nuncaAtivada;
     }
 
     private boolean aguardaAtivacao(Empresa empresa) {
