@@ -429,4 +429,17 @@ class AcompanhamentoServiceTest {
         assertThat(servico.listar(false, rh).get(0).interrupcaoPedidaEm()).isEqualTo(java.time.Instant.parse("2027-02-01T10:00:00Z"));
         verify(pedidos, times(1)).findByEstagio_IdInAndEstado(anyCollection(), any());
     }
+
+    @Test
+    void semAcompanhamentoMostraHorasDeclaradasESemPrazoDaFicha() {
+        Estagio e = externoEmCurso(9);
+        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        e.setSemAcompanhamento(true);
+        e.setHorasDeclaradas(new BigDecimal("120.0"));
+        comEstagios(e);
+        AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
+        assertThat(a.semAcompanhamento()).isTrue();
+        assertThat(a.horasDeclaradas()).isEqualByComparingTo("120");
+        assertThat(a.prazoFicha()).isNull();
+    }
 }

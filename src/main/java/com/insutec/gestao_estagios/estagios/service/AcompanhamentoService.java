@@ -206,11 +206,13 @@ public class AcompanhamentoService {
                 motivo != null,
                 motivo,
                 fichaSubmetida,
-                e.getDataFim() == null ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
+                e.getDataFim() == null || e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
                 e.getSupervisor() == null ? null : new Ref(e.getSupervisor().getId(),
                         e.getSupervisor().getUsuario() == null ? null : e.getSupervisor().getUsuario().getNomeCompleto()),
                 e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, hoje, ativs)) : List.of(),
-                interrupcaoPedidaEm);
+                interrupcaoPedidaEm,
+                e.isSemAcompanhamento(),
+                e.getHorasDeclaradas());
     }
 
     /** Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7. */

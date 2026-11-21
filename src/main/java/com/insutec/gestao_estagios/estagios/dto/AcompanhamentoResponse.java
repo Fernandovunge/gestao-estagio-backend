@@ -44,5 +44,8 @@ public record AcompanhamentoResponse(
         /** O que falta à empresa preparar; vazia fora de EM_PREPARACAO. */
         List<String> pendencias,
         /** Quando foi feito o pedido de interrupção ainda aberto; null sem pedido. */
-        Instant interrupcaoPedidaEm) {
+        Instant interrupcaoPedidaEm,
+        /** Estágio externo registado depois de terminar: sem diário nem prazos; conta as horas declaradas. */
+        boolean semAcompanhamento,
+        BigDecimal horasDeclaradas) {
 }
