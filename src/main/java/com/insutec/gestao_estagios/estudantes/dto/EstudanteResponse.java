@@ -8,5 +8,12 @@ public record EstudanteResponse(
         boolean contaAtiva,
         Long cursoId,
         String cursoNome,
-        Short anoCurricular
+        Short anoCurricular,
+        String telefone,
+        String numeroBi,
+        String turma,
+        String turno,
+        String emergenciaNome,
+        String emergenciaParentesco,
+        String emergenciaTelefone
 ) {}

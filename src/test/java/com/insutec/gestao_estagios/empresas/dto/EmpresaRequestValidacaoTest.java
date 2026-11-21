@@ -46,7 +46,7 @@ class EmpresaRequestValidacaoTest {
 
     @Test
     void atualizacaoComCamposInvalidosIndicaCadaCampo() {
-        var violacoes = validator.validate(new AtualizarEmpresaRequest(" ", "nao-e-email", null, null, null, null));
+        var violacoes = validator.validate(new AtualizarEmpresaRequest(" ", "nao-e-email", null, null, null, null, null, null, null, null));
 
         assertThat(mensagens(violacoes)).containsExactlyInAnyOrder(
                 "O nome da empresa é obrigatório.",

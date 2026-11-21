@@ -107,12 +107,9 @@ public class EstudanteService {
                 ));
 
         Usuario usuario = estudante.getUsuario();
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
-
-        if (usuarioRepository.existsByEmailAndIdNot(email, usuario.getId())) {
-            throw new RecursoDuplicadoException(
-                    "Já existe uma conta associada a este e-mail."
-            );
+        String bi = com.insutec.gestao_estagios.shared.validacao.Bi.normalizar(request.numeroBi());
+        if (bi != null && estudanteRepository.existsByNumeroBiAndIdNot(bi, estudante.getId())) {
+            throw new RecursoDuplicadoException("Já existe um estudante com este n.º do BI.");
         }
 
         // Campos opcionais omitidos (null) mantêm o valor atual.
@@ -125,7 +122,13 @@ public class EstudanteService {
         }
 
         usuario.setNomeCompleto(request.nomeCompleto().trim());
-        usuario.setEmail(email);
+        usuario.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        estudante.setNumeroBi(bi);
+        estudante.setTurma(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.turma()));
+        estudante.setTurno(request.turno());
+        estudante.setEmergenciaNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.emergenciaNome()));
+        estudante.setEmergenciaParentesco(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.emergenciaParentesco()));
+        estudante.setEmergenciaTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.emergenciaTelefone()));
         usuarioRepository.save(usuario);
         marcador.estudante(estudante.getId());
 
@@ -243,7 +246,14 @@ public class EstudanteService {
                 Boolean.TRUE.equals(usuario.getContaAtiva()),
                 curso != null ? curso.getId() : null,
                 curso != null ? curso.getNome() : null,
-                estudante.getAnoCurricular()
+                estudante.getAnoCurricular(),
+                usuario.getTelefone(),
+                estudante.getNumeroBi(),
+                estudante.getTurma(),
+                estudante.getTurno() == null ? null : estudante.getTurno().name(),
+                estudante.getEmergenciaNome(),
+                estudante.getEmergenciaParentesco(),
+                estudante.getEmergenciaTelefone()
         );
     }
 }

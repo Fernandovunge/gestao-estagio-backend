@@ -267,6 +267,8 @@ json POST /auth/alterar-senha "$EST" '{"senhaAtual":"abc","novaSenha":"OutraSenh
 passo "senha atual curta e errada dá 422 'incorreta' (não 'exceder 72')" 422 "d['mensagem'] == 'A senha atual está incorreta.'"
 
 json PUT "/estudantes/$EST_ID" "$COORD" '{"nomeCompleto":"Ana Estudante Silva","email":"ana@insutec.ao"}'
+passo "o email já não muda pela ficha do estudante (2026-11-21)" 400 "d['mensagem'] == 'O campo «email» não existe neste pedido.'"
+json PUT "/estudantes/$EST_ID" "$COORD" '{"nomeCompleto":"Ana Estudante Silva"}'
 passo "PUT do estudante sem curso nem ano mantém-nos" 200 "d['cursoNome'] == 'Engenharia Informática' and d['anoCurricular'] == 3 and d['nomeCompleto'] == 'Ana Estudante Silva'"
 json PUT "/cursos/$CURSO" "$COORD" '{"nome":"Engenharia Informática"}'
 passo "PUT do curso sem sigla mantém a sigla" 200 "d['sigla'] == 'EI'"

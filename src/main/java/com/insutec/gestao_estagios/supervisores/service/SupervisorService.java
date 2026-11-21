@@ -86,6 +86,18 @@ public class SupervisorService {
                 .orElse(null);
     }
 
+    @Transactional
+    public SupervisorResponse editar(Long id, com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest r,
+                                     Authentication autor) {
+        Supervisor supervisor = obterDaEmpresa(id, autor);
+        supervisor.getUsuario().setNomeCompleto(r.nomeCompleto().trim());
+        supervisor.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
+        supervisor.setCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.cargo()));
+        supervisor.setDepartamento(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.departamento()));
+        supervisor.setFormacao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.formacao()));
+        return SupervisorResponse.de(supervisor);
+    }
+
     private Supervisor obterDaEmpresa(Long id, Authentication autor) {
         Long empresaId = empresaAtual.obter(autor).getId();
         return supervisorRepository.findByIdAndEmpresa_Id(id, empresaId)

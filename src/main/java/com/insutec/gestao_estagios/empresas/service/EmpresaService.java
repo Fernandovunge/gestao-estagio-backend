@@ -569,6 +569,10 @@ public class EmpresaService {
         boolean emailAlterado =
                 !novoEmail.equalsIgnoreCase(emailAntigo);
 
+        if (emailAlterado && emailDeEntradaEmUso(empresa, emailAntigo)) {
+            // spec 2026-11-21: o email de entrada de uma conta ativa só muda pelo pedido confirmado por link.
+            throw new RegraNegocioException("O email de uma empresa com conta muda pelo pedido de alteração de email.");
+        }
         if (emailAlterado) {
             sincronizarEmailConta(
                     empresa,
@@ -580,9 +584,11 @@ public class EmpresaService {
         empresa.setNome(request.nome().trim());
         empresa.setEmailContacto(novoEmail);
 
-        empresa.setTelefone(
-                normalizarOpcional(request.telefone())
-        );
+        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.localidade()));
+        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteNome()));
+        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteCargo()));
+        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.website()));
 
         empresa.setEndereco(
                 normalizarOpcional(request.endereco())
@@ -644,6 +650,15 @@ public class EmpresaService {
         conviteEmpresaRepository.deleteByEmpresaId(empresa.getId());
 
         return criarConvite(empresa);
+    }
+
+    /** O email de contacto é também o de entrada de uma conta já ativa (então só muda pelo pedido com link). */
+    private static boolean emailDeEntradaEmUso(Empresa empresa, String emailAntigo) {
+        Usuario responsavel = empresa.getUsuarioResponsavel();
+        return responsavel != null
+                && Boolean.TRUE.equals(responsavel.getContaAtiva())
+                && emailAntigo != null
+                && emailAntigo.equalsIgnoreCase(responsavel.getEmail());
     }
 
     private boolean aguardaAtivacao(Empresa empresa) {
@@ -871,7 +886,11 @@ public class EmpresaService {
                         && Boolean.TRUE.equals(responsavel.getAlteracaoSenhaObrigatoria()),
                 convite != null && convite.getDataExpiracao() != null
                         ? convite.getDataExpiracao().toInstant()
-                        : null
+                        : null,
+                empresa.getLocalidade(),
+                empresa.getRepresentanteNome(),
+                empresa.getRepresentanteCargo(),
+                empresa.getWebsite()
         );
     }
 }

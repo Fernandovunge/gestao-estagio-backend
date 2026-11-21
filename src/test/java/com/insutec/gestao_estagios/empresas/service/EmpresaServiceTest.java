@@ -98,7 +98,7 @@ class EmpresaServiceTest {
                 .thenReturn(Optional.empty());
 
         empresaService.atualizarEmpresa(3L, new AtualizarEmpresaRequest(
-                "Empresa X", "novo@empresa.ao", null, null, null, null));
+                "Empresa X", "novo@empresa.ao", null, null, null, null, null, null, null, null));
 
         assertThat(responsavel.getEmail()).isEqualTo("novo@empresa.ao");
         // A conta existente é reaproveitada: nenhum papel é procurado

@@ -79,6 +79,19 @@ public class OrientadorService {
         return OrientadorResponse.de(orientador);
     }
 
+    @Transactional
+    public OrientadorResponse editar(Long id, com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest r,
+                                     Authentication autor) {
+        Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
+        Orientador orientador = orientadorRepository
+                .findByIdAndUsuario_Instituicao_Id(id, instituicaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Orientador não encontrado."));
+        orientador.getUsuario().setNomeCompleto(r.nomeCompleto().trim());
+        orientador.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
+        orientador.setAreaEspecialidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.areaEspecialidade()));
+        return OrientadorResponse.de(orientador);
+    }
+
     /** Resumo para /api/me; null se o utilizador não for orientador. */
     @Transactional(readOnly = true)
     public OrientadorResponse obterResumo(Long usuarioId) {

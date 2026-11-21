@@ -10,7 +10,9 @@ public record SupervisorResponse(
         String telefone,
         boolean contaAtiva,
         Long empresaId,
-        String nomeEmpresa
+        String nomeEmpresa,
+        String departamento,
+        String formacao
 ) {
     public static SupervisorResponse de(Supervisor supervisor) {
         return new SupervisorResponse(
@@ -21,6 +23,8 @@ public record SupervisorResponse(
                 supervisor.getUsuario().getTelefone(),
                 Boolean.TRUE.equals(supervisor.getUsuario().getContaAtiva()),
                 supervisor.getEmpresa().getId(),
-                supervisor.getEmpresa().getNome());
+                supervisor.getEmpresa().getNome(),
+                supervisor.getDepartamento(),
+                supervisor.getFormacao());
     }
 }
