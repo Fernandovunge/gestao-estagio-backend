@@ -225,3 +225,7 @@ Um estudante de um curso-alvo tem 100 % no alinhamento académico.
 
 
 **Fase 4 C — numa vaga publicada:** mudar os cursos-alvo é **crítico**: com candidaturas ativas e sem `?confirmarCriticas=true` → **409** com `camposCriticos: ["cursosAlvo"]`; com a confirmação, os candidatos ativos são avisados. Fica no histórico (nomes separados por vírgula).
+
+## Website da empresa (2026-11-21)
+
+As respostas da vaga trazem `websiteEmpresa` quando a empresa o indicou (omitido quando não existe), também nas rotas públicas: o estudante vê-o antes de se candidatar.

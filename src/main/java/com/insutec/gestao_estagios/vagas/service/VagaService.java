@@ -297,7 +297,8 @@ public class VagaService {
                 VagaRequisitosService.competencias(vaga),
                 VagaRequisitosService.cursosAlvo(vaga),
                 resumo,
-                comPlanoBase ? PlanoBaseVaga.resumoDe(vaga.getPlanoModelo()) : null
+                comPlanoBase ? PlanoBaseVaga.resumoDe(vaga.getPlanoModelo()) : null,
+                vaga.getEmpresa().getWebsite()
         );
     }
 }

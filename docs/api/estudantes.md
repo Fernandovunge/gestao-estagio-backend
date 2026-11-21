@@ -94,17 +94,22 @@ O estudante entra com o `numeroEstudante` (ou o email) e a `senhaTemporaria`, e 
 
 ## `PUT /api/estudantes/{id}` — Editar
 
-Dados geridos pela coordenação. **Não** altera o nº de estudante, a senha, o papel nem o estado da conta.
+Dados geridos pela coordenação (ou o ADMIN). **Não** altera o nº de estudante (fixo), o **email** (desde 2026-11-21 muda só pelo pedido confirmado por link: `POST /api/usuarios/{id}/email`, ver [contas.md](contas.md)), a senha, o papel nem o estado da conta.
 
 | Campo | Tipo | Obrigatório | Regras |
 |---|---|---|---|
 | `nomeCompleto` | texto | sim | Máx. 150 |
-| `email` | texto | sim | Email válido, máx. 254, único |
 | `cursoId` | número | não | Curso ativo da instituição do estudante. Omitir **mantém** o curso atual. |
 | `anoCurricular` | número | não | 1 a 6. Omitir **mantém** o ano atual. |
+| `telefone` | texto | não | Telefone: 9 dígitos começados por 9 ou 2, `+244` opcional; guarda-se `+244 XXX XXX XXX`. Vazio = `null`. |
+| `numeroBi` | texto | não | 9 dígitos + 2 letras + 3 dígitos (ex.: `000000000LA000`); passa a maiúsculas; único |
+| `turma` | texto | não | Máx. 30 (ex.: "EISI 4.º A") |
+| `turno` | `DIURNO` \| `POS_LABORAL` | não | |
+| `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone` | texto | não | Nome 3–150 com uma letra; parentesco máx. 50; telefone com a regra acima |
 
 ```json
-{ "nomeCompleto": "Ana Maria Estudante", "email": "ana@insutec.ao", "cursoId": 1, "anoCurricular": 4 }
+{ "nomeCompleto": "Ana Maria Estudante", "cursoId": 1, "anoCurricular": 4, "telefone": "923 456 789",
+  "numeroBi": "000000000LA000", "turma": "EISI 4.º A", "turno": "DIURNO" }
 ```
 
 **Resposta `200 OK`:** `EstudanteResponse`.
@@ -113,7 +118,8 @@ Dados geridos pela coordenação. **Não** altera o nº de estudante, a senha, o
 |---|---|---|
 | 400 | `O nome completo é obrigatório` / `O e-mail é obrigatório.` / `O e-mail informado não é válido.` / `O ano curricular deve estar entre 1 e 6.` | Validação |
 | 404 | `Estudante não encontrado.` | ID inexistente |
-| 409 | `Já existe uma conta associada a este e-mail.` | Email de outra conta |
+| 400 | `O campo «email» não existe neste pedido.` | Envio do email (já não se muda aqui) |
+| 409 | `Já existe um estudante com este n.º do BI.` | BI de outro estudante |
 | 422 | `O curso indicado não existe ou está inativo.` | Curso inválido |
 
 ---
@@ -176,3 +182,7 @@ Desativar bloqueia o estudante a partir do pedido seguinte. **Erro:** 404 `Estud
 **Erro:** 404 `Estudante não encontrado.`
 
 **Como testar (percurso):** criar estudante → guardar `senhaTemporaria` → login com o nº de estudante → `alterar-senha` → como coordenação, `GET /api/estudantes/pesquisar?termo=INF2026` → `PATCH .../desativar` → o estudante recebe 403 no pedido seguinte.
+
+## Atributos novos (2026-11-21)
+
+`EstudanteResponse` traz também `telefone`, `numeroBi`, `turma`, `turno`, `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone` e `emailPendente` (email por confirmar, ou `null`). Esta resposta só vai à coordenação e ao ADMIN: o BI nunca chega à empresa, ao supervisor nem ao orientador. O perfil (`/perfil`, e o do candidato para a empresa) traz `turma` e `turno`.

@@ -443,3 +443,7 @@ Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o
 6. **Resumo:** `GET /resumo`.
 
 O percurso completo está em `scripts/e2e-fase4.sh`.
+
+## Contactos no detalhe do estágio (2026-11-21)
+
+`EstagioResponse.contactos`: `estudante`, `supervisor`, `orientador` (telefones) e `emergencia` (`nome`, `parentesco`, `telefone`) do estagiário. A emergência vai ao próprio, à coordenação e ao ADMIN sempre; à empresa, ao supervisor e ao orientador só com o estágio `EM_PREPARACAO` ou `EM_CURSO`. Nos outros casos a chave `emergencia` é omitida.

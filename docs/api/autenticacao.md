@@ -173,3 +173,7 @@ As regras verificam-se por ordem, e a resposta é **422** com a mensagem da prim
 | 6 | Não contém partes do nome nem do email (antes do `@`) com 4 ou mais letras, sem distinguir maiúsculas nem acentos | `A senha não pode conter o seu nome nem o seu email.` |
 
 As senhas temporárias geradas pelo sistema cumprem sempre estas regras: 12 caracteres, com símbolos de `# @ ! ? % + =`. As contas que já existem só são obrigadas a cumprir a regra na próxima troca de senha. O frontend mostra as regras ao vivo (`regras-senha.ts`).
+
+## `POST /api/auth/confirmar-email` — Confirmar o email novo (pública, 2026-11-21)
+
+Ver [contas.md](contas.md#mudança-do-email-de-entrada-confirmada-por-link-2026-11-21). Conta para o limite de pedidos por IP, como o login.

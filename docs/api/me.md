@@ -60,3 +60,9 @@ Exemplo para um supervisor:
 | 403 | (sem corpo) | Senha por trocar, ou conta desativada |
 
 **Como testar:** fazer `GET {{base}}/me` com o token de cada papel e confirmar que só o bloco desse papel vem preenchido.
+
+## `GET` / `PUT /api/conta/meus-dados` — A minha conta (2026-11-21)
+
+Cada conta mantém os seus dados não críticos. `PUT` aceita só `telefone`, `formacao` (só SUPERVISOR) e `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone` (só ESTUDANTE); um campo de outro papel com valor → 422 `Este campo não se aplica à sua conta.`; nome, email, BI, turma, departamento ou área → 400 (campo que não existe neste pedido).
+
+Resposta: `nomeCompleto`, `email`, `emailPendente`, `telefone`, `papel`, `formacao`, `departamento`, `cargo`, `areaEspecialidade`, `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone`, `turma`, `turno` (os que não se aplicam vêm `null`).

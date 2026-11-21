@@ -41,5 +41,7 @@ public record EstagioResponse(
         /** Estágio numa empresa fora do sistema (sem vaga; o orientador faz o papel da empresa). */
         boolean externo,
         java.time.Instant horarioConfirmadoEm,
-        String acompanhamento) {
+        String acompanhamento,
+        /** Telefones dos envolvidos e, a quem pode, a emergência do estagiário (spec 2026-11-21). */
+        Contactos contactos) {
 }

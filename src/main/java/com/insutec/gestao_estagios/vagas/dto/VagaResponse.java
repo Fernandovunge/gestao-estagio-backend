@@ -29,6 +29,9 @@ public record VagaResponse(
         ResumoCandidaturas candidaturas,
         /** O Plano Base da vaga, só nas rotas da empresa; omitido nas respostas públicas (o candidato não o vê). */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        PlanoBaseResumo planoBase
+        PlanoBaseResumo planoBase,
+        /** O website da empresa, quando existe (spec 2026-11-21). */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String websiteEmpresa
 ) {
 }

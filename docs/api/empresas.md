@@ -230,3 +230,10 @@ o convite antigo é apagado e o ADMIN tem de usar `reenviar-convite`.
 5. Login com `rh@techangola.ao` antes de ativar → 401.
 6. Sem token: `POST /api/empresas/ativar-conta` → 204. Repetir → 422 (token já usado).
 7. Login com o email de contacto e a senha definida → 200, `papeis: ["EMPRESA"]`.
+
+## Atributos novos e a ficha da própria empresa (2026-11-21)
+
+- `PUT /api/empresas/{id}` (coordenação/ADMIN) aceita também `localidade`, `representanteNome` (3–150, com uma letra), `representanteCargo` (máx. 100) e `website` (`http://` ou `https://`, máx. 255). O `telefone` passa a seguir a regra de Angola.
+- **Email:** se o email de contacto for também o de entrada de uma conta **já ativa**, mudá-lo aqui dá 422 `O email de uma empresa com conta muda pelo pedido de alteração de email.` (usar `POST /api/usuarios/{responsavel}/email`; ao confirmar, o `emailContacto` acompanha). Empresas por aprovar, à espera de ativação ou externas mudam-no diretamente, como antes.
+- `GET` / `PUT /api/empresas/me` (EMPRESA): a ficha da própria empresa — `telefone`, `endereco`, `localidade`, `website`, `representanteNome`, `representanteCargo`, `setorAtividade`, `descricao`. Nome, NIF e email não existem neste pedido (400).
+- `EmpresaResponse` traz `localidade`, `representanteNome`, `representanteCargo`, `website` e `emailPendente` (do responsável).
