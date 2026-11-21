@@ -33,5 +33,7 @@ public record AvaliacaoResponse(
         String parecer,
         BigDecimal horasValidadas,
         Instant fechadaEm,
-        List<HistoricoAvaliacaoResponse> historico) {
+        List<HistoricoAvaliacaoResponse> historico,
+        /** Estágio externo registado depois de terminar: sem prazos; a ficha vem anexada ao relatório. */
+        boolean semAcompanhamento) {
 }

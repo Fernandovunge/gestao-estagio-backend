@@ -258,4 +258,27 @@ class ClassificacaoServiceTest {
         em(DENTRO).guardar(1L, new ClassificacaoRequest(Map.of(), Map.of(), PARECER), ori);
         assertThat(avaliacao.getParecer()).isEqualTo(PARECER);
     }
+
+    // ---- estágio sem acompanhamento (externo já concluído, spec 2026-11-21) ----
+
+    @Test
+    void fechoUsaHorasDeclaradas() {
+        estagio.setSemAcompanhamento(true);
+        estagio.setHorasDeclaradas(new BigDecimal("120.0"));
+        classificar(todos("14"), PARECER);
+        em(DEPOIS).fechar(1L, NADA, ori);
+        assertThat(avaliacao.getResultado()).isEqualTo(ResultadoAvaliacao.APROVADO);
+        assertThat(avaliacao.getNotaFinal()).isEqualByComparingTo("14.3");
+        assertThat(avaliacao.getMotivoResultado()).isNull();
+        assertThat(avaliacao.getHorasValidadas()).isEqualByComparingTo("120.0");
+    }
+
+    @Test
+    void fechoSemAcompanhamentoIgnoraSemFicha() {
+        estagio.setSemAcompanhamento(true);
+        estagio.setHorasDeclaradas(new BigDecimal("120.0"));
+        ficha = null;
+        classificar(todos("14"), PARECER);
+        falha(() -> em(DEPOIS).fechar(1L, new FechoRequest(true, null), ori), "A ficha da empresa ainda não foi submetida.");
+    }
 }

@@ -116,7 +116,9 @@ public class FichaService {
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
-        if (a.getEstagio().isExterno() && ficha.getFicheiro() == null) {
+        boolean semAcompanhamento = a.getEstagio().isSemAcompanhamento();
+        // Sem acompanhamento, a ficha vem anexada ao relatório final (não há PDF à parte).
+        if (a.getEstagio().isExterno() && !semAcompanhamento && ficha.getFicheiro() == null) {
             throw new RegraNegocioException("Envie primeiro a ficha assinada pela empresa.");
         }
         String emFalta = Arrays.stream(CriterioFicha.values())
@@ -132,9 +134,11 @@ public class FichaService {
         }
         Instant agora = Instant.now(relogio);
         ficha.setResultado(media(ficha));
-        ficha.setHorasTotal(registoRepository.horasValidadas(a.getEstagio().getId()));
+        ficha.setHorasTotal(semAcompanhamento ? a.getEstagio().getHorasDeclaradas()
+                : registoRepository.horasValidadas(a.getEstagio().getId()));
         ficha.setSubmetidaEm(agora);
-        ficha.setForaDoPrazo(Prazos.passou(Prazos.ficha(a.getEstagio().getDataFim(), propriedades), agora));
+        ficha.setForaDoPrazo(!semAcompanhamento
+                && Prazos.passou(Prazos.ficha(a.getEstagio().getDataFim(), propriedades), agora));
         ficha.setSupervisor(usuarioAtual.usuario(autor));
         ficha.setAtualizadaEm(agora);
         historico.registar(a, "FICHA_SUBMETIDA", ficha.getSupervisor(), "Resultado " + ficha.getResultado());
@@ -149,7 +153,7 @@ public class FichaService {
     public FichaResponse enviarFicheiro(Long estagioId, org.springframework.web.multipart.MultipartFile ficheiro,
                                         Authentication autor) {
         Avaliacao a = acesso.doEstudante(estagioId, autor);
-        if (!a.getEstagio().isExterno()) {
+        if (!a.getEstagio().isExterno() || a.getEstagio().isSemAcompanhamento()) {
             throw new RecursoNaoEncontradoException("Ficha não encontrada.");
         }
         acesso.exigirConcluido(a);
@@ -188,7 +192,7 @@ public class FichaService {
                 resumo.faltasJustificadas(), resumo.avisos().getOrDefault(Aviso.ATRASO, 0), resumo.avisos(),
                 resumo.horasValidadas());
         BigDecimal horas = ficha != null && ficha.getHorasTotal() != null ? ficha.getHorasTotal()
-                : registoRepository.horasValidadas(e.getId());
+                : e.isSemAcompanhamento() ? e.getHorasDeclaradas() : registoRepository.horasValidadas(e.getId());
         return new FichaResponse(
                 e.getEstudante().getUsuario().getNomeCompleto(),
                 e.getEstudante().getNumeroEstudante(),
@@ -207,7 +211,7 @@ public class FichaService {
                 ficha == null ? null : ficha.getResultado(),
                 ficha == null ? null : ficha.getSubmetidaEm(),
                 ficha != null && ficha.isForaDoPrazo(),
-                Prazos.ficha(e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedades),
                 e.isExterno(),
                 ficha == null ? null : FicheiroResponse.de(ficha.getFicheiro()));
     }

@@ -193,4 +193,58 @@ class ConsultaAvaliacaoServiceTest {
         avaliacao.setEstado(EstadoAvaliacao.FECHADA);
         assertThat(servico().detalhe(1L, orientador).notaPrevista()).isNull();
     }
+
+    // ---- estágio sem acompanhamento (externo já concluído, spec 2026-11-21) ----
+
+    private void semAcompanhamento() {
+        estagio.setExterno(true);
+        estagio.setSemAcompanhamento(true);
+        estagio.setHorasDeclaradas(new BigDecimal("120.0"));
+    }
+
+    @Test
+    void consultaSemAcompanhamentoTemPrazosNulos() {
+        semAcompanhamento();
+        AvaliacaoResponse r = servico().detalhe(1L, orientador);
+        assertThat(r.prazoFicha()).isNull();
+        assertThat(r.prazoRelatorio()).isNull();
+        assertThat(r.prazoIntercalar()).isNull();
+        assertThat(r.semAcompanhamento()).isTrue();
+    }
+
+    @Test
+    void notaPrevistaSemAcompanhamentoPrecisaDaFicha() {
+        semAcompanhamento();
+        todosOsCriterios();
+        assertThat(servico("2027-06-10T10:00:00Z").detalhe(1L, orientador).notaPrevista()).isNull();
+    }
+
+    @Test
+    void pendentesIncluiSemAcompanhamentoSemPrazo() {
+        semAcompanhamento();
+        Authentication ori = autenticacao(30, "ORIENTADOR");
+        when(usuarioAtual.id(ori)).thenReturn(30L);
+        when(avaliacaoRepository.pesquisar(eq(30L), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of(avaliacao)));
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
+                .thenReturn(Optional.of(new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio()));
+
+        var pagina = servico().listar(ori, null, true, PageRequest.of(0, 20));
+
+        assertThat(pagina.getTotalElements()).isEqualTo(1);
+        assertThat(pagina.getContent().getFirst().prazoRelatorio()).isNull();
+    }
+
+    @Test
+    void pendentesExcluiSemAcompanhamentoComRelatorioDevolvido() {
+        semAcompanhamento();
+        Authentication ori = autenticacao(30, "ORIENTADOR");
+        when(usuarioAtual.id(ori)).thenReturn(30L);
+        when(avaliacaoRepository.pesquisar(eq(30L), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of(avaliacao)));
+        var devolvido = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        devolvido.setDevolvidoEm(Instant.parse("2027-01-04T10:00:00Z"));
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
+                .thenReturn(Optional.of(devolvido));
+
+        assertThat(servico().listar(ori, null, true, PageRequest.of(0, 20)).getTotalElements()).isZero();
+    }
 }

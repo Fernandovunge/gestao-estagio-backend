@@ -180,4 +180,22 @@ class RelatorioServiceTest {
         MockMultipartFile png = new MockMultipartFile("ficheiro", "x.png", "image/png", new byte[]{1, 2, 3});
         falha(() -> em("2027-01-10T10:00:00Z").entregarFinal(1L, png, aluno), "Só são aceites ficheiros PDF.");
     }
+
+    // ---- estágio sem acompanhamento (externo já concluído, spec 2026-11-21) ----
+
+    @Test
+    void estudanteNaoSubstituiRelatorioSemDevolucao() {
+        estagio.setSemAcompanhamento(true);
+        guardado = new RelatorioEstagio();
+        guardado.setTipo(TipoRelatorio.FINAL);
+        guardado.setFicheiro(new Ficheiro());
+        falha(() -> em("2027-01-10T10:00:00Z").entregarFinal(1L, PDF, aluno),
+                "O relatório só se substitui quando o orientador o devolver.");
+    }
+
+    @Test
+    void prazoNuloSemAcompanhamento() {
+        estagio.setSemAcompanhamento(true);
+        assertThat(em("2027-01-10T10:00:00Z").prazo(avaliacao, TipoRelatorio.FINAL)).isNull();
+    }
 }

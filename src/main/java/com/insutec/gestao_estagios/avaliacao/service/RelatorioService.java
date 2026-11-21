@@ -76,7 +76,14 @@ public class RelatorioService {
         Avaliacao a = acesso.doEstudante(estagioId, autor);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
-        if (classificacaoRepository.existsByAvaliacao_Id(a.getId())) {
+        if (a.getEstagio().isSemAcompanhamento()) {
+            // A coordenação já verificou o relatório do pedido: só se troca depois de o orientador o devolver.
+            boolean devolvido = relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL)
+                    .map(r -> r.getDevolvidoEm() != null).orElse(false);
+            if (!devolvido) {
+                throw new RegraNegocioException("O relatório só se substitui quando o orientador o devolver.");
+            }
+        } else if (classificacaoRepository.existsByAvaliacao_Id(a.getId())) {
             throw new RegraNegocioException("O relatório já está a ser classificado.");
         }
         return entregar(a, TipoRelatorio.FINAL, ficheiro, prazo(a, TipoRelatorio.FINAL), autor);
@@ -132,8 +139,12 @@ public class RelatorioService {
                 r.isNoPrazo(), prazo, r.getComentarioOrientador(), r.getComentadoEm());
     }
 
+    /** Sem prazo (null) num estágio sem acompanhamento: o relatório chegou com o pedido. */
     public LocalDate prazo(Avaliacao a, TipoRelatorio tipo) {
         Estagio e = a.getEstagio();
+        if (e.isSemAcompanhamento()) {
+            return null;
+        }
         return tipo == TipoRelatorio.FINAL
                 ? Prazos.relatorio(e.getDataFim(), propriedades)
                 : Prazos.intercalar(e.getDataInicio(), e.getDataFim(), propriedades);

@@ -128,8 +128,10 @@ public class ClassificacaoService {
         acesso.exigirAberta(a);
         Estagio e = a.getEstagio();
         Instant agora = Instant.now(relogio);
-        boolean semFichaPedido = f != null && Boolean.TRUE.equals(f.semFicha());
-        boolean semRelatorioPedido = f != null && Boolean.TRUE.equals(f.semRelatorio());
+        // Sem acompanhamento não há prazos: o relatório existe sempre e a ficha transcreve-se dele.
+        boolean semAcompanhamento = e.isSemAcompanhamento();
+        boolean semFichaPedido = !semAcompanhamento && f != null && Boolean.TRUE.equals(f.semFicha());
+        boolean semRelatorioPedido = !semAcompanhamento && f != null && Boolean.TRUE.equals(f.semRelatorio());
 
         long porDecidir = registoRepository.countByEstagio_IdAndEstadoIn(e.getId(),
                 EnumSet.of(EstadoRegisto.SUBMETIDO, EstadoRegisto.ABERTO));
@@ -147,7 +149,7 @@ public class ClassificacaoService {
             semFicha = true;
         }
 
-        BigDecimal horas = registoRepository.horasValidadas(e.getId());
+        BigDecimal horas = semAcompanhamento ? e.getHorasDeclaradas() : registoRepository.horasValidadas(e.getId());
         if (relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL).isEmpty()) {
             if (!semRelatorioPedido || !Prazos.passou(Prazos.relatorio(e.getDataFim(), propriedades), agora)) {
                 throw new RegraNegocioException("O relatório final ainda não foi entregue.");
