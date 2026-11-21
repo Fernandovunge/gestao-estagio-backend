@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.vagas.repository;
 
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.junit.jupiter.api.AfterAll;
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
@@ -13,6 +17,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @Transactional
 class ConsultasVagaAlteracaoTest {
+
+    private static final String BASE = "gestao_estagios_it_consultas_vaga_alteracao";
+
+    /** Base própria: nunca a de desenvolvimento (ver TestesUsamBaseTemporariaTest). */
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+        registo.add("app.bootstrap-admin.nome", () -> "");
+        registo.add("app.bootstrap-admin.email", () -> "");
+        registo.add("app.bootstrap-admin.senha", () -> "");
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
 
     @Autowired private EntityManager em;
     @Autowired private VagaAlteracaoRepository alteracoes;

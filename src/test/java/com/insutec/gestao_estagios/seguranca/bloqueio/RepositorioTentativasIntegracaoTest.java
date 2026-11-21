@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.seguranca.bloqueio;
 
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.junit.jupiter.api.AfterAll;
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.seguranca.acessos.SituacaoAcessoContas;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +22,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Consultas da tabela tentativa_login e do registo de acessos contra a base do .env (apaga o que cria). */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 class RepositorioTentativasIntegracaoTest {
+
+    private static final String BASE = "gestao_estagios_it_repositorio_tentativas";
+
+    /** Base própria: nunca a de desenvolvimento (ver TestesUsamBaseTemporariaTest). */
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+        registo.add("app.bootstrap-admin.nome", () -> "");
+        registo.add("app.bootstrap-admin.email", () -> "");
+        registo.add("app.bootstrap-admin.senha", () -> "");
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
 
     private static final String EMAIL = "teste-tentativas-it@x.ao";
     private static final String NUMERO = "TESTEIT01";

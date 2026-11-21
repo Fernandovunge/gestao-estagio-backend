@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.estagios.repository;
 
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.junit.jupiter.api.AfterAll;
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
@@ -18,6 +22,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @Transactional
 class ConsultasAcompanhamentoTest {
+
+    private static final String BASE = "gestao_estagios_it_consultas_acompanhamento";
+
+    /** Base própria: nunca a de desenvolvimento (ver TestesUsamBaseTemporariaTest). */
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+        registo.add("app.bootstrap-admin.nome", () -> "");
+        registo.add("app.bootstrap-admin.email", () -> "");
+        registo.add("app.bootstrap-admin.senha", () -> "");
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
 
     @Autowired private EntityManager em;
     @Autowired private EstagioRepository estagios;

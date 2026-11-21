@@ -1,5 +1,9 @@
 package com.insutec.gestao_estagios.notificacao;
 
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.junit.jupiter.api.AfterAll;
+import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.empresas.eventos.EmpresaRegistada;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +25,23 @@ import static org.assertj.core.api.Assertions.assertThat;
         "app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha=",
         "spring.mail.host="})
 class AvisoDepoisDoCommitTest {
+
+    private static final String BASE = "gestao_estagios_it_aviso_commit";
+
+    /** Base própria: nunca a de desenvolvimento (ver TestesUsamBaseTemporariaTest). */
+    @DynamicPropertySource
+    static void baseTemporaria(DynamicPropertyRegistry registo) {
+        String url = BaseTemporaria.criar(BASE);
+        registo.add("spring.datasource.url", () -> url);
+        registo.add("app.bootstrap-admin.nome", () -> "");
+        registo.add("app.bootstrap-admin.email", () -> "");
+        registo.add("app.bootstrap-admin.senha", () -> "");
+    }
+
+    @AfterAll
+    static void apagarBase() {
+        BaseTemporaria.apagar(BASE);
+    }
 
     private static final String EMAIL_ADMIN = "teste-aviso-commit-admin@x.ao";
     private static final String NIF = "TESTE-AVISO-COMMIT";
