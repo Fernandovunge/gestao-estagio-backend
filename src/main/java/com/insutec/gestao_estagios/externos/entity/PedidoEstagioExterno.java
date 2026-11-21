@@ -66,26 +66,39 @@ public class PedidoEstagioExterno {
     @Column(name = "data_fim", nullable = false)
     private LocalDate dataFim;
 
+    /** Nulo num pedido de estágio já concluído (sem horário), como os outros campos do horário. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(length = 20)
     private Modalidade modalidade;
 
     @Convert(converter = DiasTrabalhoConverter.class)
-    @Column(name = "dias_trabalho", nullable = false, length = 80)
+    @Column(name = "dias_trabalho", length = 80)
     private Set<DayOfWeek> diasTrabalho = EnumSet.noneOf(DayOfWeek.class);
 
     @Convert(converter = DiasTrabalhoConverter.class)
     @Column(name = "dias_presenciais", length = 80)
     private Set<DayOfWeek> diasPresenciais = EnumSet.noneOf(DayOfWeek.class);
 
-    @Column(name = "hora_entrada", nullable = false)
+    @Column(name = "hora_entrada")
     private LocalTime horaEntrada;
 
-    @Column(name = "hora_saida", nullable = false)
+    @Column(name = "hora_saida")
     private LocalTime horaSaida;
 
-    @Column(name = "pausa_minutos", nullable = false)
+    @Column(name = "pausa_minutos")
     private Integer pausaMinutos = 0;
+
+    /** O estágio já terminou: o estudante envia as horas totais e o relatório final (spec 2026-11-21). */
+    @Column(nullable = false)
+    private boolean concluido;
+
+    @Column(name = "horas_totais", precision = 6, scale = 1)
+    private java.math.BigDecimal horasTotais;
+
+    /** Só num pedido concluído: o relatório final, com a ficha da empresa anexada. Nunca se apaga. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "relatorio_ficheiro_id")
+    private Ficheiro relatorio;
 
     @Embedded
     private LocalEstagio local;
