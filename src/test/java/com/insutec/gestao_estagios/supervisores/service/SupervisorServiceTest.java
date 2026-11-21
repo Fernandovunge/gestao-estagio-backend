@@ -72,6 +72,7 @@ class SupervisorServiceTest {
         verify(supervisorRepository).save(supervisor.capture());
         assertThat(supervisor.getValue().getEmpresa()).isSameAs(empresa);
         assertThat(supervisor.getValue().getCargo()).isEqualTo("Engenheiro");
+        assertThat(supervisor.getValue().getUsuario().getTelefone()).isEqualTo("+244 923 000 000");
         assertThat(resposta.senhaTemporaria()).isEqualTo("Senha1234567");
     }
 

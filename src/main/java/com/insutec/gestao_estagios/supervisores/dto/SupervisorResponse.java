@@ -18,7 +18,7 @@ public record SupervisorResponse(
                 supervisor.getUsuario().getNomeCompleto(),
                 supervisor.getUsuario().getEmail(),
                 supervisor.getCargo(),
-                supervisor.getTelefone(),
+                supervisor.getUsuario().getTelefone(),
                 Boolean.TRUE.equals(supervisor.getUsuario().getContaAtiva()),
                 supervisor.getEmpresa().getId(),
                 supervisor.getEmpresa().getNome());

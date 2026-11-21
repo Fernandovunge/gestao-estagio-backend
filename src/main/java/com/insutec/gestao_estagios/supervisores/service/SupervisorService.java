@@ -52,7 +52,7 @@ public class SupervisorService {
         supervisor.setUsuario(conta.usuario());
         supervisor.setEmpresa(empresa);
         supervisor.setCargo(opcional(request.cargo()));
-        supervisor.setTelefone(opcional(request.telefone()));
+        supervisor.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
         supervisorRepository.save(supervisor);
 
         return ContaCriadaResponse.de(conta, PAPEL);

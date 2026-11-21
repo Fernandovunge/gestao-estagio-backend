@@ -28,6 +28,11 @@ public class Supervisor {
     @Column(length = 120)
     private String cargo;
 
-    @Column(length = 30)
-    private String telefone;
+    /** Departamento ou área dentro da empresa (spec 2026-11-21). O telefone está na conta. */
+    @Column(length = 100)
+    private String departamento;
+
+    /** Formação ou área profissional. */
+    @Column(length = 150)
+    private String formacao;
 }

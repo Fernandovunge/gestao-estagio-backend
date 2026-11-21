@@ -22,6 +22,10 @@
 
         @Column(name = "nome_completo", nullable = false,length = 150)
         private String nomeCompleto;
+
+        /** Telefone de contacto (spec 2026-11-21); 30 caracteres para os telefones antigos migrados tal como estavam. */
+        @Column(length = 30)
+        private String telefone;
         @Column(name = "email", nullable = false, length = 254)
         private String email;
 

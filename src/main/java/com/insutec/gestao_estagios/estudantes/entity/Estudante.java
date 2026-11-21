@@ -63,6 +63,26 @@ public class Estudante {
     @Column(name = "github_url", length = 255)
     private String githubUrl;
 
+    /** N.º do BI (só a coordenação e o ADMIN o veem; spec 2026-11-21). */
+    @Column(name = "numero_bi", length = 14)
+    private String numeroBi;
+
+    @Column(name = "emergencia_nome", length = 150)
+    private String emergenciaNome;
+
+    @Column(name = "emergencia_parentesco", length = 50)
+    private String emergenciaParentesco;
+
+    @Column(name = "emergencia_telefone", length = 30)
+    private String emergenciaTelefone;
+
+    @Column(length = 30)
+    private String turma;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 15)
+    private Turno turno;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cv_ficheiro_id")
     private Ficheiro cv;
