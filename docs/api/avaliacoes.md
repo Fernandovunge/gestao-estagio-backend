@@ -206,7 +206,8 @@ Para o estágio externo **já concluído** (ver [estagios-externos.md](estagios-
 - **Ficha:** está **anexada ao relatório final**. O orientador transcreve as 8 notas (`PUT …/ficha`) e submete sem PDF à parte; `POST …/ficha/ficheiro` dá 404. `horasTotal` = horas declaradas.
 - **Fecho:** as horas são as declaradas (`horasDeclaradas`), não as validadas no diário.
 - **Pendentes:** a avaliação aparece em `?pendentes=true` logo que o relatório esteja entregue e não devolvido.
-- **Relatório:** o estudante **não o troca** por iniciativa própria (422 `O relatório só se substitui quando o orientador o devolver.`). O relatório do pedido nunca se apaga.
+- **Relatório:** o estudante **não o troca** por iniciativa própria (422 `O relatório só se substitui quando o orientador o devolver.`). O relatório do pedido nunca se apaga; as versões intermédias (entre devoluções) apagam-se quando chega a seguinte. O relatório intercalar não existe aqui (404).
+- **Listas** (`GET /api/estagios/acompanhamento`): `semAcompanhamento`, `horasDeclaradas` e `relatorioDevolvido`; `prazoFicha` a `null`.
 
 ### `POST …/avaliacao/relatorio-final/devolver` (ORIENTADOR)
 

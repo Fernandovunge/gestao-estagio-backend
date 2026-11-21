@@ -86,7 +86,7 @@ Partes multipart: `comprovativo` (PDF, até 5 MB) e **`relatorio`** (PDF, até 1
 | 422 | `Num estágio já concluído não se indica o horário.` · `Indique as datas de início e de fim.` |
 | 422 | `A data de fim tem de ser anterior a hoje.` · `A data de início tem de ser anterior à data de fim.` |
 | 422 | `Só são aceites estágios terminados no ano letivo atual ou no anterior.` (a data de fim tem de ser a partir do início do ano letivo anterior ao ativo — o mais recente que acaba antes de o ativo começar —, ou do ativo se não houver) · `Não há um ano letivo ativo.` |
-| 422 | `Indique as horas totais do estágio.` · `O estágio tem 72,5 horas; o mínimo é 80.` · `Envie o relatório final.` |
+| 422 | `Indique as horas totais do estágio.` · `O estágio tem 72,5 horas; o mínimo é 80.` · `As horas totais não cabem no período indicado (no máximo 60 horas).` (12 h por dia do período, as duas datas incluídas) · `Envie o relatório final.` |
 | 422 | Num pedido normal, `horasTotais`, datas soltas ou `relatorio`: `Estes dados só se indicam num estágio já concluído.` Sem `horario`: `Indique as datas e o horário do estágio.` |
 
 A resposta traz `concluido`, `horasTotais` e `relatorio` (os campos do horário vêm a `null`). O PDF do relatório abre-se em `GET …/pedidos/meus/{id}/relatorio` (estudante) e `GET …/pedidos/{id}/relatorio` (coordenação, que confirma que traz a ficha e as horas).
