@@ -40,7 +40,7 @@ A **tarefa automática** corre de hora a hora (`app.estagios.transicoes-cron`). 
 
 | Perfil | Estágios que vê | Pode fazer |
 |---|---|---|
-| ESTUDANTE | O seu | "Cheguei"/"Saí", registos, entregar atividades, pedir interrupção |
+| ESTUDANTE | O seu | "Marcar presença"/"Marcar saída", registos, entregar atividades, pedir interrupção |
 | EMPRESA | Os da sua empresa | Preparação, plano de atividades, horário, trocar supervisor, data de fim, pedir interrupção |
 | SUPERVISOR | Aqueles em que é o supervisor **atual** | Validar, devolver e marcar falta, dias especiais, validar ou rejeitar atividades, horário |
 | ORIENTADOR | Aqueles em que é o orientador atual | Observações; num **estágio externo**, também o que o supervisor faria, o horário e a data de fim (ver [estagios-externos.md](estagios-externos.md)) |
@@ -198,15 +198,15 @@ Fora do estado certo a resposta é 422 `Esta alteração não é possível no es
 
 ---
 
-## Presença: "Cheguei" e "Saí" (Fase 5A)
+## Presença: "Marcar presença" e "Marcar saída" (Fase 5A)
 
 O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sempre do servidor.
 
 | Passo | Rota | O que acontece |
 |---|---|---|
 | Estado do dia | `GET /{id}/presenca/hoje` | `{ data, diaDeTrabalho, diaEspecial, registo }`. `registo` é null se ainda não entrou |
-| **Cheguei** | `POST /{id}/presenca/entrada` com `{ "latitude": -8.81, "longitude": 13.23, "precisaoMetros": 10 }` (tudo opcional) | Cria o registo do dia em **`ABERTO`**, com a hora de entrada e o horário em vigor copiado. Responde **201** |
-| **Saí** | `POST /{id}/presenca/saida` com `{ "atividades": "…", "latitude": …, "longitude": …, "precisaoMetros": … }` | Fecha o registo: horas = saída − entrada (menos a pausa se passar de 6 h), arredondadas à meia hora **para baixo**, no máximo 12. Fica **`SUBMETIDO`** |
+| **Marcar presença** | `POST /{id}/presenca/entrada` com `{ "latitude": -8.81, "longitude": 13.23, "precisaoMetros": 10 }` (tudo opcional) | Cria o registo do dia em **`ABERTO`**, com a hora de entrada e o horário em vigor copiado. Responde **201** |
+| **Marcar saída** | `POST /{id}/presenca/saida` com `{ "atividades": "…", "latitude": …, "longitude": …, "precisaoMetros": … }` | Fecha o registo: horas = saída − entrada (menos a pausa se passar de 6 h), arredondadas à meia hora **para baixo**, no máximo 12. Fica **`SUBMETIDO`** |
 | **Saída esquecida** | `PUT /api/registos/{id}/saida` com `{ "horaSaida": "17:00", "atividades": "…" }` | Só para um registo `ABERTO`, dentro do prazo de 3 dias. Fica com o aviso `SAIDA_MANUAL` |
 | **Não marcou nada** | `POST /{id}/registos` (registo tardio, abaixo) | Só para dias passados. Fica com o aviso `SEM_MARCACAO` |
 
@@ -218,8 +218,8 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 
 | Aviso | Quando |
 |---|---|
-| `ATRASO` | "Cheguei" depois da hora de entrada + 15 min (`app.estagios.tolerancia-minutos`), num dia de trabalho |
-| `SAIDA_ANTECIPADA` | "Saí" antes da hora de saída − 15 min |
+| `ATRASO` | "Marcar presença" depois da hora de entrada + 15 min (`app.estagios.tolerancia-minutos`), num dia de trabalho |
+| `SAIDA_ANTECIPADA` | "Marcar saída" antes da hora de saída − 15 min |
 | `FORA_DO_LOCAL` | Entrada ou saída a mais do que o raio + a precisão do GPS (no máximo 100 m de margem), num dia presencial |
 | `SEM_LOCALIZACAO` | O estudante não autorizou a localização, num dia presencial |
 | `SAIDA_MANUAL` | Hora de saída escrita à mão |
@@ -234,13 +234,13 @@ O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sem
 - 422 `Hoje não está dentro do período do estágio.`
 - 422 `Hoje está marcado como dia especial.`
 - 409 `Já marcou a entrada hoje.`
-- 422 `Ainda não marcou a entrada hoje.` (também numa "Saí" depois da meia-noite: o dia anterior fica `ABERTO` e completa-se com a saída manual)
+- 422 `Ainda não marcou a entrada hoje.` (também numa "Marcar saída" depois da meia-noite: o dia anterior fica `ABERTO` e completa-se com a saída manual)
 - 422 `Esteve menos de meia hora; não é possível fechar o dia.`
 - 422 `Só é possível registar a saída de um dia em aberto.`
 - 422 `A hora de saída tem de ser depois da entrada.`
 - 422 `A hora de saída não pode ser no futuro.` (saída esquecida)
 
-**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Cheguei" muda só as atividades; o campo `horas` é ignorado.
+**As horas de um dia marcado não se mudam à mão:** um `PUT /api/registos/{id}` num registo com "Marcar presença" muda só as atividades; o campo `horas` é ignorado.
 
 **Limitação:** a localização do telemóvel pode ser falsificada por quem souber. A garantia final é o supervisor, que está no local.
 
@@ -428,7 +428,7 @@ Os dados de todos os estágios vêm com uma consulta por tabela (estágios com o
 | `pontualidade` | Registos feitos no prazo ÷ total de registos, em % |
 | `horasPrevistas` | `horasSemanais × dias decorridos ÷ 7` |
 | `horasExtra` | Horas validadas em dias fora dos dias de trabalho |
-| `pontualidadeChegada` (5A) | Registos com "Cheguei" sem `ATRASO` ÷ registos com "Cheguei", em %; `null` sem entradas |
+| `pontualidadeChegada` (5A) | Registos com "Marcar presença" sem `ATRASO` ÷ registos com "Marcar presença", em %; `null` sem entradas |
 | `avisos` (5A) | Número de registos com cada aviso (todos os tipos, 0 quando não há) |
 | `registos.faltas`, `registos.abertos` (5A) | Registos `FALTA` e `ABERTO`. Nenhum dos dois conta como presença |
 | `atividades` (2026-11-15) | Plano de atividades: `total` sem as canceladas; `percentagemCumprida` = validadas ÷ (atividades com prazo passado ou já decididas), `null` sem base |

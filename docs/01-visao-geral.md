@@ -92,7 +92,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 
 ### Presença (Fase 5A)
 - A empresa define o **horário**, a **modalidade** (presencial, híbrido, remoto) e o **local** do estágio; o estágio tem de prever pelo menos **80 horas** (regulamento do INSUTEC).
-- O estudante carrega em **"Cheguei"** e **"Saí"**: a hora vem do servidor e a localização é registada nesse momento.
+- O estudante carrega em **"Marcar presença"** e **"Marcar saída"**: a hora vem do servidor e a localização é registada nesse momento.
 - O supervisor vê **avisos** (atraso, saída antecipada, fora do local, sem localização…) e decide: valida ou **marca falta**.
 
 ### Avaliação (Fase 5B), segundo o regulamento do INSUTEC
