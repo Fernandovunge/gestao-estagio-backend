@@ -332,7 +332,7 @@ sequenceDiagram
 - O `GET /estagios/{id}/resumo` junta tudo em indicadores (assiduidade, pontualidade, horas, plano de atividades) como prova para a avaliação da Fase 5.
 - O plano de atividades é da empresa (definido na preparação, com modelos) e é condição para o estágio começar; ver [api/atividades.md](api/atividades.md).
 
-## 4.6.4 Presença: "Cheguei" e "Saí" (Fase 5A)
+## 4.6.4 Presença: "Marcar presença" e "Marcar saída" (Fase 5A)
 
 ```mermaid
 sequenceDiagram
@@ -357,11 +357,11 @@ sequenceDiagram
 ```
 
 **Casos especiais:**
-- **Esqueceu "Saí":** o registo fica `ABERTO`. O estudante completa-o com `PUT /registos/{id}/saida` (hora à mão, aviso `SAIDA_MANUAL`) até 3 dias depois.
+- **Esqueceu "Marcar saída":** o registo fica `ABERTO`. O estudante completa-o com `PUT /registos/{id}/saida` (hora à mão, aviso `SAIDA_MANUAL`) até 3 dias depois.
 - **Não marcou nada:** registo tardio para um dia passado (aviso `SEM_MARCACAO`). Para hoje usa sempre os botões.
-- **Feriado ou falta justificada:** "Cheguei" dá 422.
+- **Feriado ou falta justificada:** "Marcar presença" dá 422.
 - **Horário mudado a meio do estágio:** cada registo guarda o horário que estava em vigor na entrada, por isso os avisos de dias passados não mudam.
-- **Presença no resumo:** `ABERTO` e `FALTA` não contam como presença. A pontualidade de chegada é o número de dias sem `ATRASO` sobre os dias com "Cheguei".
+- **Presença no resumo:** `ABERTO` e `FALTA` não contam como presença. A pontualidade de chegada é o número de dias sem `ATRASO` sobre os dias com "Marcar presença".
 
 ## 4.6.5 Avaliação: do fim do estágio à nota (Fase 5B)
 
