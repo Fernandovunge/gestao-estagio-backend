@@ -587,7 +587,7 @@ public class PlanoEstagioService {
         return new PlanoEstagioResponse(p.getDepartamento(), p.getRegime(), p.getObjetivoGeral(),
                 new ArrayList<>(p.getObjetivosEspecificos()), nomes(p.getCompetencias()),
                 fases.findByEstagio_IdOrderByOrdemAsc(id).stream()
-                        .map(f -> new PlanoEstagioResponse.Fase(f.getId(), f.getOrdem(), f.getNome(), f.getFinalidade()))
+                        .map(f -> new PlanoEstagioResponse.Fase(f.getId(), f.getOrdem(), f.getNome(), f.getFinalidade(), f.getHoras()))
                         .toList(),
                 p.getFormalizadoEm(), p.getModeloOrigem() == null ? null : p.getModeloOrigem().getId(),
                 historicoPlano.listar(id));

@@ -58,6 +58,7 @@ class EstagioInternoIntegracaoTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlanoCursoService planos;
     @Autowired private EstagioInternoService servico;
+    @Autowired private com.insutec.gestao_estagios.estagios.service.PlanoEstagioService planoEstagio;
     @Autowired private jakarta.persistence.EntityManager em;
 
     private DadosPlano dados;
@@ -142,6 +143,16 @@ class EstagioInternoIntegracaoTest {
                 .containsExactly("2027-02-01", "2027-02-01", "2027-02-01", "2027-02-04");
         assertThat(atividades.get(3).get("data_inicio_prevista").toString()).isEqualTo("2027-02-01");
         assertThat(atividades).allMatch(a -> Boolean.TRUE.equals(a.get("prazo_calculado")));
+    }
+
+    @Test
+    void planoDoEstagioMostraAsHorasDosModulos() {
+        var r = servico.criar(pedido(estudante, LocalDate.of(2027, 2, 18)), coordenacao);
+        em.flush();
+        var p = planoEstagio.obterPlano(r.id(), coordenacao);
+        assertThat(p.fases()).extracting(f -> f.nome()).containsExactly("Introdução e ambientação", "Suporte técnico");
+        assertThat(p.fases()).extracting(f -> f.horas()).usingElementComparator((a, b) -> ((BigDecimal) a).compareTo((BigDecimal) b))
+                .containsExactly(BigDecimal.valueOf(4), BigDecimal.valueOf(16));
     }
 
     @Test
