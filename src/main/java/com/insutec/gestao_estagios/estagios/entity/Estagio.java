@@ -57,6 +57,14 @@ public class Estagio {
     @Column(length = 120)
     private String setor;
 
+    /** Só no interno em curso: o dia da última mudança de horário (âncora do recálculo dos prazos). */
+    @Column(name = "prazos_ancora")
+    private LocalDate prazosAncora;
+
+    /** As horas previstas desde o início efetivo até à âncora, com os horários que vigoraram. */
+    @Column(name = "prazos_horas_ancora", precision = 6, scale = 1)
+    private BigDecimal prazosHorasAncora;
+
     /** Estágio externo registado depois de terminar: sem diário, plano, presença nem horário (spec 2026-11-21). */
     @Column(name = "sem_acompanhamento", nullable = false)
     private boolean semAcompanhamento;

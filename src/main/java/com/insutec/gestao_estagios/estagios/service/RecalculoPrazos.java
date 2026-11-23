@@ -60,7 +60,14 @@ public class RecalculoPrazos {
     @Transactional
     public int recalcular(Estagio e, Usuario quem) {
         boolean preparacao = e.getEstado() == EstadoEstagio.EM_PREPARACAO;
-        return aplicar(e, quem, preparacao ? e.getDataInicio() : e.getInicioEfetivo(), BigDecimal.ZERO, !preparacao);
+        if (preparacao) {
+            return aplicar(e, quem, e.getDataInicio(), BigDecimal.ZERO, false);
+        }
+        // Em curso: a partir da âncora (última mudança de horário), se houver; senão desde o início efetivo.
+        if (e.getPrazosAncora() != null && e.getPrazosHorasAncora() != null) {
+            return aplicar(e, quem, e.getPrazosAncora().plusDays(1), e.getPrazosHorasAncora(), true);
+        }
+        return aplicar(e, quem, e.getInicioEfetivo(), BigDecimal.ZERO, true);
     }
 
     /**
@@ -73,15 +80,24 @@ public class RecalculoPrazos {
             return recalcular(e, quem);
         }
         Set<LocalDate> feriados = feriados(e);
-        long diasPrevistos = e.getInicioEfetivo().datesUntil(ate.plusDays(1))
+        // As horas até à âncora anterior ficam como estão; só os dias depois dela contam com o horário que acabou.
+        boolean comAncora = e.getPrazosAncora() != null && e.getPrazosHorasAncora() != null && !ate.isBefore(e.getPrazosAncora());
+        LocalDate desde = comAncora ? e.getPrazosAncora().plusDays(1) : e.getInicioEfetivo();
+        BigDecimal antes = comAncora ? e.getPrazosHorasAncora() : BigDecimal.ZERO;
+        long diasPrevistos = desde.isAfter(ate) ? 0 : desde.datesUntil(ate.plusDays(1))
                 .filter(d -> e.getDiasTrabalho().contains(d.getDayOfWeek()) && !feriados.contains(d))
                 .count();
-        return aplicar(e, quem, ate.plusDays(1), horasPorDiaAte.multiply(BigDecimal.valueOf(diasPrevistos)), true);
+        BigDecimal previstas = antes.add(horasPorDiaAte.multiply(BigDecimal.valueOf(diasPrevistos)));
+        e.setPrazosAncora(ate);
+        e.setPrazosHorasAncora(previstas);
+        return aplicar(e, quem, ate.plusDays(1), previstas, true);
     }
 
     /** No arranque (já com o início efetivo): todos os prazos calculados por entregar contam a partir desse dia. */
     @Transactional
     public int recalcularNoArranque(Estagio e) {
+        e.setPrazosAncora(null);
+        e.setPrazosHorasAncora(null);
         return aplicar(e, null, e.getInicioEfetivo(), BigDecimal.ZERO, false);
     }
 

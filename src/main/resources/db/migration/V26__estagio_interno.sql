@@ -34,6 +34,9 @@ CREATE INDEX idx_plano_curso_atividade_modulo ON plano_curso_atividade(modulo_id
 ALTER TABLE estagio
     ADD COLUMN interno BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN setor   VARCHAR(120),
+    -- Âncora do recálculo em curso: o dia da última mudança de horário e as horas previstas até lá (o passado não se reescreve).
+    ADD COLUMN prazos_ancora       DATE,
+    ADD COLUMN prazos_horas_ancora NUMERIC(6,1),
     ADD CONSTRAINT ck_estagio_tipo CHECK (NOT (interno AND externo));
 ALTER TABLE estagio DROP CONSTRAINT ck_estagio_origem;
 ALTER TABLE estagio ADD CONSTRAINT ck_estagio_origem CHECK (externo OR interno OR (candidatura_id IS NOT NULL AND vaga_id IS NOT NULL));

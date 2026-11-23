@@ -171,6 +171,19 @@ class RecalculoPrazosIntegracaoTest {
     }
 
     @Test
+    void feriadoDepoisDeMudarOHorarioNaoEsqueceOHorarioAnterior() {
+        comecar("2027-02-01");
+        RELOGIO.acertar("2027-02-03T10:00:00Z");
+        // Até 3/2: 3 dias × 6 h = 18 h; depois 4 h por dia: o módulo 2 (até 20 h) acaba a 4/2.
+        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(12, 0), 60), dados.comoOrientador());
+        assertThat(prazo("Help desk")).isEqualTo("2027-02-04");
+        RELOGIO.acertar("2027-02-04T10:00:00Z");
+        // Um feriado mais tarde não pode recontar desde o início com 4 h por dia (daria 5/2).
+        dias.marcar(estagio, new DiaEspecialRequest(LocalDate.of(2027, 2, 8), TipoDiaEspecial.FERIADO_DISPENSA, null), dados.comoOrientador());
+        assertThat(prazo("Help desk")).isEqualTo("2027-02-04");
+    }
+
+    @Test
     void arranqueTardioRecalculaDesdeInicioEfetivo() {
         RELOGIO.acertar("2027-02-03T10:00:00Z");
         Estagio e = estagios.findById(estagio).orElseThrow();

@@ -166,6 +166,23 @@ class EstagioInternoIntegracaoTest {
     }
 
     @Test
+    void pedidoExternoPendenteFicaRejeitado() {
+        long f = jdbc.queryForObject("""
+                insert into ficheiro (nome_original, tipo_conteudo, tamanho_bytes, hash_sha256, caminho_relativo, dono_usuario_id)
+                values ('x.pdf', 'application/pdf', 10, 'h', 'externos/x.pdf', ?) returning id""", Long.class, estudante);
+        long pedido = jdbc.queryForObject("""
+                insert into pedido_estagio_externo (estudante_id, empresa_nome, empresa_nif, empresa_contacto, data_inicio, data_fim,
+                  modalidade, dias_trabalho, hora_entrada, hora_saida, pausa_minutos, comprovativo_ficheiro_id, estado, criado_em)
+                values (?, 'Fam', '5000123456', 'a@b.ao', '2027-02-01', '2027-04-30', 'REMOTO', 'MONDAY', '09:00', '17:00', 60, ?,
+                  'PENDENTE', now()) returning id""", Long.class, estudante, f);
+        servico.criar(pedido(estudante, LocalDate.of(2027, 2, 18)), coordenacao);
+        em.flush();
+        var p = jdbc.queryForMap("select estado, motivo_rejeicao from pedido_estagio_externo where id = ?", pedido);
+        assertThat(p.get("estado")).isEqualTo("REJEITADO");
+        assertThat(p.get("motivo_rejeicao")).isEqualTo("O estudante passou a ter um estágio interno.");
+    }
+
+    @Test
     void jaTemEstagio() {
         assertThatThrownBy(() -> servico.criar(pedido(dados.estudante, LocalDate.of(2027, 2, 18)), coordenacao))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("O estudante já tem um estágio.");

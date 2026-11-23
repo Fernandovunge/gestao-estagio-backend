@@ -16,12 +16,16 @@ import com.insutec.gestao_estagios.estagios.entity.OrigemEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
+import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
+import com.insutec.gestao_estagios.externos.eventos.PedidoExternoMudou;
+import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.orientadores.entity.Orientador;
 import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +44,7 @@ import java.util.Set;
 public class EstagioInternoService {
 
     static final String RETIRADA = "Retirada: o estudante tem um estágio interno.";
+    static final String PEDIDO_EXTERNO = "O estudante passou a ter um estágio interno.";
     private static final DateTimeFormatter DD_MM = DateTimeFormatter.ofPattern("dd/MM");
 
     private final EstudanteRepository estudantes;
@@ -55,13 +60,16 @@ public class EstagioInternoService {
     private final ContaService contaService;
     private final UsuarioAtual usuarioAtual;
     private final AvaliacaoProperties avaliacao;
+    private final PedidoEstagioExternoRepository pedidosExternos;
+    private final ApplicationEventPublisher eventos;
     private final Clock relogio;
 
     public EstagioInternoService(EstudanteRepository estudantes, OrientadorRepository orientadores, EstagioRepository estagios,
                                  PlanoCursoService planosCurso, PlanoEstagioService planoEstagio, EmpresaInterna empresaInterna,
                                  PreparacaoEstagio preparacao, EncerramentoCandidaturas encerramento, HistoricoEstagios historico,
                                  ConsultaEstagioService consulta, ContaService contaService, UsuarioAtual usuarioAtual,
-                                 AvaliacaoProperties avaliacao, Clock relogio) {
+                                 AvaliacaoProperties avaliacao,
+                                 PedidoEstagioExternoRepository pedidosExternos, ApplicationEventPublisher eventos, Clock relogio) {
         this.estudantes = estudantes;
         this.orientadores = orientadores;
         this.estagios = estagios;
@@ -75,6 +83,8 @@ public class EstagioInternoService {
         this.contaService = contaService;
         this.usuarioAtual = usuarioAtual;
         this.avaliacao = avaliacao;
+        this.pedidosExternos = pedidosExternos;
+        this.eventos = eventos;
         this.relogio = relogio;
     }
 
@@ -132,7 +142,21 @@ public class EstagioInternoService {
         planoEstagio.copiarPlanoDoCurso(guardado, plano, quem);
         historico.registar(guardado, EventoEstagio.CRIADO, OrigemEstagio.COORDENACAO, quem, "Estágio interno: " + guardado.getSetor());
         encerramento.retirarAtivasDoEstudante(est.getId(), RETIRADA);
+        rejeitarPedidoExternoPendente(est, quem);
         return consulta.paraResponse(guardado, autor);
+    }
+
+    /** Um pedido de estágio externo por decidir deixa de fazer sentido: fica rejeitado e o estudante é avisado. */
+    private void rejeitarPedidoExternoPendente(Estudante est, com.insutec.gestao_estagios.identity.entity.Usuario quem) {
+        pedidosExternos.findByEstudante_IdOrderByCriadoEmDesc(est.getId()).stream()
+                .filter(p -> p.getEstado() == EstadoPedidoExterno.PENDENTE)
+                .forEach(p -> {
+                    p.setEstado(EstadoPedidoExterno.REJEITADO);
+                    p.setMotivoRejeicao(PEDIDO_EXTERNO);
+                    p.setDecididoPor(quem);
+                    p.setDecididoEm(relogio.instant());
+                    eventos.publishEvent(new PedidoExternoMudou(p.getId(), quem.getId()));
+                });
     }
 
     /** O mais tarde de dois dias de trabalho: o fim do plano e o dia em que se completam as horas mínimas. */
