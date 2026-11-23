@@ -419,6 +419,14 @@ stateDiagram-v2
 2. A coordenação vê os dois PDF, confirma a ficha e as horas, e aprova com um orientador: o estágio nasce `CONCLUIDO`, **sem acompanhamento**, com a avaliação aberta e o relatório entregue. O orientador é avisado.
 3. O orientador transcreve a ficha (h), classifica a)–g), escreve o parecer e fecha. Se a ficha faltar ou estiver ilegível, **devolve** o relatório com motivo; o estudante envia a versão corrigida.
 
+### Estágio interno (2026-11-23)
+
+1. A coordenação grava o **plano do curso** (Configuração › Cursos): módulos com horas e atividades.
+2. Em Estágios, cria o estágio interno: estudante (curso com plano), professor, setor do INSUTEC, local, horário e início. O sistema propõe a data de fim (o mais tarde de «plano terminado» e «80 h»).
+3. O plano do curso é copiado para o estágio, com os prazos calculados pelas horas e pelo horário. O estudante e o professor são avisados.
+4. O estágio começa como os outros (pendências do estudante incluídas, sem supervisor nem confirmação do horário); no arranque, os prazos contam a partir do início efetivo. Mudar o horário ou marcar um feriado recalcula os prazos calculados.
+5. O professor acompanha como o orientador no externo e preenche a ficha diretamente; relatório, classificação e fecho como nos outros estágios.
+
 ## 4.6.7 Notificações: como nasce um aviso (Fase 6)
 
 ```mermaid

@@ -26,7 +26,8 @@ public class EmpresaInterna {
         String nif = nif(i);
         return empresas.findByNif(nif).orElseGet(() -> {
             Empresa e = new Empresa();
-            e.setNome(i.getNome());
+            // A sigla é o nome curto que se mostra ("INSUTEC · Departamento de Informática").
+            e.setNome(i.getSigla() == null || i.getSigla().isBlank() ? i.getNome() : i.getSigla());
             e.setNif(nif);
             e.setEmailContacto(i.getEmailContacto() == null ? "" : i.getEmailContacto());
             e.setTelefone(i.getTelefone());

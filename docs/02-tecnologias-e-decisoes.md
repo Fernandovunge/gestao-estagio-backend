@@ -268,6 +268,15 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 - **Calendário do ano letivo informativo:** as etapas servem o painel; ainda não bloqueiam ações.
 - **Painel num só pedido com consultas agregadas:** nada de um pedido por estudante; um teste de integração corre cada consulta na base real.
 
+### Estágio interno (2026-11-23)
+
+| Decisão | Porquê |
+|---|---|
+| **Marca `interno` no estágio, ao lado de `externo`**, e uma regra única `Estagio.isOrientadorAcompanha()` (externo ou interno) | As listas e as estatísticas distinguem os três tipos; os sítios onde «o orientador faz o papel do supervisor» mudam num só lugar. |
+| **Plano do curso em tabelas próprias** (`plano_curso*`), copiado para o estágio ao criar | Os modelos de plano são da empresa; misturar donos obrigava a exceções nas permissões. Mudar o plano do curso não mexe em estágios já criados. |
+| **Empresa `INTERNA` da instituição** em vez de estágio sem empresa | `empresa_id` é obrigatório e a ficha oficial precisa de nome, tipo e localidade; a empresa fica fora de todas as listas e não é alterada pela ficha. |
+| **Prazos calculados pelas horas** (`atividade.prazo_calculado`), recalculados sem reescrever o passado | A coordenação não escreve datas; mudanças de horário e feriados acompanham, mas um prazo mudado à mão nunca é tocado. |
+
 ### Organização do código
 
 | Decisão | Porquê |

@@ -198,6 +198,21 @@ Fora do estado certo a resposta é 422 `Esta alteração não é possível no es
 
 ---
 
+## Estágio interno (2026-11-23)
+
+Um estágio no próprio INSUTEC, criado pela **coordenação**, com o **plano do curso** do estudante ([cursos.md](cursos.md#plano-do-curso--get--put-apicursosidplano-2026-11-23)). O professor é o **orientador** e faz o papel do supervisor (como no externo): valida o diário e as entregas, marca dias especiais, ajusta o plano, muda o horário (também em preparação) e a data de fim, e preenche a ficha diretamente (sem PDF). Não tem sessões de acompanhamento (`PATCH …/acompanhamento` dá 404) nem confirmação do horário.
+
+| Verbo | Rota | Acesso | Para quê |
+|---|---|---|---|
+| POST | `/api/estagios/internos/previsao` | INSTITUICAO | Data de fim proposta: `{ "estudanteId", "dataInicio", "diasTrabalho", "horaEntrada", "horaSaida", "pausaMinutos" }` → `{ "dataFimProposta", "horasPlano" }` |
+| POST | `/api/estagios/internos` | INSTITUICAO | Criar: `{ "estudanteId", "orientadorId", "setor", "horario": { …o mesmo da preparação, com dataInicio e dataFim… } }` → `201` com o estágio |
+
+- **Entidade:** o estágio liga-se à empresa da própria instituição (estado de aprovação `INTERNA`, nome = sigla da instituição, sem conta), que não aparece em nenhuma lista de empresas. O detalhe traz `interno: true`, `setor` e `fimDoPlano` (o último prazo calculado com o horário atual).
+- **Prazos pelas horas:** cada módulo vira uma fase com `horas`; o prazo das suas atividades é o dia de trabalho em que as horas acumuladas chegam ao fim do módulo (sem fins de semana nem feriados marcados). A data de fim proposta é o mais tarde de «plano terminado» e «80 h».
+- **Recálculo** (atividades com `prazoCalculado`, por entregar): ao mudar o horário, ao marcar ou tirar um `FERIADO_DISPENSA` e no arranque (a partir do início efetivo). Em curso, o passado não se reescreve e os prazos já passados ficam. Um prazo mudado à mão (novo prazo, correção com prazo novo, edição do plano) deixa de ser recalculado. Fica no histórico do plano como `PRAZOS_RECALCULADOS`.
+- **Erros:** `O estudante já tem um estágio.` · `O curso deste estudante ainda não tem plano do curso.` · `O orientador tem de ser um orientador ativo da instituição do estudante.` · `Com este horário, as N h do plano só terminam a DD/MM.` · as do horário (80 h, local no presencial, …).
+- **Avisos:** o estudante recebe `ESTAGIO_INTERNO` (★) e o professor `ORIENTADOR_ATRIBUIDO`.
+
 ## Presença: "Marcar presença" e "Marcar saída" (Fase 5A)
 
 O estudante **não escreve as horas**. Carrega em dois botões, e a hora vem sempre do servidor.

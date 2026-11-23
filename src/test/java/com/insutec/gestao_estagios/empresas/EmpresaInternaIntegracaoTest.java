@@ -55,7 +55,8 @@ class EmpresaInternaIntegracaoTest {
         var b = interna.daInstituicao(insutec());
         assertThat(a.getId()).isEqualTo(b.getId());
         assertThat(a.getEstadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.INTERNA);
-        assertThat(a.getNome()).isEqualTo(insutec().getNome());
+        // A sigla (curta) é o que se mostra: «INSUTEC · <setor>».
+        assertThat(a.getNome()).isEqualTo("INSUTEC");
         assertThat(a.getLocalidade()).isEqualTo("Luanda");
         assertThat(a.getSetorAtividade()).isEqualTo("Ensino");
         assertThat(a.getContaAtiva()).isFalse();
