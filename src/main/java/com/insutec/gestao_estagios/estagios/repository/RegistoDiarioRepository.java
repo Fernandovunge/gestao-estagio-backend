@@ -47,9 +47,14 @@ public interface RegistoDiarioRepository extends JpaRepository<RegistoDiario, Lo
     @EntityGraph(attributePaths = {"estagio.estudante.usuario"})
     List<RegistoDiario> findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(EstadoRegisto estado, Long supervisorId);
 
-    /** Fila "Por validar" do orientador: só os estágios externos (nos outros decide o supervisor). */
+    /** Fila "Por validar" do orientador: só os estágios externos e internos (nos outros decide o supervisor). */
     @EntityGraph(attributePaths = {"estagio.estudante.usuario"})
-    List<RegistoDiario> findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
-            EstadoRegisto estado, Long orientadorId);
+    @Query("""
+            select r from RegistoDiario r
+            where r.estado = :estado and (r.estagio.externo = true or r.estagio.interno = true)
+              and r.estagio.orientador.id = :orientadorId
+            order by r.data asc, r.id asc""")
+    List<RegistoDiario> porValidarDoOrientador(@Param("estado") EstadoRegisto estado,
+                                               @Param("orientadorId") Long orientadorId);
 
 }

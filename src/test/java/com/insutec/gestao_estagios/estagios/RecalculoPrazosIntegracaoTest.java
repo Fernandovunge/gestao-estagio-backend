@@ -82,6 +82,8 @@ class RecalculoPrazosIntegracaoTest {
     @Autowired private RecalculoPrazos recalculo;
     @Autowired private EstagioRepository estagios;
     @Autowired private ConsultaEstagioService consulta;
+    @Autowired private com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository registos;
+    @Autowired private com.insutec.gestao_estagios.estagios.repository.AtividadeRepository atividadesRepo;
 
     private DadosPlano dados;
     private long estagio;
@@ -177,6 +179,43 @@ class RecalculoPrazosIntegracaoTest {
         recalculo.recalcularNoArranque(e);
         assertThat(prazo("Conhecer a equipa")).isEqualTo("2027-02-03");
         assertThat(prazo("Help desk")).isEqualTo("2027-02-08");
+    }
+
+    @Test
+    void orientadorDoInternoMudaDataFimEHorario() {
+        comecar("2027-02-01");
+        RELOGIO.acertar("2027-02-02T10:00:00Z");
+        var r = estagioService.mudarDataFim(estagio, new com.insutec.gestao_estagios.estagios.dto.DataFimRequest(LocalDate.of(2027, 2, 26)),
+                dados.comoOrientador());
+        assertThat(r.dataFim()).isEqualTo(LocalDate.of(2027, 2, 26));
+        var h = estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(14, 0), 60), dados.comoOrientador());
+        assertThat(h.horaSaida()).isEqualTo(LocalTime.of(14, 0));
+    }
+
+    @Test
+    void orientadorDoInternoNaoDefineAcompanhamento() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> estagioService.definirAcompanhamento(estagio,
+                        new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(List.of(MONDAY), LocalTime.of(17, 0), LocalTime.of(18, 0)),
+                        dados.comoOrientador()))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
+                .hasMessage("Estágio não encontrado.");
+    }
+
+    @Test
+    void filaPorValidarDoProfessorTemOInterno() {
+        comecar("2027-02-01");
+        jdbc.update("insert into registo_diario (estagio_id, data, estado, no_prazo, submetido_em) values (?, date '2027-02-01', 'SUBMETIDO', true, now())",
+                estagio);
+        jdbc.update("update atividade set estado = 'SUBMETIDA' where estagio_id = ? and titulo = 'Inventário'", estagio);
+        em.clear();
+        assertThat(registos.porValidarDoOrientador(com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, dados.orientador))
+                .extracting(r -> r.getEstagio().getId()).contains(estagio);
+        assertThat(atividadesRepo.submetidasDoOrientador(dados.orientador)).extracting(a -> a.getEstagio().getId()).contains(estagio);
+    }
+
+    @Test
+    void semPendenciasDaEmpresa() {
+        assertThat(consulta.paraResponse(estagios.findById(estagio).orElseThrow(), dados.comoOrientador()).pendencias()).isEmpty();
     }
 
     @Test

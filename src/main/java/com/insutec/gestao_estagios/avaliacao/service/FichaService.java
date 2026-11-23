@@ -105,7 +105,10 @@ public class FichaService {
         if (r.comentario() != null) {
             ficha.setComentario(r.comentario().isBlank() ? null : r.comentario().trim());
         }
-        preencherEmpresa(a.getEstagio().getEmpresa(), r.dadosEmpresa());
+        // A empresa da instituição (interno) é de todos os internos: os dados dela não mudam a partir de uma ficha.
+        if (!a.getEstagio().isInterno()) {
+            preencherEmpresa(a.getEstagio().getEmpresa(), r.dadosEmpresa());
+        }
         ficha.setSupervisor(usuarioAtual.usuario(autor));
         ficha.setAtualizadaEm(Instant.now(relogio));
         if (ficha.getSubmetidaEm() != null) {
@@ -204,9 +207,11 @@ public class FichaService {
                 e.getEstudante().getNumeroEstudante(),
                 new Ref(empresa.getId(), empresa.getNome()),
                 empresa.getTipo(),
-                empresa.getSetorAtividade(),
+                // Interno: o setor do INSUTEC e o professor-orientador no lugar do supervisor (spec 2026-11-23, secção 5).
+                e.isInterno() && e.getSetor() != null ? e.getSetor() : empresa.getSetorAtividade(),
                 empresa.getLocalidade(),
-                e.getSupervisor() == null ? null : Ref.de(e.getSupervisor().getUsuario()),
+                e.isInterno() && e.getOrientador() != null ? Ref.de(e.getOrientador().getUsuario())
+                        : e.getSupervisor() == null ? null : Ref.de(e.getSupervisor().getUsuario()),
                 horas,
                 ficha == null ? Map.of() : ficha.criterios(),
                 SugestaoFicha.de(resumo.assiduidade(), propriedades.getEscaloesSugestao()),
@@ -219,7 +224,8 @@ public class FichaService {
                 ficha != null && ficha.isForaDoPrazo(),
                 e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedades),
                 e.isExterno(),
-                ficha == null ? null : FicheiroResponse.de(ficha.getFicheiro()));
+                ficha == null ? null : FicheiroResponse.de(ficha.getFicheiro()),
+                e.isInterno());
     }
 
     private FichaEmpresa nova(Avaliacao a) {

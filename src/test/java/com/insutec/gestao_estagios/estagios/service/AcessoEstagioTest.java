@@ -50,6 +50,26 @@ class AcessoEstagioTest {
     }
 
     @Test
+    void orientadorDoInternoEDaParceira() {
+        Authentication prof = autenticacao(30, "ORIENTADOR");
+        lenient().when(usuarioRepository.findById(30L)).thenReturn(Optional.of(
+                com.insutec.gestao_estagios.apoio.Fabrica.usuario(30, "prof@x.ao", "ORIENTADOR")));
+        // Numa empresa parceira o orientador só acompanha: não é acompanhante nem escreve o plano.
+        assertThat(acesso.ehAcompanhante(estagio, prof)).isFalse();
+        assertThatThrownBy(() -> acesso.doAutorDoPlano(1L, prof)).isInstanceOf(RecursoNaoEncontradoException.class);
+
+        estagio.setInterno(true);
+        estagio.setSupervisor(null);
+        assertThat(acesso.ehAcompanhante(estagio, prof)).isTrue();
+        assertThat(acesso.doAutorDoPlano(1L, prof)).isSameAs(estagio);
+
+        // A empresa (mesmo com o NIF da do estágio) não tem papel num interno.
+        Authentication rh = autenticacao(40, "EMPRESA");
+        lenient().when(empresaAtual.obter(rh)).thenReturn(estagio.getEmpresa());
+        nao(rh);
+    }
+
+    @Test
     void estudanteVeSoOSeu() {
         assertThat(acesso.paraLeitura(1L, autenticacao(10, "ESTUDANTE"))).isSameAs(estagio);
         assertThat(acesso.doEstudante(1L, autenticacao(10, "ESTUDANTE"))).isSameAs(estagio);

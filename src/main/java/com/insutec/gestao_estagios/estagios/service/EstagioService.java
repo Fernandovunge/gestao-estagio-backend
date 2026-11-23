@@ -168,6 +168,16 @@ public class EstagioService {
     }
 
     /** O orientador do estágio, e só num estágio externo (senão 404). */
+    /** O orientador de um externo ou interno (faz o papel da empresa); nos outros, o estágio "não existe". */
+    private Estagio doOrientadorQueAcompanha(Long id, Authentication autor) {
+        Estagio e = acesso.doOrientador(id, autor);
+        if (!e.isOrientadorAcompanha()) {
+            throw new RecursoNaoEncontradoException("Estágio não encontrado.");
+        }
+        return e;
+    }
+
+    /** Só no externo: confirmar o horário da empresa e as sessões de acompanhamento (o interno não as tem). */
     private Estagio doOrientadorDoExterno(Long id, Authentication autor) {
         Estagio e = acesso.doOrientador(id, autor);
         if (!e.isExterno()) {
@@ -225,9 +235,9 @@ public class EstagioService {
 
     @Transactional
     public EstagioResponse mudarDataFim(Long id, DataFimRequest r, Authentication autor) {
-        // No estágio externo a empresa não tem conta: é o orientador quem regista o prolongamento.
+        // No estágio externo ou interno a empresa não tem conta: é o orientador quem regista o prolongamento.
         boolean orientador = UsuarioAtual.temPapel(autor, "ORIENTADOR");
-        Estagio e = orientador ? doOrientadorDoExterno(id, autor) : acesso.daEmpresa(id, autor);
+        Estagio e = orientador ? doOrientadorQueAcompanha(id, autor) : acesso.daEmpresa(id, autor);
         exigirEmCurso(e);
         if (r.dataFim().isBefore(hoje())) {
             throw new RegraNegocioException("A data de fim não pode ser anterior a hoje.");

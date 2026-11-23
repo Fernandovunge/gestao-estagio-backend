@@ -133,7 +133,7 @@ class ConsultasAcompanhamentoTest {
         assertThat(registos.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(
                 com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).isEmpty();
         // O estágio é externo: o orientador também o vê na sua fila.
-        assertThat(registos.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
+        assertThat(registos.porValidarDoOrientador(
                 com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).hasSize(1);
     }
 

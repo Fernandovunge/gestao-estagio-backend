@@ -169,6 +169,22 @@ class AvisosAtividadesTest {
     }
 
     @Test
+    void submetidaNoInternoVaiParaOProfessor() {
+        Estagio interno = estagioEmCurso(3, java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 2, 18));
+        interno.setInterno(true);
+        interno.setSupervisor(null);
+        Atividade c = atividade(interno);
+        when(atividades.findById(8L)).thenReturn(Optional.of(c));
+
+        List<Aviso> r = avisos(() -> ouvinte.aoSubmeter(new AtividadeSubmetida(8L, 10L)), 10L);
+
+        assertThat(r).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(30L);
+            assertThat(x.link()).isEqualTo("/orientador/estagios/3");
+        });
+    }
+
+    @Test
     void decididaValidadaERejeitadaComEmail() {
         SubmissaoAtividade s = new SubmissaoAtividade();
         s.setDecisao(DecisaoAtividade.REJEITADA);

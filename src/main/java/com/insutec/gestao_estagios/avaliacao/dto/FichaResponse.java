@@ -32,5 +32,7 @@ public record FichaResponse(
         LocalDate prazo,
         /** Estágio externo: a ficha chega em PDF assinado e o orientador transcreve as notas. */
         boolean externo,
-        com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse ficheiro) {
+        com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse ficheiro,
+        /** Estágio interno: o professor-orientador preenche a ficha diretamente (sem PDF), spec 2026-11-23. */
+        boolean interno) {
 }

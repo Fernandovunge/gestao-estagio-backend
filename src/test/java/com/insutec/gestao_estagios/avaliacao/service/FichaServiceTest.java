@@ -273,6 +273,32 @@ class FichaServiceTest {
                 "A ficha já foi submetida; já não se troca o PDF.");
     }
 
+    // ---- estágio interno (spec 2026-11-23, secção 5) ----
+
+    @Test
+    void orientadorDoInternoSubmeteSemPdfComOSetorDoEstagioEOProfessor() {
+        estagio.setInterno(true);
+        estagio.setSetor("Departamento de Informática");
+        estagio.setSupervisor(null);
+        estagio.getOrientador().getUsuario().setNomeCompleto("Prof. Domingos");
+        var empresa = estagio.getEmpresa();
+        empresa.setTipo(TipoEmpresa.PRIVADA);
+        empresa.setSetorAtividade("Ensino");
+        empresa.setLocalidade("Luanda");
+        // Os dados da empresa da instituição não mudam a partir da ficha de um estágio.
+        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null,
+                new DadosEmpresaRequest(TipoEmpresa.PUBLICA, "Outro", "Benguela")), sup);
+        FichaResponse f = em("2027-01-03T10:00:00Z").submeter(1L, sup);
+
+        assertThat(empresa.getTipo()).isEqualTo(TipoEmpresa.PRIVADA);
+        assertThat(empresa.getLocalidade()).isEqualTo("Luanda");
+        assertThat(f.submetidaEm()).isNotNull();
+        assertThat(f.setorAtividade()).isEqualTo("Departamento de Informática");
+        assertThat(f.supervisor().nome()).isEqualTo("Prof. Domingos");
+        assertThat(f.externo()).isFalse();
+        assertThat(f.interno()).isTrue();
+    }
+
     // ---- estágio sem acompanhamento (externo já concluído, spec 2026-11-21) ----
 
     private void semAcompanhamento() {

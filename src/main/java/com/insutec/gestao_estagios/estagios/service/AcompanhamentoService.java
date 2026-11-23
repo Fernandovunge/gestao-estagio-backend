@@ -183,9 +183,9 @@ public class AcompanhamentoService {
                 motivo = "ATIVIDADES";
             }
         }
-        int porValidar = daEmpresa || e.isExterno()
+        int porValidar = daEmpresa || e.isOrientadorAcompanha()
                 ? (int) regs.stream().filter(r -> r.getEstado() == EstadoRegisto.SUBMETIDO).count() : 0;
-        int atividadesPorValidar = daEmpresa || e.isExterno()
+        int atividadesPorValidar = daEmpresa || e.isOrientadorAcompanha()
                 ? (int) ativs.stream().filter(x -> x.getEstado() == com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA).count() : 0;
         var u = e.getEstudante().getUsuario();
         return new AcompanhamentoResponse(
@@ -217,7 +217,9 @@ public class AcompanhamentoService {
                 interrupcaoPedidaEm,
                 e.isSemAcompanhamento(),
                 e.getHorasDeclaradas(),
-                a != null && devolvidos.contains(a.getId()));
+                a != null && devolvidos.contains(a.getId()),
+                e.isInterno(),
+                e.getSetor());
     }
 
     /** Horas semanais × dias do período (início efetivo, ou início, até ao fim) ÷ 7. */
