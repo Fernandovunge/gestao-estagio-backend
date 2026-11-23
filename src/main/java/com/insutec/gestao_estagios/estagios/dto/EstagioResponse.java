@@ -50,5 +50,7 @@ public record EstagioResponse(
         /** No próprio INSUTEC, com o plano do curso; o professor-orientador acompanha (spec 2026-11-23). */
         boolean interno,
         /** Só no interno: o setor do INSUTEC. */
-        String setor) {
+        String setor,
+        /** Só no interno: o último prazo calculado pelas horas com o horário atual (aviso se passar da data de fim). */
+        LocalDate fimDoPlano) {
 }

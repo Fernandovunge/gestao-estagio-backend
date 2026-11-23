@@ -16,11 +16,13 @@ public final class EstagioMapper {
 
     public static EstagioResponse paraResponse(Estagio e, List<String> pendencias, boolean atrasado,
                                                boolean pedidoAberto, boolean verLocal) {
-        return paraResponse(e, pendencias, atrasado, pedidoAberto, verLocal, false);
+        return paraResponse(e, pendencias, atrasado, pedidoAberto, verLocal, false, null);
     }
 
+    /** fimDoPlano: só no interno, o último prazo calculado (ver {@link RecalculoPrazos#fimDoPlano}). */
     public static EstagioResponse paraResponse(Estagio e, List<String> pendencias, boolean atrasado,
-                                               boolean pedidoAberto, boolean verLocal, boolean verEmergencia) {
+                                               boolean pedidoAberto, boolean verLocal, boolean verEmergencia,
+                                               java.time.LocalDate fimDoPlano) {
         return new EstagioResponse(
                 e.getId(),
                 e.getEstado(),
@@ -53,7 +55,8 @@ public final class EstagioMapper {
                 e.isSemAcompanhamento(),
                 e.getHorasDeclaradas(),
                 e.isInterno(),
-                e.getSetor());
+                e.getSetor(),
+                fimDoPlano);
     }
 
     private static com.insutec.gestao_estagios.estagios.dto.Contactos contactos(Estagio e, boolean verEmergencia) {

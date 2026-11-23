@@ -18,7 +18,7 @@ class TipoNotificacaoTest {
                         ESTAGIO_INICIADO, REGISTO_DEVOLVIDO, ATIVIDADE_PRAZO, ATIVIDADE_DECIDIDA, ATIVIDADE_NOVO_PRAZO,
                         ESTAGIO_INTERROMPIDO, ESTAGIO_CONCLUIDO,
                         NOTA_FECHADA, EXTERNO_RESPONDIDO, FALHA_SISTEMA, ATIVIDADE_CORRECAO,
-                        EXTERNO_PARA_AVALIAR, RELATORIO_DEVOLVIDO, RELATORIO_REENVIADO));
-        assertThat(TipoNotificacao.values()).hasSize(40);
+                        EXTERNO_PARA_AVALIAR, RELATORIO_DEVOLVIDO, RELATORIO_REENVIADO, ESTAGIO_INTERNO));
+        assertThat(TipoNotificacao.values()).hasSize(41);
     }
 }

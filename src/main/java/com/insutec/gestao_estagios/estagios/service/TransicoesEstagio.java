@@ -28,12 +28,15 @@ public class TransicoesEstagio {
     private final AvaliacaoRepository avaliacaoRepository;
     private final ProntidaoPlano prontidaoPlano;
     private final PlanoEstagioService planoEstagio;
+    private final RecalculoPrazos recalculo;
     private final Clock relogio;
 
     public TransicoesEstagio(EstagioRepository estagioRepository, DocumentacaoService documentacaoService,
                              HistoricoEstagios historico, AvaliacaoRepository avaliacaoRepository,
-                             ProntidaoPlano prontidaoPlano, PlanoEstagioService planoEstagio, Clock relogio) {
+                             ProntidaoPlano prontidaoPlano, PlanoEstagioService planoEstagio, RecalculoPrazos recalculo,
+                             Clock relogio) {
         this.planoEstagio = planoEstagio;
+        this.recalculo = recalculo;
         this.estagioRepository = estagioRepository;
         this.documentacaoService = documentacaoService;
         this.historico = historico;
@@ -63,6 +66,10 @@ public class TransicoesEstagio {
         planoEstagio.formalizar(e);
         e.setEstado(EstadoEstagio.EM_CURSO);
         e.setInicioEfetivo(hoje);
+        // Interno: os prazos calculados contam a partir do dia em que começa de facto (spec 2026-11-23, secção 2).
+        if (e.isInterno()) {
+            recalculo.recalcularNoArranque(e);
+        }
         historico.registar(e, EventoEstagio.INICIADO, OrigemEstagio.SISTEMA, null, null);
         // Fase 5B: a avaliação nasce com o início (o relatório intercalar é entregue a meio).
         Avaliacao avaliacao = new Avaliacao();

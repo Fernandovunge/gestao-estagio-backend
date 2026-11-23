@@ -52,7 +52,7 @@ class DiaEspecialServiceTest {
     @BeforeEach
     void preparar() {
         servico = new DiaEspecialService(acesso, diaRepository, registoRepository, usuarioAtual,
-                relogio("2026-11-10T10:00:00Z"));
+                org.mockito.Mockito.mock(RecalculoPrazos.class), relogio("2026-11-10T10:00:00Z"));
         estagio = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         lenient().when(acesso.doAcompanhante(1L, sup)).thenReturn(estagio);
         lenient().when(diaRepository.findByEstagio_IdAndData(anyLong(), any())).thenReturn(Optional.empty());

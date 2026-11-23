@@ -44,6 +44,9 @@ class PlanoCursoEsquemaIntegracaoTest {
         assertThat(restricao("ck_estagio_tipo")).contains("interno").contains("externo").containsIgnoringCase("not");
         assertThat(coluna("estagio", "interno")).isTrue();
         assertThat(coluna("estagio", "setor")).isTrue();
+        // O interno nasce sem candidatura; o estágio numa empresa continua a precisar da candidatura e da vaga (V14).
+        assertThat(restricao("ck_estagio_origem")).contains("interno").contains("candidatura_id IS NOT NULL")
+                .contains("vaga_id IS NOT NULL");
     }
 
     @Test

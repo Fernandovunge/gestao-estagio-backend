@@ -41,8 +41,9 @@ public class ProntidaoPlano {
             return false;
         }
         List<Atividade> validas = doEstagio.stream().filter(a -> a.getEstado() != EstadoAtividade.CANCELADA).toList();
-        return !validas.isEmpty() && validas.stream().allMatch(a ->
-                !a.getPrazo().isBefore(e.getDataInicio()) && !a.getPrazo().isAfter(e.getDataFim())
-                        && !(a.getEstado() == EstadoAtividade.POR_SUBMETER && a.getPrazo().isBefore(hoje)));
+        // Interno: os prazos calculados pelas horas são recalculados no arranque; não bloqueiam (spec 2026-11-23).
+        return !validas.isEmpty() && validas.stream().allMatch(a -> (e.isInterno() && a.isPrazoCalculado())
+                || (!a.getPrazo().isBefore(e.getDataInicio()) && !a.getPrazo().isAfter(e.getDataFim())
+                        && !(a.getEstado() == EstadoAtividade.POR_SUBMETER && a.getPrazo().isBefore(hoje))));
     }
 }

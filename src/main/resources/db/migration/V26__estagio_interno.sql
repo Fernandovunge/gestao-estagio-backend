@@ -36,7 +36,7 @@ ALTER TABLE estagio
     ADD COLUMN setor   VARCHAR(120),
     ADD CONSTRAINT ck_estagio_tipo CHECK (NOT (interno AND externo));
 ALTER TABLE estagio DROP CONSTRAINT ck_estagio_origem;
-ALTER TABLE estagio ADD CONSTRAINT ck_estagio_origem CHECK (externo OR interno OR candidatura_id IS NOT NULL);
+ALTER TABLE estagio ADD CONSTRAINT ck_estagio_origem CHECK (externo OR interno OR (candidatura_id IS NOT NULL AND vaga_id IS NOT NULL));
 
 -- Horas de cada módulo copiado (só nos internos) e prazos calculados pelas horas (deixam de o ser se mudados à mão).
 ALTER TABLE atividade_fase ADD COLUMN horas NUMERIC(5,1);
