@@ -61,7 +61,7 @@ class ConsultaEstagioServiceTest {
         AcessoEstagio acesso = new AcessoEstagio(estagioRepository, usuarioAtual, empresaAtual, contaService);
         consulta = new ConsultaEstagioService(estagioRepository, historicoRepository, pedidoRepository,
                 documentacaoService, acesso, usuarioAtual, empresaAtual, contaService, prontidaoPlano,
-                relogio("2026-11-05T10:00:00Z"));
+                org.mockito.Mockito.mock(RecalculoPrazos.class), relogio("2026-11-05T10:00:00Z"));
         lenient().when(documentacaoService.situacao(10L))
                 .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of("BI"), List.of()));
         lenient().when(prontidaoPlano.pronto(org.mockito.ArgumentMatchers.any())).thenReturn(true);

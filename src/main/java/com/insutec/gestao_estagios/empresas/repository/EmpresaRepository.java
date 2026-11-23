@@ -22,10 +22,10 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     /** Várias de uma vez (lista dos pedidos de estágio externo). */
     List<Empresa> findByNifIn(Collection<String> nifs);
 
-    /** Pesquisa pelo nome ou NIF, sem as empresas dos estágios externos (não são parceiras). */
+    /** Pesquisa pelo nome ou NIF, sem as empresas dos estágios externos nem a da instituição (não são parceiras). */
     @Query("""
             select e from Empresa e
-            where e.estadoAprovacao <> com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA
+            where e.estadoAprovacao not in (com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.INTERNA)
               and (lower(e.nome) like lower(concat('%', :termo, '%')) or lower(e.nif) like lower(concat('%', :termo, '%')))""")
     Page<Empresa> pesquisarParceiras(@Param("termo") String termo, Pageable pageable);
 
@@ -36,8 +36,8 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
             Pageable pageable
     );
 
-    Page<Empresa> findByEstadoAprovacaoNot(
-            com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa estado,
+    Page<Empresa> findByEstadoAprovacaoNotIn(
+            Collection<com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa> estados,
             Pageable pageable
     );
 

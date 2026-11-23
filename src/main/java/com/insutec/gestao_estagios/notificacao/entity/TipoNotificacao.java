@@ -25,6 +25,8 @@ public enum TipoNotificacao {
     ORIENTADOR_ATRIBUIDO(false),
     SUPERVISOR_ATRIBUIDO(false),
     ESTAGIO_ALTERADO(false),
+    /** A coordenação criou um estágio interno para o estudante (spec 2026-11-23). */
+    ESTAGIO_INTERNO(true),
     REGISTO_DEVOLVIDO(true),
     PLANO_ALTERADO(false),
     ATIVIDADE_PRAZO(true),

@@ -38,6 +38,15 @@ class PendenciasTest {
     }
 
     @Test
+    void internoSemSupervisorNemConfirmacao() {
+        Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.setSupervisor(null);
+        e.setInterno(true);
+        e.setHorarioConfirmadoEm(null);
+        assertThat(Pendencias.de(e, VALIDADOS, true)).isEmpty();
+    }
+
+    @Test
     void semPlanoProntoTemPendencia() {
         Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         assertThat(Pendencias.de(e, VALIDADOS, false)).containsExactly("Falta o plano de atividades.");

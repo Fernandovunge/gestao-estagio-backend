@@ -38,6 +38,7 @@ public class ConsultaEstagioService {
     private final EmpresaAtual empresaAtual;
     private final ContaService contaService;
     private final ProntidaoPlano prontidaoPlano;
+    private final RecalculoPrazos recalculo;
     private final Clock relogio;
 
     public ConsultaEstagioService(EstagioRepository estagioRepository,
@@ -49,7 +50,9 @@ public class ConsultaEstagioService {
                                   EmpresaAtual empresaAtual,
                                   ContaService contaService,
                                   ProntidaoPlano prontidaoPlano,
+                                  RecalculoPrazos recalculo,
                                   Clock relogio) {
+        this.recalculo = recalculo;
         this.estagioRepository = estagioRepository;
         this.historicoRepository = historicoRepository;
         this.pedidoRepository = pedidoRepository;
@@ -130,7 +133,7 @@ public class ConsultaEstagioService {
                 || acesso.ehEstudante(e, autor)
                 || e.getEstado() == EstadoEstagio.EM_PREPARACAO || e.getEstado() == EstadoEstagio.EM_CURSO;
         return EstagioMapper.paraResponse(e, pendencias, Pendencias.atrasado(e, pendencias, hoje()), pedidoAberto,
-                verLocal, verEmergencia);
+                verLocal, verEmergencia, recalculo.fimDoPlano(e));
     }
 
     private LocalDate hoje() {

@@ -33,6 +33,20 @@ class ProntidaoPlanoTest {
     }
 
     @Test
+    void prontidaoIgnoraPrazosCalculadosNoInterno() {
+        Estagio e = estagioPronto(1, INICIO, FIM);
+        e.setInterno(true);
+        Atividade antes = atividade(HOJE.minusDays(3), EstadoAtividade.POR_SUBMETER);
+        antes.setPrazoCalculado(true);
+        Atividade depois = atividade(FIM.plusDays(5), EstadoAtividade.POR_SUBMETER);
+        depois.setPrazoCalculado(true);
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(antes, depois))).isTrue();
+        // Um prazo posto à mão continua a ter de caber nas datas.
+        depois.setPrazoCalculado(false);
+        assertThat(ProntidaoPlano.pronto(e, HOJE, List.of(antes, depois))).isFalse();
+    }
+
+    @Test
     void naoProntoSemAtividadesOuSoCanceladas() {
         Estagio e = estagioPronto(1, INICIO, FIM);
         assertThat(ProntidaoPlano.pronto(e, HOJE, List.of())).isFalse();

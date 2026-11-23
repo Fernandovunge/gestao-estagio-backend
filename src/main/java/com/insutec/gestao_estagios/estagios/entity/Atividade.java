@@ -90,6 +90,10 @@ public class Atividade {
     @Column(length = 300)
     private String evidencia;
 
+    /** Prazo calculado pelas horas do módulo (interno); deixa de o ser quando alguém o muda à mão. */
+    @Column(name = "prazo_calculado", nullable = false)
+    private boolean prazoCalculado;
+
     /** Quando o estagiário começou (primeira tarefa marcada ou "Começar"). */
     @Column(name = "iniciada_em")
     private Instant iniciadaEm;

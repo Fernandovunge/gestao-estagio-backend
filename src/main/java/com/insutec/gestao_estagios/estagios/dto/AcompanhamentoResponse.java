@@ -49,5 +49,9 @@ public record AcompanhamentoResponse(
         boolean semAcompanhamento,
         BigDecimal horasDeclaradas,
         /** Sem acompanhamento: o relatório foi devolvido ao estudante (ainda não há nada para classificar). */
-        boolean relatorioDevolvido) {
+        boolean relatorioDevolvido,
+        /** No próprio INSUTEC, com o plano do curso (spec 2026-11-23). */
+        boolean interno,
+        /** Só no interno: o setor do INSUTEC. */
+        String setor) {
 }

@@ -15,7 +15,8 @@ public record PlanoEstagioResponse(
         Long modeloOrigemId,
         List<Historico> historico) {
 
-    public record Fase(Long id, int ordem, String nome, String finalidade) {
+    /** horas: só nos internos (módulo do plano do curso). */
+    public record Fase(Long id, int ordem, String nome, String finalidade, java.math.BigDecimal horas) {
     }
 
     public record Historico(String evento, Ref autor, String detalhe, Instant criadoEm) {

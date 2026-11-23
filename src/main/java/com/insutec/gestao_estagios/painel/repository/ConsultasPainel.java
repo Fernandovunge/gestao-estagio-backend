@@ -47,7 +47,7 @@ public class ConsultasPainel {
     public long empresas() {
         return em.createQuery("""
                 select count(e) from Empresa e
-                where e.estadoAprovacao <> com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA""",
+                where e.estadoAprovacao not in (com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.INTERNA)""",
                 Long.class).getSingleResult();
     }
 

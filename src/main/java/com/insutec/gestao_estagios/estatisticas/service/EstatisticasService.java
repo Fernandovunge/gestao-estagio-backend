@@ -149,15 +149,17 @@ public class EstatisticasService {
                 select count(*) from pedido_estagio_externo x join estudante e on e.usuario_id = x.estudante_id
                 where e.instituicao_id = ? and x.estado = 'APROVADO' and x.criado_em >= ? and x.criado_em < ?
                 """, p.estagios());
+        long internos = contar("select count(*) " + ESTAGIOS_DO_ANO + " and s.interno", p.estagios());
         return jdbc.queryForObject(sql, (rs, i) -> new Funil(rs.getLong("submetidas"), rs.getLong("entrevista"),
-                rs.getLong("oferta"), rs.getLong("confirmadas"), externos), p.estagios());
+                rs.getLong("oferta"), rs.getLong("confirmadas"), externos, internos), p.estagios());
     }
 
     /** Empresas dos estágios do ano: o total e as 10 com mais estagiários (desempate pelo nome). */
     private Empresas empresas(Periodo p) {
         long total = contar("select count(distinct s.empresa_id) " + ESTAGIOS_DO_ANO, p.estagios());
         List<EstatisticasAnoResponse.EmpresaTop> top = jdbc.query("""
-                select s.empresa_id, em.nome, em.estado_aprovacao = 'EXTERNA' as externa, count(*) as estagiarios,
+                select s.empresa_id, em.nome, em.estado_aprovacao = 'EXTERNA' as externa,
+                       em.estado_aprovacao = 'INTERNA' as interna, count(*) as estagiarios,
                        avg(a.nota_final) filter (where a.estado = 'FECHADA') as nota
                 from estagio s join estudante e on e.usuario_id = s.estudante_id
                 join empresa em on em.id = s.empresa_id
@@ -167,7 +169,8 @@ public class EstatisticasService {
                 order by count(*) desc, em.nome
                 limit 10
                 """, (rs, i) -> new EstatisticasAnoResponse.EmpresaTop(rs.getLong("empresa_id"), rs.getString("nome"),
-                rs.getBoolean("externa"), rs.getLong("estagiarios"), umaCasa((Number) rs.getObject("nota"))), p.estagios());
+                rs.getBoolean("externa"), rs.getLong("estagiarios"), umaCasa((Number) rs.getObject("nota")),
+                rs.getBoolean("interna")), p.estagios());
         return new Empresas(total, top);
     }
 
@@ -268,7 +271,7 @@ public class EstatisticasService {
     }
 
     private static Funil funilVazio() {
-        return new Funil(0, 0, 0, 0, 0);
+        return new Funil(0, 0, 0, 0, 0, 0);
     }
 
     private static Notas notasVazias() {

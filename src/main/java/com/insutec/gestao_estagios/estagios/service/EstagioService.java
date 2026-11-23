@@ -51,13 +51,16 @@ public class EstagioService {
     private final UsuarioAtual usuarioAtual;
     private final PreparacaoEstagio preparacao;
     private final PlanoEstagioService planoEstagio;
+    private final RecalculoPrazos recalculo;
     private final Clock relogio;
 
     public EstagioService(AcessoEstagio acesso, SupervisorRepository supervisorRepository,
                           OrientadorRepository orientadorRepository, HistoricoEstagios historico,
                           ConsultaEstagioService consulta, UsuarioAtual usuarioAtual,
-                          PreparacaoEstagio preparacao, PlanoEstagioService planoEstagio, Clock relogio) {
+                          PreparacaoEstagio preparacao, PlanoEstagioService planoEstagio, RecalculoPrazos recalculo,
+                          Clock relogio) {
         this.planoEstagio = planoEstagio;
+        this.recalculo = recalculo;
         this.acesso = acesso;
         this.supervisorRepository = supervisorRepository;
         this.orientadorRepository = orientadorRepository;
@@ -165,6 +168,16 @@ public class EstagioService {
     }
 
     /** O orientador do estágio, e só num estágio externo (senão 404). */
+    /** O orientador de um externo ou interno (faz o papel da empresa); nos outros, o estágio "não existe". */
+    private Estagio doOrientadorQueAcompanha(Long id, Authentication autor) {
+        Estagio e = acesso.doOrientador(id, autor);
+        if (!e.isOrientadorAcompanha()) {
+            throw new RecursoNaoEncontradoException("Estágio não encontrado.");
+        }
+        return e;
+    }
+
+    /** Só no externo: confirmar o horário da empresa e as sessões de acompanhamento (o interno não as tem). */
     private Estagio doOrientadorDoExterno(Long id, Authentication autor) {
         Estagio e = acesso.doOrientador(id, autor);
         if (!e.isExterno()) {
@@ -173,11 +186,18 @@ public class EstagioService {
         return e;
     }
 
-    /** Empresa ou supervisor, durante o estágio. Vale para os dias seguintes (o dia em curso já copiou o horário). */
+    /**
+     * Empresa ou supervisor (no interno, o professor-orientador), durante o estágio; no interno também em preparação.
+     * Vale para os dias seguintes (o dia em curso já copiou o horário). No interno, os prazos calculados acompanham.
+     */
     @Transactional
     public EstagioResponse alterarHorario(Long id, HorarioRequest r, Authentication autor) {
         Estagio e = acesso.daEmpresaOuSupervisor(id, autor);
-        exigirEmCurso(e);
+        if (!(e.isInterno() && e.getEstado() == EstadoEstagio.EM_PREPARACAO)) {
+            exigirEmCurso(e);
+        }
+        BigDecimal antesPorDia = e.getHoraEntrada() == null ? null
+                : PrazosPorHoras.horasPorDia(e.getHoraEntrada(), e.getHoraSaida(), e.getPausaMinutos() == null ? 0 : e.getPausaMinutos());
         int pausa = r.pausaMinutos() == null ? PreparacaoEstagio.PAUSA_POR_OMISSAO : r.pausaMinutos();
         BigDecimal semanais = PreparacaoEstagio.horasSemanais(r.horaEntrada(), r.horaSaida(), pausa, e.getDiasTrabalho());
         exigirSemChoqueComAcompanhamento(e, e.getDiasTrabalho(), r.horaEntrada(), r.horaSaida());
@@ -190,6 +210,13 @@ public class EstagioService {
                 : acesso.ehAcompanhante(e, autor) ? OrigemEstagio.ORIENTADOR : OrigemEstagio.EMPRESA;
         historico.registar(e, EventoEstagio.HORARIO_ALTERADO, origem, usuarioAtual.usuario(autor),
                 antes + " → " + horario(r.horaEntrada(), r.horaSaida()));
+        if (e.isInterno()) {
+            if (e.getEstado() == EstadoEstagio.EM_CURSO && antesPorDia != null) {
+                recalculo.recalcular(e, usuarioAtual.usuario(autor), antesPorDia, hoje());
+            } else {
+                recalculo.recalcular(e, usuarioAtual.usuario(autor));
+            }
+        }
         return consulta.paraResponse(e, autor);
     }
 
@@ -208,9 +235,9 @@ public class EstagioService {
 
     @Transactional
     public EstagioResponse mudarDataFim(Long id, DataFimRequest r, Authentication autor) {
-        // No estágio externo a empresa não tem conta: é o orientador quem regista o prolongamento.
+        // No estágio externo ou interno a empresa não tem conta: é o orientador quem regista o prolongamento.
         boolean orientador = UsuarioAtual.temPapel(autor, "ORIENTADOR");
-        Estagio e = orientador ? doOrientadorDoExterno(id, autor) : acesso.daEmpresa(id, autor);
+        Estagio e = orientador ? doOrientadorQueAcompanha(id, autor) : acesso.daEmpresa(id, autor);
         exigirEmCurso(e);
         if (r.dataFim().isBefore(hoje())) {
             throw new RegraNegocioException("A data de fim não pode ser anterior a hoje.");

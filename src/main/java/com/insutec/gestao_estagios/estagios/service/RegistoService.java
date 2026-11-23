@@ -240,7 +240,7 @@ public class RegistoService {
         Long id = usuarioAtual.id(autor);
         List<RegistoDiario> lista = UsuarioAtual.temPapel(autor, "SUPERVISOR")
                 ? registoRepository.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(EstadoRegisto.SUBMETIDO, id)
-                : registoRepository.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(
+                : registoRepository.porValidarDoOrientador(
                         EstadoRegisto.SUBMETIDO, id);
         return lista.stream()
                 .sorted(Comparator.comparing(RegistoDiario::getData).thenComparing(r -> nomeEstudante(r.getEstagio())))

@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.estagios.dto.DiaEspecialRequest;
 import com.insutec.gestao_estagios.estagios.dto.DiaEspecialResponse;
 import com.insutec.gestao_estagios.estagios.entity.DiaEspecial;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
+import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
 import com.insutec.gestao_estagios.estagios.repository.DiaEspecialRepository;
 import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
@@ -28,11 +29,14 @@ public class DiaEspecialService {
     private final DiaEspecialRepository diaRepository;
     private final RegistoDiarioRepository registoRepository;
     private final UsuarioAtual usuarioAtual;
+    private final RecalculoPrazos recalculo;
     private final Clock relogio;
 
     public DiaEspecialService(AcessoEstagio acesso, DiaEspecialRepository diaRepository,
-                              RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual, Clock relogio) {
+                              RegistoDiarioRepository registoRepository, UsuarioAtual usuarioAtual, RecalculoPrazos recalculo,
+                              Clock relogio) {
         this.acesso = acesso;
+        this.recalculo = recalculo;
         this.diaRepository = diaRepository;
         this.registoRepository = registoRepository;
         this.usuarioAtual = usuarioAtual;
@@ -62,11 +66,17 @@ public class DiaEspecialService {
         d.setNota(r.nota() == null || r.nota().isBlank() ? null : r.nota().trim());
         d.setCriadoPor(usuarioAtual.usuario(autor));
         d.setCriadoEm(Instant.now(relogio));
+        DiaEspecial guardado;
         try {
-            return DiaEspecialResponse.de(diaRepository.saveAndFlush(d));
+            guardado = diaRepository.saveAndFlush(d);
         } catch (DataIntegrityViolationException ex) {
             throw new RecursoDuplicadoException("Este dia já está marcado.");
         }
+        // Interno: um feriado empurra os prazos calculados pelas horas (spec 2026-11-23, secção 3).
+        if (e.isInterno() && r.tipo() == TipoDiaEspecial.FERIADO_DISPENSA) {
+            recalculo.recalcular(e, d.getCriadoPor());
+        }
+        return DiaEspecialResponse.de(guardado);
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +96,10 @@ public class DiaEspecialService {
         }
         exigirAtivo(d.getEstagio());
         diaRepository.delete(d);
+        if (d.getEstagio().isInterno() && d.getTipo() == TipoDiaEspecial.FERIADO_DISPENSA) {
+            diaRepository.flush();
+            recalculo.recalcular(d.getEstagio(), usuarioAtual.usuario(autor));
+        }
     }
 
     private static void exigirAtivo(Estagio e) {

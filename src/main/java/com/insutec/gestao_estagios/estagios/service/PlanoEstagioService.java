@@ -2,6 +2,8 @@ package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.competencias.entity.Competencia;
 import com.insutec.gestao_estagios.competencias.service.CompetenciaService;
+import com.insutec.gestao_estagios.cursos.entity.PlanoCurso;
+import com.insutec.gestao_estagios.cursos.entity.PlanoCursoModulo;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeResponse;
 import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest;
 import com.insutec.gestao_estagios.estagios.dto.PlanoEstagioResponse;
@@ -184,6 +186,48 @@ public class PlanoEstagioService {
             historico.registar(a, "CRIADA", quem, detalhe);
         }
         historicoPlano.registar(e.getId(), "PLANO_APLICADO", quem, detalhe);
+    }
+
+    // ---------- Plano do curso (estágio interno) ----------
+
+    /**
+     * Copia o plano do curso para um estágio interno acabado de criar (spec 2026-11-23, secções 2 e 3): cada módulo dá
+     * uma fase com as horas; cada atividade, o prazo da janela do módulo (calculado pelo horário). Um módulo sem
+     * atividades ganha uma com o nome do módulo, para ter uma entrega.
+     */
+    @Transactional
+    public void copiarPlanoDoCurso(Estagio e, PlanoCurso plano, Usuario quem) {
+        var modulos = plano.getModulos();
+        var janelas = PrazosPorHoras.modulos(e.getDataInicio(), e.getDiasTrabalho(),
+                PrazosPorHoras.horasPorDia(e.getHoraEntrada(), e.getHoraSaida(), e.getPausaMinutos()), java.util.Set.of(),
+                modulos.stream().map(PlanoCursoModulo::getHoras).toList());
+        String detalhe = "Do plano do curso «" + sigla(plano) + "».";
+        int ordem = 1;
+        for (int i = 0; i < modulos.size(); i++) {
+            PlanoCursoModulo m = modulos.get(i);
+            PrazosPorHoras.Janela j = janelas.get(i);
+            AtividadeFase fase = novaFase(e, m.getOrdem(), m.getNome(), m.getObjetivo());
+            fase.setHoras(m.getHoras());
+            List<String[]> itens = m.getAtividades().isEmpty()
+                    ? List.<String[]>of(new String[]{m.getNome(), null})
+                    : m.getAtividades().stream().map(a -> new String[]{a.getTitulo(), a.getDescricao()}).toList();
+            for (String[] item : itens) {
+                Atividade a = nova(e, ordem, item[0], item[1], j.prazo(), quem);
+                a.setFase(fase);
+                a.setCodigo(PlanoModeloService.codigoPorOmissao(ordem));
+                a.setDataInicioPrevista(j.inicio());
+                a.setPrazoCalculado(true);
+                atividades.save(a);
+                historico.registar(a, "CRIADA", quem, detalhe);
+                ordem++;
+            }
+        }
+        historicoPlano.registar(e.getId(), "PLANO_APLICADO", quem, detalhe);
+    }
+
+    private static String sigla(PlanoCurso p) {
+        var c = p.getCurso();
+        return c.getSigla() == null || c.getSigla().isBlank() ? c.getNome() : c.getSigla();
     }
 
     // ---------- Formalização ----------
@@ -382,6 +426,8 @@ public class PlanoEstagioService {
                 if (mudou(a, i)) {
                     if (!a.getPrazo().equals(i.prazo())) {
                         a.setLembreteEnviado(false);
+                        // Mudado à mão: o recálculo pelas horas (estágio interno) deixa de lhe mexer.
+                        a.setPrazoCalculado(false);
                     }
                     a.setTitulo(i.titulo().trim());
                     a.setDescricao(vazioParaNull(i.descricao()));
@@ -541,7 +587,7 @@ public class PlanoEstagioService {
         return new PlanoEstagioResponse(p.getDepartamento(), p.getRegime(), p.getObjetivoGeral(),
                 new ArrayList<>(p.getObjetivosEspecificos()), nomes(p.getCompetencias()),
                 fases.findByEstagio_IdOrderByOrdemAsc(id).stream()
-                        .map(f -> new PlanoEstagioResponse.Fase(f.getId(), f.getOrdem(), f.getNome(), f.getFinalidade()))
+                        .map(f -> new PlanoEstagioResponse.Fase(f.getId(), f.getOrdem(), f.getNome(), f.getFinalidade(), f.getHoras()))
                         .toList(),
                 p.getFormalizadoEm(), p.getModeloOrigem() == null ? null : p.getModeloOrigem().getId(),
                 historicoPlano.listar(id));

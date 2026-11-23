@@ -33,13 +33,14 @@ class TransicoesEstagioTest {
     @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacaoRepository;
     @Mock private ProntidaoPlano prontidaoPlano;
     @Mock private PlanoEstagioService planoEstagio;
+    @Mock private RecalculoPrazos recalculo;
 
     private static final SituacaoDocumental OK = new SituacaoDocumental(true, true, List.of(), List.of(), List.of());
 
     /** hoje (Luanda) = dia indicado; 10:00 UTC = 11:00 em Luanda. */
     private TransicoesEstagio em(String dia) {
         return new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
-                prontidaoPlano, planoEstagio, relogio(dia + "T10:00:00Z"));
+                prontidaoPlano, planoEstagio, recalculo, relogio(dia + "T10:00:00Z"));
     }
 
     private Estagio pronto(LocalDate inicio, LocalDate fim) {
@@ -48,6 +49,22 @@ class TransicoesEstagioTest {
         lenient().when(documentacaoService.situacao(10L)).thenReturn(OK);
         lenient().when(prontidaoPlano.pronto(e)).thenReturn(true);
         return e;
+    }
+
+    @Test
+    void internoRecalculaOsPrazosNoArranque() {
+        Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        e.setInterno(true);
+        assertThat(em("2026-11-04").iniciarSePronto(1L)).isTrue();
+        org.mockito.Mockito.verify(recalculo).recalcularNoArranque(e);
+        assertThat(e.getInicioEfetivo()).isEqualTo(LocalDate.of(2026, 11, 4));
+    }
+
+    @Test
+    void naoInternoNaoRecalcula() {
+        pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
+        assertThat(em("2026-11-02").iniciarSePronto(1L)).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(recalculo);
     }
 
     @Test

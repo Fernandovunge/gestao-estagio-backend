@@ -212,6 +212,18 @@ Usa a base `gestao_estagios_e2e_admin` e a porta 8092, com o email desligado. Ve
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/gestao_estagios_fase5 ./mvnw -o test
 ```
 
+## 6.3.8 Percurso do estágio interno (2026-11-23)
+
+```bash
+bash scripts/e2e-estagio-interno.sh
+```
+
+Base `gestao_estagios_e2e_interno`, porta 8090. Verifica: o plano EISI do curso (só a coordenação o grava, 80 h); a previsão
+(18/02 a 6 h por dia); a data de fim antes do fim do plano (422); a criação (interno, setor, sem pendências); o estudante vê
+«INSUTEC» e o fim do plano; as horas dos 7 módulos no plano; os prazos pelas horas e o recálculo ao mudar o horário em
+preparação; o INSUTEC fora da lista de empresas; os avisos ao estudante e ao professor; sem sessões de acompanhamento (404);
+a ficha preenchida pelo professor sem PDF, com o setor do estágio (o estágio é dado por terminado por SQL).
+
 ## 6.4 Testes manuais
 
 Ver o [Guia da API](api/README.md): explica como configurar o Postman, obter o token e testar cada rota, com

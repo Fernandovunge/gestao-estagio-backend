@@ -90,6 +90,13 @@ public class AvisosEstagio extends OuvinteAvisos {
                 a.add(Aviso.de(orientador, ESTAGIO_INICIADO, "Estágio iniciado", m, linkOrientador, ref));
                 yield semNulos(a);
             }
+            // Os estágios numa empresa nascem da candidatura (há avisos próprios); o interno nasce da coordenação.
+            case CRIADO -> !e.isInterno() ? List.of() : semNulos(List.of(
+                    Aviso.de(estudante, ESTAGIO_INTERNO, "Estágio interno marcado", "O seu estágio no " + empresa + " · "
+                            + e.getSetor() + " começa a " + data(e.getDataInicio()) + ".", LINK_ESTUDANTE, ref),
+                    Aviso.de(orientador, ORIENTADOR_ATRIBUIDO, "Novo estágio para orientar",
+                            "Foi atribuído como orientador do estágio interno de " + nome + " (" + e.getSetor() + ").",
+                            linkOrientador, ref)));
             case ORIENTADOR_ATRIBUIDO -> semNulos(List.of(Aviso.de(orientador, ORIENTADOR_ATRIBUIDO,
                     "Novo estágio para orientar",
                     "Foi atribuído como orientador do estágio de " + nome + " na " + empresa + ".",

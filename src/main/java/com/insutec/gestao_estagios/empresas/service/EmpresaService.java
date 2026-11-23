@@ -739,8 +739,9 @@ public class EmpresaService {
     public Page<EmpresaResponse> listarEmpresas(
             Pageable pageable) {
 
-        // As empresas dos estágios externos não são parceiras.
-        return converterPagina(empresaRepository.findByEstadoAprovacaoNot(EstadoAprovacaoEmpresa.EXTERNA, pageable));
+        // As empresas dos estágios externos e a da instituição (estágios internos) não são parceiras.
+        return converterPagina(empresaRepository.findByEstadoAprovacaoNotIn(
+                java.util.List.of(EstadoAprovacaoEmpresa.EXTERNA, EstadoAprovacaoEmpresa.INTERNA), pageable));
     }
 
     @Transactional(readOnly = true)

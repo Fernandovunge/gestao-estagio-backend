@@ -23,6 +23,8 @@ public final class Pendencias {
             if (e.getHorarioConfirmadoEm() == null) {
                 falta.add("Falta o orientador confirmar o horário.");
             }
+        } else if (e.isInterno()) {
+            // Interno: o professor-orientador acompanha e o horário já vem da coordenação (spec 2026-11-23).
         } else if (e.getSupervisor() == null) {
             falta.add(FALTA_SUPERVISOR);
         }

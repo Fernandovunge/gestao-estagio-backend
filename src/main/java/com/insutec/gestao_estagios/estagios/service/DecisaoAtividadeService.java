@@ -87,6 +87,8 @@ public class DecisaoAtividadeService {
         }
         Usuario quem = usuarioAtual.usuario(autor);
         a.setPrazo(r.prazo());
+        // Mudado à mão: o recálculo pelas horas (estágio interno) deixa de lhe mexer.
+        a.setPrazoCalculado(false);
         // Volta a "Em execução" se o trabalho já tinha começado (decisão 6 da spec 2026-11-16).
         a.setEstado(a.getIniciadaEm() != null ? EstadoAtividade.EM_EXECUCAO : EstadoAtividade.POR_SUBMETER);
         a.setLembreteEnviado(false);
@@ -125,6 +127,7 @@ public class DecisaoAtividadeService {
         a.setEstado(EstadoAtividade.EM_CORRECAO);
         if (!prazo.equals(a.getPrazo())) {
             a.setLembreteEnviado(false);
+            a.setPrazoCalculado(false);
         }
         a.setPrazo(prazo);
         historico.registar(a, "CORRECAO_PEDIDA", quem, observacoes);

@@ -29,4 +29,8 @@ public class AtividadeFase {
 
     @Column(length = 500)
     private String finalidade;
+
+    /** Só nos internos: as horas do módulo do plano do curso (marcam os prazos das suas atividades). */
+    @Column(precision = 5, scale = 1)
+    private java.math.BigDecimal horas;
 }

@@ -146,16 +146,16 @@ public class AvisosAtividades extends OuvinteAvisos {
         return id(e.getEstudante().getUsuario());
     }
 
-    /** Quem verifica as entregas: o supervisor; num externo, o orientador. */
+    /** Quem verifica as entregas: o supervisor; num externo ou interno, o orientador. */
     private static Long acompanhante(Estagio e) {
-        if (e.isExterno()) {
+        if (e.isOrientadorAcompanha()) {
             return e.getOrientador() == null ? null : id(e.getOrientador().getUsuario());
         }
         return e.getSupervisor() == null ? null : id(e.getSupervisor().getUsuario());
     }
 
     private static String linkAcompanhante(Estagio e) {
-        return (e.isExterno() ? "/orientador/estagios/" : "/supervisor/estagios/") + e.getId();
+        return (e.isOrientadorAcompanha() ? "/orientador/estagios/" : "/supervisor/estagios/") + e.getId();
     }
 
     private static List<Aviso> semNulos(List<Aviso> avisos) {

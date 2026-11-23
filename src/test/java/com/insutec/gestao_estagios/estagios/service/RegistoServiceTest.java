@@ -397,14 +397,14 @@ class RegistoServiceTest {
         assertThat(fila).extracting(x -> x.registoId()).containsExactly(7L, 6L, 5L);
         assertThat(fila.get(1).estudante().nome()).isEqualTo("Ana Silva");
         assertThat(fila.get(1).estagioId()).isEqualTo(2L);
-        verify(registoRepository, never()).findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(any(), any());
+        verify(registoRepository, never()).porValidarDoOrientador(any(), any());
     }
 
     @Test
     void porValidarDoOrientadorSoExternos() {
         Authentication ori = autenticacao(30, "ORIENTADOR");
         when(usuarioAtual.id(ori)).thenReturn(30L);
-        when(registoRepository.findByEstadoAndEstagio_ExternoTrueAndEstagio_Orientador_IdOrderByDataAscIdAsc(EstadoRegisto.SUBMETIDO, 30L))
+        when(registoRepository.porValidarDoOrientador(EstadoRegisto.SUBMETIDO, 30L))
                 .thenReturn(List.of());
         assertThat(em("2026-11-12T10:00:00Z").porValidar(ori)).isEmpty();
     }
