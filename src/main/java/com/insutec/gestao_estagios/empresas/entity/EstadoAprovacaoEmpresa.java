@@ -5,5 +5,7 @@ public enum EstadoAprovacaoEmpresa {
     APROVADA,
     REJEITADA,
     /** Empresa de um estágio externo: sem conta e fora da lista de parceiras. */
-    EXTERNA
+    EXTERNA,
+    /** A empresa da própria instituição, para os estágios internos: sem conta e fora de todas as listas. */
+    INTERNA
 }

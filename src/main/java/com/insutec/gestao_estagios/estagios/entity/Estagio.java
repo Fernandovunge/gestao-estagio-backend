@@ -49,6 +49,14 @@ public class Estagio {
     @Column(nullable = false)
     private boolean externo;
 
+    /** No próprio INSUTEC, com o plano do curso; o professor-orientador acompanha (spec 2026-11-23). */
+    @Column(nullable = false)
+    private boolean interno;
+
+    /** Só no interno: o setor do INSUTEC onde decorre (ex.: «Departamento de Informática»). */
+    @Column(length = 120)
+    private String setor;
+
     /** Estágio externo registado depois de terminar: sem diário, plano, presença nem horário (spec 2026-11-21). */
     @Column(name = "sem_acompanhamento", nullable = false)
     private boolean semAcompanhamento;
@@ -150,5 +158,10 @@ public class Estagio {
     @PreUpdate
     void aoAtualizar() {
         atualizadoEm = Instant.now();
+    }
+
+    /** O orientador acompanha no lugar da empresa (valida o diário, verifica as entregas): no externo e no interno. */
+    public boolean isOrientadorAcompanha() {
+        return externo || interno;
     }
 }
