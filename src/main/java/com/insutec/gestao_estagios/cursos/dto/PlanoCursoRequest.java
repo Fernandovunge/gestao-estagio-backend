@@ -15,7 +15,7 @@ public record PlanoCursoRequest(@Valid @NotNull List<Modulo> modulos) {
 
     public record Modulo(
             @NotBlank(message = "Indique o nome do módulo.") @Size(max = 120) String nome,
-            @Size(max = 1000) String objetivo,
+            @Size(max = 500, message = "O objetivo do módulo tem no máximo 500 caracteres.") String objetivo,
             @NotNull(message = "Indique as horas do módulo.")
             @DecimalMin(value = "0.5", message = "As horas do módulo têm de ser pelo menos 0,5.")
             @Digits(integer = 4, fraction = 1, message = "As horas do módulo vão de meia em meia hora.") BigDecimal horas,

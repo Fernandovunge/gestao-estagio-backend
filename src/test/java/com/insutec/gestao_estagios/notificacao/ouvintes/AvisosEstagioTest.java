@@ -82,6 +82,29 @@ class AvisosEstagioTest {
     }
 
     @Test
+    void internoCriadoAvisaEstudanteEProfessor() {
+        e.setInterno(true);
+        e.setSetor("Departamento de Informática");
+        e.getEmpresa().setNome("INSUTEC");
+
+        List<Aviso> a = doEstagio(EventoEstagio.CRIADO, 40L, "Estágio interno: Departamento de Informática");
+
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(10L, 30L);
+        assertThat(a).extracting(Aviso::tipo).containsExactly(TipoNotificacao.ESTAGIO_INTERNO, TipoNotificacao.ORIENTADOR_ATRIBUIDO);
+        assertThat(a.getFirst().mensagem()).isEqualTo("O seu estágio no INSUTEC · Departamento de Informática começa a 02/11/2026.");
+        assertThat(a.get(1).mensagem())
+                .isEqualTo("Foi atribuído como orientador do estágio interno de Ana Silva (Departamento de Informática).");
+        assertThat(a).extracting(Aviso::link).containsExactly("/estudante/estagio", "/orientador/estagios/1");
+    }
+
+    @Test
+    void criadoNumaEmpresaNaoAvisa() {
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.CRIADO, 40L, null));
+        org.mockito.Mockito.verify(notificacoes, org.mockito.Mockito.never()).notificar(org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void orientadorAtribuido() {
         assertThat(doEstagio(EventoEstagio.ORIENTADOR_ATRIBUIDO, 40L, null)).singleElement().satisfies(x -> {
             assertThat(x.destinatarioId()).isEqualTo(30L);

@@ -51,7 +51,9 @@ public final class EstagioMapper {
                 e.getAcompanhamento(),
                 contactos(e, verEmergencia),
                 e.isSemAcompanhamento(),
-                e.getHorasDeclaradas());
+                e.getHorasDeclaradas(),
+                e.isInterno(),
+                e.getSetor());
     }
 
     private static com.insutec.gestao_estagios.estagios.dto.Contactos contactos(Estagio e, boolean verEmergencia) {

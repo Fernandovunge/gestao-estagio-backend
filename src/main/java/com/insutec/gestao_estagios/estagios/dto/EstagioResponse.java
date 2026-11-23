@@ -46,5 +46,9 @@ public record EstagioResponse(
         Contactos contactos,
         /** Estágio externo registado depois de terminar: sem diário, plano, presença nem horário (spec 2026-11-21). */
         boolean semAcompanhamento,
-        java.math.BigDecimal horasDeclaradas) {
+        java.math.BigDecimal horasDeclaradas,
+        /** No próprio INSUTEC, com o plano do curso; o professor-orientador acompanha (spec 2026-11-23). */
+        boolean interno,
+        /** Só no interno: o setor do INSUTEC. */
+        String setor) {
 }
