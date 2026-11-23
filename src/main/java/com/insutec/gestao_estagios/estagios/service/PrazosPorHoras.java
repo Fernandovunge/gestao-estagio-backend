@@ -3,7 +3,6 @@ package com.insutec.gestao_estagios.estagios.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -44,10 +43,9 @@ public final class PrazosPorHoras {
         return dia(inicio, dias, feriados, Math.max(1, horas.divide(horasPorDia, 0, RoundingMode.CEILING).intValueExact()));
     }
 
-    /** As horas de um dia de trabalho: (saída − entrada) − pausa. */
+    /** As horas de um dia de trabalho, como no resto do sistema ({@link CalculoHoras#horasDiarias}). */
     public static BigDecimal horasPorDia(LocalTime entrada, LocalTime saida, int pausaMinutos) {
-        long minutos = Duration.between(entrada, saida).toMinutes() - pausaMinutos;
-        return BigDecimal.valueOf(minutos).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP).stripTrailingZeros();
+        return CalculoHoras.horasDiarias(entrada, saida, pausaMinutos);
     }
 
     /** O k-ésimo dia que conta (k ≥ 1). */

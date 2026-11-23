@@ -125,7 +125,7 @@ class RecalculoPrazosIntegracaoTest {
     void mudarHorarioEmPreparacaoRecalcula() {
         assertThat(prazo("Help desk")).isEqualTo("2027-02-04");
         // De 6 h para 4 h por dia: as 20 h só se completam no 5.º dia.
-        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(13, 0), 60), dados.comoOrientador());
+        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(12, 0), 60), dados.comoOrientador());
         assertThat(prazo("Help desk")).isEqualTo("2027-02-05");
         assertThat(prazo("Conhecer a equipa")).isEqualTo("2027-02-01");
     }
@@ -134,7 +134,7 @@ class RecalculoPrazosIntegracaoTest {
     void naoMexeEmPrazosManuais() {
         jdbc.update("update atividade set prazo = date '2027-02-10', prazo_calculado = false where estagio_id = ? and titulo = 'Inventário'", estagio);
         em.clear();
-        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(13, 0), 60), dados.comoOrientador());
+        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(12, 0), 60), dados.comoOrientador());
         assertThat(prazo("Inventário")).isEqualTo("2027-02-10");
         assertThat(prazo("Help desk")).isEqualTo("2027-02-05");
     }
@@ -166,7 +166,7 @@ class RecalculoPrazosIntegracaoTest {
         comecar("2027-02-01");
         RELOGIO.acertar("2027-02-03T10:00:00Z");
         // Até 3/2 contam 3 dias × 6 h = 18 h; faltam 2 h do módulo 2, a 4 h por dia: 4/2 (e não 5/2).
-        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(13, 0), 60), dados.comoOrientador());
+        estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(12, 0), 60), dados.comoOrientador());
         assertThat(prazo("Help desk")).isEqualTo("2027-02-04");
     }
 

@@ -58,6 +58,13 @@ class PrazosPorHorasTest {
     }
 
     @Test
+    void horasPorDiaComoNoRestoDoSistema() {
+        // Como CalculoHoras: a pausa só se desconta acima de 6 h.
+        assertThat(PrazosPorHoras.horasPorDia(LocalTime.of(8, 0), LocalTime.of(13, 0), 60)).isEqualByComparingTo("5");
+        assertThat(PrazosPorHoras.horasPorDia(LocalTime.of(8, 0), LocalTime.of(15, 0), 60)).isEqualByComparingTo("6");
+    }
+
+    @Test
     void semDiasDeTrabalhoNoFimDeSemana() {
         var j = PrazosPorHoras.modulos(d(6), SEMANA, BigDecimal.valueOf(6), Set.of(), h(4));
         assertThat(j.getFirst().prazo()).isEqualTo(d(8));

@@ -122,8 +122,8 @@ pedido GET /notificacoes "$EST"; passo "o estudante foi avisado" 200 "any(n['tip
 pedido GET /notificacoes "$ORI"; passo "o professor foi avisado" 200 "any(n['tipo'] == 'ORIENTADOR_ATRIBUIDO' for n in d['content'])"
 
 # ---------- o professor acompanha ----------
-json PATCH "/estagios/$ES_ID/horario" "$ORI" '{"horaEntrada":"08:00","horaSaida":"13:00","pausaMinutos":60}'
-passo "o professor muda o horário em preparação" 200 "d['horaSaida'] == '13:00:00'"
+json PATCH "/estagios/$ES_ID/horario" "$ORI" '{"horaEntrada":"08:00","horaSaida":"12:00","pausaMinutos":60}'
+passo "o professor muda o horário em preparação (4 h por dia)" 200 "d['horaSaida'] == '12:00:00'"
 pedido GET "/estagios/$ES_ID/atividades" "$ORI"
 passo "os prazos acompanham (help desk a 05/02)" 200 "[a['prazo'] for a in d if a['titulo'] == 'Help desk'] == ['2027-02-05']"
 json PATCH "/estagios/$ES_ID/acompanhamento" "$ORI" '{"dias":["MONDAY"],"inicio":"17:00","fim":"18:00"}'
