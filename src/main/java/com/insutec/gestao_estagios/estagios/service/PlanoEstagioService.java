@@ -426,6 +426,8 @@ public class PlanoEstagioService {
                 if (mudou(a, i)) {
                     if (!a.getPrazo().equals(i.prazo())) {
                         a.setLembreteEnviado(false);
+                        // Mudado à mão: o recálculo pelas horas (estágio interno) deixa de lhe mexer.
+                        a.setPrazoCalculado(false);
                     }
                     a.setTitulo(i.titulo().trim());
                     a.setDescricao(vazioParaNull(i.descricao()));
