@@ -25,11 +25,13 @@ public record EstatisticasAnoResponse(
     public record PorCurso(Long cursoId, String nome, long procuraram, long colocados, Double taxaColocacao,
                            Integer diasAteEstagio, Double notaMedia, long interrupcoes) {}
 
-    public record Funil(long submetidas, long entrevista, long oferta, long confirmadas, long externosAprovados) {}
+    /** internos: estágios internos confirmados no ano (nascem da coordenação, fora do funil das candidaturas). */
+    public record Funil(long submetidas, long entrevista, long oferta, long confirmadas, long externosAprovados, long internos) {}
 
     public record Empresas(long total, List<EmpresaTop> top) {}
 
-    public record EmpresaTop(Long empresaId, String nome, boolean externa, long estagiarios, Double notaMedia) {}
+    /** interna: a linha da própria instituição (estágios internos). */
+    public record EmpresaTop(Long empresaId, String nome, boolean externa, long estagiarios, Double notaMedia, boolean interna) {}
 
     public record Notas(long concluidos, long aprovados, Double taxaAprovacao, List<Intervalo> distribuicao) {}
 

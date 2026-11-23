@@ -114,6 +114,26 @@ class EstatisticasIntegracaoTest {
     }
 
     @Test
+    void internoNoFunilNoRankingENaTaxa() {
+        long insutecEmpresa = d.empresa("INSUTEC", "INTERNA");
+        // Um procurou antes (candidatura) e ficou com um interno; o outro só tem o interno (não procurou).
+        long procurou = d.estudante(insutec, ei);
+        d.candidatura(procurou, d.vaga(empresa), "2026-10-01T09:00:00Z", "RETIRADA");
+        d.estagioInterno(procurou, insutecEmpresa, "2026-10-05T09:00:00Z", "EM_CURSO");
+        d.estagioInterno(d.estudante(insutec, ei), insutecEmpresa, "2026-10-06T09:00:00Z", "EM_PREPARACAO");
+
+        var r = doAno();
+        assertThat(r.funil().internos()).isEqualTo(2);
+        assertThat(r.resumo().procuraram()).isEqualTo(1);
+        assertThat(r.resumo().colocados()).isEqualTo(1);
+        assertThat(r.empresas().top()).filteredOn(t -> t.empresaId() == insutecEmpresa).singleElement().satisfies(t -> {
+            assertThat(t.interna()).isTrue();
+            assertThat(t.externa()).isFalse();
+            assertThat(t.estagiarios()).isEqualTo(2);
+        });
+    }
+
+    @Test
     void colocadoPorEstagioExterno() {
         long e = d.estudante(insutec, ei);
         d.pedidoExterno(e, "2026-10-01T09:00:00Z", "APROVADO");

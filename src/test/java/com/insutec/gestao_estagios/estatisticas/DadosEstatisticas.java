@@ -113,6 +113,14 @@ class DadosEstatisticas {
                 """, Long.class, estudante, empresa, estado, t(confirmado), t(confirmado), t(confirmado));
     }
 
+    /** Estágio interno (spec 2026-11-23): sem candidatura, na empresa INTERNA da instituição. */
+    long estagioInterno(long estudante, long empresaInterna, String confirmado, String estado) {
+        return jdbc.queryForObject("""
+                insert into estagio (estudante_id, empresa_id, interno, setor, estado, confirmado_em, criado_em, atualizado_em)
+                values (?, ?, true, 'Departamento de Informática', ?, ?, ?, ?) returning id
+                """, Long.class, estudante, empresaInterna, estado, t(confirmado), t(confirmado), t(confirmado));
+    }
+
     /** Um estudante de `curso` com candidatura submetida em `submetida` e, se `confirmado` não for null, estágio. */
     long colocado(long instituicao, long curso, long empresa, String submetida, String confirmado, String estado) {
         long e = estudante(instituicao, curso);
