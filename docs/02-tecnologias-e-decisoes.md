@@ -277,6 +277,16 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Empresa `INTERNA` da instituição** em vez de estágio sem empresa | `empresa_id` é obrigatório e a ficha oficial precisa de nome, tipo e localidade; a empresa fica fora de todas as listas e não é alterada pela ficha. |
 | **Prazos calculados pelas horas** (`atividade.prazo_calculado`), recalculados sem reescrever o passado | A coordenação não escreve datas; mudanças de horário e feriados acompanham, mas um prazo mudado à mão nunca é tocado. |
 
+### Histórico do ADMIN (Fase 7 B, 2026-11-24)
+
+| Decisão | Porquê |
+|---|---|
+| **Mês corrente calculado no momento; meses fechados guardados em `historico_mes`** (V27) no dia 1 e ao arrancar | Os registos de acessos (180 dias) e os avisos lidos (90 dias) apagam-se; só calcular no momento deixava os gráficos de 12/24 meses vazios. Contar cada acontecimento no momento obrigava a mexer no login, nos emails, nas empresas e nas contas. |
+| **Meses antigos calculados uma vez; o que já se apagou fica `null` ("Sem dados")**, nunca 0 | Um 0 diria que não houve falhas nem emails, o que é falso. |
+| **Só meses** (6, 12 ou 24) | A maquete é mensal; 24 meses em semanas não se leem. |
+| **Cada conta conta uma vez** (estudante → empresa/supervisor → outras) | As barras empilhadas somam o total de contas novas. |
+| **Falhas de login com a mesma definição do Painel "Hoje"** | Os dois separadores mostram números coerentes. |
+
 ### Organização do código
 
 | Decisão | Porquê |

@@ -12,6 +12,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.YearMonth;
+import java.util.Optional;
 
 /**
  * Guarda os totais dos meses fechados do histórico do ADMIN: no dia 1 às 01:30 (antes das limpezas das 03:00)
@@ -55,17 +56,23 @@ public class HistoricoMensalJob {
         }
     }
 
-    /** Grava os meses fechados em falta, da conta mais antiga ao mês anterior; devolve quantos gravou. */
+    /** O mês (Luanda) da conta ou empresa mais antiga; vazio numa base sem nenhuma. */
+    public Optional<YearMonth> primeiroMes() {
+        Timestamp primeira = jdbc.queryForObject(
+                "select least((select min(criado_em) from usuario), (select min(criado_em) from empresa))", Timestamp.class);
+        return Optional.ofNullable(primeira).map(p -> YearMonth.from(p.toInstant().atZone(CalculoMes.LUANDA)));
+    }
+
+    /** Grava os meses fechados em falta, da conta ou empresa mais antiga ao mês anterior; devolve quantos gravou. */
     public int gravarEmFalta() {
-        Timestamp primeira = jdbc.queryForObject("select min(criado_em) from usuario", Timestamp.class);
-        if (primeira == null) {
+        Optional<YearMonth> primeiro = primeiroMes();
+        if (primeiro.isEmpty()) {
             return 0;
         }
         Instant agora = Instant.now(relogio);
         YearMonth ultimo = YearMonth.from(agora.atZone(CalculoMes.LUANDA)).minusMonths(1);
         int gravados = 0;
-        for (YearMonth mes = YearMonth.from(primeira.toInstant().atZone(CalculoMes.LUANDA));
-             !mes.isAfter(ultimo); mes = mes.plusMonths(1)) {
+        for (YearMonth mes = primeiro.get(); !mes.isAfter(ultimo); mes = mes.plusMonths(1)) {
             if (repositorio.entre(mes, mes).isEmpty() && repositorio.gravar(calculo.calcular(mes, agora), agora)) {
                 gravados++;
             }
