@@ -6,6 +6,7 @@
 |---|---|---|---|
 | GET | `/api/painel/admin` | ADMIN | Todos os números do painel numa chamada |
 | GET | `/api/painel/admin/emails-falhados` | ADMIN | Emails de aviso que falharam nos últimos 7 dias |
+| GET | `/api/painel/admin/historico?meses=12` | ADMIN | Histórico mês a mês (6, 12 ou 24 meses) |
 
 ## `GET /api/painel/admin`
 
@@ -49,6 +50,40 @@ Até 50, mais recentes primeiro:
 
 O aviso continua no sino da pessoa; só o email não seguiu ([notificacoes.md](notificacoes.md)).
 
+## `GET /api/painel/admin/historico?meses=12`
+
+Histórico mês a mês (Fase 7 B). `meses` ∈ {6, 12, 24}; sem parâmetro, 12; outro valor → `400 O período tem de ser 6, 12 ou 24 meses.`
+
+```json
+{
+  "meses": [
+    { "mes": "2026-06", "fechado": true, "contas": null, "empresas": null, "entradas": null, "falhasLogin": null,
+      "bloqueios": null, "emailsEnviados": null, "emailsFalhados": null },
+    { "mes": "2026-11", "fechado": false, "contas": { "estudantes": 20, "empresas": 4, "outras": 1 },
+      "empresas": { "registadas": 3, "aprovadas": 2 }, "entradas": 410, "falhasLogin": 12, "bloqueios": 1,
+      "emailsEnviados": 96, "emailsFalhados": 2 }
+  ],
+  "resumo": { "contasNovas": 312, "contasPeriodoAnterior": 221, "empresasAprovadas": 48, "diasMediosAprovacao": 2.3,
+              "falhasLogin": 1284, "mesPicoFalhas": { "mes": "2026-03", "falhas": 410, "bloqueios": 6 },
+              "entradas": 18420, "bloqueios": 14, "emailsEnviados": 2910, "emailsFalhados": 23, "percentagemFalhados": 0.8 },
+  "guardadoDesde": "2026-09"
+}
+```
+
+| Campo | Como se calcula |
+|---|---|
+| `meses` | Ordem cronológica; o último é o mês corrente (`fechado: false`), calculado no momento. Meses de **Luanda** |
+| Meses fechados | Lidos de `historico_mes` (V27). Um mês fechado ainda por guardar é calculado no momento; um mês **antes da primeira conta ou empresa** vem com tudo a `null` ("Sem dados") |
+| `contas` | Contas criadas no mês, **cada conta uma vez**: estudante → empresa/supervisor → outras (coordenação, orientadores, ADMIN) |
+| `empresas` | Registadas (`criado_em`) e aprovadas (`aprovada_em`) no mês |
+| `falhasLogin` | Os mesmos eventos que as "Falhas" do painel; `entradas` = `LOGIN_SUCESSO`; `bloqueios` = `BLOQUEIO_ATIVADO` |
+| Emails | Avisos com email `ENVIADO` / `FALHOU`, pela data de criação do aviso |
+| `null` em acessos/emails | O mês começava antes da retenção dos registos detalhados quando foi calculado (acessos 180 dias, avisos lidos 90 dias): os dados já podiam ter sido apagados — nunca 0 |
+| `resumo` | Somas só dos valores não nulos (`null` se todos forem nulos); `diasMediosAprovacao` = dias de registo até aprovar ÷ aprovadas; `percentagemFalhados` = falhados ÷ (enviados + falhados) × 100; `contasPeriodoAnterior` = contas dos N meses anteriores (`null` se não havia contas antes do período); `mesPicoFalhas` = mês com mais falhas (o mais recente em empate), `null` sem falhas |
+| `guardadoDesde` | Primeiro mês guardado com acessos e emails completos (`null` se nenhum) |
+
+**Gravação:** `HistoricoMensalJob` grava os meses fechados em falta, desde o mês da primeira conta ou empresa, **no dia 1 às 01:30 de Luanda** (`app.historico.cron`, antes das limpezas das 03:00) e **ao arrancar**. Um mês guardado nunca é reescrito (`on conflict do nothing`).
+
 ## Como testar
 
-`bash scripts/e2e-admin.sh` (22 passos, email desligado).
+`bash scripts/e2e-admin.sh` (22 passos, email desligado). Histórico: `bash scripts/e2e-historico-admin.sh` (12 passos, porta 8093).

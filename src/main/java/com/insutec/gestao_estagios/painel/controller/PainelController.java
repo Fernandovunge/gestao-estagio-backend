@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.painel.controller;
 
+import com.insutec.gestao_estagios.painel.dto.HistoricoAdminResponse;
+import com.insutec.gestao_estagios.painel.historico.HistoricoAdminService;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.insutec.gestao_estagios.painel.dto.EmailFalhadoResponse;
 import com.insutec.gestao_estagios.painel.dto.PainelAdminResponse;
 import com.insutec.gestao_estagios.painel.service.PainelAdminService;
@@ -19,10 +22,12 @@ public class PainelController {
 
     private final PainelCoordenacaoService coordenacao;
     private final PainelAdminService admin;
+    private final HistoricoAdminService historico;
 
-    public PainelController(PainelCoordenacaoService coordenacao, PainelAdminService admin) {
+    public PainelController(PainelCoordenacaoService coordenacao, PainelAdminService admin, HistoricoAdminService historico) {
         this.coordenacao = coordenacao;
         this.admin = admin;
+        this.historico = historico;
     }
 
     @GetMapping("/admin")
@@ -35,6 +40,12 @@ public class PainelController {
     @PreAuthorize("hasRole('ADMIN')")
     public List<EmailFalhadoResponse> emailsFalhados() {
         return admin.emailsFalhados();
+    }
+
+    @GetMapping("/admin/historico")
+    @PreAuthorize("hasRole('ADMIN')")
+    public HistoricoAdminResponse historico(@RequestParam(defaultValue = "12") int meses) {
+        return historico.historico(meses);
     }
 
     @GetMapping("/coordenacao")

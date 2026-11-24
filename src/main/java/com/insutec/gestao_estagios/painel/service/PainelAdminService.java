@@ -34,7 +34,7 @@ import java.util.TreeMap;
 public class PainelAdminService {
 
     static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
-    static final String FALHAS = "('LOGIN_SENHA_ERRADA','LOGIN_IDENTIFICADOR_DESCONHECIDO','LOGIN_CONTA_INDISPONIVEL','LOGIN_BLOQUEADO')";
+    public static final String FALHAS = "('LOGIN_SENHA_ERRADA','LOGIN_IDENTIFICADOR_DESCONHECIDO','LOGIN_CONTA_INDISPONIVEL','LOGIN_BLOQUEADO')";
 
     private final JdbcTemplate jdbc;
     private final ProtecaoLogin protecao;
