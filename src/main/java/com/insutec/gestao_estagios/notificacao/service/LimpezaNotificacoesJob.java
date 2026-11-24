@@ -17,7 +17,7 @@ public class LimpezaNotificacoesJob {
 
     private static final Logger log = LoggerFactory.getLogger(LimpezaNotificacoesJob.class);
 
-    static final Duration RETENCAO_LIDAS = Duration.ofDays(90);
+    public static final Duration RETENCAO_LIDAS = Duration.ofDays(90);
 
     private final NotificacaoRepository repositorio;
     private final FalhasService falhas;
