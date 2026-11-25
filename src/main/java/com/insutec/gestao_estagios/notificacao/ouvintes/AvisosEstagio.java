@@ -2,7 +2,6 @@ package com.insutec.gestao_estagios.notificacao.ouvintes;
 
 import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
-import com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao;
 import com.insutec.gestao_estagios.estagios.eventos.EstagioRegistado;
 import com.insutec.gestao_estagios.estagios.eventos.RegistoAvaliado;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;

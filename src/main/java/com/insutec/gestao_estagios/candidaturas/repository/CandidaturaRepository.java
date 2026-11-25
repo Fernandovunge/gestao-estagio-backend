@@ -18,8 +18,6 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
 
     boolean existsByVaga_IdAndEstudante_Id(Long vagaId, Long estudanteId);
 
-    boolean existsByEstudante_IdAndEstado(Long estudanteId, EstadoCandidatura estado);
-
     long countByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoCandidatura> estados);
 
     long countByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);

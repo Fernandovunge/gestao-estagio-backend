@@ -15,8 +15,6 @@ import java.util.Optional;
 public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     boolean existsByNif(String nif);
 
-    boolean existsByNifAndIdNot(String nif, Long id);
-
     Optional<Empresa> findByNif(String nif);
 
     /** Várias de uma vez (lista dos pedidos de estágio externo). */

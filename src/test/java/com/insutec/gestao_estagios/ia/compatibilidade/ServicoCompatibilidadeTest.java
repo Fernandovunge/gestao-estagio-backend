@@ -31,7 +31,6 @@ import java.util.OptionalDouble;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;

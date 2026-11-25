@@ -17,8 +17,6 @@ import java.util.Optional;
 
 public interface EstagioRepository extends JpaRepository<Estagio, Long> {
 
-    Optional<Estagio> findByCandidatura_Id(Long candidaturaId);
-
     /** "Estágio ativo" para a regra da Fase 2: qualquer um que não foi interrompido. */
     boolean existsByEstudante_IdAndEstadoNot(Long estudanteId, EstadoEstagio estado);
 

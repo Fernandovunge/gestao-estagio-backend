@@ -8,6 +8,4 @@ import java.util.Optional;
 public interface PlanoCursoRepository extends JpaRepository<PlanoCurso, Long> {
 
     Optional<PlanoCurso> findByCurso_Id(Long cursoId);
-
-    boolean existsByCurso_Id(Long cursoId);
 }

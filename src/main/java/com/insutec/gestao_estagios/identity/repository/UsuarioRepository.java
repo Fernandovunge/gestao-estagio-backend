@@ -25,8 +25,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByPapeis_Nome(String nome);
     boolean existsByEmailAndIdNot(String email, Long id);
 
-    long countByPapeis_NomeAndContaAtivaTrue(String nomePapel);
-
     /** Usado no login (sem transação aberta): só muda esta coluna. */
     @Modifying
     @Transactional

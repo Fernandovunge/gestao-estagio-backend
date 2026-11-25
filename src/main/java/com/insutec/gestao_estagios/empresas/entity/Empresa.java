@@ -3,7 +3,6 @@ package com.insutec.gestao_estagios.empresas.entity;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import jakarta.persistence.*;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;

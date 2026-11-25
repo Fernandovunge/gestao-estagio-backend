@@ -7,7 +7,6 @@ import com.insutec.gestao_estagios.empresas.dto.RegistrarEmpresaRequest;
 import com.insutec.gestao_estagios.empresas.entity.ConviteEmpresa;
 import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
-import org.mockito.ArgumentCaptor;
 import java.time.ZonedDateTime;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;

@@ -15,10 +15,6 @@ public record FiltroEstagios(
         Long cursoId,
         Long orientadorId) {
 
-    public static FiltroEstagios so(EstadoEstagio estado, boolean atrasado) {
-        return new FiltroEstagios(estado, atrasado, false, false, null, null, null);
-    }
-
     /** "  Ana " → "%ana%"; vazio → null. */
     public String termoPesquisa() {
         return termo == null || termo.isBlank() ? null : "%" + termo.trim().toLowerCase() + "%";

@@ -12,7 +12,6 @@ import com.insutec.gestao_estagios.estudantes.dto.EstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.ResgistroEstudanteRequest;
 import com.insutec.gestao_estagios.estudantes.service.CvService;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteCompetenciaService;
-import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;

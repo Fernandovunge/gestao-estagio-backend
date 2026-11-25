@@ -67,10 +67,6 @@ public class AcessoEstagio {
         return paraEscrita(id, e -> ehEmpresa(e, autor));
     }
 
-    public Estagio doSupervisor(Long id, Authentication autor) {
-        return paraEscrita(id, e -> ehSupervisor(e, autor));
-    }
-
     /** Quem acompanha no local: o supervisor; num estágio externo, o orientador (spec 2026-11-01). */
     public Estagio doAcompanhante(Long id, Authentication autor) {
         return paraEscrita(id, e -> ehAcompanhante(e, autor));

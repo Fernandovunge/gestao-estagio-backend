@@ -89,7 +89,7 @@ class AcessoEstagioTest {
 
     @Test
     void supervisorAnteriorDeixaDeVer() {
-        assertThat(acesso.doSupervisor(1L, autenticacao(20, "SUPERVISOR"))).isSameAs(estagio);
+        assertThat(acesso.doAcompanhante(1L, autenticacao(20, "SUPERVISOR"))).isSameAs(estagio);
         estagio.setSupervisor(supervisor(21, estagio.getEmpresa()));
         nao(autenticacao(20, "SUPERVISOR"));
     }

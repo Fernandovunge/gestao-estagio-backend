@@ -1,6 +1,5 @@
 package com.insutec.gestao_estagios.shared.seguranca;
 
-import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.springframework.stereotype.Component;
 
@@ -23,12 +22,6 @@ public class PoliticaSenha {
     public static final int MAXIMO = 72;
     /** 4 ou mais caracteres seguidos repetidos ou em sequência. */
     private static final int PADRAO = 4;
-
-    /** 12 para quem gere o sistema (ADMIN e coordenação), 8 para os restantes. */
-    public static int minimoPara(Usuario u) {
-        boolean gestao = u.getPapeis().stream().anyMatch(p -> "ADMIN".equals(p.getNome()) || "INSTITUICAO".equals(p.getNome()));
-        return gestao ? MINIMO_GESTAO : MINIMO;
-    }
 
     public void exigir(String senha, int minimo, String nome, String email) {
         erro(senha, minimo, nome, email).ifPresent(m -> {
