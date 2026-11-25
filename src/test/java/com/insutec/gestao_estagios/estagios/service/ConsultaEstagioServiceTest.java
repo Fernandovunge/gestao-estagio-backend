@@ -110,7 +110,7 @@ class ConsultaEstagioServiceTest {
         when(estagioRepository.pesquisar(isNull(), eq(3L), isNull(), isNull(), isNull(), eq(EstadoEstagio.EM_CURSO),
                 eq(false), eq(LocalDate.of(2026, 11, 5)), eq(false), eq(false), isNull(), isNull(), any())).thenReturn(vazia);
 
-        consulta.listar(rh, FiltroEstagios.so(EstadoEstagio.EM_CURSO, false), PageRequest.of(0, 20));
+        consulta.listar(rh, new FiltroEstagios(EstadoEstagio.EM_CURSO, false, false, false, null, null, null), PageRequest.of(0, 20));
 
         verify(estagioRepository).pesquisar(isNull(), eq(3L), isNull(), isNull(), isNull(),
                 eq(EstadoEstagio.EM_CURSO), eq(false), eq(LocalDate.of(2026, 11, 5)), eq(false), eq(false), isNull(), isNull(), any());

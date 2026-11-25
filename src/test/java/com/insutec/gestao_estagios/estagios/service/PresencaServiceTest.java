@@ -26,7 +26,6 @@ import org.springframework.security.core.Authentication;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.List;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;

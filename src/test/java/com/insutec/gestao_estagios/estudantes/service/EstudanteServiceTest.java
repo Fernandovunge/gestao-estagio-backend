@@ -13,7 +13,6 @@ import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
-import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

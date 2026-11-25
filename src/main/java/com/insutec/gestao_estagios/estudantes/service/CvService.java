@@ -7,7 +7,6 @@ import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
-import com.insutec.gestao_estagios.shared.armazenamento.FicheiroResponse;
 import com.insutec.gestao_estagios.shared.armazenamento.RespostaFicheiro;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import org.springframework.core.io.Resource;

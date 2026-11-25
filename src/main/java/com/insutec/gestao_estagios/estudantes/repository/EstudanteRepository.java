@@ -9,8 +9,6 @@ import java.util.Optional;
 
 public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
 
-    Optional<Estudante> findByNumeroEstudante(String numeroEstudante);
-
     boolean existsByNumeroBiAndIdNot(String numeroBi, Long id);
 
     Optional<Estudante> findByNumeroEstudanteIgnoreCase(String numeroEstudante);

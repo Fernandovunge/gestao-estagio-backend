@@ -6,7 +6,6 @@ import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
 import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.EstadoCompatibilidade;
-import java.math.BigDecimal;
 import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.verify;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
@@ -134,8 +133,6 @@ class CandidaturaServiceCandidatarTest {
 
     @Test
     void estagioInterrompidoPermiteCandidatar() {
-        lenient().when(candidaturaRepository.existsByEstudante_IdAndEstado(10L, EstadoCandidatura.CONFIRMADA))
-                .thenReturn(true);
         when(estagios.existsByEstudante_IdAndEstadoNot(10L, EstadoEstagio.INTERROMPIDO)).thenReturn(false);
 
         assertThat(candidatar().estado()).isEqualTo(EstadoCandidatura.SUBMETIDA);

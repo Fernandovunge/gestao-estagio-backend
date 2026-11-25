@@ -4,8 +4,6 @@ import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import java.util.stream.Collectors;
 import com.insutec.gestao_estagios.estagios.dto.HorarioRequest;
-import com.insutec.gestao_estagios.estagios.entity.LocalEstagio;
-import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 import java.math.BigDecimal;
 import java.time.LocalTime;
 import java.util.Set;
@@ -35,7 +33,6 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.EnumSet;
-import java.util.HashSet;
 
 /** Preparação do estágio e alterações durante o estágio (spec da Fase 4, §2). */
 @Service

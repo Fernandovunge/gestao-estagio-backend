@@ -866,22 +866,6 @@ public class EmpresaService {
         return url.trim().replaceAll("/+$", "");
     }
 
-    private String mascararEmail(String email) {
-
-        if (email == null || !email.contains("@")) {
-            return "[email inválido]";
-        }
-
-        String[] partes = email.split("@", 2);
-        String utilizador = partes[0];
-
-        String prefixo = utilizador.length() <= 2
-                ? "*"
-                : utilizador.substring(0, 2) + "***";
-
-        return prefixo + "@" + partes[1];
-    }
-
     /** Uma página de empresas com os convites lidos numa só consulta. */
     private Page<EmpresaResponse> converterPagina(Page<Empresa> pagina) {
         List<Long> ids = pagina.getContent().stream().map(Empresa::getId).toList();

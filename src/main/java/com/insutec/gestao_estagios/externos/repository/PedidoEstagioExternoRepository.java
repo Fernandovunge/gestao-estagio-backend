@@ -21,9 +21,6 @@ public interface PedidoEstagioExternoRepository extends JpaRepository<PedidoEsta
 
     boolean existsByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoPedidoExterno> estados);
 
-    Optional<PedidoEstagioExterno> findFirstByEstudante_IdAndEstadoInOrderByCriadoEmDesc(
-            Long estudanteId, Collection<EstadoPedidoExterno> estados);
-
     List<PedidoEstagioExterno> findByEstudante_IdOrderByCriadoEmDesc(Long estudanteId);
 
     /** Pedidos da instituição, os mais antigos primeiro (fila); estado opcional. Traz o estudante e o comprovativo. */

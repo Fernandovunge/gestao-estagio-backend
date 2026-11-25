@@ -21,7 +21,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 
 /**
  * Os DTOs são construídos dentro do serviço, com a transação ativa,
@@ -157,25 +156,6 @@ public class EstudanteService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Estudante não encontrado."
                 ));
-
-        return converterParaResponse(estudante);
-    }
-
-    /**
-     * Consulta um estudante pelo número de estudante.
-     */
-    @Transactional(readOnly = true)
-    public EstudanteResponse obterPorNumero(
-            String numeroEstudante) {
-
-        Estudante estudante =
-                estudanteRepository.findByNumeroEstudante(
-                        numeroEstudante.trim()
-                ).orElseThrow(() ->
-                        new RecursoNaoEncontradoException(
-                                "Estudante não encontrado."
-                        )
-                );
 
         return converterParaResponse(estudante);
     }

@@ -11,11 +11,9 @@ import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoExceptio
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.vagas.dto.SubstituirCursosAlvoRequest;
 import com.insutec.gestao_estagios.vagas.dto.SubstituirVagaCompetenciasRequest;
-import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest;
 import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
-import com.insutec.gestao_estagios.vagas.entity.VagaCompetencia;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -23,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

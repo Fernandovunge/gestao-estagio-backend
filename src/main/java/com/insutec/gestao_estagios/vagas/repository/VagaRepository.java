@@ -31,8 +31,6 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
 
     Page<Vaga> findByEmpresa_IdAndEstadoOrderByCriadoEmDesc(Long empresaId, EstadoVaga estado, Pageable pageable);
 
-    Page<Vaga> findByEstado(EstadoVaga estado, Pageable pageable);
-
     Page<Vaga> findByEstadoAndEmpresa_ContaAtivaTrueAndEmpresa_EstadoAprovacao(
             EstadoVaga estado,
             EstadoAprovacaoEmpresa estadoAprovacao,

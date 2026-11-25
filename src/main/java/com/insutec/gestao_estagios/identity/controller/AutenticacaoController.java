@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.identity.controller;
 
 import com.insutec.gestao_estagios.identity.dto.AlteracaoSenhaRequest;
-import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
 import com.insutec.gestao_estagios.identity.dto.LoginRequest;
 import com.insutec.gestao_estagios.identity.dto.LoginResponse;
 import com.insutec.gestao_estagios.identity.dto.RedefinirSenhaRequest;

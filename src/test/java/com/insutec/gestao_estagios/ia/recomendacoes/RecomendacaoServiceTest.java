@@ -128,7 +128,6 @@ class RecomendacaoServiceTest {
 
     @Test
     void estagioInterrompidoVoltaATerRecomendacoes() {
-        when(candidaturas.existsByEstudante_IdAndEstado(5L, EstadoCandidatura.CONFIRMADA)).thenReturn(true);
         when(estagios.existsByEstudante_IdAndEstadoNot(5L, EstadoEstagio.INTERROMPIDO)).thenReturn(false);
 
         assertThat(servico.recomendadas(aluno, 0, 10).estado()).isNotEqualTo(EstadoRecomendacoes.JA_CONFIRMOU);

@@ -1,6 +1,5 @@
 package com.insutec.gestao_estagios.identity.dto;
 
-import com.insutec.gestao_estagios.identity.entity.Papel;
 
 import java.util.Set;
 

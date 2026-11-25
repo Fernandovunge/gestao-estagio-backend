@@ -4,7 +4,6 @@ import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.dto.AvaliacaoResponse;
 import com.insutec.gestao_estagios.avaliacao.entity.*;
 import com.insutec.gestao_estagios.avaliacao.repository.*;
-import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.service.AcessoEstagio;
