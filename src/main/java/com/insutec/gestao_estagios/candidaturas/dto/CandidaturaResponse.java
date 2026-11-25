@@ -5,8 +5,12 @@ import com.insutec.gestao_estagios.candidaturas.entity.FormatoEntrevista;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
-/** observacoesInternas vem sempre a null para o estudante. */
+/**
+ * observacoesInternas vem sempre a null para o estudante. estagioInterrompido, motivoInterrupcao e interrompidoEm só
+ * se preenchem para o estudante: a candidatura do estágio interrompido fica CONFIRMADA no histórico (2026-11-25).
+ */
 public record CandidaturaResponse(
         Long id,
         VagaResumo vaga,
@@ -18,7 +22,10 @@ public record CandidaturaResponse(
         Instant prazoResposta,
         EntrevistaResponse entrevista,
         String observacoesInternas,
-        BigDecimal compatibilidade
+        BigDecimal compatibilidade,
+        boolean estagioInterrompido,
+        String motivoInterrupcao,
+        LocalDate interrompidoEm
 ) {
     public record VagaResumo(Long id, String titulo, Long empresaId, String nomeEmpresa) {
     }

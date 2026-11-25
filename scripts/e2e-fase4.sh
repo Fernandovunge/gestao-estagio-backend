@@ -243,7 +243,7 @@ pedido POST "/candidaturas/$CB/confirmar" "$EB"; passo "estudante B confirma o 2
 pedido GET /estagios/meu "$EB"; ESTB=$(campo "d['id']")
 json POST "/estagios/$ESTB/interromper" "$COORD" '{"motivo":"Desistência por motivos de saúde."}'
 passo "coordenação interrompe o estágio de B" 200 "d['estado'] == 'INTERROMPIDO'"
-json POST "/vagas/$V2/candidaturas" "$EB" '{}'; passo "B volta a poder candidatar-se" 201
+json POST "/vagas/$V2/candidaturas" "$EB" '{}'; passo "B volta a poder candidatar-se" 201; CB2=$(campo "d['id']")
 json POST "/vagas/$V2/candidaturas" "$EA" '{}'
 passo "A, com estágio, não se candidata" 422 "d['mensagem'] == 'Já confirmou um estágio e não pode candidatar-se a outras vagas.'"
 
@@ -254,6 +254,15 @@ pedido GET /estagios "$EX"; passo "empresa vê os seus 2" 200 "d['totalElements'
 pedido GET /estagios "$ADMIN"; passo "admin vê todos" 200 "d['totalElements'] == 2"
 pedido GET "/estagios/$ESTA" "$SUP2"; passo "supervisor que não é o do estágio recebe 404" 404
 pedido GET "/estagios?estado=INTERROMPIDO" "$COORD"; passo "coordenação filtra por estado" 200 "d['totalElements'] == 1"
+
+# ---------- 13. depois da interrupção, B aceita outra oferta (V28) ----------
+pedido GET /candidaturas/minhas "$EB"
+passo "a candidatura antiga diz que o estágio foi interrompido" 200 \
+  "[(c['estado'], c['estagioInterrompido'], c['motivoInterrupcao']) for c in d['content'] if c['id'] == $CB] == [('CONFIRMADA', True, 'Desistência por motivos de saúde.')]"
+json PUT "/candidaturas/$CB2/entrevista" "$EY" "{\"dataHora\":\"$AMANHA_ISO\",\"formato\":\"PRESENCIAL\",\"local\":\"Sede\"}"
+json POST "/candidaturas/$CB2/aprovar" "$EY" '{}'
+pedido POST "/candidaturas/$CB2/confirmar" "$EB"; passo "B confirma a nova oferta" 200 "d['estado'] == 'CONFIRMADA' and d['estagioInterrompido'] is False"
+pedido GET /estagios/meu "$EB"; passo "B tem um estágio novo" 200 "d['id'] != $ESTB and d['estado'] != 'INTERROMPIDO'"
 
 # ---------- resultado ----------
 echo

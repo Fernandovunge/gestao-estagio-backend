@@ -72,7 +72,10 @@ stateDiagram-v2
   "prazoResposta": "2026-11-02T22:59:59Z",
   "entrevista": { "dataHora": "2026-10-28T09:00:00Z", "formato": "ONLINE", "local": null, "link": "https://meet.x/abc", "notas": "Traga o BI." },
   "observacoesInternas": "Muito boa entrevista.",
-  "compatibilidade": null
+  "compatibilidade": null,
+  "estagioInterrompido": false,
+  "motivoInterrupcao": null,
+  "interrompidoEm": null
 }
 ```
 
@@ -81,6 +84,10 @@ stateDiagram-v2
   senão fica `null` e é preenchida em segundo plano. É atualizada enquanto a candidatura estiver ativa.
   Detalhe em [`GET /api/candidaturas/{id}/compatibilidade`](ia.md).
 - `prazoResposta` é o fim desse dia em Luanda (23:59:59), mostrado em UTC.
+- `estagioInterrompido`, `motivoInterrupcao` e `interrompidoEm` (`"2026-11-16"`), **só para o estudante** e só numa
+  `CONFIRMADA`: o estágio que nasceu dela foi interrompido. A candidatura fica `CONFIRMADA` no histórico (o lugar da
+  vaga continua ocupado), mas para o estudante terminou e pode candidatar-se e aceitar outra oferta. Para a empresa
+  e a coordenação vêm sempre `false`/`null` (veem a interrupção no próprio estágio). Desde 2026-11-25.
 
 ---
 

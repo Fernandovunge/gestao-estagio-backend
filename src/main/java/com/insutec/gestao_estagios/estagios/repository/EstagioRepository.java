@@ -22,6 +22,9 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
 
     Optional<Estagio> findFirstByEstudante_IdOrderByIdDesc(Long estudanteId);
 
+    /** O estágio que nasceu desta candidatura (para o estudante saber se foi interrompido). */
+    Optional<Estagio> findByCandidatura_Id(Long candidaturaId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Estagio e where e.id = :id")
     Optional<Estagio> findByIdParaAtualizar(@Param("id") Long id);

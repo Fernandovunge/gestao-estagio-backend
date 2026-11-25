@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import static org.mockito.Mockito.mock;
 import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
 import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
@@ -66,7 +67,7 @@ class CandidaturaServiceRespostasTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new CandidaturaService(candidaturaRepository, vagaRepository, null, null,
-                new CandidaturasProperties(), new CandidaturaMapper(), acesso, encerramento, null,
+                new CandidaturasProperties(), new CandidaturaMapper(mock(EstagioRepository.class)), acesso, encerramento, null,
                 estagios, criacaoEstagio, externo, eventos);
         vaga = vaga(5, empresa(3), 2);
         candidatura = candidatura(1, vaga, estudante(10), EstadoCandidatura.APROVADA);
