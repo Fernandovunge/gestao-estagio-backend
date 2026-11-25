@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import static org.mockito.Mockito.mock;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.any;
@@ -60,7 +62,7 @@ class ConsultaCandidaturaServiceTest {
     void preparar() {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
-        servico = new ConsultaCandidaturaService(acesso, candidaturaRepository, new CandidaturaMapper(),
+        servico = new ConsultaCandidaturaService(acesso, candidaturaRepository, new CandidaturaMapper(mock(EstagioRepository.class)),
                 usuarioAtual, empresaAtual, contaService, perfilService, cvService);
 
         candidatura = candidatura(1, vaga(5, empresa(3), 1), estudante(10), EstadoCandidatura.SUBMETIDA);

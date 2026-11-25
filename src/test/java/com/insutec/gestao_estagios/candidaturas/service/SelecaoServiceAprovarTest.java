@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import static org.mockito.Mockito.mock;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
 import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
@@ -55,7 +57,7 @@ class SelecaoServiceAprovarTest {
     void preparar() {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         servico = new SelecaoService(new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService),
-                candidaturaRepository, usuarioAtual, new CandidaturaMapper(), new CandidaturasProperties(),
+                candidaturaRepository, usuarioAtual, new CandidaturaMapper(mock(EstagioRepository.class)), new CandidaturasProperties(),
                 new EncerramentoCandidaturas(candidaturaRepository, eventos), eventos);
         lenient().when(empresaAtual.obter(rh)).thenReturn(empresa(3));
         lenient().when(usuarioRepository.findById(20L)).thenReturn(Optional.of(usuario(20, "rh@x.ao", "EMPRESA")));

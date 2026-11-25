@@ -85,9 +85,10 @@ class FaseEstudanteIntegracaoTest {
 
     @Test
     void precedenciaComVariosEstagios() {
+        // Desde a V28 só um estágio não interrompido por estudante: os outros são interrompidos.
         confere(Fase.PREPARACAO, "INTERROMPIDO", "EM_PREPARACAO");
-        confere(Fase.PREPARACAO, "CONCLUIDO", "EM_PREPARACAO");
-        confere(Fase.CURSO, "CONCLUIDO", "EM_CURSO");
+        confere(Fase.CURSO, "INTERROMPIDO", "EM_CURSO");
+        confere(Fase.CONCLUIDO, "INTERROMPIDO", "INTERROMPIDO", "CONCLUIDO");
     }
 
     @Test
