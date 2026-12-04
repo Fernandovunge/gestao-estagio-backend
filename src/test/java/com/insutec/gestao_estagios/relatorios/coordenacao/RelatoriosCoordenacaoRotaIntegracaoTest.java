@@ -46,17 +46,6 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
         Clock relogioFixo() {
             return Clock.fixed(Instant.parse("2026-12-04T09:30:00Z"), ZoneOffset.UTC);
         }
-
-        // Até as Tasks 2–4 trazerem os relatórios verdadeiros: cada um sai por um falso (ver o registo do plano).
-        @Bean RelatorioCoordenacao falsoSemEstagio() { return falso(TipoRelatorioCoordenacao.SEM_ESTAGIO); }
-
-        private static RelatorioCoordenacao falso(TipoRelatorioCoordenacao tipo) {
-            return new RelatorioCoordenacao() {
-                public TipoRelatorioCoordenacao tipo() { return tipo; }
-                public byte[] pdf(Ambito a) { return "%PDF-teste".getBytes(StandardCharsets.US_ASCII); }
-                public byte[] xlsx(Ambito a) { return "PK-teste".getBytes(StandardCharsets.US_ASCII); }
-            };
-        }
     }
 
     @DynamicPropertySource

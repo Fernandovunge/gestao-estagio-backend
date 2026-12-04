@@ -132,8 +132,8 @@ class DadosCoordenacao {
     long ficheiro(long dono) {
         return jdbc.queryForObject("""
                 insert into ficheiro (nome_original, tipo_conteudo, tamanho_bytes, hash_sha256, caminho_relativo, dono_usuario_id)
-                values ('f.pdf', 'application/pdf', 1, 'h', 'x/f.pdf', ?) returning id
-                """, Long.class, dono);
+                values ('f.pdf', 'application/pdf', 1, ?, ?, ?) returning id
+                """, Long.class, "h" + seq.incrementAndGet(), "x/f" + seq.get() + ".pdf", dono);
     }
 
     void pedidoExterno(long estudante, String estado, String criado) {
