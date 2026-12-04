@@ -1,0 +1,26 @@
+@page {
+  size: A4;
+  margin: 40px 56px 46px;
+  @bottom-left { content: "{{RODAPE}}"; font-family: 'Public Sans'; font-size: 7pt; color: #5b6b6e; vertical-align: top; padding-top: 8px; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font-family: 'Public Sans'; font-size: 7pt; color: #5b6b6e; vertical-align: top; padding-top: 8px; }
+}
+body { margin: 0; font-family: 'Public Sans', sans-serif; color: #1c2629; font-size: 8.6pt; }
+.topo { border-bottom: 2px solid {{PAPEL}}; padding-bottom: 9px; }
+.topo td { border: none; padding: 0; vertical-align: bottom; }
+.instituicao { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 11.2pt; color: {{PAPEL}}; }
+.area, .ref { font-size: 8.2pt; color: #5b6b6e; }
+.ref { text-align: right; }
+h1 { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 18pt; color: {{TITULO}}; margin: 15px 0 9px; }
+h2 { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 11.2pt; color: {{TITULO}}; margin: 12px 0 6px; page-break-after: avoid; }
+p { margin: 0; line-height: 1.6; font-size: 9pt; }
+table { border-collapse: collapse; width: 100%; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th { font-size: 8.2pt; color: #ffffff; background: {{PAPEL}}; font-weight: 600; text-align: left; padding: 4px 6px; }
+td { padding: 4px 6px; border-bottom: 1px solid #d8dedc; font-size: 8.6pt; vertical-align: top; }
+.identificacao td { border-bottom: 1px solid #d8dedc; }
+.identificacao tr:first-child td { border-top: 1px solid #d8dedc; }
+.rotulo { color: #5b6b6e; width: 18%; }
+.n { text-align: right; }
+.alerta { color: #a3401f; font-weight: 600; }
+.nota { font-size: 8.2pt; color: #5b6b6e; margin-top: 4px; }
