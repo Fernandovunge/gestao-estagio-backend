@@ -96,7 +96,7 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
     }
 
     private ResponseEntity<byte[]> pedir(String tipo, Long anoId, Long cursoId, Formato formato) {
-        return controlador.coordenacao(tipo, anoId, cursoId, formato, coordenacao);
+        return controlador.coordenacao(tipo, anoId, cursoId, null, formato, coordenacao);
     }
 
     @Test
@@ -149,7 +149,7 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
         Authentication a = autenticacao(u, "INSTITUICAO");
         SecurityContextHolder.getContext().setAuthentication(a);
 
-        assertThatThrownBy(() -> controlador.coordenacao("mapa", null, null, Formato.pdf, a))
+        assertThatThrownBy(() -> controlador.coordenacao("mapa", null, null, null, Formato.pdf, a))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("Não há ano letivo ativo. Escolha um ano letivo.");
     }
 
@@ -158,7 +158,7 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
         for (String papel : new String[]{"EMPRESA", "ADMIN", "ORIENTADOR"}) {
             Authentication a = autenticacao(coordenador, papel);
             SecurityContextHolder.getContext().setAuthentication(a);
-            assertThatThrownBy(() -> controlador.coordenacao("mapa", null, null, Formato.pdf, a))
+            assertThatThrownBy(() -> controlador.coordenacao("mapa", null, null, null, Formato.pdf, a))
                     .isInstanceOf(AuthorizationDeniedException.class);
         }
     }
