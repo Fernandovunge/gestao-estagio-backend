@@ -7,7 +7,11 @@ import java.util.Optional;
 public enum TipoRelatorioCoordenacao {
     PAUTA("pauta", "P", "Pauta Consolidada por Curso"),
     MAPA("mapa", "M", "Mapa Geral de Estágios"),
-    SEM_ESTAGIO("sem-estagio", "A", "Estudantes sem Estágio");
+    SEM_ESTAGIO("sem-estagio", "A", "Estudantes sem Estágio"),
+    TAXA("taxa", "T", "Taxa de Aprovação e Aproveitamento"),
+    HORAS("horas", "H", "Assiduidade e Cumprimento de Horas"),
+    ENTIDADES("entidades", "N", "Entidades Acolhedoras"),
+    DOCUMENTACAO("documentacao", "D", "Controlo de Documentação");
 
     private final String caminho;
     private final String codigo;
