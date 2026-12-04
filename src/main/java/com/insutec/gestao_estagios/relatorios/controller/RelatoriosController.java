@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.relatorios.controller;
 
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.relatorios.documento.DocumentoDeclaracao;
 import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 import com.insutec.gestao_estagios.relatorios.service.RelatorioEmpresaService;
 import com.insutec.gestao_estagios.relatorios.documento.DocumentoEmpresa;
@@ -144,7 +145,7 @@ public class RelatoriosController {
         DeclaracaoOrientacaoService.Emitida d = declaracao.emitir(orientadorId, a);
         acessos.registar(EventoAcesso.RELATORIO_EMITIDO, usuarioAtual.id(autenticacao), "coordenacao:declaracao:" + orientadorId + ":"
                 + a.anoLetivoId() + ":pdf");
-        String nome = saneado(DeclaracaoOrientacaoService.TITULO) + "_" + saneado(d.orientador()) + "_" + a.anoDesignacao().replace('/', '-') + ".pdf";
+        String nome = saneado(DocumentoDeclaracao.TITULO) + "_" + saneado(d.orientador()) + "_" + a.anoDesignacao().replace('/', '-') + ".pdf";
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
