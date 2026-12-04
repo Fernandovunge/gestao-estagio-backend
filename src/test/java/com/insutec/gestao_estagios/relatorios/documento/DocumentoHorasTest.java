@@ -45,7 +45,7 @@ class DocumentoHorasTest {
                 .contains("<th class=\"n\">Horas exigidas</th>").contains("<th class=\"n\">Assiduidade</th>")
                 .contains("<td class=\"n alerta\">88 %</td>").contains("<td class=\"n alerta\">80 %</td>")
                 .contains("<td class=\"n\">40,5</td>").contains("<td class=\"n\">—</td>")
-                .contains("Dos três estágios, dois já terminaram; um deles terminou sem as horas exigidas.")
+                .contains("Dos 3 estágios, 2 já terminaram; um deles terminou sem as horas exigidas.")
                 .contains("Um estágio tem a assiduidade abaixo de 85 %.");
     }
 

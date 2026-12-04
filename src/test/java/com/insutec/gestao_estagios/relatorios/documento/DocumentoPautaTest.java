@@ -56,7 +56,7 @@ class DocumentoPautaTest {
 
         // O PDF junta "fi" numa ligadura que o extrator de texto perde: a frase confere-se no HTML.
         assertThat(html).contains("#1d4ed8").contains("RC-P-2026-12")
-                .contains("foram avaliados três estágios, dois dos quais aprovados (taxa de aprovação de 67 %), com média final de 12,3 valores");
+                .contains("foram avaliados 3 estágios, 2 dos quais aprovados (taxa de aprovação de 67 %), com média final de 12,3 valores");
         assertThat(t).contains("Pauta Consolidada por Curso")
                 .contains("1. Síntese")
                 .contains("2. Engenharia Informática").contains("3. Gestão de Empresas")

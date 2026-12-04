@@ -13,7 +13,6 @@ public final class Formatos {
     private static final String[] MESES_LONGOS = {"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
             "setembro", "outubro", "novembro", "dezembro"};
 
-    private static final String[] EXTENSO = {"nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"};
 
     private Formatos() {
     }
@@ -54,9 +53,12 @@ public final class Formatos {
         return d.atStartOfDay(LUANDA).toInstant();
     }
 
-    /** De zero a dez por extenso (masculino); acima disso, em algarismos. */
+    /**
+     * Um número numa síntese: "nenhum" e "um" por extenso (funcionam como palavras: "um estágio"), os outros sempre em
+     * algarismos, para não misturar "três" com "14" no mesmo texto.
+     */
     public static String extenso(long n) {
-        return n >= 0 && n < EXTENSO.length ? EXTENSO[(int) n] : String.valueOf(n);
+        return n == 0 ? "nenhum" : n == 1 ? "um" : String.valueOf(n);
     }
 
     /** "14,1": uma casa decimal com vírgula; "—" sem valor. */
