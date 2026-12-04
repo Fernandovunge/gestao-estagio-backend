@@ -205,4 +205,14 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
         assertThat(jdbc.queryForList("select identificador from registo_acesso where evento = 'RELATORIO_EMITIDO'", String.class))
                 .containsExactly("coordenacao:mapa:" + ano + ":todos:pdf");
     }
+
+    @Test
+    void estudantesPdfEOrientadoresExcel() {
+        assertThat(pedirMes("estudantes", "2026-11", Formato.pdf).getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .contains("Relatorio_de_Estudantes_2026-11.pdf");
+        assertThatThrownBy(() -> pedirMes("estudantes", "2026-11", Formato.xlsx)).isInstanceOf(RegraNegocioException.class);
+        ResponseEntity<byte[]> r = pedirMes("orientadores", "2026-11", Formato.xlsx);
+        assertThat(new String(r.getBody(), 0, 2, StandardCharsets.US_ASCII)).isEqualTo("PK");
+        assertThat(r.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)).contains("Relatorio_de_Professores_Orientadores_2026-11.xlsx");
+    }
 }

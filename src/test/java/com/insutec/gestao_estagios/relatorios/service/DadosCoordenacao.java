@@ -257,6 +257,14 @@ public class DadosCoordenacao {
         jdbc.update("update candidatura set atualizada_em = ? where id = ?", t(instante), candidatura);
     }
 
+    void departamento(long orientador, String departamento) {
+        jdbc.update("update orientador set departamento = ? where usuario_id = ?", departamento, orientador);
+    }
+
+    void horarioConfirmado(long estagio, boolean confirmado) {
+        jdbc.update("update estagio set horario_confirmado_em = ? where id = ?", confirmado ? t("2026-11-01T10:00:00Z") : null, estagio);
+    }
+
     /** Âmbito do ano {@code ano} da instituição, emitido a 4 dez. 2026. */
     public static Ambito ambito(long instituicao, long ano, String inicio, String fim, String preparacao, Long curso, String nomeCurso) {
         return new Ambito(instituicao, ano, "2026/2027", LocalDate.parse(inicio), LocalDate.parse(fim),

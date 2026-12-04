@@ -110,6 +110,13 @@ public class RelatorioGeralService {
         return new Movimento(indicador, contar.apply(a), anterior == null ? null : contar.apply(anterior), acumulado);
     }
 
+    /** Por nome, com "Sem curso" no fim. */
+    static int compararCursos(String x, String y) {
+        boolean sx = RelatorioPautaService.SEM_CURSO.equals(x), sy = RelatorioPautaService.SEM_CURSO.equals(y);
+        if (sx != sy) return sx ? 1 : -1;
+        return x.compareTo(y);
+    }
+
     static String nomeMes(LocalDate d) {
         String m = Formatos.mesLongo(d);
         return Character.toUpperCase(m.charAt(0)) + m.substring(1);
