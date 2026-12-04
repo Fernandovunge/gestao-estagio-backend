@@ -73,7 +73,7 @@ gestao-estagios/
     │   │   ├── externos/         Estágio externo: pedido do estudante e aprovação pela coordenação
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estatisticas/     Fase 7 A: estatísticas do ano letivo (JdbcTemplate, uma consulta por bloco)
-    │   │   ├── relatorios/       Relatórios em PDF (XHTML → OpenHTMLtoPDF) e Excel (FastExcel): base/ comum, empresa/
+    │   │   ├── relatorios/       Relatórios em PDF (XHTML → OpenHTMLtoPDF) e Excel (FastExcel): base/ comum, empresa/, coordenacao/
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, plano de atividades (modelos, entregas, decisão, prazos), observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição

@@ -572,6 +572,22 @@ sequenceDiagram
     F->>E: Email formal com o PDF anexo (3 tentativas; falha → ADMIN)
 ```
 
+**Relatórios da coordenação (passo 3a):**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Coordenação
+    participant R as RelatoriosController
+    participant A as ResolverAmbito
+    participant X as RelatorioPauta | RelatorioMapa | RelatorioSemEstagio
+    C->>R: GET /api/relatorios/coordenacao/{tipo}?anoLetivoId&cursoId&formato
+    R->>A: Ano letivo (ativo por omissão) e curso da instituição
+    R->>X: pdf(âmbito) ou xlsx(âmbito)
+    R->>R: Registo de acessos RELATORIO_EMITIDO
+    R-->>C: Ficheiro em anexo (<Título>_<ano>[_<Curso>].pdf|xlsx)
+```
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Percurso do relatório da empresa (relatórios, passo 1) contra uma base temporária.
+# Percurso dos relatórios (passos 1 a 3) contra uma base temporária.
 # Cria a base gestao_estagios_e2e_rel, arranca a aplicação na porta 8088 com o email desligado,
 # regista e aprova uma empresa e descarrega o relatório em PDF e Excel; verifica também o período inválido, o acesso
-# e a preferência do envio semanal (o envio em si não, porque o email está desligado).
+# e a preferência do envio semanal (o envio em si não, porque o email está desligado); depois, como a coordenação,
+# descarrega a pauta, o mapa e os estudantes sem estágio em PDF e Excel.
 # Uso: bash scripts/e2e-relatorios.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -92,8 +93,34 @@ pedido GET "/relatorios/empresa/envio-semanal" "$EX"; passo "fica desligado" 200
 json PUT "/relatorios/empresa/envio-semanal" "$EX" '{}'; passo "sem o campo ligado dá 400" 400
 pedido GET "/relatorios/empresa/envio-semanal" "$ADMIN"; passo "ADMIN não vê a preferência da empresa (403)" 403
 
+# ---------- relatórios da coordenação (passo 3) ----------
+json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação","email":"coord@insutec.ao"}'; TMPC=$(campo "d['senhaTemporaria']")
+login coord@insutec.ao "$TMPC"; COORD=$(trocar_senha "$(campo "d['token']")" "$TMPC" "$SENHA")
+pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$COORD"; passo "sem ano letivo ativo dá 422" 422
+json POST /cursos "$COORD" '{"nome":"Engenharia Informática","sigla":"EI"}'; CURSO=$(campo "d['id']")
+json POST /estudantes "$COORD" "{\"nomeCompleto\":\"Ana Estudante\",\"email\":\"ana@insutec.ao\",\"numeroEstudante\":\"INF001\",\"cursoId\":$CURSO,\"anoCurricular\":4}"
+passo "estudante criado" 201
+json POST /anos-letivos "$COORD" "{\"designacao\":\"2026/2027\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA 260)\",\"etapas\":[
+ {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA -50)\"},
+ {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -49)\",\"fim\":\"$(DIA -30)\"},
+ {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DIA -29)\",\"fim\":\"$(DIA 10)\"},
+ {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA 11)\",\"fim\":\"$(DIA 200)\"},
+ {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA 201)\",\"fim\":\"$(DIA 260)\"}]}"
+passo "ano letivo criado" 201; ANO=$(campo "d['id']")
+for T in pauta mapa sem-estagio; do
+  pedido GET "/relatorios/coordenacao/$T?formato=pdf" "$COORD"
+  passo "$T em PDF" 200 '[ "$(head -c 4 "$R")" = "%PDF" ] && grep -qi "content-disposition: attachment" "$H"'
+  pedido GET "/relatorios/coordenacao/$T?anoLetivoId=$ANO&cursoId=$CURSO&formato=xlsx" "$COORD"
+  passo "$T em Excel, de um curso" 200 '[ "$(head -c 2 "$R")" = "PK" ] && grep -qi "_2026-2027_Engenharia_Informatica\.xlsx" "$H"'
+done
+pedido GET "/relatorios/coordenacao/orientadores?formato=pdf" "$COORD"; passo "relatório desconhecido dá 400" 400
+pedido GET "/relatorios/coordenacao/mapa?anoLetivoId=999999&formato=pdf" "$COORD"; passo "ano letivo inexistente dá 404" 404
+pedido GET "/relatorios/coordenacao/mapa?cursoId=999999&formato=pdf" "$COORD"; passo "curso inexistente dá 404" 404
+pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$EX"; passo "EMPRESA não descarrega os da coordenação (403)" 403
+pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$ADMIN"; passo "ADMIN não descarrega os da coordenação (403)" 403
+
 pedido GET "/seguranca/acessos?evento=RELATORIO_EMITIDO" "$ADMIN"
-passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "2" ]'
+passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "8" ]'
 
 C=200; grep -qE " ERROR " "$LOG" && C=500; printf '{}' > "$R"
 passo "log sem erros" 200
