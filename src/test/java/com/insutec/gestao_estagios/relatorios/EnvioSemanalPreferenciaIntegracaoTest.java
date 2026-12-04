@@ -28,6 +28,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import java.util.List;
+
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -110,5 +112,26 @@ class EnvioSemanalPreferenciaIntegracaoTest {
         assertThatThrownBy(() -> controlador.envioSemanal(outro)).isInstanceOf(AuthorizationDeniedException.class);
         assertThatThrownBy(() -> controlador.mudarEnvioSemanal(new EnvioSemanalRequest(false), outro))
                 .isInstanceOf(AuthorizationDeniedException.class);
+    }
+
+    private long aviso(String referencia, String estadoEmail) {
+        return jdbc.queryForObject("""
+                insert into notificacao (destinatario_id, tipo, titulo, mensagem, referencia, criada_em, email_estado)
+                values (?, 'RELATORIO_SEMANAL', 'Relatório semanal', 'Segue por email.', ?, now(), ?) returning id
+                """, Long.class, responsavel, referencia, estadoEmail);
+    }
+
+    @Test
+    void desligarRetiraOEmailAindaNaFila() {
+        long empresaId = jdbc.queryForObject("select id from empresa where usuario_responsavel_id = ?", Long.class, responsavel);
+        jdbc.update("delete from notificacao where tipo = 'RELATORIO_SEMANAL'");
+        long naFila = aviso("relatorio-semanal:" + empresaId + ":2026-11-23", "PENDENTE");
+        long jaEnviado = aviso("relatorio-semanal:" + empresaId + ":2026-11-16", "ENVIADO");
+        long deOutra = aviso("relatorio-semanal:" + (empresaId + 1000) + ":2026-11-23", "PENDENTE");
+
+        controlador.mudarEnvioSemanal(new EnvioSemanalRequest(false), empresa);
+
+        List<Long> restantes = jdbc.queryForList("select id from notificacao where tipo = 'RELATORIO_SEMANAL'", Long.class);
+        assertThat(restantes).containsExactlyInAnyOrder(jaEnviado, deOutra).doesNotContain(naFila);
     }
 }

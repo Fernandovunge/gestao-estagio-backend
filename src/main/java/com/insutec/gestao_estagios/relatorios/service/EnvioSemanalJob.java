@@ -74,8 +74,8 @@ public class EnvioSemanalJob {
         if (avisos.existsByDestinatario_IdAndTipoAndReferencia(d.responsavelId(), TipoNotificacao.RELATORIO_SEMANAL, ref)) {
             return;
         }
-        notificacoes.notificar(List.of(Aviso.de(d.responsavelId(), TipoNotificacao.RELATORIO_SEMANAL, "Relatório semanal enviado",
-                "O relatório de " + Formatos.periodo(segunda, domingo) + " foi enviado para " + d.email() + ".",
+        notificacoes.notificar(List.of(Aviso.de(d.responsavelId(), TipoNotificacao.RELATORIO_SEMANAL, "Relatório semanal",
+                "O relatório de " + Formatos.periodo(segunda, domingo) + " segue por email para " + d.email() + ".",
                 "/empresa/relatorios", ref)), null);
     }
 }

@@ -63,6 +63,17 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             """)
     int descartarPendentes();
 
+    /** Apaga os avisos deste tipo cujo email ainda está na fila e cuja referência começa por {@code prefixo}. */
+    @Transactional
+    @Modifying
+    @Query("""
+            delete from Notificacao n
+            where n.tipo = :tipo and n.referencia like :prefixo
+              and n.emailEstado = com.insutec.gestao_estagios.notificacao.entity.EstadoEmail.PENDENTE
+            """)
+    int apagarEmailsPorEnviar(@Param("tipo") com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao tipo,
+                              @Param("prefixo") String prefixo);
+
     @Transactional
     @Modifying
     @Query("delete from Notificacao n where n.lidaEm is not null and n.lidaEm < :limite")
