@@ -28,6 +28,8 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 | **pypdf** | 6.21 | Extrair o texto dos CVs em PDF (no serviço Python) | Puro Python, sem programas externos. Um CV digitalizado (imagem) não tem texto; ler esses exigiria OCR. |
 | **RestClient** (Spring) | (do Boot) | O Spring chamar o serviço Python | Já vem com o Spring; com tempos-limite curtos para nunca prender a aplicação. |
 | **Spring Mail** (Jakarta Mail) | (do Boot) | Enviar emails por SMTP (Fase 6) | O SMTP é um padrão: o mesmo código serve para o Brevo (escolhido) ou para o Gmail, mudando só o `.env`. Sem `MAIL_HOST` o email fica desligado. |
+| **OpenHTMLtoPDF** + **PDFBox** | 1.1.100 · 3.0.8 | Gerar os relatórios em PDF a partir de XHTML | Desenho em HTML e CSS (fácil de manter), letras embutidas, numeração de páginas e cabeçalhos de tabela repetidos; PDFBox já era usado na validação dos PDF. |
+| **FastExcel** | 0.20.2 | Gerar os relatórios em Excel (.xlsx) | Pequena e rápida, sem o peso do Apache POI. O leitor (`fastexcel-reader`) só entra nos testes. |
 | **SSE** (`SseEmitter`, do Spring MVC) | (do Boot) | Avisos em tempo real (Fase 6) | Já vem com o Spring MVC: uma ligação HTTP normal que o servidor mantém aberta. Não precisa de WebSocket nem de biblioteca nova. |
 | **Bash + curl + Python 3** | — | Scripts de teste de ponta a ponta (`scripts/`) | Ferramentas que existem em qualquer Linux; os scripts testam a API como um cliente real. |
 
@@ -287,6 +289,18 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Só meses** (6, 12 ou 24) | A maquete é mensal; 24 meses em semanas não se leem. |
 | **Cada conta conta uma vez** (estudante → empresa/supervisor → outras) | As barras empilhadas somam o total de contas novas. |
 | **Falhas de login com a mesma definição do Painel "Hoje"** | Os dois separadores mostram números coerentes. |
+
+### Relatórios (passo 1, 2026-12-04)
+
+| Decisão | Porquê |
+|---|---|
+| **PDF gerado no servidor a partir de XHTML (OpenHTMLtoPDF + PDFBox)** | O mesmo gerador serve a descarga e, no passo 2, o anexo do email semanal; o aspeto não depende do navegador. |
+| **Excel com FastExcel** (uma folha por secção, números como valores) | Leve, sem o peso do Apache POI; quem recebe pode filtrar e somar. |
+| **Letras Public Sans e Source Serif 4 embutidas** (OFL) | As da aplicação; o documento parece da mesma casa e não depende das letras instaladas. |
+| **Aspeto formal**: referência, identificação, síntese em texto corrido, numeração de páginas, cabeçalhos de tabela na cor do papel | O utilizador recusou o primeiro desenho por parecer genérico; o documento circula fora da aplicação. |
+| **Assiduidade abaixo de 85 %** como observação | O mesmo limite do acompanhamento (`AcompanhamentoService`), para os números baterem certo. |
+| **`vaga.encerrada_em`** (V29) | Contar as vagas encerradas num período; `atualizado_em` muda com qualquer edição. |
+| **Período até 366 dias e nunca depois de hoje** | Um relatório de futuro não tem dados; um período maior é lento e ilegível. |
 
 ### Organização do código
 
