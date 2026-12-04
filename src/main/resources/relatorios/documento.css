@@ -24,3 +24,7 @@ td { padding: 4px 6px; border-bottom: 1px solid #d8dedc; font-size: 8.6pt; verti
 .n { text-align: right; }
 .alerta { color: #a3401f; font-weight: 600; }
 .nota { font-size: 8.2pt; color: #5b6b6e; margin-top: 4px; }
+.texto { margin: 14px 0 10px; text-align: justify; }
+.local { margin-top: 22px; }
+.assinatura { margin: 56px 0 0 auto; width: 230px; text-align: center; font-size: 9pt; }
+.assinatura .linha { border-top: 1px solid #1c2629; margin-bottom: 5px; }

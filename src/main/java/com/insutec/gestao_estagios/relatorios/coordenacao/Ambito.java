@@ -23,8 +23,13 @@ public record Ambito(long instituicaoId, long anoLetivoId, String anoDesignacao,
     }
 
     public String referencia(TipoRelatorioCoordenacao tipo) {
+        return referencia(tipo.codigo());
+    }
+
+    /** "RC-<código>-<ano>-<mês>"; também para a declaração de orientação (C), que não é um {@link TipoRelatorioCoordenacao}. */
+    public String referencia(String codigo) {
         LocalDate dia = Formatos.dia(emitidoEm);
-        return String.format("RC-%s-%d-%02d", tipo.codigo(), dia.getYear(), dia.getMonthValue());
+        return String.format("RC-%s-%d-%02d", codigo, dia.getYear(), dia.getMonthValue());
     }
 
     /** O primeiro instante do ano letivo (00:00 de Luanda do primeiro dia). */

@@ -308,6 +308,10 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Relatórios da coordenação numa rota única** `/coordenacao/{tipo}` (passo 3a) | O ano letivo, o curso, o nome do ficheiro e o registo de acessos resolvem-se num só sítio; cada relatório é um componente (`RelatorioCoordenacao`). |
 | **Só a coordenação; o ADMIN fica de fora** | Desenho aprovado: os relatórios académicos são da coordenação. |
 | **Mapa: estudantes com estágio no ano mais os ativos ainda não aprovados** | Quem já foi aprovado noutro ano não precisa de estágio; uma conta desativada só aparece se teve estágio no ano. |
+| **Taxa: a evolução usa as contas da pauta de cada ano** (passo 3b) | Avaliados, aprovados e média são os mesmos números da pauta de cada um dos até três anos anteriores; não há segunda regra a manter. |
+| **Horas exigidas: 80, ou o plano do curso no interno** (passo 3b) | O regulamento pede 80 h; no estágio interno o plano do curso pode pedir mais. As cumpridas são as da avaliação fechada; antes disso as do diário (ou as declaradas no externo já terminado). |
+| **Documentação: a mesma população do mapa** (passo 3b) | O D reutiliza o estágio que o mapa escolhe (`LinhaMapa.estagioId`), para o plano e o relatório final serem os do mesmo estágio. |
+| **Declaração de Orientação numa rota própria, só PDF** (passo 3b) | É sobre um professor, não sobre um curso; é um documento para assinar, não uma tabela de dados. |
 | **Pauta só com estágios terminados; ficha × 4** | Os em curso não têm nota; a ficha (1–5) passa a 0–20 como no critério h) da nota final. |
 | **Alerta de sem estágio só depois do início da Preparação** | Antes disso é normal não ter estágio; sem a etapa, conta desde o início do ano. |
 | **Mapa em A4 deitado** | Oito colunas não cabem ao alto sem cortar nomes. |

@@ -23,10 +23,10 @@ class RelatorioMapaTest {
 
     private static final List<LinhaMapa> LINHAS = List.of(
             new LinhaMapa(1, "N1", "Ana", "Engenharia Informática", "Em curso", "Kianda Tech", "Prof. Luís",
-                    LocalDate.parse("2026-11-02"), LocalDate.parse("2027-01-29")),
-            new LinhaMapa(2, "N2", "Bia", "Engenharia Informática", "Em busca", null, null, null, null),
+                    LocalDate.parse("2026-11-02"), LocalDate.parse("2027-01-29"), null),
+            new LinhaMapa(2, "N2", "Bia", "Engenharia Informática", "Em busca", null, null, null, null, null),
             new LinhaMapa(3, "N3", "Gil", "Gestão de Empresas", "Concluído", "Unitel", null,
-                    LocalDate.parse("2026-10-05"), LocalDate.parse("2026-11-30")));
+                    LocalDate.parse("2026-10-05"), LocalDate.parse("2026-11-30"), null));
 
     private static RelatorioMapa relatorio() {
         DadosMapa dados = mock(DadosMapa.class);

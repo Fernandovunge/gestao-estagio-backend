@@ -93,6 +93,23 @@ class DadosCoordenacao {
                 """, Long.class, empresa);
     }
 
+    /** Vaga publicada em {@code publicada} com {@code lugares} lugares. */
+    long vaga(long empresa, String publicada, int lugares, String estado) {
+        return jdbc.queryForObject("""
+                insert into vaga (empresa_id, titulo, descricao, area_formacao, modalidade, data_limite_candidatura, estado,
+                                  numero_vagas, data_publicacao, criado_em, atualizado_em)
+                values (?, 'Vaga', 'Descrição', 'Informática', 'PRESENCIAL', '2027-06-30', ?, ?, ?, now(), now()) returning id
+                """, Long.class, empresa, estado, lugares, publicada == null ? null : t(publicada));
+    }
+
+    void alvo(long vaga, long curso) {
+        jdbc.update("insert into vaga_curso_alvo (vaga_id, curso_id) values (?, ?)", vaga, curso);
+    }
+
+    void setor(long empresa, String setor, String estadoAprovacao) {
+        jdbc.update("update empresa set setor_atividade = ?, estado_aprovacao = ? where id = ?", setor, estadoAprovacao, empresa);
+    }
+
     long candidatura(long estudante, long vaga, String submetida, String estado) {
         return jdbc.queryForObject("""
                 insert into candidatura (vaga_id, estudante_id, estado, submetida_em, atualizada_em)
@@ -107,6 +124,27 @@ class DadosCoordenacao {
                                      confirmado_em, criado_em, atualizado_em)
                 values (?, ?, ?, ?, ?, ?, true, ?, now(), now()) returning id
                 """, Long.class, estudante, empresa, orientador, estado, d(inicio), d(fim), t(confirmado));
+    }
+
+    /** Passa o estágio a interno (no próprio INSTITUTO). */
+    void interno(long estagio) {
+        jdbc.update("update estagio set externo = false, interno = true where id = ?", estagio);
+    }
+
+    /** Plano do curso com módulos destas horas. */
+    void planoCurso(long curso, String... horas) {
+        long plano = jdbc.queryForObject("insert into plano_curso (curso_id, criado_em, atualizado_em) values (?, now(), now()) returning id",
+                Long.class, curso);
+        for (int i = 0; i < horas.length; i++) {
+            jdbc.update("insert into plano_curso_modulo (plano_id, ordem, nome, horas) values (?, ?, ?, ?::numeric)", plano, i, "M" + i, horas[i]);
+        }
+    }
+
+    void registo(long estagio, String dia, String horas, String estado) {
+        jdbc.update("""
+                insert into registo_diario (estagio_id, data, horas, estado, no_prazo, submetido_em)
+                values (?, ?, ?::numeric, ?, true, now())
+                """, estagio, d(dia), horas, estado);
     }
 
     long avaliacao(long estagio, String estado, String nota, String resultado, String horas) {
@@ -147,6 +185,22 @@ class DadosCoordenacao {
     long tipoDocumento(long instituicao) {
         return jdbc.queryForObject("insert into tipo_documento (instituicao_id, nome, obrigatorio) values (?, ?, true) returning id",
                 Long.class, instituicao, "BI " + seq.incrementAndGet());
+    }
+
+    long tipoDocumento(long instituicao, String nome, boolean obrigatorio, boolean ativo) {
+        return jdbc.queryForObject("insert into tipo_documento (instituicao_id, nome, obrigatorio, ativo) values (?, ?, ?, ?) returning id",
+                Long.class, instituicao, nome, obrigatorio, ativo);
+    }
+
+    void plano(long estagio, boolean formalizado) {
+        jdbc.update("insert into plano_estagio (estagio_id, formalizado_em) values (?, ?)", estagio, formalizado ? t("2026-10-25T10:00:00Z") : null);
+    }
+
+    void relatorioFinal(long avaliacao, long dono, boolean devolvido) {
+        jdbc.update("""
+                insert into relatorio_estagio (avaliacao_id, tipo, ficheiro_id, entregue_em, no_prazo, devolvido_em)
+                values (?, 'FINAL', ?, now(), true, ?)
+                """, avaliacao, ficheiro(dono), devolvido ? t("2027-02-01T10:00:00Z") : null);
     }
 
     void documento(long estudante, long tipo, String estado, String submetido) {

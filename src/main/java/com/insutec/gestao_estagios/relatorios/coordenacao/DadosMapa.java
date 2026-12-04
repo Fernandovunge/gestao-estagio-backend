@@ -23,13 +23,13 @@ public class DadosMapa {
     public static final List<String> ESTADOS = List.of(EM_BUSCA, A_AGUARDAR, "Em preparação", "Em curso", "Concluído", "Reprovado",
             "Desistente");
 
-    /** {@code entidade}, {@code orientador}, {@code inicio} e {@code fim} nulos sem estágio no ano. */
+    /** {@code entidade}, {@code orientador}, {@code inicio}, {@code fim} e {@code estagioId} nulos sem estágio no ano. */
     public record LinhaMapa(long estudanteId, String numero, String estudante, String curso, String estado, String entidade,
-                            String orientador, LocalDate inicio, LocalDate fim) {
+                            String orientador, LocalDate inicio, LocalDate fim, Long estagioId) {
     }
 
     private static final String SQL = """
-            select e.usuario_id, e.numero_estudante, u.nome_completo, c.nome as curso, s.estado, s.data_inicio, s.data_fim,
+            select e.usuario_id, s.id as estagio_id, e.numero_estudante, u.nome_completo, c.nome as curso, s.estado, s.data_inicio, s.data_fim,
                    emp.nome as entidade, uo.nome_completo as orientador, av.estado as estado_avaliacao, av.resultado,
                    exists (select 1 from pedido_estagio_externo p where p.estudante_id = e.usuario_id and p.estado = 'PENDENTE') as pendente
             from estudante e
@@ -64,7 +64,8 @@ public class DadosMapa {
                     curso == null ? DadosPauta.SEM_CURSO : curso,
                     estado(rs.getString("estado"), rs.getString("estado_avaliacao"), rs.getString("resultado"), rs.getBoolean("pendente")),
                     rs.getString("entidade"), rs.getString("orientador"),
-                    inicio == null ? null : inicio.toLocalDate(), fim == null ? null : fim.toLocalDate());
+                    inicio == null ? null : inicio.toLocalDate(), fim == null ? null : fim.toLocalDate(),
+                    rs.getObject("estagio_id", Long.class));
         }, a.ate(), a.de(), a.instituicaoId(), a.cursoId(), a.cursoId());
     }
 
