@@ -247,6 +247,16 @@ public class DadosCoordenacao {
         registo(estagio, dia, "8", "SUBMETIDO");
     }
 
+    void atividade(long estagio, String prazo, String estado) {
+        jdbc.update("""
+                insert into atividade (estagio_id, ordem, titulo, prazo, estado, criada_em) values (?, 1, 'Atividade', ?, ?, now())
+                """, estagio, d(prazo), estado);
+    }
+
+    void atualizada(long candidatura, String instante) {
+        jdbc.update("update candidatura set atualizada_em = ? where id = ?", t(instante), candidatura);
+    }
+
     /** Âmbito do ano {@code ano} da instituição, emitido a 4 dez. 2026. */
     public static Ambito ambito(long instituicao, long ano, String inicio, String fim, String preparacao, Long curso, String nomeCurso) {
         return new Ambito(instituicao, ano, "2026/2027", LocalDate.parse(inicio), LocalDate.parse(fim),
