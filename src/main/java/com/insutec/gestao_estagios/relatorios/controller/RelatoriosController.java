@@ -39,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.text.Normalizer;
 import java.util.EnumMap;
@@ -115,19 +116,29 @@ public class RelatoriosController {
         return preferencia.mudar(autenticacao, pedido.ligado());
     }
 
-    /** Relatórios da coordenação (pauta, mapa, sem-estagio, taxa, horas, entidades, documentacao), do ano letivo (por omissão o ativo) e de um curso ou de todos. */
+    /**
+     * Relatórios da coordenação, do ano letivo (por omissão o ativo) e de um curso ou de todos. Os mensais (geral,
+     * estudantes, orientadores) são de um mês do ano ({@code mes=AAAA-MM}, por omissão o atual); os outros ignoram o mês.
+     */
     @GetMapping("/coordenacao/{tipo}")
     @PreAuthorize("hasRole('INSTITUICAO')")
     public ResponseEntity<byte[]> coordenacao(@PathVariable String tipo, @RequestParam(required = false) Long anoLetivoId,
                                               @RequestParam(required = false) Long cursoId,
+                                              @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM") YearMonth mes,
                                               @RequestParam(defaultValue = "pdf") Formato formato, Authentication autenticacao) {
         DocumentoCoordenacao relatorio = TipoRelatorioCoordenacao.deCaminho(tipo).map(coordenacao::get)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Relatório desconhecido."));
+        if (relatorio.soPdf() && formato != Formato.pdf) {
+            throw new RegraNegocioException("Este relatório só existe em PDF.");
+        }
         Ambito a = resolverAmbito.resolver(autenticacao, anoLetivoId, cursoId);
+        if (relatorio.mensal()) {
+            a = AmbitoService.doMes(a, mes);
+        }
         byte[] conteudo = formato == Formato.pdf ? relatorio.pdf(a) : relatorio.xlsx(a);
         acessos.registar(EventoAcesso.RELATORIO_EMITIDO, usuarioAtual.id(autenticacao), "coordenacao:" + tipo + ":"
-                + a.anoLetivoId() + ":" + (cursoId == null ? "todos" : cursoId) + ":" + formato);
-        String nome = saneado(relatorio.tipo().titulo()) + "_" + a.anoDesignacao().replace('/', '-')
+                + a.anoLetivoId() + ":" + (cursoId == null ? "todos" : cursoId) + ":" + formato + (a.mes() == null ? "" : ":" + a.mes()));
+        String nome = saneado(relatorio.tipo().titulo()) + "_" + (a.mes() == null ? a.anoDesignacao().replace('/', '-') : a.mes().toString())
                 + (a.cursoNome() == null ? "" : "_" + saneado(a.cursoNome())) + "." + formato.name();
         return ResponseEntity.ok()
                 .contentType(formato == Formato.pdf ? MediaType.APPLICATION_PDF : XLSX)
