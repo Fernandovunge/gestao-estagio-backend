@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
+
+import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 
 /** Resolve o ano letivo (por omissão o ativo) e o curso de um pedido, sempre dentro da instituição de quem pede. */
 @Component
@@ -51,5 +54,23 @@ public class AmbitoService {
         LocalDate preparacao = repositorio.inicioPreparacao(ano.getId());
         return new Ambito(instituicao, ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim(), preparacao, cursoId,
                 cursoNome, usuarioAtual.usuario(autor).getNomeCompleto(), relogio.instant());
+    }
+
+    /**
+     * O âmbito de um relatório mensal: o mês pedido ou, sem ele, o de hoje (num ano terminado, o último; num ano por
+     * começar, o primeiro). O mês tem de estar dentro do ano letivo e não pode ser depois do atual.
+     */
+    public static Ambito doMes(Ambito a, YearMonth mes) {
+        LocalDate hoje = Formatos.dia(a.emitidoEm());
+        YearMonth m = mes;
+        if (m == null) {
+            m = hoje.isAfter(a.fim()) ? YearMonth.from(a.fim()) : hoje.isBefore(a.inicio()) ? YearMonth.from(a.inicio()) : YearMonth.from(hoje);
+        } else if (m.isBefore(YearMonth.from(a.inicio())) || m.isAfter(YearMonth.from(a.fim()))) {
+            throw new RegraNegocioException("O mês tem de estar dentro do ano letivo.");
+        }
+        if (m.isAfter(YearMonth.from(hoje)) || a.inicio().isAfter(hoje)) {
+            throw new RegraNegocioException("O mês não pode ser depois do mês atual.");
+        }
+        return a.comMes(m);
     }
 }

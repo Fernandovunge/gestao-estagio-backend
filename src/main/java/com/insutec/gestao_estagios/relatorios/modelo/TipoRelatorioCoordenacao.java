@@ -5,6 +5,9 @@ import java.util.Optional;
 
 /** Os relatórios da coordenação (spec 2026-12-04, secção 4.2): caminho na rota, código da referência e título. */
 public enum TipoRelatorioCoordenacao {
+    GERAL("geral", "G", "Relatório Geral de Acompanhamento"),
+    ESTUDANTES("estudantes", "E", "Relatório de Estudantes"),
+    ORIENTADORES("orientadores", "O", "Relatório de Professores-Orientadores"),
     PAUTA("pauta", "P", "Pauta Consolidada por Curso"),
     MAPA("mapa", "M", "Mapa Geral de Estágios"),
     SEM_ESTAGIO("sem-estagio", "A", "Estudantes sem Estágio"),

@@ -4,7 +4,7 @@
 
 Relatórios formais para **descarregar em PDF ou Excel**. O PDF é gerado no servidor a partir de XHTML (OpenHTMLtoPDF, letras Public Sans e Source Serif 4 embutidas), com cabeçalho institucional, referência, numeração de páginas e cabeçalhos de tabela na cor do papel (empresa `#173f46`, coordenação `#1d4ed8`). O Excel (FastExcel) tem uma folha por secção, com números e percentagens como valores. Desenho em `docs/superpowers/specs/2026-12-04-relatorios-design.md` (frontend).
 
-Existem o **relatório da empresa** (passo 1), o seu **envio semanal por email** (passo 2) e os primeiros **relatórios da coordenação** (passo 3a: pauta, mapa e estudantes sem estágio). Os outros relatórios da coordenação (passo 3b) vêm depois.
+Existem o **relatório da empresa** (passo 1), o seu **envio semanal por email** (passo 2) e os **relatórios da coordenação**: os do ano letivo (passos 3a e 3b: pauta, mapa, estudantes sem estágio, taxa, horas, entidades, documentação e a declaração de orientação) e os mensais (passo 3c: geral, estudantes e orientadores).
 
 ## `GET /api/relatorios/empresa?de={data}&ate={data}&formato=pdf|xlsx`
 
@@ -65,31 +65,36 @@ Todas as **segundas-feiras a partir das 07:00 (Luanda)** o relatório da semana 
 
 **Acesso:** EMPRESA. **Corpo:** `{"ligado": false}` (obrigatório; em falta → `400`). **Resposta `200`:** a mesma forma do GET. Um aviso já posto na fila nessa semana segue na mesma.
 
-## Relatórios da coordenação (passos 3a e 3b)
+## Relatórios da coordenação (passos 3a, 3b e 3c)
 
-### `GET /api/relatorios/coordenacao/{tipo}?anoLetivoId={id}&cursoId={id}&formato=pdf|xlsx`
+### `GET /api/relatorios/coordenacao/{tipo}?anoLetivoId={id}&cursoId={id}&mes={AAAA-MM}&formato=pdf|xlsx`
 
 **Acesso:** INSTITUICAO, só sobre a própria instituição. Outros papéis (incluindo ADMIN) → 403; sem token → 401.
 
 | Parâmetro | Obrigatório | Regras |
 |---|---|---|
-| `tipo` | sim | `pauta` (Pauta Consolidada por Curso), `mapa` (Mapa Geral de Estágios), `sem-estagio` (Estudantes sem Estágio), `taxa` (Taxa de Aprovação e Aproveitamento), `horas` (Assiduidade e Cumprimento de Horas), `entidades` (Entidades Acolhedoras) ou `documentacao` (Controlo de Documentação) |
+| `tipo` | sim | `pauta` (Pauta Consolidada por Curso), `mapa` (Mapa Geral de Estágios), `sem-estagio` (Estudantes sem Estágio), `taxa` (Taxa de Aprovação e Aproveitamento), `horas` (Assiduidade e Cumprimento de Horas), `entidades` (Entidades Acolhedoras) ou `documentacao` (Controlo de Documentação); mensais: `geral` (Relatório Geral de Acompanhamento, só PDF), `estudantes` (Relatório de Estudantes, só PDF) e `orientadores` (Relatório de Professores-Orientadores) |
 | `anoLetivoId` | não | Por omissão o ano letivo ativo |
 | `cursoId` | não | Por omissão todos os cursos |
+| `mes` | não | Só nos mensais (os outros ignoram-no). Um mês do ano letivo, `AAAA-MM`; por omissão o de hoje (num ano já terminado, o último; num ano por começar, o primeiro) |
 | `formato` | não | `pdf` (por omissão) ou `xlsx` |
 
-**Resposta `200 OK`:** o ficheiro, com `Content-Disposition` `<Título>_<ano>[_<Curso>].<ext>`, sem acentos (ex.: `Pauta_Consolidada_por_Curso_2026-2027_Engenharia_Informatica.pdf`).
+**Resposta `200 OK`:** o ficheiro, com `Content-Disposition` `<Título>_<ano>[_<Curso>].<ext>`, sem acentos (ex.: `Pauta_Consolidada_por_Curso_2026-2027_Engenharia_Informatica.pdf`); nos mensais `<Título>_<AAAA-MM>[_<Curso>].<ext>` (ex.: `Relatorio_Geral_de_Acompanhamento_2026-11.pdf`).
 
 | Código | Mensagem | Quando |
 |---|---|---|
-| 400 | `Relatório desconhecido.` | `tipo` fora destes sete |
+| 400 | `Relatório desconhecido.` | `tipo` fora destes dez |
+| 400 | — | `mes` mal escrito (ex.: `2026-13`) |
 | 404 | `Ano letivo não encontrado.` | Ano inexistente ou de outra instituição |
 | 404 | `Curso não encontrado.` | Curso inexistente ou de outra instituição |
 | 422 | `Não há ano letivo ativo. Escolha um ano letivo.` | Sem `anoLetivoId` e sem ano ativo |
+| 422 | `Este relatório só existe em PDF.` | `geral` ou `estudantes` com `formato=xlsx` |
+| 422 | `O mês tem de estar dentro do ano letivo.` | `mes` antes do primeiro ou depois do último mês do ano |
+| 422 | `O mês não pode ser depois do mês atual.` | `mes` futuro, ou ano letivo que ainda não começou |
 
-Cada descarga fica no registo de acessos como `RELATORIO_EMITIDO`, com o identificador `coordenacao:<tipo>:<anoLetivoId>:<cursoId|todos>:<formato>`.
+Cada descarga fica no registo de acessos como `RELATORIO_EMITIDO`, com o identificador `coordenacao:<tipo>:<anoLetivoId>:<cursoId|todos>:<formato>` (nos mensais com `:<AAAA-MM>` no fim).
 
-O documento usa a cor da coordenação (`#1d4ed8`, também nos cabeçalhos do Excel), a referência `RC-<P|M|A|T|H|N|D>-<ano>-<mês>` da emissão e a identificação Âmbito (ano letivo e curso ou "Todos os cursos"), Período, Pedido por e Emitido em.
+O documento usa a cor da coordenação (`#1d4ed8`, também nos cabeçalhos do Excel), a referência `RC-<código>-<ano>-<mês>` (o mês da emissão; nos mensais, o mês do relatório) e a identificação Âmbito (ano letivo e curso ou "Todos os cursos"), Período, Pedido por e Emitido em.
 
 ### Regras de dados
 
@@ -102,6 +107,13 @@ O documento usa a cor da coordenação (`#1d4ed8`, também nos cabeçalhos do Ex
 - **Horas** (H, A4 deitado): os estágios do ano em curso, concluídos ou interrompidos (não os em preparação). Horas exigidas: 80 (o mínimo do regulamento); no estágio interno, as do plano do curso quando forem mais. Horas cumpridas: as validadas na avaliação fechada; antes disso, no externo registado já terminado, as declaradas, e nos outros as validadas no diário. Cumprimento (cumpridas ÷ exigidas) a vermelho abaixo de 100 % num estágio concluído; assiduidade (a do acompanhamento, "—" sem diário) a vermelho abaixo de 85 %. Excel: folha Por estudante.
 - **Entidades** (N): as entidades com vagas publicadas no ano letivo (sem cursos-alvo ou com um curso-alvo da instituição; com `cursoId`, desse curso) ou com estágios do ano de estudantes da instituição (do curso, com `cursoId`). Colunas: Entidade, Setor, Vagas publicadas, Lugares oferecidos, Estágios do ano, Em curso, Concluídos, e a linha Total; as entidades externas e a interna têm "—" nas vagas. Ordem: mais estágios primeiro, depois o nome. Excel: folha Por entidade.
 - **Documentação** (D, A4 deitado): os estudantes do mapa. Uma coluna por tipo de documento ativo da instituição (Validado, Por validar, Rejeitado, Em falta; "—" num tipo não obrigatório que não foi enviado), Plano de atividades (Formalizado, Por formalizar; "—" sem estágio ou no externo sem acompanhamento) e Relatório final (Entregue, Devolvido, Em falta, só no estágio concluído; "—" nos outros). Rejeitado e Em falta a vermelho. Depois as contagens por tipo de documento. Excel: folhas Estudantes e Por documento.
+
+### Relatórios mensais (passo 3c)
+
+- **Período:** o mês escolhido, cortado ao ano letivo e a hoje (ex.: no mês atual, até hoje). O movimento compara com o mês anterior (cortado ao início do ano; "—" no primeiro mês) e com o acumulado do ano letivo até ao fim do período. As pendências, os estágios em curso e os relatórios por classificar são os do momento da emissão.
+- **Geral** (G, só PDF): síntese; assuntos pendentes da coordenação (só os que têm casos), com a antiguidade do mais antigo e a prioridade — documentos de estudantes por validar (Alta com mais de 3 dias), estágios em preparação ou em curso sem orientador (Alta se algum está em curso), relatórios finais por classificar (entregues, não devolvidos, avaliação por fechar; Alta com mais de 7 dias), pedidos de interrupção por decidir e pedidos de estágio externo por analisar (Alta com mais de 3 dias); situação por curso (a do mapa: Em preparação, Em curso, Concluídos, Desistentes, Sem estágio); movimento (candidaturas submetidas, estágios iniciados — pelo início efetivo, senão o previsto —, concluídos e interrompidos — pelo histórico —, vagas publicadas como nas Entidades); as 5 entidades com mais estágios em curso, com as vagas abertas, a assiduidade média e os registos do diário por validar.
+- **Estudantes** (E, só PDF): os estudantes do mapa ("inscritos"). Síntese com a taxa de colocação ((com estágio + concluídos) ÷ inscritos); por curso: Inscritos, Sem candidatura, Em candidatura (com candidaturas no ano ou pedido externo pendente), Com estágio, Concluídos, Desistentes, Colocação; estudantes que requerem acompanhamento (uma linha por situação, do "Desde" mais antigo): assiduidade abaixo de 85 % (a vermelho), atividades fora do prazo, documentos rejeitados, estágio interrompido no período, sem candidatura 60 dias depois do início dos alertas (o da Preparação, ou do ano), duas ou mais ofertas recusadas no ano; situação documental (a do Controlo de Documentação); resultados do ano por curso (avaliados, média, 14 ou mais, abaixo de 10).
+- **Orientadores** (O, PDF e Excel): os orientadores ativos da instituição e os inativos com estágios do ano (com `cursoId`, só os que têm estágios do ano desse curso). Carga por orientador (em curso e em preparação agora, concluídos no ano, relatórios por classificar — a vermelho se algum tem mais de 7 dias —, tempo médio de classificação: da entrega do relatório final ao fecho da avaliação, nas avaliações fechadas no período); pendências (relatório final por classificar, horário de estágio externo por confirmar), a vermelho com mais de 7 dias; distribuição por curso (orientadores, estágios acompanhados, por orientador, sem orientador). Excel: folhas Por orientador, Pendências e Por curso.
 
 ### `GET /api/relatorios/coordenacao/declaracao-orientacao/{orientadorId}?anoLetivoId={id}`
 
@@ -122,4 +134,4 @@ Fica no registo de acessos como `RELATORIO_EMITIDO`, `coordenacao:declaracao:<or
 
 ### Como testar
 
-`bash scripts/e2e-relatorios.sh` (41 passos, base temporária, email desligado: o envio semanal em si está coberto pelos testes de integração).
+`bash scripts/e2e-relatorios.sh` (49 passos, base temporária, email desligado: o envio semanal em si está coberto pelos testes de integração).

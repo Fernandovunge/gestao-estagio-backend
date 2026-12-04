@@ -212,6 +212,59 @@ public class DadosCoordenacao {
                 """, estudante, tipo, ficheiro(estudante), estado, t(submetido));
     }
 
+    /** Evento do histórico do estágio (CONCLUIDO, INTERROMPIDO…) no instante dado. */
+    void historico(long estagio, String evento, String instante) {
+        jdbc.update("insert into estagio_historico (estagio_id, evento, origem, criado_em) values (?, ?, 'SISTEMA', ?)",
+                estagio, evento, t(instante));
+    }
+
+    void inicioEfetivo(long estagio, String dia) {
+        jdbc.update("update estagio set inicio_efetivo = ? where id = ?", d(dia), estagio);
+    }
+
+    void interrompidoEm(long estagio, String dia) {
+        jdbc.update("update estagio set interrompido_em = ? where id = ?", d(dia), estagio);
+    }
+
+    void pedidoInterrupcao(long estagio, String estado, String criado) {
+        jdbc.update("""
+                insert into pedido_interrupcao (estagio_id, origem, motivo, estado, criado_em) values (?, 'ESTUDANTE', 'Motivo', ?, ?)
+                """, estagio, estado, t(criado));
+    }
+
+    /** Relatório final entregue em {@code entregue}. */
+    void relatorioFinal(long avaliacao, long dono, String entregue) {
+        jdbc.update("""
+                insert into relatorio_estagio (avaliacao_id, tipo, ficheiro_id, entregue_em, no_prazo) values (?, 'FINAL', ?, ?, true)
+                """, avaliacao, ficheiro(dono), t(entregue));
+    }
+
+    void fechadaEm(long avaliacao, String instante) {
+        jdbc.update("update avaliacao set fechada_em = ? where id = ?", t(instante), avaliacao);
+    }
+
+    void registoSubmetido(long estagio, String dia) {
+        registo(estagio, dia, "8", "SUBMETIDO");
+    }
+
+    void atividade(long estagio, String prazo, String estado) {
+        jdbc.update("""
+                insert into atividade (estagio_id, ordem, titulo, prazo, estado, criada_em) values (?, 1, 'Atividade', ?, ?, now())
+                """, estagio, d(prazo), estado);
+    }
+
+    void atualizada(long candidatura, String instante) {
+        jdbc.update("update candidatura set atualizada_em = ? where id = ?", t(instante), candidatura);
+    }
+
+    void departamento(long orientador, String departamento) {
+        jdbc.update("update orientador set departamento = ? where usuario_id = ?", departamento, orientador);
+    }
+
+    void horarioConfirmado(long estagio, boolean confirmado) {
+        jdbc.update("update estagio set horario_confirmado_em = ? where id = ?", confirmado ? t("2026-11-01T10:00:00Z") : null, estagio);
+    }
+
     /** Âmbito do ano {@code ano} da instituição, emitido a 4 dez. 2026. */
     public static Ambito ambito(long instituicao, long ano, String inicio, String fim, String preparacao, Long curso, String nomeCurso) {
         return new Ambito(instituicao, ano, "2026/2027", LocalDate.parse(inicio), LocalDate.parse(fim),

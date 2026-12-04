@@ -111,7 +111,7 @@ public class DocumentoDocumentacao implements DocumentoCoordenacao {
         return new Tabela(colunas, linhas);
     }
 
-    private static Tabela porTipo(Documentacao d) {
+    static Tabela porTipo(Documentacao d) {
         List<List<Celula>> linhas = new ArrayList<>();
         for (int i = 0; i < d.tipos().size(); i++) {
             int indice = i;

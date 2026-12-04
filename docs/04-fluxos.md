@@ -575,7 +575,7 @@ sequenceDiagram
     F->>E: Email formal com o PDF anexo (3 tentativas; falha → ADMIN)
 ```
 
-**Relatórios da coordenação (passos 3a e 3b):**
+**Relatórios da coordenação (passos 3a, 3b e 3c):**
 
 ```mermaid
 sequenceDiagram
@@ -584,8 +584,11 @@ sequenceDiagram
     participant R as RelatoriosController
     participant A as AmbitoService
     participant X as DocumentoPauta | DocumentoMapa | … | DocumentoDocumentacao
-    C->>R: GET /api/relatorios/coordenacao/{tipo}?anoLetivoId&cursoId&formato
+    C->>R: GET /api/relatorios/coordenacao/{tipo}?anoLetivoId&cursoId&mes&formato
     R->>A: Ano letivo (ativo por omissão) e curso da instituição
+    opt Mensal (geral, estudantes, orientadores)
+        R->>A: doMes: o mês pedido ou o atual, dentro do ano letivo — senão 422
+    end
     R->>X: pdf(âmbito) ou xlsx(âmbito)
     X->>X: Relatorio…Service (regras) → Relatorio…Repository (SQL)
     R->>R: Registo de acessos RELATORIO_EMITIDO
