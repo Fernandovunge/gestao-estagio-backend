@@ -13,5 +13,7 @@ public enum TipoFalha {
     /** O fecho de um prazo (ou de todos os prazos) das atividades falhou. */
     ATIVIDADE_PRAZO,
     /** Um email esgotou as tentativas. */
-    EMAIL
+    EMAIL,
+    /** O relatório semanal de uma empresa não foi posto na fila (relatórios, passo 2). */
+    RELATORIO_SEMANAL
 }

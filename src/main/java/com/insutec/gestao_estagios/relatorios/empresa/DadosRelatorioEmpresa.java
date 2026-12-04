@@ -245,6 +245,32 @@ public class DadosRelatorioEmpresa {
         return n == null ? 0 : n;
     }
 
+    /**
+     * Empresas que recebem o relatório semanal de [de, ate] (spec 2026-12-04, secção 5): aprovadas, ativas, com o envio
+     * ligado e o responsável ativo, e com processos a decorrer — estágio em preparação ou em curso, estágio concluído ou
+     * interrompido no período, vaga publicada ou candidatura por responder.
+     */
+    public List<DestinatarioSemanal> empresasComProcessos(LocalDate de, LocalDate ate) {
+        return jdbc.query("""
+                select e.id, e.nome, u.id as responsavel, u.email from empresa e join usuario u on u.id = e.usuario_responsavel_id
+                where e.estado_aprovacao = 'APROVADA' and e.conta_ativa and e.relatorio_semanal and u.conta_ativa
+                  and (exists (select 1 from estagio s where s.empresa_id = e.id and not s.externo
+                                 and s.estado in ('EM_PREPARACAO', 'EM_CURSO'))
+                    or exists (select 1 from estagio_historico h join estagio s on s.id = h.estagio_id
+                               where s.empresa_id = e.id and not s.externo and h.evento in ('CONCLUIDO', 'INTERROMPIDO')
+                                 and h.criado_em >= ? and h.criado_em < ?)
+                    or exists (select 1 from vaga v where v.empresa_id = e.id and v.estado = 'PUBLICADA')
+                    or exists (select 1 from candidatura c join vaga v on v.id = c.vaga_id
+                               where v.empresa_id = e.id and c.estado = 'SUBMETIDA'))
+                order by e.id
+                """, (rs, i) -> new DestinatarioSemanal(rs.getLong("id"), rs.getString("nome"), rs.getLong("responsavel"),
+                rs.getString("email")), ts(inicio(de)), ts(inicio(ate.plusDays(1))));
+    }
+
+    /** Uma empresa a quem sai o relatório semanal e o responsável que o recebe. */
+    public record DestinatarioSemanal(long empresaId, String nome, long responsavelId, String email) {
+    }
+
     private int eventos(Long empresaId, String evento, LocalDate de, LocalDate ate) {
         Integer n = jdbc.queryForObject("""
                 select count(distinct h.estagio_id) from estagio_historico h join estagio e on e.id = h.estagio_id
