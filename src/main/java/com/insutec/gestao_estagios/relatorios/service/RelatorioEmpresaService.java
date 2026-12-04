@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.relatorios.service;
 
+import com.insutec.gestao_estagios.relatorios.documento.Formatos;
+
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa;
 
 import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoResponse;
@@ -32,7 +34,7 @@ import static com.insutec.gestao_estagios.relatorios.documento.Formatos.inicio;
 /**
  * Monta os dados do relatório da empresa (spec 2026-12-04, secção 4.1) a partir das consultas do
  * {@link RelatorioEmpresaRepository}. Os dias contam pela hora de Luanda; as pendências são as que estão em aberto agora e a
- * antiguidade/prazo conta a partir do último dia do período.
+ * antiguidade/prazo conta até ao dia da emissão.
  */
 @Service
 public class RelatorioEmpresaService {
@@ -59,11 +61,13 @@ public class RelatorioEmpresaService {
 
         List<Pendencia> pendencias = new ArrayList<>();
         int[] proximas = {0};
-        candidaturasSemResposta(empresaId, ate, pendencias);
-        ofertasSemResposta(empresaId, ate, pendencias, proximas);
-        estagiosPorPreparar(estagios, ate, pendencias, proximas);
-        diarioPorValidar(empresaId, ate, pendencias);
-        fichasPorPreencher(estagios, ate, pendencias, proximas);
+        // As pendências são as que estão em aberto agora: a antiguidade e os prazos contam até ao dia da emissão.
+        LocalDate hoje = Formatos.dia(relogio.instant());
+        candidaturasSemResposta(empresaId, hoje, pendencias);
+        ofertasSemResposta(empresaId, hoje, pendencias, proximas);
+        estagiosPorPreparar(estagios, hoje, pendencias, proximas);
+        diarioPorValidar(empresaId, hoje, pendencias);
+        fichasPorPreencher(estagios, hoje, pendencias, proximas);
 
         long dias = ChronoUnit.DAYS.between(de, ate) + 1;
         LocalDate antDe = de.minusDays(dias);

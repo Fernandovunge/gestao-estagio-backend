@@ -103,7 +103,7 @@ class RelatorioEmpresaServiceIntegracaoTest {
 
         assertThat(r.nomeEmpresa()).isEqualTo("Kianda Tech");
         assertThat(r.pendencias().get(0)).isEqualTo(new RelatorioEmpresa.Pendencia(
-                "Candidaturas sem resposta (3)", "Vaga Desenvolvimento Web", "Pendentes há 7 dias", true));
+                "Candidaturas sem resposta (3)", "Vaga Desenvolvimento Web", "Pendentes há 8 dias", true));
         assertThat(r.pendencias().get(1)).isEqualTo(new RelatorioEmpresa.Pendencia(
                 "Oferta de estágio sem resposta do candidato", "Marta Cassule — Desenvolvimento Web", "Expira a 1 dez. 2026", true));
         assertThat(r.sintese().pendencias()).isEqualTo(r.pendencias().size());
@@ -159,5 +159,12 @@ class RelatorioEmpresaServiceIntegracaoTest {
 
     private static LinhaMovimento linha(RelatorioEmpresa r, String indicador) {
         return r.movimento().stream().filter(m -> m.indicador().equals(indicador)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void antiguidadeContaAteAoDiaDaEmissaoMesmoNumPeriodoPassado() {
+        RelatorioEmpresa r = dados.recolher(empresa, LocalDate.parse("2026-11-02"), LocalDate.parse("2026-11-08"));
+
+        assertThat(r.pendencias().get(0).prazo()).isEqualTo("Pendentes há 8 dias");
     }
 }
