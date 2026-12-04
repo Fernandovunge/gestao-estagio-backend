@@ -187,6 +187,22 @@ class DadosCoordenacao {
                 Long.class, instituicao, "BI " + seq.incrementAndGet());
     }
 
+    long tipoDocumento(long instituicao, String nome, boolean obrigatorio, boolean ativo) {
+        return jdbc.queryForObject("insert into tipo_documento (instituicao_id, nome, obrigatorio, ativo) values (?, ?, ?, ?) returning id",
+                Long.class, instituicao, nome, obrigatorio, ativo);
+    }
+
+    void plano(long estagio, boolean formalizado) {
+        jdbc.update("insert into plano_estagio (estagio_id, formalizado_em) values (?, ?)", estagio, formalizado ? t("2026-10-25T10:00:00Z") : null);
+    }
+
+    void relatorioFinal(long avaliacao, long dono, boolean devolvido) {
+        jdbc.update("""
+                insert into relatorio_estagio (avaliacao_id, tipo, ficheiro_id, entregue_em, no_prazo, devolvido_em)
+                values (?, 'FINAL', ?, now(), true, ?)
+                """, avaliacao, ficheiro(dono), devolvido ? t("2027-02-01T10:00:00Z") : null);
+    }
+
     void documento(long estudante, long tipo, String estado, String submetido) {
         jdbc.update("""
                 insert into documento_estudante (estudante_id, tipo_documento_id, ficheiro_id, estado, submetido_em)
