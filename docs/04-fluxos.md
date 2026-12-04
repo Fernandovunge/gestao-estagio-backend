@@ -544,11 +544,14 @@ sequenceDiagram
     autonumber
     actor E as Empresa
     participant C as RelatoriosController
-    participant D as DadosRelatorioEmpresa
+    participant D as RelatorioEmpresaService
+    participant Q as RelatorioEmpresaRepository
     participant G as DocumentoEmpresa
     E->>C: GET /api/relatorios/empresa?de&ate&formato
     C->>C: Período válido? (início ≤ fim, ≤ 366 dias, fim ≤ hoje) — senão 422
-    C->>D: recolher(empresa, de, ate): pendentes, estágios, movimento, vagas (JdbcTemplate + AcompanhamentoService)
+    C->>D: recolher(empresa, de, ate)
+    D->>Q: pendentes, estágios, movimento, vagas (SQL)
+    D->>D: Prioridades, assiduidade (AcompanhamentoService), síntese
     C->>G: pdf (XHTML → OpenHTMLtoPDF) ou xlsx (FastExcel)
     C->>C: Registo de acessos RELATORIO_EMITIDO
     C-->>E: Ficheiro em anexo (Relatorio_<Empresa>_<de>_<ate>.pdf|xlsx)
@@ -579,11 +582,12 @@ sequenceDiagram
     autonumber
     actor C as Coordenação
     participant R as RelatoriosController
-    participant A as ResolverAmbito
-    participant X as RelatorioPauta | RelatorioMapa | … | RelatorioDocumentacao
+    participant A as AmbitoService
+    participant X as DocumentoPauta | DocumentoMapa | … | DocumentoDocumentacao
     C->>R: GET /api/relatorios/coordenacao/{tipo}?anoLetivoId&cursoId&formato
     R->>A: Ano letivo (ativo por omissão) e curso da instituição
     R->>X: pdf(âmbito) ou xlsx(âmbito)
+    X->>X: Relatorio…Service (regras) → Relatorio…Repository (SQL)
     R->>R: Registo de acessos RELATORIO_EMITIDO
     R-->>C: Ficheiro em anexo (<Título>_<ano>[_<Curso>].pdf|xlsx)
 ```
@@ -595,11 +599,12 @@ sequenceDiagram
     autonumber
     actor C as Coordenação
     participant R as RelatoriosController
-    participant A as ResolverAmbito
-    participant D as DeclaracaoOrientacao
+    participant A as AmbitoService
+    participant D as DeclaracaoOrientacaoService
     C->>R: GET /api/relatorios/coordenacao/declaracao-orientacao/{orientadorId}?anoLetivoId
     R->>A: Ano letivo (ativo por omissão) da instituição
     R->>D: emitir(orientador, âmbito)
+    D->>D: DeclaracaoOrientacaoRepository (SQL) → DocumentoDeclaracao → PDF
     alt Orientador de outra instituição ou inexistente
         D-->>C: 404 Orientador não encontrado.
     else Sem estágios do ano concluídos com avaliação fechada
