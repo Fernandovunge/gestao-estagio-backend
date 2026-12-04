@@ -301,6 +301,10 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Assiduidade abaixo de 85 %** como observação | O mesmo limite do acompanhamento (`AcompanhamentoService`), para os números baterem certo. |
 | **`vaga.encerrada_em`** (V29) | Contar as vagas encerradas num período; `atualizado_em` muda com qualquer edição. |
 | **Período até 366 dias e nunca depois de hoje** | Um relatório de futuro não tem dados; um período maior é lento e ilegível. |
+| **Envio semanal como aviso da fila de emails** (`RELATORIO_SEMANAL`; passo 2) | Herda as tentativas, o registo de falhas e o sino; a fila ganhou anexos e um ponto de extensão (`EmailEspecial`) para montar o email no momento do envio. |
+| **PDF gerado no envio, não guardado** | Não há ficheiros a limpar; a referência do aviso (`relatorio-semanal:<empresa>:<segunda>`) basta para o refazer. |
+| **De hora a hora à segunda, 07:00–23:00, com índice único** (V30) | Um servidor em baixo às 07:00 ainda envia nesse dia, e nunca duas vezes. O cron fica no valor por omissão da anotação. |
+| **Só com processos a decorrer** | Pedido do utilizador: um relatório vazio todas as semanas seria ruído. |
 
 ### Organização do código
 

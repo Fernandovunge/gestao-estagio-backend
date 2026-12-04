@@ -240,6 +240,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V24__edicao_dados` | `usuario.telefone` (o telefone do supervisor passa para a conta); BI, emergência, turma e turno do estudante; departamento e formação do supervisor; área do orientador; representante e website da empresa; tabela `alteracao_email` (pedidos de mudança de email, só o hash do token) |
 | `V27__historico_mes` | `historico_mes`: totais de cada mês fechado para o histórico do ADMIN (contas por papel, empresas, acessos, falhas de login, bloqueios, emails); acessos/emails `NULL` quando o mês já estava fora da retenção; gravado uma vez (Fase 7 B) |
 | `V29__vaga_encerrada_em` | `vaga.encerrada_em` (preenchida ao passar a `ENCERRADA`; as já encerradas recebem `atualizado_em`), para o relatório da empresa (2026-12-04) |
+| `V30__relatorio_semanal` | `empresa.relatorio_semanal` (ligado por omissão); índice único parcial `uk_notificacao_relatorio_semanal` (um envio por empresa e semana); `ck_falha_tipo` com `RELATORIO_SEMANAL` (2026-12-04) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |
 

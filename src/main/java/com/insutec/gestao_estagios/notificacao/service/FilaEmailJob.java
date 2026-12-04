@@ -8,6 +8,7 @@ import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
 import com.insutec.gestao_estagios.notificacao.repository.NotificacaoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -34,9 +35,17 @@ public class FilaEmailJob {
     private final ModeloEmail modelo;
     private final FalhasService falhas;
     private final Clock relogio;
+    private final List<EmailEspecial> especiais;
 
     public FilaEmailJob(NotificacaoRepository repositorio, EnvioEmail envio, ModeloEmail modelo, FalhasService falhas,
                         Clock relogio) {
+        this(repositorio, envio, modelo, falhas, relogio, List.of());
+    }
+
+    @Autowired
+    public FilaEmailJob(NotificacaoRepository repositorio, EnvioEmail envio, ModeloEmail modelo, FalhasService falhas,
+                        Clock relogio, List<EmailEspecial> especiais) {
+        this.especiais = List.copyOf(especiais);
         this.falhas = falhas;
         this.repositorio = repositorio;
         this.envio = envio;
@@ -55,13 +64,22 @@ public class FilaEmailJob {
         for (Notificacao n : repositorio.pendentesDeEmail(agora, PageRequest.of(0, POR_RONDA))) {
             boolean enviado;
             try {
-                enviado = envio.enviar(modelo.aviso(n));
+                enviado = envio.enviar(montar(n));
             } catch (RuntimeException ex) {
                 log.warn("Email do aviso {} não montado: {}", n.getId(), ex.getMessage());
                 enviado = false;
             }
             registar(n, enviado, agora);
         }
+    }
+
+    private Email montar(Notificacao n) {
+        for (EmailEspecial e : especiais) {
+            if (e.trata(n.getTipo())) {
+                return e.montar(n);
+            }
+        }
+        return modelo.aviso(n);
     }
 
     /** Atualiza só os campos do email, para não desfazer uma leitura feita entretanto. */

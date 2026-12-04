@@ -166,4 +166,58 @@ class FilaEmailJobTest {
         verify(repositorio).registarEmail(1L, EstadoEmail.FALHOU, (short) 3, null);
         verifyNoInteractions(falhas);
     }
+
+    private static EmailEspecial especial(java.util.function.Function<Notificacao, Email> montar) {
+        return new EmailEspecial() {
+            @Override
+            public boolean trata(TipoNotificacao tipo) {
+                return tipo == TipoNotificacao.RELATORIO_SEMANAL;
+            }
+
+            @Override
+            public Email montar(Notificacao n) {
+                return montar.apply(n);
+            }
+        };
+    }
+
+    @Test
+    void usaOEmailEspecial() {
+        Email doEspecial = new Email("rh@x.ao", "Relatório semanal", "t", "h");
+        job = new FilaEmailJob(repositorio, envio, modelo, falhas, Clock.fixed(AGORA, ZoneOffset.UTC), List.of(especial(n -> doEspecial)));
+        Notificacao n = pendente(0);
+        n.setTipo(TipoNotificacao.RELATORIO_SEMANAL);
+        when(envio.enviar(doEspecial)).thenReturn(true);
+
+        job.processar();
+
+        verify(envio).enviar(doEspecial);
+        verify(modelo, never()).aviso(any());
+        verify(repositorio).registarEmail(1L, EstadoEmail.ENVIADO, (short) 0, null);
+    }
+
+    @Test
+    void falhaAMontarContaComoTentativa() {
+        job = new FilaEmailJob(repositorio, envio, modelo, falhas, Clock.fixed(AGORA, ZoneOffset.UTC),
+                List.of(especial(n -> { throw new IllegalStateException("Empresa não encontrada."); })));
+        Notificacao relatorio = new Notificacao();
+        relatorio.setId(1L);
+        relatorio.setEmailEstado(EstadoEmail.PENDENTE);
+        relatorio.setTipo(TipoNotificacao.RELATORIO_SEMANAL);
+        relatorio.setTitulo("Relatório semanal enviado");
+        relatorio.setDestinatario(usuario(9, "rh@x.ao", "EMPRESA"));
+        Notificacao outro = new Notificacao();
+        outro.setId(2L);
+        outro.setEmailEstado(EstadoEmail.PENDENTE);
+        outro.setTipo(TipoNotificacao.REGISTO_DEVOLVIDO);
+        outro.setTitulo("Registo devolvido");
+        outro.setDestinatario(usuario(10, "ana@x.ao", "ESTUDANTE"));
+        when(repositorio.pendentesDeEmail(eq(AGORA), any())).thenReturn(List.of(relatorio, outro));
+        when(envio.enviar(any())).thenReturn(true);
+
+        job.processar();
+
+        verify(repositorio).registarEmail(1L, EstadoEmail.PENDENTE, (short) 1, AGORA.plus(Duration.ofMinutes(1)));
+        verify(repositorio).registarEmail(2L, EstadoEmail.ENVIADO, (short) 0, null);
+    }
 }

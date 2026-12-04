@@ -32,6 +32,7 @@ registam aqui o que falha, para o ADMIN corrigir a causa sem ler os logs. Migra�
 | `ESTAGIO_TRANSICAO` | O início ou o fim automático de um estágio falha | `estagio:<id>` |
 | `ATIVIDADE_PRAZO` | O fecho do prazo de uma atividade falha (ou todos os prazos de uma vez) | `atividade:<id>` / `prazos` |
 | `EMAIL` | Um email de aviso esgota as 3 tentativas | `notificacao:<id>` |
+| `RELATORIO_SEMANAL` | O relatório semanal de uma empresa não foi posto na fila (o envio em si falha como `EMAIL`) | `empresa:<id>` |
 
 ## Regras
 

@@ -5,6 +5,10 @@ import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.relatorios.base.Formatos;
 import com.insutec.gestao_estagios.relatorios.empresa.DadosRelatorioEmpresa;
 import com.insutec.gestao_estagios.relatorios.empresa.DocumentoEmpresa;
+import com.insutec.gestao_estagios.relatorios.empresa.PreferenciaEnvioSemanal;
+import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalRequest;
+import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalResponse;
+import jakarta.validation.Valid;
 import com.insutec.gestao_estagios.relatorios.empresa.RelatorioEmpresa;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
@@ -17,6 +21,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,7 +32,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/** Relatórios para descarregar (spec 2026-12-04). Passo 1: o da empresa. */
+/** Relatórios para descarregar (spec 2026-12-04). Passo 1: o da empresa; passo 2: a preferência do envio semanal. */
 @RestController
 @RequestMapping("/api/relatorios")
 public class RelatoriosController {
@@ -43,15 +49,18 @@ public class RelatoriosController {
     private final UsuarioAtual usuarioAtual;
     private final RegistoAcessosService acessos;
     private final Clock relogio;
+    private final PreferenciaEnvioSemanal preferencia;
 
     public RelatoriosController(DadosRelatorioEmpresa dados, DocumentoEmpresa documento, EmpresaAtual empresaAtual,
-                                UsuarioAtual usuarioAtual, RegistoAcessosService acessos, Clock relogio) {
+                                UsuarioAtual usuarioAtual, RegistoAcessosService acessos, Clock relogio,
+                                PreferenciaEnvioSemanal preferencia) {
         this.dados = dados;
         this.documento = documento;
         this.empresaAtual = empresaAtual;
         this.usuarioAtual = usuarioAtual;
         this.acessos = acessos;
         this.relogio = relogio;
+        this.preferencia = preferencia;
     }
 
     @GetMapping("/empresa")
@@ -69,6 +78,18 @@ public class RelatoriosController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(DocumentoEmpresa.nomeFicheiro(r, formato.name()), StandardCharsets.UTF_8).build().toString())
                 .body(conteudo);
+    }
+
+    @GetMapping("/empresa/envio-semanal")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EnvioSemanalResponse envioSemanal(Authentication autenticacao) {
+        return preferencia.obter(autenticacao);
+    }
+
+    @PutMapping("/empresa/envio-semanal")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public EnvioSemanalResponse mudarEnvioSemanal(@Valid @RequestBody EnvioSemanalRequest pedido, Authentication autenticacao) {
+        return preferencia.mudar(autenticacao, pedido.ligado());
     }
 
     private void validarPeriodo(LocalDate de, LocalDate ate) {

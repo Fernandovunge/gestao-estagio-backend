@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -52,6 +53,9 @@ public class EnvioEmail {
             m.setTo(email.para());
             m.setSubject(email.assunto());
             m.setText(email.texto(), email.html());
+            for (Email.Anexo a : email.anexos()) {
+                m.addAttachment(a.nome(), new ByteArrayResource(a.conteudo()), a.tipo());
+            }
             servidor.send(mensagem);
             return true;
         } catch (Exception ex) {

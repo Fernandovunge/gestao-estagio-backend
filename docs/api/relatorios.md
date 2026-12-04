@@ -4,7 +4,7 @@
 
 Relatórios formais para **descarregar em PDF ou Excel**. O PDF é gerado no servidor a partir de XHTML (OpenHTMLtoPDF, letras Public Sans e Source Serif 4 embutidas), com cabeçalho institucional, referência, numeração de páginas e cabeçalhos de tabela na cor do papel (empresa `#173f46`, coordenação `#1d4ed8`). O Excel (FastExcel) tem uma folha por secção, com números e percentagens como valores. Desenho em `docs/superpowers/specs/2026-12-04-relatorios-design.md` (frontend).
 
-Neste passo existe só o **relatório da empresa**. O envio semanal por email (passo 2) e os relatórios da coordenação (passo 3) vêm depois.
+Existem o **relatório da empresa** (passo 1) e o seu **envio semanal por email** (passo 2). Os relatórios da coordenação (passo 3) vêm depois.
 
 ## `GET /api/relatorios/empresa?de={data}&ate={data}&formato=pdf|xlsx`
 
@@ -39,6 +39,32 @@ Cabeçalho com a entidade acolhedora (nome e NIF), o período, o destinatário (
 
 Secções sem linhas não aparecem no PDF (a numeração ajusta-se); o Excel tem sempre as quatro folhas (Pendentes, Estágios, Movimento, Vagas).
 
+## Envio semanal por email (passo 2)
+
+Todas as **segundas-feiras a partir das 07:00 (Luanda)** o relatório da semana anterior (segunda a domingo) vai por email ao responsável de cada empresa, com o PDF **resumido** em anexo.
+
+**Quem recebe:** empresas `APROVADA`, com a conta ativa, o envio ligado e o responsável com a conta ativa, que nessa semana tenham pelo menos um processo a decorrer:
+- um estágio (não externo) em preparação ou em curso;
+- um estágio concluído ou interrompido nessa semana;
+- uma vaga `PUBLICADA`;
+- uma candidatura `SUBMETIDA` (por responder).
+
+**O email:** assunto `Relatório semanal de estágios — <empresa> — <23 a 29 nov. 2026>`; carta formal ("Exmo.(a) Senhor(a) Responsável,"), assuntos pendentes numerados como no PDF (ou "Não há assuntos pendentes de decisão."), botão "Aceder ao sistema" e a assinatura "Sistema de Gestão de Estágios do INSUTEC". Anexo `Relatorio_Semanal_<Empresa>_<ano>-S<semana>.pdf` (ex.: `Relatorio_Semanal_Kianda_Tech_Lda_2026-S48.pdf`). No sino fica o aviso `RELATORIO_SEMANAL` "Relatório semanal enviado", com ligação a `/empresa/relatorios`.
+
+**Fiabilidade:**
+- O envio é um aviso da fila de emails (`notificacao`): 3 tentativas (logo, após 1 e 5 min) e, à terceira falha, uma falha `EMAIL` para o ADMIN. O PDF é gerado **no momento do envio**, não fica guardado.
+- O trabalho corre de hora a hora à segunda, das 07:00 às 23:00 (`app.relatorios.semanal-cron`, por omissão `0 0 7-23 * * MON`, Luanda): um servidor em baixo às 07:00 envia quando volta. O índice único `uk_notificacao_relatorio_semanal` (V30) garante **um só envio por empresa e semana** (referência `relatorio-semanal:<empresa>:<segunda-feira>`).
+- Com `MAIL_HOST` vazio não é criado nada.
+- Uma empresa que falhe não trava as outras: fica uma falha `RELATORIO_SEMANAL` (chave `empresa:<id>`) nas falhas do ADMIN.
+
+### `GET /api/relatorios/empresa/envio-semanal`
+
+**Acesso:** EMPRESA. **Resposta `200`:** `{"ligado": true, "email": "rh@kianda.ao"}` — `email` é o do responsável. Ligado por omissão.
+
+### `PUT /api/relatorios/empresa/envio-semanal`
+
+**Acesso:** EMPRESA. **Corpo:** `{"ligado": false}` (obrigatório; em falta → `400`). **Resposta `200`:** a mesma forma do GET. Um aviso já posto na fila nessa semana segue na mesma.
+
 ### Como testar
 
-`bash scripts/e2e-relatorios.sh` (10 passos, base temporária, email desligado).
+`bash scripts/e2e-relatorios.sh` (15 passos, base temporária, email desligado: o envio em si está coberto pelos testes de integração).

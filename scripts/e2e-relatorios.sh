@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Percurso do relatório da empresa (relatórios, passo 1) contra uma base temporária.
 # Cria a base gestao_estagios_e2e_rel, arranca a aplicação na porta 8088 com o email desligado,
-# regista e aprova uma empresa e descarrega o relatório em PDF e Excel; verifica também o período inválido e o acesso.
+# regista e aprova uma empresa e descarrega o relatório em PDF e Excel; verifica também o período inválido, o acesso
+# e a preferência do envio semanal (o envio em si não, porque o email está desligado).
 # Uso: bash scripts/e2e-relatorios.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -82,6 +83,15 @@ pedido GET "/relatorios/empresa?de=$DE&ate=$(DIA 1)&formato=pdf" "$EX"; passo "f
 pedido GET "/relatorios/empresa?de=$DE&ate=$ATE&formato=doc" "$EX"; passo "formato desconhecido dá 400" 400
 pedido GET "/relatorios/empresa?de=$DE&ate=$ATE&formato=pdf" "$ADMIN"; passo "ADMIN não descarrega o da empresa (403)" 403
 C=$(curl -s -o "$R" -w "%{http_code}" "$API/relatorios/empresa?de=$DE&ate=$ATE&formato=pdf"); passo "sem token dá 401" 401
+# ---------- envio semanal (preferência) ----------
+pedido GET "/relatorios/empresa/envio-semanal" "$EX"
+passo "envio semanal ligado por omissão" 200 '[ "$(campo "d[\"ligado\"]")" = "True" ] && [ "$(campo "d[\"email\"]")" = "rh@kianda.ao" ]'
+json PUT "/relatorios/empresa/envio-semanal" "$EX" '{"ligado":false}'
+passo "desligar o envio semanal" 200 '[ "$(campo "d[\"ligado\"]")" = "False" ]'
+pedido GET "/relatorios/empresa/envio-semanal" "$EX"; passo "fica desligado" 200 '[ "$(campo "d[\"ligado\"]")" = "False" ]'
+json PUT "/relatorios/empresa/envio-semanal" "$EX" '{}'; passo "sem o campo ligado dá 400" 400
+pedido GET "/relatorios/empresa/envio-semanal" "$ADMIN"; passo "ADMIN não vê a preferência da empresa (403)" 403
+
 pedido GET "/seguranca/acessos?evento=RELATORIO_EMITIDO" "$ADMIN"
 passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "2" ]'
 

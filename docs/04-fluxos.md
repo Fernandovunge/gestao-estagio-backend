@@ -554,7 +554,23 @@ sequenceDiagram
     C-->>E: Ficheiro em anexo (Relatorio_<Empresa>_<de>_<ate>.pdf|xlsx)
 ```
 
-- Ver [api/relatorios.md](api/relatorios.md). O envio semanal por email (passo 2) usa o mesmo gerador.
+- Ver [api/relatorios.md](api/relatorios.md).
+
+**Envio semanal (passo 2):**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant J as EnvioSemanalJob (segunda, 07:00–23:00)
+    participant N as NotificacaoService
+    participant F as FilaEmailJob
+    participant M as EmailRelatorioSemanal
+    actor E as Responsável da empresa
+    J->>J: Email ligado? Empresas com processos na semana anterior
+    J->>N: Aviso RELATORIO_SEMANAL (referência única por empresa e semana)
+    F->>M: montar(aviso): recolher dados, PDF resumido
+    F->>E: Email formal com o PDF anexo (3 tentativas; falha → ADMIN)
+```
 
 ## 4.7 Gravação de ficheiros (CV e documentos)
 

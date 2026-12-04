@@ -93,6 +93,7 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `NOTA_FECHADA` ★ | Estudante | Nota final disponível |
 | `EXTERNO_PEDIDO` | Coordenação | Pedido de estágio externo |
 | `EXTERNO_RESPONDIDO` ★ | Estudante | Pedido externo aprovado ou rejeitado |
+| `RELATORIO_SEMANAL` ★ | Responsável da empresa | Relatório semanal da semana anterior, com o PDF anexo (ver [relatorios.md](relatorios.md#envio-semanal-por-email-passo-2)) |
 | `FALHA_SISTEMA` ★ | ADMIN ativos | Uma tarefa em segundo plano falhou; no máximo um por tipo de falha por hora; falhas de email só no sino (ver [falhas.md](falhas.md)) |
 | `EXTERNO_PARA_AVALIAR` ★ | Orientador | Estágio externo já concluído aprovado: relatório para avaliar (2026-11-21) |
 | `RELATORIO_DEVOLVIDO` ★ | Estudante | O orientador devolveu o relatório de um estágio concluído, com o motivo |
