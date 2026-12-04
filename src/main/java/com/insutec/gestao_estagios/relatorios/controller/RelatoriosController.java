@@ -2,19 +2,19 @@ package com.insutec.gestao_estagios.relatorios.controller;
 
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
-import com.insutec.gestao_estagios.relatorios.base.Formatos;
-import com.insutec.gestao_estagios.relatorios.empresa.DadosRelatorioEmpresa;
-import com.insutec.gestao_estagios.relatorios.empresa.DocumentoEmpresa;
-import com.insutec.gestao_estagios.relatorios.empresa.PreferenciaEnvioSemanal;
+import com.insutec.gestao_estagios.relatorios.documento.Formatos;
+import com.insutec.gestao_estagios.relatorios.service.RelatorioEmpresaService;
+import com.insutec.gestao_estagios.relatorios.documento.DocumentoEmpresa;
+import com.insutec.gestao_estagios.relatorios.service.EnvioSemanalService;
 import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalRequest;
 import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalResponse;
 import jakarta.validation.Valid;
-import com.insutec.gestao_estagios.relatorios.empresa.RelatorioEmpresa;
-import com.insutec.gestao_estagios.relatorios.coordenacao.Ambito;
-import com.insutec.gestao_estagios.relatorios.coordenacao.RelatorioCoordenacao;
-import com.insutec.gestao_estagios.relatorios.coordenacao.DeclaracaoOrientacao;
-import com.insutec.gestao_estagios.relatorios.coordenacao.ResolverAmbito;
-import com.insutec.gestao_estagios.relatorios.coordenacao.TipoRelatorioCoordenacao;
+import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa;
+import com.insutec.gestao_estagios.relatorios.modelo.Ambito;
+import com.insutec.gestao_estagios.relatorios.documento.DocumentoCoordenacao;
+import com.insutec.gestao_estagios.relatorios.service.DeclaracaoOrientacaoService;
+import com.insutec.gestao_estagios.relatorios.service.AmbitoService;
+import com.insutec.gestao_estagios.relatorios.modelo.TipoRelatorioCoordenacao;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -58,21 +58,21 @@ public class RelatoriosController {
     static final MediaType XLSX = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     private static final int MAXIMO_DIAS = 366;
 
-    private final DadosRelatorioEmpresa dados;
+    private final RelatorioEmpresaService dados;
     private final DocumentoEmpresa documento;
     private final EmpresaAtual empresaAtual;
     private final UsuarioAtual usuarioAtual;
     private final RegistoAcessosService acessos;
     private final Clock relogio;
-    private final PreferenciaEnvioSemanal preferencia;
-    private final ResolverAmbito resolverAmbito;
-    private final DeclaracaoOrientacao declaracao;
-    private final Map<TipoRelatorioCoordenacao, RelatorioCoordenacao> coordenacao = new EnumMap<>(TipoRelatorioCoordenacao.class);
+    private final EnvioSemanalService preferencia;
+    private final AmbitoService resolverAmbito;
+    private final DeclaracaoOrientacaoService declaracao;
+    private final Map<TipoRelatorioCoordenacao, DocumentoCoordenacao> coordenacao = new EnumMap<>(TipoRelatorioCoordenacao.class);
 
-    public RelatoriosController(DadosRelatorioEmpresa dados, DocumentoEmpresa documento, EmpresaAtual empresaAtual,
+    public RelatoriosController(RelatorioEmpresaService dados, DocumentoEmpresa documento, EmpresaAtual empresaAtual,
                                 UsuarioAtual usuarioAtual, RegistoAcessosService acessos, Clock relogio,
-                                PreferenciaEnvioSemanal preferencia, ResolverAmbito resolverAmbito,
-                                List<RelatorioCoordenacao> relatoriosCoordenacao, DeclaracaoOrientacao declaracao) {
+                                EnvioSemanalService preferencia, AmbitoService resolverAmbito,
+                                List<DocumentoCoordenacao> relatoriosCoordenacao, DeclaracaoOrientacaoService declaracao) {
         this.resolverAmbito = resolverAmbito;
         this.declaracao = declaracao;
         relatoriosCoordenacao.forEach(r -> coordenacao.put(r.tipo(), r));
@@ -120,7 +120,7 @@ public class RelatoriosController {
     public ResponseEntity<byte[]> coordenacao(@PathVariable String tipo, @RequestParam(required = false) Long anoLetivoId,
                                               @RequestParam(required = false) Long cursoId,
                                               @RequestParam(defaultValue = "pdf") Formato formato, Authentication autenticacao) {
-        RelatorioCoordenacao relatorio = TipoRelatorioCoordenacao.deCaminho(tipo).map(coordenacao::get)
+        DocumentoCoordenacao relatorio = TipoRelatorioCoordenacao.deCaminho(tipo).map(coordenacao::get)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Relatório desconhecido."));
         Ambito a = resolverAmbito.resolver(autenticacao, anoLetivoId, cursoId);
         byte[] conteudo = formato == Formato.pdf ? relatorio.pdf(a) : relatorio.xlsx(a);
@@ -141,10 +141,10 @@ public class RelatoriosController {
     public ResponseEntity<byte[]> declaracaoOrientacao(@PathVariable long orientadorId, @RequestParam(required = false) Long anoLetivoId,
                                                        Authentication autenticacao) {
         Ambito a = resolverAmbito.resolver(autenticacao, anoLetivoId, null);
-        DeclaracaoOrientacao.Emitida d = declaracao.emitir(orientadorId, a);
+        DeclaracaoOrientacaoService.Emitida d = declaracao.emitir(orientadorId, a);
         acessos.registar(EventoAcesso.RELATORIO_EMITIDO, usuarioAtual.id(autenticacao), "coordenacao:declaracao:" + orientadorId + ":"
                 + a.anoLetivoId() + ":pdf");
-        String nome = saneado(DeclaracaoOrientacao.TITULO) + "_" + saneado(d.orientador()) + "_" + a.anoDesignacao().replace('/', '-') + ".pdf";
+        String nome = saneado(DeclaracaoOrientacaoService.TITULO) + "_" + saneado(d.orientador()) + "_" + a.anoDesignacao().replace('/', '-') + ".pdf";
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
