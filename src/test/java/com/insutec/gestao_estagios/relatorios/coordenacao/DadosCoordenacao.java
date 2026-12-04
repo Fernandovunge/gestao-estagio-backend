@@ -109,6 +109,27 @@ class DadosCoordenacao {
                 """, Long.class, estudante, empresa, orientador, estado, d(inicio), d(fim), t(confirmado));
     }
 
+    /** Passa o estágio a interno (no próprio INSTITUTO). */
+    void interno(long estagio) {
+        jdbc.update("update estagio set externo = false, interno = true where id = ?", estagio);
+    }
+
+    /** Plano do curso com módulos destas horas. */
+    void planoCurso(long curso, String... horas) {
+        long plano = jdbc.queryForObject("insert into plano_curso (curso_id, criado_em, atualizado_em) values (?, now(), now()) returning id",
+                Long.class, curso);
+        for (int i = 0; i < horas.length; i++) {
+            jdbc.update("insert into plano_curso_modulo (plano_id, ordem, nome, horas) values (?, ?, ?, ?::numeric)", plano, i, "M" + i, horas[i]);
+        }
+    }
+
+    void registo(long estagio, String dia, String horas, String estado) {
+        jdbc.update("""
+                insert into registo_diario (estagio_id, data, horas, estado, no_prazo, submetido_em)
+                values (?, ?, ?::numeric, ?, true, now())
+                """, estagio, d(dia), horas, estado);
+    }
+
     long avaliacao(long estagio, String estado, String nota, String resultado, String horas) {
         return jdbc.queryForObject("""
                 insert into avaliacao (estagio_id, estado, nota_final, resultado, horas_validadas, criada_em)

@@ -96,7 +96,7 @@ public class RelatorioTaxa implements RelatorioCoordenacao {
         return s.toString();
     }
 
-    private static String capital(String s) {
+    static String capital(String s) {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
