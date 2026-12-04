@@ -93,6 +93,23 @@ class DadosCoordenacao {
                 """, Long.class, empresa);
     }
 
+    /** Vaga publicada em {@code publicada} com {@code lugares} lugares. */
+    long vaga(long empresa, String publicada, int lugares, String estado) {
+        return jdbc.queryForObject("""
+                insert into vaga (empresa_id, titulo, descricao, area_formacao, modalidade, data_limite_candidatura, estado,
+                                  numero_vagas, data_publicacao, criado_em, atualizado_em)
+                values (?, 'Vaga', 'Descrição', 'Informática', 'PRESENCIAL', '2027-06-30', ?, ?, ?, now(), now()) returning id
+                """, Long.class, empresa, estado, lugares, publicada == null ? null : t(publicada));
+    }
+
+    void alvo(long vaga, long curso) {
+        jdbc.update("insert into vaga_curso_alvo (vaga_id, curso_id) values (?, ?)", vaga, curso);
+    }
+
+    void setor(long empresa, String setor, String estadoAprovacao) {
+        jdbc.update("update empresa set setor_atividade = ?, estado_aprovacao = ? where id = ?", setor, estadoAprovacao, empresa);
+    }
+
     long candidatura(long estudante, long vaga, String submetida, String estado) {
         return jdbc.queryForObject("""
                 insert into candidatura (vaga_id, estudante_id, estado, submetida_em, atualizada_em)
