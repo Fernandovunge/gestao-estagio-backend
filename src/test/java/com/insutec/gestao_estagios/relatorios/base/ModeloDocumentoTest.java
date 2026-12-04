@@ -46,6 +46,12 @@ class ModeloDocumentoTest {
     }
 
     @Test
+    void paisagem() {
+        assertThat(modelo().html()).contains("size: A4;").doesNotContain("landscape");
+        assertThat(modelo().paisagem().html()).contains("size: A4 landscape;");
+    }
+
+    @Test
     void secaoVaziaNaoAparece() {
         ModeloDocumento m = modelo().paragrafo("1. Síntese do período", "Texto.").tabela("3. X", tabela(0, ""), null);
         assertThat(m.html()).contains("1. Síntese do período").doesNotContain("3. X");

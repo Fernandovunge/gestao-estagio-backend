@@ -305,6 +305,12 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **PDF gerado no envio, não guardado** | Não há ficheiros a limpar; a referência do aviso (`relatorio-semanal:<empresa>:<segunda>`) basta para o refazer. |
 | **De hora a hora à segunda, 07:00–23:00, com índice único** (V30) | Um servidor em baixo às 07:00 ainda envia nesse dia, e nunca duas vezes. O cron fica no valor por omissão da anotação. |
 | **Só com processos a decorrer** | Pedido do utilizador: um relatório vazio todas as semanas seria ruído. |
+| **Relatórios da coordenação numa rota única** `/coordenacao/{tipo}` (passo 3a) | O ano letivo, o curso, o nome do ficheiro e o registo de acessos resolvem-se num só sítio; cada relatório é um componente (`RelatorioCoordenacao`). |
+| **Só a coordenação; o ADMIN fica de fora** | Desenho aprovado: os relatórios académicos são da coordenação. |
+| **Mapa: estudantes com estágio no ano mais os ativos ainda não aprovados** | Quem já foi aprovado noutro ano não precisa de estágio; uma conta desativada só aparece se teve estágio no ano. |
+| **Pauta só com estágios terminados; ficha × 4** | Os em curso não têm nota; a ficha (1–5) passa a 0–20 como no critério h) da nota final. |
+| **Alerta de sem estágio só depois do início da Preparação** | Antes disso é normal não ter estágio; sem a etapa, conta desde o início do ano. |
+| **Mapa em A4 deitado** | Oito colunas não cabem ao alto sem cortar nomes. |
 
 ### Organização do código
 

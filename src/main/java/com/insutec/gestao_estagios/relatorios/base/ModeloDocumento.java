@@ -17,6 +17,7 @@ public final class ModeloDocumento {
     private final Cores cores;
     private final String rodape;
     private final StringBuilder corpo = new StringBuilder();
+    private boolean paisagem;
 
     public ModeloDocumento(Cores cores, String area, String referencia, String titulo, List<String[]> identificacao, String rodape) {
         this.cores = cores;
@@ -43,6 +44,12 @@ public final class ModeloDocumento {
 
     private void par(String[] par) {
         corpo.append("<td class=\"rotulo\">").append(e(par[0])).append("</td><td>").append(e(par[1])).append("</td>");
+    }
+
+    /** A4 deitado, para tabelas largas (Mapa Geral de Estágios). */
+    public ModeloDocumento paisagem() {
+        this.paisagem = true;
+        return this;
     }
 
     public ModeloDocumento paragrafo(String numeroETitulo, String texto) {
@@ -78,7 +85,7 @@ public final class ModeloDocumento {
     }
 
     public String html() {
-        String css = CSS.replace("{{PAPEL}}", cores.papel()).replace("{{TITULO}}", cores.titulo())
+        String css = CSS.replace("{{TAMANHO}}", paisagem ? "A4 landscape" : "A4").replace("{{PAPEL}}", cores.papel()).replace("{{TITULO}}", cores.titulo())
                 .replace("{{RODAPE}}", rodape.replace("\\", "\\\\").replace("\"", "\\\""));
         return "<!DOCTYPE html><html lang=\"pt\"><head><meta charset=\"UTF-8\"/><style>" + css + "</style></head><body>"
                 + corpo + "</body></html>";

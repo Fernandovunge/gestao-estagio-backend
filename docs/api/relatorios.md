@@ -1,10 +1,10 @@
-# Relatórios — `/api/relatorios` (relatórios, passo 1)
+# Relatórios — `/api/relatorios` (relatórios, passos 1 a 3)
 
 [← Guia da API](README.md)
 
 Relatórios formais para **descarregar em PDF ou Excel**. O PDF é gerado no servidor a partir de XHTML (OpenHTMLtoPDF, letras Public Sans e Source Serif 4 embutidas), com cabeçalho institucional, referência, numeração de páginas e cabeçalhos de tabela na cor do papel (empresa `#173f46`, coordenação `#1d4ed8`). O Excel (FastExcel) tem uma folha por secção, com números e percentagens como valores. Desenho em `docs/superpowers/specs/2026-12-04-relatorios-design.md` (frontend).
 
-Existem o **relatório da empresa** (passo 1) e o seu **envio semanal por email** (passo 2). Os relatórios da coordenação (passo 3) vêm depois.
+Existem o **relatório da empresa** (passo 1), o seu **envio semanal por email** (passo 2) e os primeiros **relatórios da coordenação** (passo 3a: pauta, mapa e estudantes sem estágio). Os outros relatórios da coordenação (passo 3b) vêm depois.
 
 ## `GET /api/relatorios/empresa?de={data}&ate={data}&formato=pdf|xlsx`
 
@@ -65,6 +65,39 @@ Todas as **segundas-feiras a partir das 07:00 (Luanda)** o relatório da semana 
 
 **Acesso:** EMPRESA. **Corpo:** `{"ligado": false}` (obrigatório; em falta → `400`). **Resposta `200`:** a mesma forma do GET. Um aviso já posto na fila nessa semana segue na mesma.
 
+## Relatórios da coordenação (passo 3a)
+
+### `GET /api/relatorios/coordenacao/{tipo}?anoLetivoId={id}&cursoId={id}&formato=pdf|xlsx`
+
+**Acesso:** INSTITUICAO, só sobre a própria instituição. Outros papéis (incluindo ADMIN) → 403; sem token → 401.
+
+| Parâmetro | Obrigatório | Regras |
+|---|---|---|
+| `tipo` | sim | `pauta` (Pauta Consolidada por Curso), `mapa` (Mapa Geral de Estágios) ou `sem-estagio` (Estudantes sem Estágio) |
+| `anoLetivoId` | não | Por omissão o ano letivo ativo |
+| `cursoId` | não | Por omissão todos os cursos |
+| `formato` | não | `pdf` (por omissão) ou `xlsx` |
+
+**Resposta `200 OK`:** o ficheiro, com `Content-Disposition` `<Título>_<ano>[_<Curso>].<ext>`, sem acentos (ex.: `Pauta_Consolidada_por_Curso_2026-2027_Engenharia_Informatica.pdf`).
+
+| Código | Mensagem | Quando |
+|---|---|---|
+| 400 | `Relatório desconhecido.` | `tipo` fora dos três |
+| 404 | `Ano letivo não encontrado.` | Ano inexistente ou de outra instituição |
+| 404 | `Curso não encontrado.` | Curso inexistente ou de outra instituição |
+| 422 | `Não há ano letivo ativo. Escolha um ano letivo.` | Sem `anoLetivoId` e sem ano ativo |
+
+Cada descarga fica no registo de acessos como `RELATORIO_EMITIDO`, com o identificador `coordenacao:<tipo>:<anoLetivoId>:<cursoId|todos>:<formato>`.
+
+O documento usa a cor da coordenação (`#1d4ed8`, também nos cabeçalhos do Excel), a referência `RC-<P|M|A>-<ano>-<mês>` da emissão e a identificação Âmbito (ano letivo e curso ou "Todos os cursos"), Período, Pedido por e Emitido em.
+
+### Regras de dados
+
+- **Estágios do ano:** os confirmados entre o primeiro e o último dia do ano letivo (dias de Luanda), de estudantes da instituição — o mesmo critério das [estatísticas](estatisticas.md).
+- **Pauta:** estágios do ano `CONCLUIDO` ou `INTERROMPIDO`, um bloco por curso (por nome; "Sem curso" no fim). Colunas: N.º, Estudante, Entidade, Ficha da empresa (0–20 = resultado da ficha submetida × 4), Relatório (média pesada de a)–g) com os pesos da avaliação), Horas validadas, Classificação final (só com a avaliação fechada) e Resultado: Aprovado, Reprovado (a vermelho), Desistente (interrompido), Por avaliar (sem avaliação fechada) ou Em revisão (reaberta). Por curso: "Avaliados · Aprovados · Reprovados · Média". Excel: uma folha por curso.
+- **Mapa** (A4 deitado): os estudantes com um estágio do ano (confirmado no ano ou, confirmado antes, ainda em preparação ou em curso), mais os de conta ativa que ainda não foram aprovados em nenhum estágio. O estado vem do mais recente desses estágios: Em preparação, Em curso, Concluído, Reprovado (concluído com avaliação fechada e reprovada) ou Desistente; sem estágio no ano, A aguardar aprovação (pedido externo pendente) ou Em busca. Colunas: N.º, Estudante, Curso, Estado, Entidade, Orientador, Início, Fim; totais pelos sete estados. Excel: folhas Estudantes e Totais.
+- **Sem estágio:** só a partir do início da etapa de Preparação (sem essa etapa, do início do ano letivo); antes disso o documento diz quando começa. Os estudantes do mapa em Em busca ou A aguardar aprovação, com o motivo (o primeiro que se aplica): Pedido de estágio externo por aprovar, Documentos rejeitados, Documentos por validar, Sem candidaturas, Candidaturas sem oferta aceite; as candidaturas submetidas no ano e a última atividade (candidatura, documento ou pedido externo). Excel: folhas Estudantes e Por motivo.
+
 ### Como testar
 
-`bash scripts/e2e-relatorios.sh` (15 passos, base temporária, email desligado: o envio em si está coberto pelos testes de integração).
+`bash scripts/e2e-relatorios.sh` (29 passos, base temporária, email desligado: o envio semanal em si está coberto pelos testes de integração).

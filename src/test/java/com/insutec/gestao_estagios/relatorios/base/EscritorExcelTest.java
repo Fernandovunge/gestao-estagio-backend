@@ -33,4 +33,26 @@ class EscritorExcelTest {
             assertThat(dados.getCellText(3)).isEqualTo("4 / 4");
         }
     }
+
+    @Test
+    void corDoCabecalho() throws Exception {
+        Tabela t = new Tabela(List.of(new Tabela.Coluna("Estudante", false)), List.of(List.of(Tabela.Celula.de("Ana"))));
+        List<EscritorExcel.Folha> folhas = List.of(new EscritorExcel.Folha("F", "T", List.of(), t));
+
+        assertThat(estilos(new EscritorExcel().escrever(folhas))).contains("173F46").doesNotContain("1D4ED8");
+        assertThat(estilos(new EscritorExcel().escrever(folhas, Cores.COORDENACAO))).contains("1D4ED8").doesNotContain("173F46");
+    }
+
+    private static String estilos(byte[] xlsx) throws Exception {
+        java.nio.file.Path f = java.nio.file.Files.createTempFile("cor", ".xlsx");
+        try {
+            java.nio.file.Files.write(f, xlsx);
+            try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(f.toFile())) {
+                return new String(zip.getInputStream(zip.getEntry("xl/styles.xml")).readAllBytes(),
+                        java.nio.charset.StandardCharsets.UTF_8).toUpperCase();
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(f);
+        }
+    }
 }

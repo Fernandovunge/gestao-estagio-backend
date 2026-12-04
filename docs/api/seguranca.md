@@ -42,7 +42,7 @@ A ordem é sempre do mais recente para o mais antigo.
 | `SENHA_ALTERADA` | A própria pessoa trocou a senha |
 | `SENHA_ALTERACAO_FALHADA` | Senha atual errada ao tentar trocar |
 | `SENHA_REPOSTA` | ADMIN ou coordenação gerou uma senha nova. `usuarioId` é a conta alvo; `identificador` é o email de quem repôs. |
-| `RELATORIO_EMITIDO` | Um relatório foi descarregado. `usuarioId` é quem o pediu; `identificador` é `<relatório>:<de>:<ate>:<formato>` (ex.: `empresa:2026-11-23:2026-11-29:pdf`). Ver [relatorios.md](relatorios.md). |
+| `RELATORIO_EMITIDO` | Um relatório foi descarregado. `usuarioId` é quem o pediu; `identificador` é `empresa:<de>:<ate>:<formato>` (ex.: `empresa:2026-11-23:2026-11-29:pdf`) ou `coordenacao:<tipo>:<anoLetivoId>:<cursoId|todos>:<formato>` (ex.: `coordenacao:pauta:3:todos:xlsx`). Ver [relatorios.md](relatorios.md). |
 
 **Resposta `200 OK`** — uma página:
 

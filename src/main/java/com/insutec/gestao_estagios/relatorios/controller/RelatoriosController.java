@@ -10,29 +10,43 @@ import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalRequest;
 import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalResponse;
 import jakarta.validation.Valid;
 import com.insutec.gestao_estagios.relatorios.empresa.RelatorioEmpresa;
+import com.insutec.gestao_estagios.relatorios.coordenacao.Ambito;
+import com.insutec.gestao_estagios.relatorios.coordenacao.RelatorioCoordenacao;
+import com.insutec.gestao_estagios.relatorios.coordenacao.ResolverAmbito;
+import com.insutec.gestao_estagios.relatorios.coordenacao.TipoRelatorioCoordenacao;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.text.Normalizer;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
-/** Relatórios para descarregar (spec 2026-12-04). Passo 1: o da empresa; passo 2: a preferência do envio semanal. */
+/**
+ * Relatórios para descarregar (spec 2026-12-04). Passo 1: o da empresa; passo 2: a preferência do envio semanal;
+ * passo 3: os da coordenação.
+ */
 @RestController
 @RequestMapping("/api/relatorios")
 public class RelatoriosController {
@@ -50,10 +64,15 @@ public class RelatoriosController {
     private final RegistoAcessosService acessos;
     private final Clock relogio;
     private final PreferenciaEnvioSemanal preferencia;
+    private final ResolverAmbito resolverAmbito;
+    private final Map<TipoRelatorioCoordenacao, RelatorioCoordenacao> coordenacao = new EnumMap<>(TipoRelatorioCoordenacao.class);
 
     public RelatoriosController(DadosRelatorioEmpresa dados, DocumentoEmpresa documento, EmpresaAtual empresaAtual,
                                 UsuarioAtual usuarioAtual, RegistoAcessosService acessos, Clock relogio,
-                                PreferenciaEnvioSemanal preferencia) {
+                                PreferenciaEnvioSemanal preferencia, ResolverAmbito resolverAmbito,
+                                List<RelatorioCoordenacao> relatoriosCoordenacao) {
+        this.resolverAmbito = resolverAmbito;
+        relatoriosCoordenacao.forEach(r -> coordenacao.put(r.tipo(), r));
         this.dados = dados;
         this.documento = documento;
         this.empresaAtual = empresaAtual;
@@ -90,6 +109,32 @@ public class RelatoriosController {
     @PreAuthorize("hasRole('EMPRESA')")
     public EnvioSemanalResponse mudarEnvioSemanal(@Valid @RequestBody EnvioSemanalRequest pedido, Authentication autenticacao) {
         return preferencia.mudar(autenticacao, pedido.ligado());
+    }
+
+    /** Relatórios da coordenação: pauta, mapa ou sem-estagio, do ano letivo (por omissão o ativo) e de um curso ou de todos. */
+    @GetMapping("/coordenacao/{tipo}")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public ResponseEntity<byte[]> coordenacao(@PathVariable String tipo, @RequestParam(required = false) Long anoLetivoId,
+                                              @RequestParam(required = false) Long cursoId,
+                                              @RequestParam(defaultValue = "pdf") Formato formato, Authentication autenticacao) {
+        RelatorioCoordenacao relatorio = TipoRelatorioCoordenacao.deCaminho(tipo).map(coordenacao::get)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Relatório desconhecido."));
+        Ambito a = resolverAmbito.resolver(autenticacao, anoLetivoId, cursoId);
+        byte[] conteudo = formato == Formato.pdf ? relatorio.pdf(a) : relatorio.xlsx(a);
+        acessos.registar(EventoAcesso.RELATORIO_EMITIDO, usuarioAtual.id(autenticacao), "coordenacao:" + tipo + ":"
+                + a.anoLetivoId() + ":" + (cursoId == null ? "todos" : cursoId) + ":" + formato);
+        String nome = saneado(relatorio.tipo().titulo()) + "_" + a.anoDesignacao().replace('/', '-')
+                + (a.cursoNome() == null ? "" : "_" + saneado(a.cursoNome())) + "." + formato.name();
+        return ResponseEntity.ok()
+                .contentType(formato == Formato.pdf ? MediaType.APPLICATION_PDF : XLSX)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(nome, StandardCharsets.UTF_8).build().toString())
+                .body(conteudo);
+    }
+
+    private static String saneado(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "");
     }
 
     private void validarPeriodo(LocalDate de, LocalDate ate) {

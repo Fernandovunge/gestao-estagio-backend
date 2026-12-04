@@ -1,5 +1,5 @@
 @page {
-  size: A4;
+  size: {{TAMANHO}};
   margin: 40px 56px 46px;
   @bottom-left { content: "{{RODAPE}}"; font-family: 'Public Sans'; font-size: 7pt; color: #5b6b6e; vertical-align: top; padding-top: 8px; }
   @bottom-right { content: "Página " counter(page) " de " counter(pages); font-family: 'Public Sans'; font-size: 7pt; color: #5b6b6e; vertical-align: top; padding-top: 8px; }
