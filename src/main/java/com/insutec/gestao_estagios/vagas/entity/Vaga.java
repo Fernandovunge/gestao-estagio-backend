@@ -76,6 +76,10 @@ public class Vaga {
     @Column(name = "atualizado_em", nullable = false)
     private Instant atualizadoEm;
 
+    /** Quando passou a ENCERRADA (V29; nas antigas, a última alteração). Usada no movimento dos relatórios. */
+    @Column(name = "encerrada_em")
+    private Instant encerradaEm;
+
     @PrePersist
     protected void aoCriar() {
         Instant agora = Instant.now();
@@ -90,5 +94,8 @@ public class Vaga {
     @PreUpdate
     protected void aoAtualizar() {
         atualizadoEm = Instant.now();
+        if (estado == EstadoVaga.ENCERRADA && encerradaEm == null) {
+            encerradaEm = atualizadoEm;
+        }
     }
 }
