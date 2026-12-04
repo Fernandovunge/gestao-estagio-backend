@@ -94,6 +94,8 @@ stateDiagram-v2
 
 ## 4.3 Empresa: do registo ao primeiro login
 
+Desde 2026-12-04 a empresa escolhe a senha no registo; nunca é obrigada a trocá-la.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -101,29 +103,32 @@ sequenceDiagram
     actor A as ADMIN
     participant API as Backend
 
-    E->>API: POST /api/empresas (público)
-    API->>API: Normaliza e valida o NIF (10 dígitos ou BI)<br/>email e NIF únicos
+    E->>API: POST /api/empresas {…, senha} (público)
+    API->>API: Normaliza e valida o NIF (10 dígitos ou BI)<br/>email e NIF únicos · senha forte
+    API->>API: Cria utilizador EMPRESA inativo com a senha escolhida
     API-->>E: 201 · estado PENDENTE · contaAtiva false
+    E->>API: POST /api/auth/login (antes da aprovação)
+    API-->>E: 401
     A->>API: GET /api/empresas/estado/PENDENTE
     A->>API: POST /api/empresas/{id}/aprovar
-    API->>API: Cria utilizador EMPRESA inativo (senha aleatória desconhecida)<br/>estado APROVADA · gera token de convite (48 h)
-    API-->>E: Email com o link FRONTEND_URL/ativar-conta?token=… (Fase 6)
-    API-->>A: 200 · credenciaisEnviadas true (se o email falhar: linkAtivacao na resposta e o ADMIN entrega-o)
-    E->>API: POST /api/empresas/ativar-conta {token, definirSenha}
-    API->>API: Token existe e não expirou? Empresa aprovada e ativa?<br/>Conta ainda não ativada?
-    API->>API: Define a senha · ativa a conta · apaga o convite
-    API-->>E: 204
+    API->>API: estado APROVADA · ativa a conta (sem convite)
+    API-->>E: Email "Registo aprovado" com o botão Entrar
+    API-->>A: 200 · contaAtiva true · credenciaisEnviadas (o aviso seguiu?)
     E->>API: POST /api/auth/login {emailContacto, senha}
     API-->>E: 200 · token (sem troca obrigatória)
 ```
 
 **Desvios possíveis**
 
-- **O link expirou ou perdeu-se** → o ADMIN chama `POST /api/empresas/{id}/reenviar-convite` (o link anterior deixa de valer).
-- **O email da empresa mudou antes da ativação** → o convite antigo é apagado; o ADMIN reenvia o convite.
-- **Empresa rejeitada** → `PATCH /api/empresas/{id}/rejeitar` (só se ainda não foi aprovada).
+- **Registo anterior a 2026-12-04 (sem senha)** → a aprovação cria a conta inativa com uma senha aleatória e gera o convite
+  de 48 h, como antes: `POST /api/empresas/ativar-conta {token, definirSenha}` → 204; se o link expirou ou se perdeu, o ADMIN
+  chama `POST /api/empresas/{id}/reenviar-convite`. Estas contas ficam com `alteracaoSenhaObrigatoria = true` até a senha
+  ser definida pelo convite.
+- **O ADMIN tenta ativar em Contas a conta de uma empresa por aprovar ou desativada** → 422 (a aprovação não se salta).
+- **Empresa rejeitada** → `PATCH /api/empresas/{id}/rejeitar` (só se ainda não foi aprovada); a conta continua inativa.
 - **Empresa desativada** → a conta do responsável também fica inativa e os convites pendentes são apagados.
-  Reativar a empresa reativa também a conta do responsável, se ele já tinha definido a senha (volta a entrar com a mesma). Se a empresa ainda não tinha ativado a conta, ela continua inativa e o ADMIN reenvia o convite. Para isto, a conta de empresa fica com `alteracaoSenhaObrigatoria = true` até a senha ser definida pelo convite.
+  Reativar a empresa reativa também a conta do responsável, se ele já tinha senha (volta a entrar com a mesma). Num registo
+  antigo que ainda não tinha ativado a conta, ela continua inativa e o ADMIN reenvia o convite.
 
 ## 4.4 Estudante: da criação ao perfil completo
 

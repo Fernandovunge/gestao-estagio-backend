@@ -109,10 +109,9 @@ read EA_ID EA < <(criar_estudante INF001 a@insutec.ao)
 read EC_ID EC < <(criar_estudante INF003 c@insutec.ao)
 
 criar_empresa() {  # criar_empresa NIF EMAIL -> imprime token
-  json POST /empresas "" "{\"nome\":\"Empresa $1\",\"nif\":\"$1\",\"emailContacto\":\"$2\"}"
+  json POST /empresas "" "{\"nome\":\"Empresa $1\",\"nif\":\"$1\",\"emailContacto\":\"$2\",\"senha\":\"$SENHA\"}"
   local id tok; id=$(campo "d['id']")
-  pedido POST "/empresas/$id/aprovar" "$ADMIN"; tok=$(campo "d['linkAtivacao'].split('token=')[1]")
-  json POST /empresas/ativar-conta "" "{\"token\":\"$tok\",\"definirSenha\":\"$SENHA\"}"
+  pedido POST "/empresas/$id/aprovar" "$ADMIN"
   login "$2" "$SENHA"; campo "d['token']"
 }
 criar_vaga() {  # criar_vaga TOKEN TITULO LUGARES -> imprime id

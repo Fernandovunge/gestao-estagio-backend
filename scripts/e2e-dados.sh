@@ -85,9 +85,8 @@ login ori@insutec.ao "$TMPO"; ORI=$(trocar_senha "$(campo "d['token']")" "$TMPO"
 json POST /estudantes "$COORD" '{"nomeCompleto":"Ana Estudante","email":"ana@insutec.ao","numeroEstudante":"INF501"}'
 E_ID=$(campo "d['id']"); TMPE=$(campo "d['senhaTemporaria']")
 login INF501 "$TMPE"; EST=$(trocar_senha "$(campo "d['token']")" "$TMPE" "$SENHA")
-json POST /empresas "" '{"nome":"Empresa Dados","nif":"5417000501","emailContacto":"rh@dados.ao"}'; EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOK=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOK\",\"definirSenha\":\"$SENHA\"}"
+json POST /empresas "" "{\"nome\":\"Empresa Dados\",\"nif\":\"5417000501\",\"emailContacto\":\"rh@dados.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
 login rh@dados.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Maria Supervisora","email":"sup@dados.ao","cargo":"Engenheira","telefone":"923456789"}'
 S_ID=$(campo "d['id']"); TMPS=$(campo "d['senhaTemporaria']")

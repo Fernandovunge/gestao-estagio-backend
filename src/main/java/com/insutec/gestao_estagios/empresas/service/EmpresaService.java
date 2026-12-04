@@ -111,8 +111,7 @@ public class EmpresaService {
             RegistrarEmpresaRequest request,
             Authentication autenticacao) {
 
-        // O registo público não associa contas autenticadas.
-        // A conta só será criada após a aprovação administrativa.
+        // A conta da empresa nasce aqui, com a senha que ela escolheu, mas inativa até a aprovação (2026-12-04).
 
         String nif = Nif.de(request.nif());
 
@@ -134,6 +133,11 @@ public class EmpresaService {
                     "Já existe uma empresa com este NIF."
             );
         }
+
+        if (usuarioRepository.findByEmail(email).isPresent()) {
+            throw new RecursoDuplicadoException("O email de contacto já está associado a outra conta.");
+        }
+        politica.exigir(request.senha(), PoliticaSenha.MINIMO, request.nome().trim(), email);
 
         Empresa empresa = externa == null ? new Empresa() : externa;
 
@@ -159,9 +163,9 @@ public class EmpresaService {
         // Não concede, por si só, acesso ao sistema.
         empresa.setContaAtiva(false);
 
-        empresa.setUsuarioResponsavel(null);
         empresa.setAprovadaPor(null);
         empresa.setAprovadaEm(null);
+        empresa.setUsuarioResponsavel(criarContaEmpresa(empresa, request.senha()));
 
         try {
             Empresa guardada =
@@ -224,7 +228,9 @@ public class EmpresaService {
             validarContaResponsavel(responsavel, email);
         }
 
-        responsavel.setContaAtiva(false);
+        // Senha escolhida no registo: a conta fica ativa já. Sem senha (registo antigo): espera o link do convite.
+        boolean senhaDefinida = !Boolean.TRUE.equals(responsavel.getAlteracaoSenhaObrigatoria());
+        responsavel.setContaAtiva(senhaDefinida);
         usuarioRepository.save(responsavel);
 
         Usuario aprovador = obterAdministrador(autenticacao);
@@ -244,6 +250,9 @@ public class EmpresaService {
                 guardada.getId()
         );
 
+        if (senhaDefinida) {
+            return EmpresaConviteResponse.ativada(guardada.getId(), guardada.getNome(), guardada.getEmailContacto());
+        }
         return criarConvite(guardada);
     }
 
@@ -283,6 +292,11 @@ public class EmpresaService {
     }
 
     private Usuario criarContaEmpresa(Empresa empresa) {
+        return criarContaEmpresa(empresa, null);
+    }
+
+    /** Com senha: a escolhida no registo. Sem senha: uma aleatória que ninguém conhece, até o convite. */
+    private Usuario criarContaEmpresa(Empresa empresa, String senha) {
 
         String email = normalizarEmail(
                 empresa.getEmailContacto()
@@ -305,19 +319,18 @@ public class EmpresaService {
         conta.setNomeCompleto(empresa.getNome());
         conta.setEmail(email);
 
-        // Não existe senha temporária enviada por email.
-        // A conta está inativa e esta senha aleatória não é comunicada.
+        // A conta fica inativa até a aprovação. Sem senha escolhida, a aleatória não é comunicada.
         conta.setHashSenha(
                 passwordEncoder.encode(
-                        UUID.randomUUID() + UUID.randomUUID().toString()
+                        senha != null ? senha : UUID.randomUUID() + UUID.randomUUID().toString()
                 )
         );
 
         conta.setContaAtiva(false);
         conta.setContaNaoBloqueada(true);
-        // true = a empresa ainda não definiu a senha pelo convite.
+        // true = a empresa ainda não definiu a senha (só nos registos antigos, pelo convite).
         // Distingue esta conta de uma que já foi ativada e depois desativada.
-        conta.setAlteracaoSenhaObrigatoria(true);
+        conta.setAlteracaoSenhaObrigatoria(senha == null);
 
         conta.setPapeis(
                 new HashSet<>(List.of(papelEmpresa))

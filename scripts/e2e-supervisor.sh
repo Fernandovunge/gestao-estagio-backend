@@ -99,9 +99,8 @@ pedido GET "/documentos/pendentes?size=50" "$COORD"
 LISTA=$(python3 -c "import json; d=json.load(open('$R')); print(json.dumps([{'id': x['id'], 'ficheiroId': x['ficheiroId']} for x in d['content']]))")
 json POST /documentos/validar "$COORD" "{\"documentos\":$LISTA}"
 
-json POST /empresas "" '{"nome":"Tech Angola","nif":"5417000701","emailContacto":"rh@tech.ao"}'; EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
+json POST /empresas "" "{\"nome\":\"Tech Angola\",\"nif\":\"5417000701\",\"emailContacto\":\"rh@tech.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
 login rh@tech.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Supervisor","email":"sup@tech.ao","cargo":"Engenheiro"}'
 S_ID=$(campo "d['id']"); TMPS=$(campo "d['senhaTemporaria']"); login sup@tech.ao "$TMPS"; SUP=$(trocar_senha "$(campo "d['token']")" "$TMPS" "$SENHA")

@@ -39,6 +39,14 @@ public class EntregaCredenciais {
                 .orElse(false);
     }
 
+    /** A empresa já escolheu a senha no registo: o email só diz que foi aprovada e que já pode entrar. */
+    public boolean aprovacao(String email, String nomeEmpresa) {
+        if (email == null) {
+            return false;
+        }
+        return envio.enviar(modelo.empresaAprovada(email, nomeEmpresa));
+    }
+
     public boolean convite(String email, String nomeEmpresa, String link, Instant expiraEm) {
         if (email == null || link == null) {
             return false;

@@ -19,6 +19,22 @@ class EmpresaConviteResponseTest {
     }
 
     @Test
+    void conviteNaoEstaAtivada() {
+        assertThat(r.contaAtiva()).isFalse();
+        assertThat(r.entregue(true).contaAtiva()).isFalse();
+    }
+
+    @Test
+    void ativadaNaAprovacaoNaoTemLinkNemPrazo() {
+        EmpresaConviteResponse a = EmpresaConviteResponse.ativada(1L, "Empresa", "rh@x.ao");
+        assertThat(a.contaAtiva()).isTrue();
+        assertThat(a.linkAtivacao()).isNull();
+        assertThat(a.expiraEm()).isNull();
+        assertThat(a.entregue(true).contaAtiva()).isTrue();
+        assertThat(a.entregue(true).credenciaisEnviadas()).isTrue();
+    }
+
+    @Test
     void naoEntregueMantemOLink() {
         assertThat(r.entregue(false).linkAtivacao()).isEqualTo("http://l/ativar-conta?token=t");
     }

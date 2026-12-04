@@ -136,10 +136,9 @@ C_JAVA=$(id_competencia java Java); C_SQL=$(id_competencia sql SQL); C_SPRING=$(
 C_ENF=$(id_competencia cuidados "Cuidados de enfermagem")
 
 criar_empresa() {  # criar_empresa NIF EMAIL -> imprime token
-  json POST /empresas "" "{\"nome\":\"Empresa $1\",\"nif\":\"$1\",\"emailContacto\":\"$2\"}"
+  json POST /empresas "" "{\"nome\":\"Empresa $1\",\"nif\":\"$1\",\"emailContacto\":\"$2\",\"senha\":\"$SENHA\"}"
   local id tok; id=$(campo "d['id']")
-  pedido POST "/empresas/$id/aprovar" "$ADMIN"; tok=$(campo "d['linkAtivacao'].split('token=')[1]")
-  json POST /empresas/ativar-conta "" "{\"token\":\"$tok\",\"definirSenha\":\"$SENHA\"}"
+  pedido POST "/empresas/$id/aprovar" "$ADMIN"
   login "$2" "$SENHA"; campo "d['token']"
 }
 EX=$(criar_empresa 5417000101 rh@empresax.ao)
