@@ -3,7 +3,7 @@
 # Cria a base gestao_estagios_e2e_rel, arranca a aplicação na porta 8088 com o email desligado,
 # regista e aprova uma empresa e descarrega o relatório em PDF e Excel; verifica também o período inválido, o acesso
 # e a preferência do envio semanal (o envio em si não, porque o email está desligado); depois, como a coordenação,
-# descarrega a pauta, o mapa e os estudantes sem estágio em PDF e Excel.
+# descarrega os relatórios do ano letivo em PDF e Excel e os mensais (geral, estudantes, orientadores) com e sem mês.
 # Uso: bash scripts/e2e-relatorios.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -113,20 +113,32 @@ for T in pauta mapa sem-estagio taxa horas entidades documentacao; do
   pedido GET "/relatorios/coordenacao/$T?anoLetivoId=$ANO&cursoId=$CURSO&formato=xlsx" "$COORD"
   passo "$T em Excel, de um curso" 200 '[ "$(head -c 2 "$R")" = "PK" ] && grep -qi "_2026-2027_Engenharia_Informatica\.xlsx" "$H"'
 done
+MES=$(date +%Y-%m); MES_ANTERIOR=$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)
+for T in geral estudantes orientadores; do
+  pedido GET "/relatorios/coordenacao/$T?formato=pdf" "$COORD"
+  passo "$T em PDF, do mês atual" 200 '[ "$(head -c 4 "$R")" = "%PDF" ] && grep -qi "_'"$MES"'\.pdf" "$H"'
+done
+pedido GET "/relatorios/coordenacao/geral?mes=$MES_ANTERIOR&formato=pdf" "$COORD"
+passo "geral do mês anterior" 200 '[ "$(head -c 4 "$R")" = "%PDF" ] && grep -qi "_'"$MES_ANTERIOR"'\.pdf" "$H"'
+pedido GET "/relatorios/coordenacao/orientadores?anoLetivoId=$ANO&cursoId=$CURSO&mes=$MES&formato=xlsx" "$COORD"
+passo "orientadores em Excel, de um curso" 200 '[ "$(head -c 2 "$R")" = "PK" ] && grep -qi "_'"$MES"'_Engenharia_Informatica\.xlsx" "$H"'
+pedido GET "/relatorios/coordenacao/geral?formato=xlsx" "$COORD"; passo "geral em Excel dá 422" 422
+pedido GET "/relatorios/coordenacao/estudantes?mes=2000-01&formato=pdf" "$COORD"; passo "mês fora do ano letivo dá 422" 422
+pedido GET "/relatorios/coordenacao/geral?mes=2026-13&formato=pdf" "$COORD"; passo "mês mal escrito dá 400" 400
 json POST /orientadores "$COORD" '{"nomeCompleto":"Luís Almeida","email":"luis@insutec.ao","departamento":"Informática"}'
 passo "orientador criado" 201; ORI=$(campo "d['id']")
 pedido GET "/relatorios/coordenacao/declaracao-orientacao/$ORI?anoLetivoId=$ANO" "$COORD"
 passo "declaração sem estágios avaliados dá 422" 422
 pedido GET "/relatorios/coordenacao/declaracao-orientacao/999999" "$COORD"; passo "declaração de orientador inexistente dá 404" 404
 pedido GET "/relatorios/coordenacao/declaracao-orientacao/$ORI" "$ADMIN"; passo "ADMIN não emite a declaração (403)" 403
-pedido GET "/relatorios/coordenacao/orientadores?formato=pdf" "$COORD"; passo "relatório desconhecido dá 400" 400
+pedido GET "/relatorios/coordenacao/inexistente?formato=pdf" "$COORD"; passo "relatório desconhecido dá 400" 400
 pedido GET "/relatorios/coordenacao/mapa?anoLetivoId=999999&formato=pdf" "$COORD"; passo "ano letivo inexistente dá 404" 404
 pedido GET "/relatorios/coordenacao/mapa?cursoId=999999&formato=pdf" "$COORD"; passo "curso inexistente dá 404" 404
 pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$EX"; passo "EMPRESA não descarrega os da coordenação (403)" 403
 pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$ADMIN"; passo "ADMIN não descarrega os da coordenação (403)" 403
 
 pedido GET "/seguranca/acessos?evento=RELATORIO_EMITIDO" "$ADMIN"
-passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "16" ]'
+passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "21" ]'
 
 C=200; grep -qE " ERROR " "$LOG" && C=500; printf '{}' > "$R"
 passo "log sem erros" 200
