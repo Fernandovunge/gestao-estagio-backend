@@ -73,6 +73,7 @@ gestao-estagios/
     │   │   ├── externos/         Estágio externo: pedido do estudante e aprovação pela coordenação
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estatisticas/     Fase 7 A: estatísticas do ano letivo (JdbcTemplate, uma consulta por bloco)
+    │   │   ├── relatorios/       Relatórios em PDF (XHTML → OpenHTMLtoPDF) e Excel (FastExcel): base/ comum, empresa/
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, plano de atividades (modelos, entregas, decisão, prazos), observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
@@ -238,6 +239,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V25__estagio_externo_concluido` | Pedido externo `concluido` com `horas_totais` e `relatorio_ficheiro_id` (horário opcional, com `CHECK`); `estagio.sem_acompanhamento` e `horas_declaradas`; devolução do relatório (`relatorio_estagio.devolvido_em`, `motivo_devolucao`) |
 | `V24__edicao_dados` | `usuario.telefone` (o telefone do supervisor passa para a conta); BI, emergência, turma e turno do estudante; departamento e formação do supervisor; área do orientador; representante e website da empresa; tabela `alteracao_email` (pedidos de mudança de email, só o hash do token) |
 | `V27__historico_mes` | `historico_mes`: totais de cada mês fechado para o histórico do ADMIN (contas por papel, empresas, acessos, falhas de login, bloqueios, emails); acessos/emails `NULL` quando o mês já estava fora da retenção; gravado uma vez (Fase 7 B) |
+| `V29__vaga_encerrada_em` | `vaga.encerrada_em` (preenchida ao passar a `ENCERRADA`; as já encerradas recebem `atualizado_em`), para o relatório da empresa (2026-12-04) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |
 

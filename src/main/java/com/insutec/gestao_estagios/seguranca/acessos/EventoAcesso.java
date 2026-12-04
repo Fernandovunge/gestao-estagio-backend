@@ -11,5 +11,7 @@ public enum EventoAcesso {
     LIMITE_IP,
     SENHA_ALTERADA,
     SENHA_ALTERACAO_FALHADA,
-    SENHA_REPOSTA
+    SENHA_REPOSTA,
+    /** Relatórios (spec 2026-12-04): quem emitiu um relatório; identificador = tipo e período. */
+    RELATORIO_EMITIDO
 }

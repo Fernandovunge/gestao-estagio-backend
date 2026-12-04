@@ -3,7 +3,7 @@
 Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depois a sua página com o detalhe de cada rota.
 
 - **URL base (desenvolvimento):** `http://localhost:8080` (ou a porta definida em `SERVER_PORT`)
-- **Formato:** JSON, exceto o envio de ficheiros (`multipart/form-data`) e os downloads (PDF)
+- **Formato:** JSON, exceto o envio de ficheiros (`multipart/form-data`) e os downloads (PDF e Excel)
 - **Datas:** formato ISO-8601. Datas com hora em UTC (`2026-10-27T14:03:11.512Z`), datas simples como `2026-12-31`.
 
 ## Índice de módulos
@@ -25,6 +25,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Painel do ADMIN | [painel-admin.md](painel-admin.md) | `/api/painel/admin`, `/api/painel/admin/emails-falhados` |
 | Falhas em segundo plano | [falhas.md](falhas.md) | `/api/admin/falhas` |
 | Estatísticas do ano letivo | [estatisticas.md](estatisticas.md) | `/api/estatisticas/coordenacao` |
+| Relatórios (PDF e Excel) | [relatorios.md](relatorios.md) | `/api/relatorios/empresa` |
 | Empresas | [empresas.md](empresas.md) | `/api/empresas` |
 | Supervisores | [supervisores.md](supervisores.md) | `/api/empresas/me/supervisores` |
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |

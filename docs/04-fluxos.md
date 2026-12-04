@@ -537,6 +537,25 @@ sequenceDiagram
     end
 ```
 
+## 4.6.11 Relatório da empresa (descarregar)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor E as Empresa
+    participant C as RelatoriosController
+    participant D as DadosRelatorioEmpresa
+    participant G as DocumentoEmpresa
+    E->>C: GET /api/relatorios/empresa?de&ate&formato
+    C->>C: Período válido? (início ≤ fim, ≤ 366 dias, fim ≤ hoje) — senão 422
+    C->>D: recolher(empresa, de, ate): pendentes, estágios, movimento, vagas (JdbcTemplate + AcompanhamentoService)
+    C->>G: pdf (XHTML → OpenHTMLtoPDF) ou xlsx (FastExcel)
+    C->>C: Registo de acessos RELATORIO_EMITIDO
+    C-->>E: Ficheiro em anexo (Relatorio_<Empresa>_<de>_<ate>.pdf|xlsx)
+```
+
+- Ver [api/relatorios.md](api/relatorios.md). O envio semanal por email (passo 2) usa o mesmo gerador.
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid
