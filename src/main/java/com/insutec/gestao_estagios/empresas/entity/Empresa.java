@@ -66,6 +66,10 @@ public class Empresa {
     @Column(name = "conta_ativa", nullable = false)
     private Boolean contaAtiva = true;
 
+    /** Recebe o relatório semanal por email (relatórios, passo 2; V30). */
+    @Column(name = "relatorio_semanal", nullable = false)
+    private boolean relatorioSemanal = true;
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_responsavel_id", unique = true)
     private Usuario usuarioResponsavel;
