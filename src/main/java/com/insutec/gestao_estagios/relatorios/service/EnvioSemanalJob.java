@@ -8,7 +8,7 @@ import com.insutec.gestao_estagios.notificacao.service.Aviso;
 import com.insutec.gestao_estagios.notificacao.service.EnvioEmail;
 import com.insutec.gestao_estagios.notificacao.service.NotificacaoService;
 import com.insutec.gestao_estagios.relatorios.documento.Formatos;
-import com.insutec.gestao_estagios.relatorios.service.RelatorioEmpresaService.DestinatarioSemanal;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioEmpresaRepository.DestinatarioSemanal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;

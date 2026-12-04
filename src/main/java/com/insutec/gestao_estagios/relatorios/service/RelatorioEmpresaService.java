@@ -9,13 +9,12 @@ import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.LinhaEstag
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.LinhaMovimento;
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.LinhaVaga;
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.Pendencia;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioEmpresaRepository;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioEmpresaRepository.DestinatarioSemanal;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Date;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -31,8 +30,9 @@ import static com.insutec.gestao_estagios.relatorios.documento.Formatos.diaMes;
 import static com.insutec.gestao_estagios.relatorios.documento.Formatos.inicio;
 
 /**
- * Recolhe os dados do relatório da empresa (spec 2026-12-04, secção 4.1). Os dias contam pela hora de Luanda; as pendências
- * são as que estão em aberto agora e a antiguidade/prazo conta a partir do último dia do período.
+ * Monta os dados do relatório da empresa (spec 2026-12-04, secção 4.1) a partir das consultas do
+ * {@link RelatorioEmpresaRepository}. Os dias contam pela hora de Luanda; as pendências são as que estão em aberto agora e a
+ * antiguidade/prazo conta a partir do último dia do período.
  */
 @Service
 public class RelatorioEmpresaService {
@@ -41,20 +41,20 @@ public class RelatorioEmpresaService {
     public static final double ASSIDUIDADE_MINIMA = 85.0;
     private static final int PROXIMAS_DIAS = 7;
 
-    private final JdbcTemplate jdbc;
+    private final RelatorioEmpresaRepository repositorio;
     private final AcompanhamentoService acompanhamento;
     private final Clock relogio;
 
-    public RelatorioEmpresaService(JdbcTemplate jdbc, AcompanhamentoService acompanhamento, Clock relogio) {
-        this.jdbc = jdbc;
+    public RelatorioEmpresaService(RelatorioEmpresaRepository repositorio, AcompanhamentoService acompanhamento, Clock relogio) {
+        this.repositorio = repositorio;
         this.acompanhamento = acompanhamento;
         this.relogio = relogio;
     }
 
     @Transactional(readOnly = true)
     public RelatorioEmpresa recolher(Long empresaId, LocalDate de, LocalDate ate) {
-        Map<String, Object> empresa = jdbc.queryForList("select nome, nif from empresa where id = ?", empresaId).stream()
-                .findFirst().orElseThrow(() -> new RecursoNaoEncontradoException("Empresa não encontrada."));
+        RelatorioEmpresaRepository.Empresa empresa = repositorio.empresa(empresaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Empresa não encontrada."));
         List<AcompanhamentoResponse> estagios = acompanhamento.daEmpresa(empresaId);
 
         List<Pendencia> pendencias = new ArrayList<>();
@@ -68,10 +68,11 @@ public class RelatorioEmpresaService {
         long dias = ChronoUnit.DAYS.between(de, ate) + 1;
         LocalDate antDe = de.minusDays(dias);
         LocalDate antAte = de.minusDays(1);
-        LocalDate anoInicio = inicioAnoLetivo(ate);
+        LocalDate anoInicio = repositorio.inicioAnoLetivoAtivo(ate).orElse(null);
         List<LinhaMovimento> movimento = List.of(
-                linha("Candidaturas recebidas", (a, b) -> candidaturasRecebidas(empresaId, a, b), de, ate, antDe, antAte, anoInicio),
-                linha("Estágios iniciados", (a, b) -> iniciados(empresaId, a, b), de, ate, antDe, antAte, anoInicio),
+                linha("Candidaturas recebidas", (a, b) -> repositorio.candidaturasRecebidas(empresaId, inicio(a), fimExclusivo(b)),
+                        de, ate, antDe, antAte, anoInicio),
+                linha("Estágios iniciados", (a, b) -> repositorio.estagiosIniciados(empresaId, a, b), de, ate, antDe, antAte, anoInicio),
                 linha("Estágios concluídos", (a, b) -> eventos(empresaId, "CONCLUIDO", a, b), de, ate, antDe, antAte, anoInicio),
                 linha("Estágios interrompidos", (a, b) -> eventos(empresaId, "INTERROMPIDO", a, b), de, ate, antDe, antAte, anoInicio),
                 new LinhaMovimento("Vagas publicadas / encerradas", vagasMov(empresaId, de, ate), vagasMov(empresaId, antDe, antAte),
@@ -80,42 +81,37 @@ public class RelatorioEmpresaService {
         List<LinhaEstagio> linhas = linhasEstagio(estagios, de, ate);
         RelatorioEmpresa.Sintese sintese = new RelatorioEmpresa.Sintese(
                 (int) estagios.stream().filter(e -> e.estado() == EstadoEstagio.EM_CURSO).count(),
-                iniciados(empresaId, de, ate), eventos(empresaId, "CONCLUIDO", de, ate), eventos(empresaId, "INTERROMPIDO", de, ate),
-                pendencias.size(), proximas[0]);
-        return new RelatorioEmpresa(empresaId, (String) empresa.get("nome"), (String) empresa.get("nif"), de, ate,
+                repositorio.estagiosIniciados(empresaId, de, ate), eventos(empresaId, "CONCLUIDO", de, ate),
+                eventos(empresaId, "INTERROMPIDO", de, ate), pendencias.size(), proximas[0]);
+        return new RelatorioEmpresa(empresaId, empresa.nome(), empresa.nif(), de, ate,
                 Instant.now(relogio), sintese, pendencias, linhas, movimento, vagas(empresaId));
+    }
+
+    /** As empresas que recebem o relatório semanal de [de, ate] (spec 2026-12-04, secção 5). */
+    @Transactional(readOnly = true)
+    public List<DestinatarioSemanal> empresasComProcessos(LocalDate de, LocalDate ate) {
+        return repositorio.empresasComProcessos(inicio(de), fimExclusivo(ate));
     }
 
     // --- Pendências ---------------------------------------------------------------------------------------------
 
     private void candidaturasSemResposta(Long empresaId, LocalDate ate, List<Pendencia> saida) {
-        jdbc.query("""
-                select v.titulo, count(*) as n, min(c.submetida_em) as primeira
-                from candidatura c join vaga v on v.id = c.vaga_id
-                where v.empresa_id = ? and c.estado = 'SUBMETIDA'
-                group by v.id, v.titulo order by min(c.submetida_em), v.titulo
-                """, rs -> {
-            long d = ChronoUnit.DAYS.between(dia(rs.getTimestamp("primeira").toInstant()), ate);
-            saida.add(new Pendencia("Candidaturas sem resposta (" + rs.getInt("n") + ")", "Vaga " + rs.getString("titulo"),
-                    ha(d), d > 5));
-        }, empresaId);
+        for (var c : repositorio.candidaturasPorResponder(empresaId)) {
+            long d = ChronoUnit.DAYS.between(dia(c.primeira()), ate);
+            saida.add(new Pendencia("Candidaturas sem resposta (" + c.total() + ")", "Vaga " + c.vaga(), ha(d), d > 5));
+        }
     }
 
     private void ofertasSemResposta(Long empresaId, LocalDate ate, List<Pendencia> saida, int[] proximas) {
-        jdbc.query("""
-                select u.nome_completo, v.titulo, c.prazo_resposta
-                from candidatura c join vaga v on v.id = c.vaga_id join usuario u on u.id = c.estudante_id
-                where v.empresa_id = ? and c.estado = 'APROVADA' and c.prazo_resposta is not null
-                order by c.prazo_resposta
-                """, rs -> {
-            LocalDate prazo = dia(rs.getTimestamp("prazo_resposta").toInstant());
+        for (var o : repositorio.ofertasPorResponder(empresaId)) {
+            LocalDate prazo = dia(o.prazo());
             long d = ChronoUnit.DAYS.between(ate, prazo);
             if (d <= PROXIMAS_DIAS) {
                 proximas[0]++;
             }
-            saida.add(new Pendencia("Oferta de estágio sem resposta do candidato",
-                    rs.getString("nome_completo") + " — " + rs.getString("titulo"), "Expira a " + data(prazo), d <= 2));
-        }, empresaId);
+            saida.add(new Pendencia("Oferta de estágio sem resposta do candidato", o.estudante() + " — " + o.vaga(),
+                    "Expira a " + data(prazo), d <= 2));
+        }
     }
 
     private static void estagiosPorPreparar(List<AcompanhamentoResponse> estagios, LocalDate ate, List<Pendencia> saida, int[] proximas) {
@@ -135,17 +131,10 @@ public class RelatorioEmpresaService {
     }
 
     private void diarioPorValidar(Long empresaId, LocalDate ate, List<Pendencia> saida) {
-        jdbc.query("""
-                select su.nome_completo, count(*) as n, min(r.submetido_em) as primeiro
-                from registo_diario r join estagio e on e.id = r.estagio_id join usuario su on su.id = e.supervisor_id
-                where e.empresa_id = ? and r.estado = 'SUBMETIDO'
-                group by su.id, su.nome_completo order by min(r.submetido_em), su.nome_completo
-                """, rs -> {
-            Timestamp primeiro = rs.getTimestamp("primeiro");
-            long d = primeiro == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(dia(primeiro.toInstant()), ate));
-            saida.add(new Pendencia("Registos de diário por validar (" + rs.getInt("n") + ")",
-                    "Supervisor(a) " + rs.getString("nome_completo"), ha(d), d > 3));
-        }, empresaId);
+        for (var r : repositorio.diarioPorValidar(empresaId)) {
+            long d = r.primeiro() == null ? 0 : Math.max(0, ChronoUnit.DAYS.between(dia(r.primeiro()), ate));
+            saida.add(new Pendencia("Registos de diário por validar (" + r.total() + ")", "Supervisor(a) " + r.supervisor(), ha(d), d > 3));
+        }
     }
 
     private static void fichasPorPreencher(List<AcompanhamentoResponse> estagios, LocalDate ate, List<Pendencia> saida, int[] proximas) {
@@ -169,31 +158,16 @@ public class RelatorioEmpresaService {
             return List.of();
         }
         List<Long> ids = emCurso.stream().map(AcompanhamentoResponse::estagioId).toList();
-        String marcas = String.join(",", ids.stream().map(i -> "?").toList());
         Map<Long, int[]> atividades = new HashMap<>();
-        List<Object> args = new ArrayList<>();
-        args.add(Date.valueOf(ate));
-        args.addAll(ids);
-        jdbc.query("""
-                select estagio_id, estado, prazo from atividade
-                where estado <> 'CANCELADA' and prazo <= ? and estagio_id in (%s)
-                """.formatted(marcas), rs -> {
-            int[] c = atividades.computeIfAbsent(rs.getLong("estagio_id"), k -> new int[2]);
+        for (var a : repositorio.atividadesComPrazoAte(ids, ate)) {
+            int[] c = atividades.computeIfAbsent(a.estagioId(), k -> new int[2]);
             c[0]++;
-            String estado = rs.getString("estado");
-            LocalDate prazo = rs.getDate("prazo").toLocalDate();
-            if ("NAO_ENTREGUE".equals(estado)
-                    || (("POR_SUBMETER".equals(estado) || "EM_EXECUCAO".equals(estado)) && prazo.isBefore(ate))) {
+            if ("NAO_ENTREGUE".equals(a.estado())
+                    || (("POR_SUBMETER".equals(a.estado()) || "EM_EXECUCAO".equals(a.estado())) && a.prazo().isBefore(ate))) {
                 c[1]++;
             }
-        }, args.toArray());
-        Map<Long, LocalDate> inicioEfetivo = new HashMap<>();
-        jdbc.query("select id, inicio_efetivo from estagio where id in (%s)".formatted(marcas), rs -> {
-            Date d = rs.getDate("inicio_efetivo");
-            if (d != null) {
-                inicioEfetivo.put(rs.getLong("id"), d.toLocalDate());
-            }
-        }, ids.toArray());
+        }
+        Map<Long, LocalDate> inicioEfetivo = repositorio.iniciosEfetivos(ids);
 
         List<LinhaEstagio> linhas = new ArrayList<>();
         for (AcompanhamentoResponse e : emCurso) {
@@ -227,93 +201,28 @@ public class RelatorioEmpresaService {
                 anoInicio == null ? "—" : String.valueOf(c.contar(anoInicio, ate)));
     }
 
-    private LocalDate inicioAnoLetivo(LocalDate ate) {
-        List<Date> d = jdbc.queryForList("select inicio from ano_letivo where ativo and inicio <= ? order by inicio desc limit 1",
-                Date.class, Date.valueOf(ate));
-        return d.isEmpty() ? null : d.get(0).toLocalDate();
-    }
-
-    private int candidaturasRecebidas(Long empresaId, LocalDate de, LocalDate ate) {
-        return contar("""
-                select count(*) from candidatura c join vaga v on v.id = c.vaga_id
-                where v.empresa_id = ? and c.submetida_em >= ? and c.submetida_em < ?
-                """, empresaId, de, ate);
-    }
-
-    private int iniciados(Long empresaId, LocalDate de, LocalDate ate) {
-        Integer n = jdbc.queryForObject("""
-                select count(*) from estagio where empresa_id = ? and not externo and inicio_efetivo between ? and ?
-                """, Integer.class, empresaId, Date.valueOf(de), Date.valueOf(ate));
-        return n == null ? 0 : n;
-    }
-
-    /**
-     * Empresas que recebem o relatório semanal de [de, ate] (spec 2026-12-04, secção 5): aprovadas, ativas, com o envio
-     * ligado e o responsável ativo, e com processos a decorrer — estágio em preparação ou em curso, estágio concluído ou
-     * interrompido no período, vaga publicada ou candidatura por responder.
-     */
-    public List<DestinatarioSemanal> empresasComProcessos(LocalDate de, LocalDate ate) {
-        return jdbc.query("""
-                select e.id, e.nome, u.id as responsavel, u.email from empresa e join usuario u on u.id = e.usuario_responsavel_id
-                where e.estado_aprovacao = 'APROVADA' and e.conta_ativa and e.relatorio_semanal and u.conta_ativa
-                  and (exists (select 1 from estagio s where s.empresa_id = e.id and not s.externo
-                                 and s.estado in ('EM_PREPARACAO', 'EM_CURSO'))
-                    or exists (select 1 from estagio_historico h join estagio s on s.id = h.estagio_id
-                               where s.empresa_id = e.id and not s.externo and h.evento in ('CONCLUIDO', 'INTERROMPIDO')
-                                 and h.criado_em >= ? and h.criado_em < ?)
-                    or exists (select 1 from vaga v where v.empresa_id = e.id and v.estado = 'PUBLICADA')
-                    or exists (select 1 from candidatura c join vaga v on v.id = c.vaga_id
-                               where v.empresa_id = e.id and c.estado = 'SUBMETIDA'))
-                order by e.id
-                """, (rs, i) -> new DestinatarioSemanal(rs.getLong("id"), rs.getString("nome"), rs.getLong("responsavel"),
-                rs.getString("email")), ts(inicio(de)), ts(inicio(ate.plusDays(1))));
-    }
-
-    /** Uma empresa a quem sai o relatório semanal e o responsável que o recebe. */
-    public record DestinatarioSemanal(long empresaId, String nome, long responsavelId, String email) {
-    }
-
     private int eventos(Long empresaId, String evento, LocalDate de, LocalDate ate) {
-        Integer n = jdbc.queryForObject("""
-                select count(distinct h.estagio_id) from estagio_historico h join estagio e on e.id = h.estagio_id
-                where e.empresa_id = ? and not e.externo and h.evento = ? and h.criado_em >= ? and h.criado_em < ?
-                """, Integer.class, empresaId, evento, ts(inicio(de)), ts(inicio(ate.plusDays(1))));
-        return n == null ? 0 : n;
+        return repositorio.estagiosComEvento(empresaId, evento, inicio(de), fimExclusivo(ate));
     }
 
     private String vagasMov(Long empresaId, LocalDate de, LocalDate ate) {
-        int publicadas = contar("select count(*) from vaga where empresa_id = ? and data_publicacao >= ? and data_publicacao < ?",
-                empresaId, de, ate);
-        int encerradas = contar("select count(*) from vaga where empresa_id = ? and encerrada_em >= ? and encerrada_em < ?",
-                empresaId, de, ate);
-        return publicadas + " / " + encerradas;
-    }
-
-    private int contar(String sql, Long empresaId, LocalDate de, LocalDate ate) {
-        Integer n = jdbc.queryForObject(sql, Integer.class, empresaId, ts(inicio(de)), ts(inicio(ate.plusDays(1))));
-        return n == null ? 0 : n;
+        return repositorio.vagasPublicadas(empresaId, inicio(de), fimExclusivo(ate)) + " / "
+                + repositorio.vagasEncerradas(empresaId, inicio(de), fimExclusivo(ate));
     }
 
     // --- Vagas abertas -------------------------------------------------------------------------------------------
 
     private List<LinhaVaga> vagas(Long empresaId) {
-        return jdbc.query("""
-                select v.titulo, v.numero_vagas,
-                       count(c.id) as candidaturas,
-                       count(en.candidatura_id) as entrevistas,
-                       count(c.id) filter (where c.estado in ('APROVADA', 'CONFIRMADA', 'RECUSADA', 'EXPIRADA')
-                           or exists (select 1 from historico_candidatura h where h.candidatura_id = c.id and h.estado_novo = 'APROVADA')) as ofertas,
-                       count(c.id) filter (where c.estado = 'CONFIRMADA') as aceitacoes
-                from vaga v
-                left join candidatura c on c.vaga_id = v.id
-                left join entrevista en on en.candidatura_id = c.id
-                where v.empresa_id = ? and v.estado = 'PUBLICADA'
-                group by v.id, v.titulo, v.numero_vagas order by v.titulo
-                """, (rs, i) -> new LinhaVaga(rs.getString("titulo"), rs.getInt("candidaturas"), rs.getInt("entrevistas"),
-                rs.getInt("ofertas"), rs.getInt("aceitacoes"), Math.max(0, rs.getInt("numero_vagas") - rs.getInt("aceitacoes"))), empresaId);
+        return repositorio.vagasAbertas(empresaId).stream().map(v -> new LinhaVaga(v.titulo(), v.candidaturas(), v.entrevistas(),
+                v.ofertas(), v.aceitacoes(), Math.max(0, v.lugares() - v.aceitacoes()))).toList();
     }
 
     // --- Auxiliares ----------------------------------------------------------------------------------------------
+
+    /** 00:00 de Luanda do dia a seguir: o fim exclusivo de um período que acaba em {@code dia}. */
+    private static Instant fimExclusivo(LocalDate dia) {
+        return inicio(dia.plusDays(1));
+    }
 
     private static String nome(AcompanhamentoResponse e) {
         return e.estudante() == null || e.estudante().nome() == null ? "—" : e.estudante().nome();
@@ -325,9 +234,5 @@ public class RelatorioEmpresaService {
 
     private static String dias(long d) {
         return d + (d == 1 ? " dia" : " dias");
-    }
-
-    private static Timestamp ts(Instant i) {
-        return Timestamp.from(i);
     }
 }
