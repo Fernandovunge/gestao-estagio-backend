@@ -57,12 +57,28 @@ public final class ModeloDocumento {
         return this;
     }
 
-    /** Não acrescenta nada quando a tabela não tem linhas: as secções vazias não aparecem. */
+    /** Texto corrido sem título (declarações). */
+    public ModeloDocumento texto(String texto) {
+        corpo.append("<p class=\"texto\">").append(e(texto)).append("</p>");
+        return this;
+    }
+
+    /** O local e a data, e o espaço para a assinatura de quem emite (declarações). */
+    public ModeloDocumento assinatura(String localEData, String cargo) {
+        corpo.append("<p class=\"local\">").append(e(localEData)).append("</p><div class=\"assinatura\"><div class=\"linha\"></div><div>")
+                .append(e(cargo)).append("</div></div>");
+        return this;
+    }
+
+    /** Não acrescenta nada quando a tabela não tem linhas: as secções vazias não aparecem. Sem título, só a tabela. */
     public ModeloDocumento tabela(String numeroETitulo, Tabela t, String notaFinal) {
         if (t.linhas().isEmpty()) {
             return this;
         }
-        corpo.append("<h2>").append(e(numeroETitulo)).append("</h2><table><thead><tr>");
+        if (numeroETitulo != null) {
+            corpo.append("<h2>").append(e(numeroETitulo)).append("</h2>");
+        }
+        corpo.append("<table><thead><tr>");
         for (Tabela.Coluna c : t.colunas()) {
             corpo.append(c.numerica() ? "<th class=\"n\">" : "<th>").append(e(c.titulo())).append("</th>");
         }

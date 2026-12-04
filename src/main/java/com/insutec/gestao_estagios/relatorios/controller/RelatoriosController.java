@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import com.insutec.gestao_estagios.relatorios.empresa.RelatorioEmpresa;
 import com.insutec.gestao_estagios.relatorios.coordenacao.Ambito;
 import com.insutec.gestao_estagios.relatorios.coordenacao.RelatorioCoordenacao;
+import com.insutec.gestao_estagios.relatorios.coordenacao.DeclaracaoOrientacao;
 import com.insutec.gestao_estagios.relatorios.coordenacao.ResolverAmbito;
 import com.insutec.gestao_estagios.relatorios.coordenacao.TipoRelatorioCoordenacao;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
@@ -65,13 +66,15 @@ public class RelatoriosController {
     private final Clock relogio;
     private final PreferenciaEnvioSemanal preferencia;
     private final ResolverAmbito resolverAmbito;
+    private final DeclaracaoOrientacao declaracao;
     private final Map<TipoRelatorioCoordenacao, RelatorioCoordenacao> coordenacao = new EnumMap<>(TipoRelatorioCoordenacao.class);
 
     public RelatoriosController(DadosRelatorioEmpresa dados, DocumentoEmpresa documento, EmpresaAtual empresaAtual,
                                 UsuarioAtual usuarioAtual, RegistoAcessosService acessos, Clock relogio,
                                 PreferenciaEnvioSemanal preferencia, ResolverAmbito resolverAmbito,
-                                List<RelatorioCoordenacao> relatoriosCoordenacao) {
+                                List<RelatorioCoordenacao> relatoriosCoordenacao, DeclaracaoOrientacao declaracao) {
         this.resolverAmbito = resolverAmbito;
+        this.declaracao = declaracao;
         relatoriosCoordenacao.forEach(r -> coordenacao.put(r.tipo(), r));
         this.dados = dados;
         this.documento = documento;
@@ -111,7 +114,7 @@ public class RelatoriosController {
         return preferencia.mudar(autenticacao, pedido.ligado());
     }
 
-    /** Relatórios da coordenação: pauta, mapa ou sem-estagio, do ano letivo (por omissão o ativo) e de um curso ou de todos. */
+    /** Relatórios da coordenação (pauta, mapa, sem-estagio, taxa, horas, entidades, documentacao), do ano letivo (por omissão o ativo) e de um curso ou de todos. */
     @GetMapping("/coordenacao/{tipo}")
     @PreAuthorize("hasRole('INSTITUICAO')")
     public ResponseEntity<byte[]> coordenacao(@PathVariable String tipo, @RequestParam(required = false) Long anoLetivoId,
@@ -130,6 +133,23 @@ public class RelatoriosController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(nome, StandardCharsets.UTF_8).build().toString())
                 .body(conteudo);
+    }
+
+    /** Declaração de Orientação de um orientador da instituição, no ano letivo (por omissão o ativo); só PDF. */
+    @GetMapping("/coordenacao/declaracao-orientacao/{orientadorId}")
+    @PreAuthorize("hasRole('INSTITUICAO')")
+    public ResponseEntity<byte[]> declaracaoOrientacao(@PathVariable long orientadorId, @RequestParam(required = false) Long anoLetivoId,
+                                                       Authentication autenticacao) {
+        Ambito a = resolverAmbito.resolver(autenticacao, anoLetivoId, null);
+        DeclaracaoOrientacao.Emitida d = declaracao.emitir(orientadorId, a);
+        acessos.registar(EventoAcesso.RELATORIO_EMITIDO, usuarioAtual.id(autenticacao), "coordenacao:declaracao:" + orientadorId + ":"
+                + a.anoLetivoId() + ":pdf");
+        String nome = saneado(DeclaracaoOrientacao.TITULO) + "_" + saneado(d.orientador()) + "_" + a.anoDesignacao().replace('/', '-') + ".pdf";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(nome, StandardCharsets.UTF_8).build().toString())
+                .body(d.pdf());
     }
 
     private static String saneado(String texto) {

@@ -572,7 +572,7 @@ sequenceDiagram
     F->>E: Email formal com o PDF anexo (3 tentativas; falha → ADMIN)
 ```
 
-**Relatórios da coordenação (passo 3a):**
+**Relatórios da coordenação (passos 3a e 3b):**
 
 ```mermaid
 sequenceDiagram
@@ -580,12 +580,34 @@ sequenceDiagram
     actor C as Coordenação
     participant R as RelatoriosController
     participant A as ResolverAmbito
-    participant X as RelatorioPauta | RelatorioMapa | RelatorioSemEstagio
+    participant X as RelatorioPauta | RelatorioMapa | … | RelatorioDocumentacao
     C->>R: GET /api/relatorios/coordenacao/{tipo}?anoLetivoId&cursoId&formato
     R->>A: Ano letivo (ativo por omissão) e curso da instituição
     R->>X: pdf(âmbito) ou xlsx(âmbito)
     R->>R: Registo de acessos RELATORIO_EMITIDO
     R-->>C: Ficheiro em anexo (<Título>_<ano>[_<Curso>].pdf|xlsx)
+```
+
+**Declaração de Orientação (passo 3b):**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Coordenação
+    participant R as RelatoriosController
+    participant A as ResolverAmbito
+    participant D as DeclaracaoOrientacao
+    C->>R: GET /api/relatorios/coordenacao/declaracao-orientacao/{orientadorId}?anoLetivoId
+    R->>A: Ano letivo (ativo por omissão) da instituição
+    R->>D: emitir(orientador, âmbito)
+    alt Orientador de outra instituição ou inexistente
+        D-->>C: 404 Orientador não encontrado.
+    else Sem estágios do ano concluídos com avaliação fechada
+        D-->>C: 422 Este orientador não tem estágios concluídos e avaliados no ano letivo.
+    else
+        R->>R: Registo de acessos RELATORIO_EMITIDO
+        R-->>C: Declaracao_de_Orientacao_<Nome>_<ano>.pdf
+    end
 ```
 
 ## 4.7 Gravação de ficheiros (CV e documentos)

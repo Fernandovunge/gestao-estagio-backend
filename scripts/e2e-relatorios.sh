@@ -107,12 +107,18 @@ json POST /anos-letivos "$COORD" "{\"designacao\":\"2026/2027\",\"inicio\":\"$(D
  {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA 11)\",\"fim\":\"$(DIA 200)\"},
  {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA 201)\",\"fim\":\"$(DIA 260)\"}]}"
 passo "ano letivo criado" 201; ANO=$(campo "d['id']")
-for T in pauta mapa sem-estagio; do
+for T in pauta mapa sem-estagio taxa horas entidades documentacao; do
   pedido GET "/relatorios/coordenacao/$T?formato=pdf" "$COORD"
   passo "$T em PDF" 200 '[ "$(head -c 4 "$R")" = "%PDF" ] && grep -qi "content-disposition: attachment" "$H"'
   pedido GET "/relatorios/coordenacao/$T?anoLetivoId=$ANO&cursoId=$CURSO&formato=xlsx" "$COORD"
   passo "$T em Excel, de um curso" 200 '[ "$(head -c 2 "$R")" = "PK" ] && grep -qi "_2026-2027_Engenharia_Informatica\.xlsx" "$H"'
 done
+json POST /orientadores "$COORD" '{"nomeCompleto":"Luís Almeida","email":"luis@insutec.ao","departamento":"Informática"}'
+passo "orientador criado" 201; ORI=$(campo "d['id']")
+pedido GET "/relatorios/coordenacao/declaracao-orientacao/$ORI?anoLetivoId=$ANO" "$COORD"
+passo "declaração sem estágios avaliados dá 422" 422
+pedido GET "/relatorios/coordenacao/declaracao-orientacao/999999" "$COORD"; passo "declaração de orientador inexistente dá 404" 404
+pedido GET "/relatorios/coordenacao/declaracao-orientacao/$ORI" "$ADMIN"; passo "ADMIN não emite a declaração (403)" 403
 pedido GET "/relatorios/coordenacao/orientadores?formato=pdf" "$COORD"; passo "relatório desconhecido dá 400" 400
 pedido GET "/relatorios/coordenacao/mapa?anoLetivoId=999999&formato=pdf" "$COORD"; passo "ano letivo inexistente dá 404" 404
 pedido GET "/relatorios/coordenacao/mapa?cursoId=999999&formato=pdf" "$COORD"; passo "curso inexistente dá 404" 404
@@ -120,7 +126,7 @@ pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$EX"; passo "EMPRESA não
 pedido GET "/relatorios/coordenacao/mapa?formato=pdf" "$ADMIN"; passo "ADMIN não descarrega os da coordenação (403)" 403
 
 pedido GET "/seguranca/acessos?evento=RELATORIO_EMITIDO" "$ADMIN"
-passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "8" ]'
+passo "emissão fica no registo de acessos" 200 '[ "$(campo "d[\"totalElements\"]")" = "16" ]'
 
 C=200; grep -qE " ERROR " "$LOG" && C=500; printf '{}' > "$R"
 passo "log sem erros" 200

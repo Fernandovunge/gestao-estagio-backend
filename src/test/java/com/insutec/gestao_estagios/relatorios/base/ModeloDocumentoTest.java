@@ -86,4 +86,19 @@ class ModeloDocumentoTest {
                 .tabela("1. X", tabela(1, "a"), null).html();
         assertThat(html).contains("#1d4ed8").doesNotContain("#173f46");
     }
+
+    @Test
+    void textoSemTituloETabelaSemTitulo() {
+        String html = modelo().texto("Declara-se <isto>.").tabela(null, tabela(1, "a"), null).html();
+        assertThat(html).contains("<p class=\"texto\">Declara-se &lt;isto&gt;.</p><table>");
+    }
+
+    @Test
+    void assinatura() throws Exception {
+        ModeloDocumento m = modelo().assinatura("Luanda, 4 de dezembro de 2026.", "A Coordenação de Estágios");
+        assertThat(m.html()).contains("<p class=\"local\">Luanda, 4 de dezembro de 2026.</p>")
+                .contains("<div class=\"assinatura\"><div class=\"linha\"></div><div>A Coordenação de Estágios</div></div>")
+                .containsPattern("\\.assinatura\\s*\\{");
+        assertThat(texto(conversor.converter(m.html()))).contains("A Coordenação de Estágios");
+    }
 }
