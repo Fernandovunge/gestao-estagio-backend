@@ -56,9 +56,9 @@ class DocumentoEmpresaTest {
     void sinteseComTudo() {
         String html = documento.html(relatorio(new Sintese(6, 2, 1, 1, 4, 2), pendencias(), estagios(6, 1), MOVIMENTO_ZERO,
                 List.of(new LinhaVaga("Desenvolvimento Web", 18, 4, 2, 1, 1))), false);
-        assertThat(html).contains("manteve seis estágios em curso")
-                .contains("Iniciaram-se dois estágios, concluiu-se um e foi interrompido um.")
-                .contains("Encontram-se quatro assuntos pendentes de decisão, dos quais dois com prazo nos próximos sete dias, descritos no ponto 2.")
+        assertThat(html).contains("manteve 6 estágios em curso").contains("Assuntos em aberto à data de emissão; a antiguidade e os prazos contam até esse dia.")
+                .contains("Iniciaram-se 2 estágios, concluiu-se um e foi interrompido um.")
+                .contains("Encontram-se 4 assuntos pendentes de decisão, dos quais 2 com prazo nos próximos sete dias, descritos no ponto 2.")
                 .contains("Kianda Tech, Lda. — NIF 5417089321")
                 .contains("23 a 29 nov. 2026")
                 .contains("30 nov. 2026, 07:00")

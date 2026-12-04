@@ -45,7 +45,7 @@ class DocumentoHorasTest {
                 .contains("<th class=\"n\">Horas exigidas</th>").contains("<th class=\"n\">Assiduidade</th>")
                 .contains("<td class=\"n alerta\">88 %</td>").contains("<td class=\"n alerta\">80 %</td>")
                 .contains("<td class=\"n\">40,5</td>").contains("<td class=\"n\">—</td>")
-                .contains("Dos três estágios, dois já terminaram; um deles terminou sem as horas exigidas.")
+                .contains("Dos 3 estágios, 2 já terminaram; um deles terminou sem as horas exigidas.")
                 .contains("Um estágio tem a assiduidade abaixo de 85 %.");
     }
 
@@ -63,5 +63,17 @@ class DocumentoHorasTest {
         try (ReadableWorkbook wb = new ReadableWorkbook(new ByteArrayInputStream(r.xlsx(AMBITO)))) {
             assertThat(wb.getSheets().map(Sheet::getName).toList()).containsExactly("Por estudante");
         }
+    }
+
+    @Test
+    void interrompidoNaoFicaAVermelhoNaAssiduidade() {
+        com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras interrompido =
+                new com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Interrompido",
+                        new java.math.BigDecimal("80"), java.math.BigDecimal.ZERO, 0, 0.0);
+        assertThat(interrompido.alertaAssiduidade()).isFalse();
+        com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras emCurso =
+                new com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Em curso",
+                        new java.math.BigDecimal("80"), java.math.BigDecimal.ZERO, 0, 60.0);
+        assertThat(emCurso.alertaAssiduidade()).isTrue();
     }
 }

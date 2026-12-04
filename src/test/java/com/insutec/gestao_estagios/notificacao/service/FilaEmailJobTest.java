@@ -204,7 +204,7 @@ class FilaEmailJobTest {
         relatorio.setId(1L);
         relatorio.setEmailEstado(EstadoEmail.PENDENTE);
         relatorio.setTipo(TipoNotificacao.RELATORIO_SEMANAL);
-        relatorio.setTitulo("Relatório semanal enviado");
+        relatorio.setTitulo("Relatório semanal");
         relatorio.setDestinatario(usuario(9, "rh@x.ao", "EMPRESA"));
         Notificacao outro = new Notificacao();
         outro.setId(2L);

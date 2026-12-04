@@ -41,7 +41,7 @@ class DocumentoDocumentacaoTest {
                 .contains("<th>Bilhete de identidade</th>").contains("<th>Currículo</th>").contains("<th>Plano de atividades</th>")
                 .contains("<th>Relatório final</th>")
                 .contains("<td class=\"alerta\">Rejeitado</td>").contains("<td class=\"alerta\">Em falta</td>")
-                .contains("Dos três estudantes, nenhum tem a documentação em dia e dois têm documentos rejeitados ou em falta. "
+                .contains("Dos 3 estudantes, nenhum tem a documentação em dia e 2 têm documentos rejeitados ou em falta. "
                         + "Há um documento por validar.")
                 // Por tipo: Bilhete 2 validados, 0 por validar, 1 rejeitado, 0 em falta.
                 .contains("<td>Bilhete de identidade</td><td class=\"n\">2</td><td class=\"n\">0</td><td class=\"n\">1</td><td class=\"n\">0</td>")

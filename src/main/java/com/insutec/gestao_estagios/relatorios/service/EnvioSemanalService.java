@@ -3,6 +3,8 @@ package com.insutec.gestao_estagios.relatorios.service;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.relatorios.dto.EnvioSemanalResponse;
+import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
+import com.insutec.gestao_estagios.notificacao.repository.NotificacaoRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,8 +15,11 @@ public class EnvioSemanalService {
 
     private final EmpresaAtual empresaAtual;
 
-    public EnvioSemanalService(EmpresaAtual empresaAtual) {
+    private final NotificacaoRepository avisos;
+
+    public EnvioSemanalService(EmpresaAtual empresaAtual, NotificacaoRepository avisos) {
         this.empresaAtual = empresaAtual;
+        this.avisos = avisos;
     }
 
     @Transactional(readOnly = true)
@@ -26,6 +31,10 @@ public class EnvioSemanalService {
     public EnvioSemanalResponse mudar(Authentication autenticacao, boolean ligado) {
         Empresa e = empresaAtual.obter(autenticacao);
         e.setRelatorioSemanal(ligado);
+        if (!ligado) {
+            // O relatório desta semana que ainda está na fila também não segue (nem fica o aviso no sino).
+            avisos.apagarEmailsPorEnviar(TipoNotificacao.RELATORIO_SEMANAL, EmailRelatorioSemanal.prefixo(e.getId()));
+        }
         return resposta(e);
     }
 

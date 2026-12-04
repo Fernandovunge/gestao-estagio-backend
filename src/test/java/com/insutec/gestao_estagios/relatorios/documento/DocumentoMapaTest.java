@@ -42,7 +42,7 @@ class DocumentoMapaTest {
 
         assertThat(html).contains("size: A4 landscape;").contains("RC-M-2026-12").contains("Mapa Geral de Estágios")
                 .contains("1. Síntese").contains("2. Estudantes").contains("3. Totais por estado")
-                .contains("O mapa abrange três estudantes do ano letivo 2026/2027: um com estágio em curso, um com estágio concluído e um ainda sem estágio.")
+                .contains("O mapa abrange 3 estudantes do ano letivo 2026/2027: um com estágio em curso, um com estágio concluído e um ainda sem estágio.")
                 .contains("2 nov. 2026").contains("—");
         String totais = html.substring(html.indexOf("3. Totais por estado"));
         for (String estado : RelatorioMapaService.ESTADOS) {

@@ -43,6 +43,11 @@ public class EmailRelatorioSemanal implements EmailEspecial {
         return PREFIXO + empresaId + ":" + segunda;
     }
 
+    /** O início das referências desta empresa, para um {@code like}. */
+    public static String prefixo(long empresaId) {
+        return PREFIXO + empresaId + ":%";
+    }
+
     static long empresa(String referencia) {
         return Long.parseLong(partes(referencia)[1]);
     }

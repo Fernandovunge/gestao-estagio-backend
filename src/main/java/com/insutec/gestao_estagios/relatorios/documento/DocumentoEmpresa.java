@@ -43,7 +43,8 @@ public class DocumentoEmpresa {
         int n = 1;
         m.paragrafo(n++ + ". Síntese do período", sintese(r, 2));
         if (!r.pendencias().isEmpty()) {
-            m.tabela(n + ". Assuntos pendentes de decisão", pendencias(r, n), null);
+            m.tabela(n + ". Assuntos pendentes de decisão", pendencias(r, n),
+                    "Assuntos em aberto à data de emissão; a antiguidade e os prazos contam até esse dia.");
             n++;
         }
         if (!r.estagios().isEmpty()) {

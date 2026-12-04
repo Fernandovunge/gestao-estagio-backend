@@ -100,7 +100,7 @@ class EnvioSemanalJobIntegracaoTest {
     }
 
     private List<Map<String, Object>> avisos() {
-        return jdbc.queryForList("select destinatario_id, referencia, email_estado, titulo, link from notificacao where tipo = 'RELATORIO_SEMANAL'");
+        return jdbc.queryForList("select destinatario_id, referencia, email_estado, titulo, mensagem, link from notificacao where tipo = 'RELATORIO_SEMANAL'");
     }
 
     @Test
@@ -113,7 +113,8 @@ class EnvioSemanalJobIntegracaoTest {
         assertThat(a).hasSize(1);
         assertThat(a.get(0).get("referencia")).isEqualTo("relatorio-semanal:" + e + ":2026-11-23");
         assertThat(a.get(0).get("email_estado")).isEqualTo("PENDENTE");
-        assertThat(a.get(0).get("titulo")).isEqualTo("Relatório semanal enviado");
+        assertThat(a.get(0).get("titulo")).isEqualTo("Relatório semanal");
+        assertThat((String) a.get(0).get("mensagem")).startsWith("O relatório de 23 a 29 nov. 2026 segue por email para ");
         assertThat(a.get(0).get("link")).isEqualTo("/empresa/relatorios");
         assertThat(((Number) a.get(0).get("destinatario_id")).longValue()).isEqualTo(d.responsavel(e));
     }

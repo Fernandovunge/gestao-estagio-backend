@@ -120,7 +120,7 @@ class RelatorioHorasServiceIntegracaoTest {
         jdbc.update("update estagio set sem_acompanhamento = true, horas_declaradas = 96 where id = ?", s);
         LinhaHoras l = unica();
         assertThat(l.cumpridas()).isEqualByComparingTo("96");
-        assertThat(l.cumprimento()).isEqualTo(120);
+        assertThat(l.cumprimento()).isEqualTo(100);
         assertThat(l.assiduidade()).isNull();
     }
 

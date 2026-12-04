@@ -43,4 +43,13 @@ class ConversorPdfTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Não foi possível gerar o PDF.");
     }
+
+    @Test
+    void naoAvisaQueFaltaALetraSymbol() {
+        new ConversorPdf();
+        org.springframework.boot.logging.LoggingSystem sistema =
+                org.springframework.boot.logging.LoggingSystem.get(ConversorPdf.class.getClassLoader());
+        assertThat(sistema.getLoggerConfiguration("org.apache.pdfbox.pdmodel.font.PDType1Font").getEffectiveLevel())
+                .isEqualTo(org.springframework.boot.logging.LogLevel.ERROR);
+    }
 }
