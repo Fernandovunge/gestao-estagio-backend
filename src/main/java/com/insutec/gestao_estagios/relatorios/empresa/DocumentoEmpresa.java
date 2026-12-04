@@ -27,7 +27,6 @@ public class DocumentoEmpresa {
             + "Uso reservado à entidade destinatária.";
     /** No email (resumido), acima disto a tabela de estágios mostra só os que têm observação. */
     static final int MAXIMO_RESUMIDO = 8;
-    private static final String[] EXTENSO = {"nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"};
 
     private final ConversorPdf conversor;
     private final EscritorExcel excel;
@@ -149,7 +148,7 @@ public class DocumentoEmpresa {
     }
 
     static String extenso(int n) {
-        return n >= 0 && n < EXTENSO.length ? EXTENSO[n] : String.valueOf(n);
+        return Formatos.extenso(n);
     }
 
     // --- Tabelas ----------------------------------------------------------------------------------------------

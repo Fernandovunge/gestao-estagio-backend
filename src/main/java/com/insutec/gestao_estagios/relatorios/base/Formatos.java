@@ -13,6 +13,8 @@ public final class Formatos {
     private static final String[] MESES_LONGOS = {"janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
             "setembro", "outubro", "novembro", "dezembro"};
 
+    private static final String[] EXTENSO = {"nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez"};
+
     private Formatos() {
     }
 
@@ -50,5 +52,15 @@ public final class Formatos {
 
     public static Instant inicio(LocalDate d) {
         return d.atStartOfDay(LUANDA).toInstant();
+    }
+
+    /** De zero a dez por extenso (masculino); acima disso, em algarismos. */
+    public static String extenso(long n) {
+        return n >= 0 && n < EXTENSO.length ? EXTENSO[(int) n] : String.valueOf(n);
+    }
+
+    /** "14,1": uma casa decimal com vírgula; "—" sem valor. */
+    public static String umaCasa(java.math.BigDecimal v) {
+        return v == null ? "—" : v.setScale(1, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 }

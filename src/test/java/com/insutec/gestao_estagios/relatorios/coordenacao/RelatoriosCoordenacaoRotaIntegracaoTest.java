@@ -48,7 +48,6 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
         }
 
         // Até as Tasks 2–4 trazerem os relatórios verdadeiros: cada um sai por um falso (ver o registo do plano).
-        @Bean RelatorioCoordenacao falsoPauta() { return falso(TipoRelatorioCoordenacao.PAUTA); }
         @Bean RelatorioCoordenacao falsoMapa() { return falso(TipoRelatorioCoordenacao.MAPA); }
         @Bean RelatorioCoordenacao falsoSemEstagio() { return falso(TipoRelatorioCoordenacao.SEM_ESTAGIO); }
 
