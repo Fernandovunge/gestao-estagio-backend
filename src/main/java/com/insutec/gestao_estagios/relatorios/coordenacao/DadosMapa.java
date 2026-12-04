@@ -9,8 +9,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Os dados do Mapa Geral de Estágios: uma linha por estudante da instituição que tem um estágio confirmado no ano letivo,
- * ou que tem a conta ativa e ainda não foi aprovado em nenhum estágio. O estado vem do estágio do ano mais recente.
+ * Os dados do Mapa Geral de Estágios: uma linha por estudante da instituição que tem um estágio do ano — confirmado no
+ * ano letivo ou, confirmado antes, ainda a decorrer — ou que tem a conta ativa e ainda não foi aprovado em nenhum estágio.
+ * O estado vem do mais recente desses estágios.
  */
 @Component
 public class DadosMapa {
@@ -35,7 +36,7 @@ public class DadosMapa {
             join usuario u on u.id = e.usuario_id
             left join curso c on c.id = e.curso_id
             left join lateral (select x.* from estagio x where x.estudante_id = e.usuario_id
-                                 and x.confirmado_em >= ? and x.confirmado_em < ?
+                                 and x.confirmado_em < ? and (x.confirmado_em >= ? or x.estado in ('EM_PREPARACAO', 'EM_CURSO'))
                                order by x.confirmado_em desc, x.id desc limit 1) s on true
             left join empresa emp on emp.id = s.empresa_id
             left join usuario uo on uo.id = s.orientador_id
@@ -64,7 +65,7 @@ public class DadosMapa {
                     estado(rs.getString("estado"), rs.getString("estado_avaliacao"), rs.getString("resultado"), rs.getBoolean("pendente")),
                     rs.getString("entidade"), rs.getString("orientador"),
                     inicio == null ? null : inicio.toLocalDate(), fim == null ? null : fim.toLocalDate());
-        }, a.de(), a.ate(), a.instituicaoId(), a.cursoId(), a.cursoId());
+        }, a.ate(), a.de(), a.instituicaoId(), a.cursoId(), a.cursoId());
     }
 
     static String estado(String estagio, String avaliacao, String resultado, boolean pedidoPendente) {

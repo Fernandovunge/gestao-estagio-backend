@@ -111,6 +111,16 @@ class DadosMapaIntegracaoTest {
     }
 
     @Test
+    void estagioDoAnoAnteriorAindaADecorrer() {
+        long e = dados.estudante(inst, informatica, "Começou antes");
+        dados.estagio(e, empresa, null, "EM_CURSO", "2026-08-17", "2026-11-13", "2026-08-10T10:00:00Z");
+        long t = dados.estudante(inst, informatica, "Terminou antes");
+        dados.estagio(t, empresa, null, "INTERROMPIDO", "2026-03-01", "2026-04-01", "2026-02-10T10:00:00Z");
+
+        assertThat(estados()).containsEntry("Começou antes", "Em curso").containsEntry("Terminou antes", "Em busca");
+    }
+
+    @Test
     void orientadorEEntidade() {
         long o = dados.orientador(inst, "Prof. Luís");
         long e = dados.estudante(inst, informatica, "Ana");
