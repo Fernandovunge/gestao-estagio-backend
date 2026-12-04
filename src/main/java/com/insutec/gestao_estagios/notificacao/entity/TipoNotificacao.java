@@ -56,6 +56,10 @@ public enum TipoNotificacao {
     /** O estudante enviou o relatório corrigido depois de uma devolução. */
     RELATORIO_REENVIADO(true),
 
+    // Relatórios
+    /** Relatório semanal da empresa, com o PDF anexo (relatórios, passo 2). */
+    RELATORIO_SEMANAL(true),
+
     // Sistema
     /** Uma tarefa em segundo plano falhou (para os ADMIN; no máximo um por tipo de falha por hora). */
     FALHA_SISTEMA(true),

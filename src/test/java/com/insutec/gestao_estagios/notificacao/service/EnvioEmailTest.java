@@ -75,4 +75,22 @@ class EnvioEmailTest {
         verify(s).send(m.capture());
         assertThat(((InternetAddress) m.getValue().getFrom()[0]).getAddress()).isEqualTo("conta@gmail.com");
     }
+
+    @Test
+    void juntaOAnexo() throws Exception {
+        JavaMailSender s = servidor();
+        Email comAnexo = new Email("rh@x.ao", "Relatório", "texto", "<p>html</p>",
+                java.util.List.of(new Email.Anexo("a.pdf", "application/pdf", "%PDF-1.4".getBytes())));
+
+        assertThat(new EnvioEmail(s, "", "smtp.x.ao", "conta@x.ao").enviar(comAnexo)).isTrue();
+
+        ArgumentCaptor<MimeMessage> m = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(s).send(m.capture());
+        jakarta.mail.Multipart partes = (jakarta.mail.Multipart) m.getValue().getContent();
+        boolean temAnexo = false;
+        for (int i = 0; i < partes.getCount(); i++) {
+            temAnexo |= "a.pdf".equals(partes.getBodyPart(i).getFileName());
+        }
+        assertThat(temAnexo).isTrue();
+    }
 }

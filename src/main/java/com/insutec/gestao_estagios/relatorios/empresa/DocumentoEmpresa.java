@@ -79,9 +79,13 @@ public class DocumentoEmpresa {
 
     /** Relatorio_Kianda_Tech_Lda_2026-11-23_2026-11-29.pdf (sem acentos nem pontuação). */
     public static String nomeFicheiro(RelatorioEmpresa r, String extensao) {
-        String nome = java.text.Normalizer.normalize(r.nomeEmpresa(), java.text.Normalizer.Form.NFD)
+        return "Relatorio_" + saneado(r.nomeEmpresa()) + "_" + r.de() + "_" + r.ate() + "." + extensao;
+    }
+
+    /** O nome da empresa só com letras e algarismos sem acentos, separados por "_" (para nomes de ficheiros). */
+    static String saneado(String nome) {
+        return java.text.Normalizer.normalize(nome, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_+|_+$", "");
-        return "Relatorio_" + nome + "_" + r.de() + "_" + r.ate() + "." + extensao;
     }
 
     static String referencia(RelatorioEmpresa r) {
