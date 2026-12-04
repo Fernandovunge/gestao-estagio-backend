@@ -4,7 +4,7 @@ import com.insutec.gestao_estagios.relatorios.modelo.Ambito;
 
 import com.insutec.gestao_estagios.relatorios.service.RelatorioPautaService.BlocoCurso;
 import com.insutec.gestao_estagios.relatorios.service.RelatorioPautaService.LinhaPauta;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioTaxaRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,21 +56,16 @@ public class RelatorioTaxaService {
     }
 
     private final RelatorioPautaService pauta;
-    private final JdbcTemplate jdbc;
+    private final RelatorioTaxaRepository repositorio;
 
-    public RelatorioTaxaService(RelatorioPautaService pauta, JdbcTemplate jdbc) {
+    public RelatorioTaxaService(RelatorioPautaService pauta, RelatorioTaxaRepository repositorio) {
         this.pauta = pauta;
-        this.jdbc = jdbc;
+        this.repositorio = repositorio;
     }
 
     @Transactional(readOnly = true)
     public Taxa recolher(Ambito a) {
-        List<Ambito> anos = new ArrayList<>(jdbc.query("""
-                select id, designacao, inicio, fim from ano_letivo where instituicao_id = ? and inicio < ?
-                order by inicio desc limit ?
-                """, (rs, i) -> new Ambito(a.instituicaoId(), rs.getLong("id"), rs.getString("designacao"),
-                rs.getDate("inicio").toLocalDate(), rs.getDate("fim").toLocalDate(), null, a.cursoId(), a.cursoNome(),
-                a.pedidoPor(), a.emitidoEm()), a.instituicaoId(), java.sql.Date.valueOf(a.inicio()), ANOS_ANTERIORES));
+        List<Ambito> anos = new ArrayList<>(repositorio.anosAnteriores(a, ANOS_ANTERIORES));
         java.util.Collections.reverse(anos);
         anos.add(a);
 

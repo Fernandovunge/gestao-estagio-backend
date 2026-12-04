@@ -4,14 +4,13 @@ import com.insutec.gestao_estagios.relatorios.modelo.Ambito;
 
 import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 import com.insutec.gestao_estagios.relatorios.service.RelatorioMapaService.LinhaMapa;
-import org.springframework.jdbc.core.JdbcTemplate;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioSemEstagioRepository;
+import com.insutec.gestao_estagios.relatorios.repository.RelatorioSemEstagioRepository.Situacao;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -35,28 +34,12 @@ public class RelatorioSemEstagioService {
     public record LinhaAlerta(String numero, String estudante, String curso, String motivo, int candidaturas, Instant ultimaAtividade) {
     }
 
-    private record Situacao(int candidaturas, boolean rejeitados, boolean porValidar, Instant ultima) {
-    }
-
-    private static final String SQL = """
-            select e.usuario_id,
-                   (select count(*) from candidatura c where c.estudante_id = e.usuario_id
-                      and c.submetida_em >= ? and c.submetida_em < ?) as candidaturas,
-                   exists (select 1 from documento_estudante d where d.estudante_id = e.usuario_id and d.estado = 'REJEITADO') as rejeitados,
-                   exists (select 1 from documento_estudante d where d.estudante_id = e.usuario_id and d.estado = 'PENDENTE') as por_validar,
-                   greatest((select max(c.submetida_em) from candidatura c where c.estudante_id = e.usuario_id),
-                            (select max(d.submetido_em) from documento_estudante d where d.estudante_id = e.usuario_id),
-                            (select max(p.criado_em) from pedido_estagio_externo p where p.estudante_id = e.usuario_id)) as ultima
-            from estudante e
-            where e.instituicao_id = ? and (?::bigint is null or e.curso_id = ?::bigint)
-            """;
-
     private final RelatorioMapaService mapa;
-    private final JdbcTemplate jdbc;
+    private final RelatorioSemEstagioRepository repositorio;
 
-    public RelatorioSemEstagioService(RelatorioMapaService mapa, JdbcTemplate jdbc) {
+    public RelatorioSemEstagioService(RelatorioMapaService mapa, RelatorioSemEstagioRepository repositorio) {
         this.mapa = mapa;
-        this.jdbc = jdbc;
+        this.repositorio = repositorio;
     }
 
     /** O dia a partir do qual há alertas: o início da Preparação ou, sem essa etapa, o início do ano letivo. */
@@ -74,12 +57,7 @@ public class RelatorioSemEstagioService {
         if (semEstagio.isEmpty()) {
             return List.of();
         }
-        Map<Long, Situacao> situacoes = new HashMap<>();
-        jdbc.query(SQL, rs -> {
-            Timestamp ultima = rs.getTimestamp("ultima");
-            situacoes.put(rs.getLong("usuario_id"), new Situacao(rs.getInt("candidaturas"), rs.getBoolean("rejeitados"),
-                    rs.getBoolean("por_validar"), ultima == null ? null : ultima.toInstant()));
-        }, a.de(), a.ate(), a.instituicaoId(), a.cursoId(), a.cursoId());
+        Map<Long, Situacao> situacoes = repositorio.situacoes(a);
         return semEstagio.stream().map(l -> {
             Situacao s = situacoes.get(l.estudanteId());
             String motivo = l.estado().equals(RelatorioMapaService.A_AGUARDAR) ? PEDIDO
