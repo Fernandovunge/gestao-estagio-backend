@@ -72,4 +72,14 @@ class DocumentoSemEstagioTest {
             assertThat(wb.getSheets().map(Sheet::getName).toList()).containsExactly("Estudantes", "Por motivo");
         }
     }
+
+    private static final String NOTA_ANO_PASSADO = "O ano letivo já terminou: os motivos ligados aos documentos mostram a situação à "
+            + "data de emissão, não a do fim do ano.";
+
+    @Test
+    void anoPassadoTemNotaSobreOsDocumentos() {
+        Ambito passado = DadosCoordenacao.ambito(1, 7, "2025-10-01", "2026-07-31", "2025-11-15", null, null);
+        assertThat(relatorio(LINHAS).html(passado)).contains(NOTA_ANO_PASSADO);
+        assertThat(relatorio(LINHAS).html(DEPOIS)).doesNotContain(NOTA_ANO_PASSADO);
+    }
 }

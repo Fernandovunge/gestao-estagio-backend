@@ -11,7 +11,8 @@ import java.util.List;
 /**
  * A consulta do Mapa Geral de Estágios: os estudantes da instituição (e do curso, se o âmbito o tiver) com um estágio do
  * ano — confirmado no ano letivo ou, confirmado antes, ainda a decorrer — ou com a conta ativa e ainda sem aprovação em
- * nenhum estágio; de cada um, o mais recente desses estágios.
+ * nenhum estágio; de cada um, o mais recente desses estágios. O pedido externo pendente é o que estava por decidir no
+ * fim do ano letivo (criado antes e decidido depois, ou ainda por decidir), para um ano passado sair como era.
  */
 @Repository
 public class RelatorioMapaRepository {
@@ -32,7 +33,8 @@ public class RelatorioMapaRepository {
         return jdbc.query("""
                 select e.usuario_id, s.id as estagio_id, e.numero_estudante, u.nome_completo, c.nome as curso, s.estado, s.data_inicio, s.data_fim,
                        emp.nome as entidade, uo.nome_completo as orientador, av.estado as estado_avaliacao, av.resultado,
-                       exists (select 1 from pedido_estagio_externo p where p.estudante_id = e.usuario_id and p.estado = 'PENDENTE') as pendente
+                       exists (select 1 from pedido_estagio_externo p where p.estudante_id = e.usuario_id and p.criado_em < ?
+                                   and (p.estado = 'PENDENTE' or p.decidido_em >= ?)) as pendente
                 from estudante e
                 join usuario u on u.id = e.usuario_id
                 left join curso c on c.id = e.curso_id
@@ -54,6 +56,6 @@ public class RelatorioMapaRepository {
                     rs.getString("nome_completo"), rs.getString("curso"), rs.getString("estado"),
                     inicio == null ? null : inicio.toLocalDate(), fim == null ? null : fim.toLocalDate(), rs.getString("entidade"),
                     rs.getString("orientador"), rs.getString("estado_avaliacao"), rs.getString("resultado"), rs.getBoolean("pendente"));
-        }, a.ate(), a.de(), a.instituicaoId(), a.cursoId(), a.cursoId());
+        }, a.ate(), a.ate(), a.ate(), a.de(), a.instituicaoId(), a.cursoId(), a.cursoId());
     }
 }

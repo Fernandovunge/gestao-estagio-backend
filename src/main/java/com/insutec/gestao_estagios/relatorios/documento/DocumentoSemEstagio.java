@@ -41,7 +41,7 @@ public class DocumentoSemEstagio implements DocumentoCoordenacao {
         return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paragrafo("1. Síntese", sintese(a, linhas))
-                .tabela("2. Estudantes em alerta", estudantes(linhas), null)
+                .tabela("2. Estudantes em alerta", estudantes(linhas), notaAnoPassado(a))
                 .tabela("3. Por motivo", porMotivo(linhas), null)
                 .html();
     }
@@ -53,6 +53,13 @@ public class DocumentoSemEstagio implements DocumentoCoordenacao {
                 new EscritorExcel.Folha("Estudantes", tipo().titulo(), a.identificacao(), estudantes(linhas)),
                 new EscritorExcel.Folha("Por motivo", "Estudantes sem estágio por motivo", a.identificacao(), porMotivo(linhas))),
                 Cores.COORDENACAO);
+    }
+
+    /** Num ano terminado: os documentos não guardam a história, por isso os motivos ligados a eles são os de hoje. */
+    static String notaAnoPassado(Ambito a) {
+        return a.fim().isBefore(Formatos.dia(a.emitidoEm()))
+                ? "O ano letivo já terminou: os motivos ligados aos documentos mostram a situação à data de emissão, não a do fim do ano."
+                : null;
     }
 
     static String sintese(Ambito a, List<LinhaAlerta> linhas) {

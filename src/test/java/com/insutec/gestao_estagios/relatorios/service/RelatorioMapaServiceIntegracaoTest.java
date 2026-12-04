@@ -163,4 +163,22 @@ class RelatorioMapaServiceIntegracaoTest {
 
         assertThat(recolher(null)).isEmpty();
     }
+
+    @Test
+    void anoPassadoReconstituiOPedidoPendente() {
+        long anterior = dados.ano(inst, "2025-10-01", "2026-07-31");
+        long decididoDepois = dados.estudante(inst, informatica, "Decidido depois");
+        dados.pedidoExterno(decididoDepois, "REJEITADO", "2026-06-10T10:00:00Z");
+        jdbc.update("update pedido_estagio_externo set decidido_em = '2026-09-01T10:00:00Z' where estudante_id = ?", decididoDepois);
+        long decididoAntes = dados.estudante(inst, informatica, "Decidido antes");
+        dados.pedidoExterno(decididoAntes, "REJEITADO", "2026-06-10T10:00:00Z");
+        jdbc.update("update pedido_estagio_externo set decidido_em = '2026-07-01T10:00:00Z' where estudante_id = ?", decididoAntes);
+        dados.pedidoExterno(dados.estudante(inst, informatica, "Pedido depois"), "PENDENTE", "2026-10-10T10:00:00Z");
+
+        Map<String, String> estados = mapa.recolher(DadosCoordenacao.ambito(inst, anterior, "2025-10-01", "2026-07-31", null, null, null))
+                .stream().collect(Collectors.toMap(LinhaMapa::estudante, LinhaMapa::estado));
+
+        assertThat(estados).containsEntry("Decidido depois", "A aguardar aprovação").containsEntry("Decidido antes", "Em busca")
+                .containsEntry("Pedido depois", "Em busca");
+    }
 }
