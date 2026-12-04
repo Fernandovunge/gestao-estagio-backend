@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
@@ -130,7 +131,7 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
 
     @Test
     void tipoDesconhecido() {
-        assertThatThrownBy(() -> pedir("orientadores", null, null, Formato.pdf))
+        assertThatThrownBy(() -> pedir("inexistente", null, null, Formato.pdf))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
@@ -161,5 +162,47 @@ class RelatoriosCoordenacaoRotaIntegracaoTest {
             assertThatThrownBy(() -> controlador.coordenacao("mapa", null, null, null, Formato.pdf, a))
                     .isInstanceOf(AuthorizationDeniedException.class);
         }
+    }
+
+    private ResponseEntity<byte[]> pedirMes(String tipo, String mes, Formato formato) {
+        return controlador.coordenacao(tipo, ano, null, mes == null ? null : YearMonth.parse(mes), formato, coordenacao);
+    }
+
+    @Test
+    void geralPdfComMes() {
+        ResponseEntity<byte[]> r = pedirMes("geral", "2026-11", Formato.pdf);
+
+        assertThat(new String(r.getBody(), 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        assertThat(r.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)).contains("Relatorio_Geral_de_Acompanhamento_2026-11.pdf");
+        assertThat(jdbc.queryForList("select identificador from registo_acesso where evento = 'RELATORIO_EMITIDO'", String.class))
+                .containsExactly("coordenacao:geral:" + ano + ":todos:pdf:2026-11");
+    }
+
+    @Test
+    void geralSemMesUsaOAtual() {
+        assertThat(pedirMes("geral", null, Formato.pdf).getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .contains("Relatorio_Geral_de_Acompanhamento_2026-12.pdf");
+    }
+
+    @Test
+    void geralExcel422() {
+        assertThatThrownBy(() -> pedirMes("geral", "2026-11", Formato.xlsx))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Este relatório só existe em PDF.");
+    }
+
+    @Test
+    void mesForaDoAnoEFuturo() {
+        assertThatThrownBy(() -> pedirMes("geral", "2026-09", Formato.pdf))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O mês tem de estar dentro do ano letivo.");
+        assertThatThrownBy(() -> pedirMes("geral", "2027-01", Formato.pdf))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("O mês não pode ser depois do mês atual.");
+    }
+
+    @Test
+    void mapaIgnoraMes() {
+        ResponseEntity<byte[]> r = pedirMes("mapa", "2026-09", Formato.pdf);
+        assertThat(r.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)).contains("Mapa_Geral_de_Estagios_2026-2027.pdf");
+        assertThat(jdbc.queryForList("select identificador from registo_acesso where evento = 'RELATORIO_EMITIDO'", String.class))
+                .containsExactly("coordenacao:mapa:" + ano + ":todos:pdf");
     }
 }
