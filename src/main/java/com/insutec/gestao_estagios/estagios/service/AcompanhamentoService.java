@@ -108,6 +108,16 @@ public class AcompanhamentoService {
         } else {
             lista = estagios.findByOrientador_IdOrderByDataInicio(usuarioAtual.id(autor));
         }
+        return montar(lista, todos, empresa, supervisor);
+    }
+
+    /** Os estágios da empresa (todos os estados, sem os externos), como a empresa os vê: para os relatórios. */
+    @Transactional(readOnly = true)
+    public List<AcompanhamentoResponse> daEmpresa(Long empresaId) {
+        return montar(estagios.findByEmpresa_IdAndExternoFalseOrderByDataInicio(empresaId), true, true, false);
+    }
+
+    private List<AcompanhamentoResponse> montar(List<Estagio> lista, boolean todos, boolean empresa, boolean supervisor) {
         if (lista.isEmpty()) {
             return List.of();
         }
