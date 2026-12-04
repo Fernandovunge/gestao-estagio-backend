@@ -26,11 +26,17 @@ public class EscritorExcel {
     private static final Pattern PERCENTAGEM = Pattern.compile("^(-?\\d+(?:[.,]\\d+)?)\\s*%$");
 
     public byte[] escrever(List<Folha> folhas) {
+        return escrever(folhas, Cores.EMPRESA);
+    }
+
+    /** Com o cabeçalho das tabelas na cor do papel (azul para a coordenação). */
+    public byte[] escrever(List<Folha> folhas, Cores cores) {
+        String cor = cores.papel().replace("#", "").toUpperCase();
         try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             Workbook livro = new Workbook(saida, "Gestao de Estagios INSUTEC", "1.0");
             Set<String> usados = new HashSet<>();
             for (Folha f : folhas) {
-                escreverFolha(livro.newWorksheet(nomeUnico(f.nome(), usados)), f);
+                escreverFolha(livro.newWorksheet(nomeUnico(f.nome(), usados)), f, cor);
             }
             livro.finish();
             return saida.toByteArray();
@@ -39,7 +45,7 @@ public class EscritorExcel {
         }
     }
 
-    private static void escreverFolha(Worksheet ws, Folha f) {
+    private static void escreverFolha(Worksheet ws, Folha f, String cor) {
         int linha = 0;
         ws.value(linha, 0, f.titulo());
         ws.style(linha, 0).bold().fontSize(13).set();
@@ -54,7 +60,7 @@ public class EscritorExcel {
         List<Tabela.Coluna> colunas = f.tabela().colunas();
         for (int c = 0; c < colunas.size(); c++) {
             ws.value(linha, c, colunas.get(c).titulo());
-            ws.style(linha, c).bold().fontColor("FFFFFF").fillColor("173F46").set();
+            ws.style(linha, c).bold().fontColor("FFFFFF").fillColor(cor).set();
             ws.width(c, Math.max(12, Math.min(48, colunas.get(c).titulo().length() + 4)));
         }
         linha++;
