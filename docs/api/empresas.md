@@ -2,19 +2,21 @@
 
 [← Guia da API](README.md)
 
-Fluxo completo: **registo (público) → aprovação pelo ADMIN → link de convite → ativação (público) → login**.
+Fluxo completo (desde 2026-12-04): **registo com a senha (público) → aprovação pelo ADMIN → login**. A empresa escolhe a
+senha no registo e nunca é obrigada a trocá-la (troca quando quiser, em "A minha conta"). O link de convite
+(`ativar-conta`, `reenviar-convite`) só serve às empresas registadas antes, que ainda não tinham senha.
 Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login).
 
 | Verbo | Rota | Acesso | Para quê |
 |---|---|---|---|
 | POST | `/api/empresas` | **Público** | Registar uma empresa |
-| POST | `/api/empresas/ativar-conta` | **Público** | Definir a senha com o token do convite |
+| POST | `/api/empresas/ativar-conta` | **Público** | Definir a senha com o token do convite (só registos anteriores a 2026-12-04) |
 | GET | `/api/empresas` | ADMIN, INSTITUICAO | Listar (paginado) |
 | GET | `/api/empresas/pesquisar?termo=` | ADMIN, INSTITUICAO | Pesquisar por nome ou NIF |
 | GET | `/api/empresas/estado/{estado}` | ADMIN, INSTITUICAO | Listar por estado |
 | GET | `/api/empresas/{id}` | ADMIN, INSTITUICAO | Ver uma empresa |
 | PUT | `/api/empresas/{id}` | ADMIN, INSTITUICAO | Editar |
-| POST | `/api/empresas/{id}/aprovar` | ADMIN | Aprovar e gerar o convite |
+| POST | `/api/empresas/{id}/aprovar` | ADMIN | Aprovar (a conta fica ativa; convite só nos registos antigos) |
 | POST | `/api/empresas/{id}/reenviar-convite` | ADMIN | Gerar um novo link |
 | PATCH | `/api/empresas/{id}/rejeitar` | ADMIN | Rejeitar |
 | PATCH | `/api/empresas/{id}/ativar` | ADMIN, INSTITUICAO | Ativar (empresa aprovada) |
@@ -67,6 +69,7 @@ Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login)
 | `endereco` | texto | não | Máx. 255 |
 | `setorAtividade` | texto | não | Máx. 100 |
 | `descricao` | texto | não | Máx. 5000 |
+| `senha` | texto | sim | [Senha forte](autenticacao.md#senha-forte-2026-11-20): 8 a 72 caracteres, maiúscula, minúscula, algarismo e símbolo, sem sequências nem o nome ou o email da empresa |
 
 ```json
 {
@@ -76,18 +79,22 @@ Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login)
   "telefone": "923000000",
   "endereco": "Talatona, Luanda",
   "setorAtividade": "Tecnologias de Informação",
-  "descricao": "Desenvolvimento de software."
+  "descricao": "Desenvolvimento de software.",
+  "senha": "SenhaDaEmpresa#2026"
 }
 ```
 
-**Resposta `201 Created`:** `EmpresaResponse` com `estadoAprovacao: "PENDENTE"` e `contaAtiva: false`. Ainda não há conta de login.
+**Resposta `201 Created`:** `EmpresaResponse` com `estadoAprovacao: "PENDENTE"` e `contaAtiva: false`. A conta de login
+(papel EMPRESA) já existe com a senha escolhida, mas está **inativa** até a aprovação: antes disso o login dá 401.
 
 | Código | Mensagem | Quando |
 |---|---|---|
-| 400 | `O nome da empresa é obrigatório.`, `O NIF é obrigatório.`, `O email de contacto é obrigatório.`, `O email de contacto não é válido.`, `O <campo> não pode exceder N caracteres.` | Validação (a mensagem indica sempre o campo) |
+| 400 | `O nome da empresa é obrigatório.`, `O NIF é obrigatório.`, `O email de contacto é obrigatório.`, `A senha é obrigatória.`, `O email de contacto não é válido.`, `O <campo> não pode exceder N caracteres.` | Validação (a mensagem indica sempre o campo) |
 | 409 | `Já existe uma empresa com este NIF.` | NIF repetido |
 | 409 | `Já existe uma empresa com este email.` | Email repetido (não distingue maiúsculas) |
+| 409 | `O email de contacto já está associado a outra conta.` | Já existe um utilizador (de qualquer papel) com esse email |
 | 409 | `Já existe uma empresa com estes dados.` | Conflito detetado pela base de dados |
+| 422 | `A senha …` (a primeira regra que falha) | Senha fraca |
 | 422 | `NIF inválido. Utilize 10 dígitos para uma empresa ou o formato de BI aplicável ao empresário em nome individual.` | Formato do NIF |
 
 ---
@@ -96,8 +103,8 @@ Diagrama em [4. Fluxos](../04-fluxos.md#43-empresa-do-registo-ao-primeiro-login)
 
 **Acesso:** ADMIN. **Corpo:** nenhum.
 
-O que acontece: cria a conta de login da empresa (papel EMPRESA, **inativa** e com uma senha aleatória que ninguém conhece),
-marca a empresa como APROVADA e ativa, e gera um **convite válido 48 horas**.
+O que acontece: marca a empresa como APROVADA e ativa e **ativa a conta** criada no registo, com a senha que a empresa
+escolheu (sem troca obrigatória). Com o email ligado, a empresa recebe "Registo aprovado" com o botão **Entrar**.
 
 **Resposta `200 OK`**
 
@@ -106,9 +113,27 @@ marca a empresa como APROVADA e ativa, e gera um **convite válido 48 horas**.
   "empresaId": 1,
   "nomeEmpresa": "Tech Angola",
   "emailDestino": "rh@techangola.ao",
+  "linkAtivacao": null,
+  "expiraEm": null,
+  "credenciaisEnviadas": true,
+  "contaAtiva": true
+}
+```
+
+`credenciaisEnviadas` diz se o aviso de aprovação seguiu por email; se não seguiu, o ADMIN avisa a empresa de que já pode entrar.
+
+**Registos anteriores a 2026-12-04** (sem senha): cria a conta **inativa** com uma senha aleatória que ninguém conhece e gera
+um **convite válido 48 horas**; a resposta traz `"contaAtiva": false`:
+
+```json
+{
+  "empresaId": 1,
+  "nomeEmpresa": "Tech Angola",
+  "emailDestino": "rh@techangola.ao",
   "linkAtivacao": "http://localhost:4200/ativar-conta?token=Q2x4b3l...",
   "expiraEm": "2026-10-29T12:30:00Z",
-  "credenciaisEnviadas": false
+  "credenciaisEnviadas": false,
+  "contaAtiva": false
 }
 ```
 
@@ -223,13 +248,12 @@ o convite antigo é apagado e o ADMIN tem de usar `reenviar-convite`.
 
 ## Como testar (percurso)
 
-1. Sem token: `POST /api/empresas` com o exemplo → 201, `PENDENTE`.
+1. Sem token: `POST /api/empresas` com o exemplo (com `senha`) → 201, `PENDENTE`. Sem `senha` → 400; com `"senha":"12345678"` → 422.
 2. Repetir com o mesmo NIF → 409; com o mesmo email (mesmo em maiúsculas) → 409; com `"nif":"123"` → 422; com `"nome":" "` → 400 `O nome da empresa é obrigatório.`
 3. ADMIN: `GET /api/empresas/estado/PENDENTE` → aparece.
-4. ADMIN: `POST /api/empresas/1/aprovar` → copiar o token do `linkAtivacao`.
-5. Login com `rh@techangola.ao` antes de ativar → 401.
-6. Sem token: `POST /api/empresas/ativar-conta` → 204. Repetir → 422 (token já usado).
-7. Login com o email de contacto e a senha definida → 200, `papeis: ["EMPRESA"]`.
+4. Login com `rh@techangola.ao` antes da aprovação → 401.
+5. ADMIN: `POST /api/empresas/1/aprovar` → 200, `contaAtiva: true`, `linkAtivacao: null`.
+6. Login com o email de contacto e a senha do registo → 200, `papeis: ["EMPRESA"]`, `alteracaoSenhaObrigatoria: false`.
 
 ## Atributos novos e a ficha da própria empresa (2026-11-21)
 

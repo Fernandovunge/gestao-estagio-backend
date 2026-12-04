@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.identity.service;
 
+import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
+import com.insutec.gestao_estagios.empresas.repository.EmpresaRepository;
 import com.insutec.gestao_estagios.identity.dto.ContaResumoResponse;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
@@ -32,12 +34,14 @@ public class GestaoContasService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioAtual usuarioAtual;
     private final SituacaoAcessoContas situacao;
+    private final EmpresaRepository empresas;
 
     public GestaoContasService(UsuarioRepository usuarioRepository, UsuarioAtual usuarioAtual,
-                               SituacaoAcessoContas situacao) {
+                               SituacaoAcessoContas situacao, EmpresaRepository empresas) {
         this.usuarioRepository = usuarioRepository;
         this.usuarioAtual = usuarioAtual;
         this.situacao = situacao;
+        this.empresas = empresas;
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +82,17 @@ public class GestaoContasService {
             if (ehAdminAtivo && adminsAtivos.size() <= 1) {
                 throw new RegraNegocioException("Não é possível desativar o último administrador ativo.");
             }
+        }
+
+        // A empresa escolhe a senha no registo (2026-12-04): ativar aqui a conta não pode saltar a aprovação.
+        if (ativa) {
+            empresas.findByUsuarioResponsavel_Id(conta.getId())
+                    .filter(e -> e.getEstadoAprovacao() != EstadoAprovacaoEmpresa.APROVADA
+                            || !Boolean.TRUE.equals(e.getContaAtiva()))
+                    .ifPresent(e -> {
+                        throw new RegraNegocioException(
+                                "Esta conta é de uma empresa por aprovar ou desativada. Trate da empresa em Empresas.");
+                    });
         }
 
         conta.setContaAtiva(ativa);

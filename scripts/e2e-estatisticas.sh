@@ -99,9 +99,8 @@ pedido GET /documentos/pendentes?size=50 "$COORD"
 LISTA=$(python3 -c "import json; d=json.load(open('$R')); print(json.dumps([{'id': x['id'], 'ficheiroId': x['ficheiroId']} for x in d['content']]))")
 json POST /documentos/validar "$COORD" "{\"documentos\":$LISTA}"
 
-json POST /empresas "" '{"nome":"Tech; Angola","nif":"5417000701","emailContacto":"rh@tech.ao"}'; EMP=$(campo "d['id']")
-pedido POST "/empresas/$EMP/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
+json POST /empresas "" "{\"nome\":\"Tech; Angola\",\"nif\":\"5417000701\",\"emailContacto\":\"rh@tech.ao\",\"senha\":\"$SENHA\"}"; EMP=$(campo "d['id']")
+pedido POST "/empresas/$EMP/aprovar" "$ADMIN"
 login rh@tech.ao "$SENHA"; EX=$(campo "d['token']")
 json POST /vagas "$EX" "{\"titulo\":\"Backend Java\",\"descricao\":\"Estágio\",\"areaFormacao\":\"Informática\",\"modalidade\":\"HIBRIDO\",\"numeroVagas\":2,\"dataLimiteCandidatura\":\"$(DIA 20)\"}"
 V=$(campo "d['id']"); pedido PATCH "/vagas/$V/publicar" "$EX"

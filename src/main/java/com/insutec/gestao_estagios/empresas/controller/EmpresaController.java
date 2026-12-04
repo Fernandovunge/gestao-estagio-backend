@@ -176,6 +176,9 @@ public class EmpresaController {
 
     /** Envia o link de ativação por email; só fica na resposta se o email não seguiu. */
     private EmpresaConviteResponse entregar(EmpresaConviteResponse convite) {
+        if (convite.contaAtiva()) {
+            return convite.entregue(entrega.aprovacao(convite.emailDestino(), convite.nomeEmpresa()));
+        }
         return convite.entregue(entrega.convite(convite.emailDestino(), convite.nomeEmpresa(),
                 convite.linkAtivacao(), convite.expiraEm()));
     }

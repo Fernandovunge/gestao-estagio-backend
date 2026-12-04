@@ -105,9 +105,8 @@ criar_estudante() {
 read EA_ID EA < <(criar_estudante INF501 a@insutec.ao)
 read EB_ID EB < <(criar_estudante INF502 b@insutec.ao)
 pedido POST "/estudantes/me/documentos/$T_FREQ" "$EA" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"
-json POST /empresas "" '{"nome":"Tech Angola","nif":"5417000501","emailContacto":"rh@tech.ao"}'; EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
+json POST /empresas "" "{\"nome\":\"Tech Angola\",\"nif\":\"5417000501\",\"emailContacto\":\"rh@tech.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
 login rh@tech.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Supervisor","email":"sup@tech.ao","cargo":"Engenheiro"}'
 TMPS=$(campo "d['senhaTemporaria']"); login sup@tech.ao "$TMPS"; SUP=$(trocar_senha "$(campo "d['token']")" "$TMPS" "$SENHA")

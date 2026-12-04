@@ -134,9 +134,83 @@ class EmpresaServiceTest {
         when(empresaRepository.existsByEmailContacto("rh@empresa.ao")).thenReturn(true);
 
         assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Nova", "5417000009", " RH@empresa.ao ", null, null, null, null), null))
+                "Nova", "5417000009", " RH@empresa.ao ", null, null, null, null, SENHA), null))
                 .isInstanceOf(RecursoDuplicadoException.class)
                 .hasMessage("Já existe uma empresa com este email.");
+    }
+
+    // ---------- senha escolhida no registo (2026-12-04) ----------
+
+    private static final String SENHA = "Baobab#Sul2026";
+
+    private void contaNova() {
+        lenient().when(usuarioRepository.findByEmail(any())).thenReturn(Optional.empty());
+        lenient().when(papelRepository.findByNome("EMPRESA")).thenReturn(Optional.of(criarPapel("EMPRESA")));
+        lenient().when(passwordEncoder.encode(SENHA)).thenReturn("hash-da-senha");
+        lenient().when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    void registarCriaAContaComASenhaEscolhidaInativaAteAAprovacao() {
+        contaNova();
+
+        var r = empresaService.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA), null);
+
+        org.mockito.ArgumentCaptor<Empresa> guardada = org.mockito.ArgumentCaptor.forClass(Empresa.class);
+        verify(empresaRepository).saveAndFlush(guardada.capture());
+        Usuario conta = guardada.getValue().getUsuarioResponsavel();
+        assertThat(conta.getEmail()).isEqualTo("rh@kianda.ao");
+        assertThat(conta.getHashSenha()).isEqualTo("hash-da-senha");
+        assertThat(conta.getContaAtiva()).isFalse();
+        // A senha é dela: ao entrar não é obrigada a trocá-la.
+        assertThat(conta.getAlteracaoSenhaObrigatoria()).isFalse();
+        assertThat(conta.getPapeis()).extracting(Papel::getNome).containsExactly("EMPRESA");
+        assertThat(r.estadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.PENDENTE);
+    }
+
+    @Test
+    void registarComSenhaFracaRecusaENaoGravaNada() {
+        contaNova();
+
+        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, "12345678"), null))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A senha precisa de uma letra maiúscula e de uma minúscula.");
+        verify(empresaRepository, never()).saveAndFlush(any());
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void registarComEmailDeOutraContaRecusa() {
+        contaNova();
+        when(usuarioRepository.findByEmail("rh@kianda.ao")).thenReturn(Optional.of(usuario(40, "rh@kianda.ao", "ESTUDANTE")));
+
+        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA), null))
+                .isInstanceOf(RecursoDuplicadoException.class)
+                .hasMessage("O email de contacto já está associado a outra conta.");
+        verify(empresaRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void aprovarEmpresaQueEscolheuASenhaAtivaAContaSemConvite() {
+        empresa.setEstadoAprovacao(EstadoAprovacaoEmpresa.PENDENTE);
+        empresa.setEmailContacto("rh@kianda.ao");
+        responsavel.setEmail("rh@kianda.ao");
+        responsavel.setAlteracaoSenhaObrigatoria(false);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1, "admin@x.ao", "ADMIN")));
+        when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EmpresaConviteResponse r = empresaService.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
+
+        assertThat(responsavel.getContaAtiva()).isTrue();
+        assertThat(responsavel.getAlteracaoSenhaObrigatoria()).isFalse();
+        assertThat(r.contaAtiva()).isTrue();
+        assertThat(r.linkAtivacao()).isNull();
+        assertThat(r.expiraEm()).isNull();
+        verify(conviteEmpresaRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -151,6 +225,7 @@ class EmpresaServiceTest {
 
         empresaService.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
 
+        // Empresa registada antes de 2026-12-04, sem senha: continua a receber o link do convite.
         Usuario criada = empresa.getUsuarioResponsavel();
         assertThat(criada.getContaAtiva()).isFalse();
         assertThat(criada.getAlteracaoSenhaObrigatoria()).isTrue();
@@ -235,14 +310,16 @@ class EmpresaServiceTest {
         externa.setEmailContacto("rh@nova.ao");
         externa.setEstadoAprovacao(EstadoAprovacaoEmpresa.EXTERNA);
         externa.setContaAtiva(false);
+        contaNova();
         when(empresaRepository.findByNif("5417000009")).thenReturn(Optional.of(externa));
         when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
         empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Nova, Lda", "5417000009", "rh@nova.ao", null, null, null, null), null);
+                "Nova, Lda", "5417000009", "rh@nova.ao", null, null, null, null, SENHA), null);
 
         assertThat(externa.getEstadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.PENDENTE);
         assertThat(externa.getNome()).isEqualTo("Nova, Lda");
+        assertThat(externa.getUsuarioResponsavel().getEmail()).isEqualTo("rh@nova.ao");
         verify(empresaRepository, never()).existsByNif(any());
         org.mockito.Mockito.verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof EmpresaRegistada));
     }

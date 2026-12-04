@@ -21,19 +21,20 @@ class EmpresaRequestValidacaoTest {
 
     @Test
     void registoComCamposEmFaltaIndicaCadaCampo() {
-        var violacoes = validator.validate(new RegistrarEmpresaRequest(" ", " ", " ", null, null, null, null));
+        var violacoes = validator.validate(new RegistrarEmpresaRequest(" ", " ", " ", null, null, null, null, " "));
 
         assertThat(mensagens(violacoes)).contains(
                 "O nome da empresa é obrigatório.",
                 "O NIF é obrigatório.",
-                "O email de contacto é obrigatório.");
+                "O email de contacto é obrigatório.",
+                "A senha é obrigatória.");
     }
 
     @Test
     void registoComEmailInvalidoETextosLongosIndicaOCampo() {
         String longo = "x".repeat(300);
         var violacoes = validator.validate(new RegistrarEmpresaRequest(
-                longo, "5417000001", "nao-e-email", "9".repeat(31), longo, longo, "y".repeat(5001)));
+                longo, "5417000001", "nao-e-email", "9".repeat(31), longo, longo, "y".repeat(5001), "Kianda#Estagios26"));
 
         assertThat(mensagens(violacoes)).containsExactlyInAnyOrder(
                 "O nome da empresa não pode exceder 150 caracteres.",

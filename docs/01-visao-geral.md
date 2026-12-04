@@ -29,7 +29,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 | `INSTITUICAO` | Coordenação de estágios do INSUTEC | Gerir cursos, orientadores, estudantes, tipos de documento; validar documentos; consultar empresas e candidaturas | Pelo ADMIN |
 | `ORIENTADOR` | Docente que acompanha o estágio pela escola | Consultar o perfil, o CV e os documentos dos estudantes; acompanhar os estágios atribuídos e deixar observações | Pela coordenação ou ADMIN |
 | `ESTUDANTE` | Estudante finalista | Preencher o perfil, competências, idiomas, CV; enviar documentos; ver vagas e recomendações; candidatar-se e responder a ofertas | Pela coordenação ou ADMIN |
-| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas (com competências e cursos-alvo); criar supervisores; analisar candidaturas, marcar entrevistas e fazer ofertas; definir o plano de atividades de cada estagiário (com modelos reutilizáveis) | Regista-se sozinha → ADMIN aprova → ativa a conta por convite |
+| `EMPRESA` | Responsável de uma empresa parceira | Criar e publicar vagas (com competências e cursos-alvo); criar supervisores; analisar candidaturas, marcar entrevistas e fazer ofertas; definir o plano de atividades de cada estagiário (com modelos reutilizáveis) | Regista-se sozinha, com a senha → ADMIN aprova → entra (sem troca obrigatória) |
 | `SUPERVISOR` | Funcionário da empresa que acompanha o estagiário no local | Validar ou devolver os registos diários do estagiário, validar ou rejeitar as atividades do plano que ele entregou, marcar feriados e faltas justificadas | Pela própria empresa |
 
 > **Porquê dois acompanhantes (supervisor + orientador)?** Foi uma decisão de domínio: o supervisor valida as
@@ -65,7 +65,7 @@ Cada conta tem um **papel**, que define o que pode fazer.
 - O sistema calcula a **situação documental**: se o estudante já pode candidatar-se e se tem tudo validado.
 
 ### Empresas e vagas
-- Registo público de empresas (com validação do NIF) → aprovação pelo ADMIN → **link de convite** (48 h) para definir a senha.
+- Registo público de empresas (com validação do NIF e a **senha escolhida pela empresa**) → aprovação pelo ADMIN → a empresa entra. O link de convite (48 h) fica só para os registos anteriores a 2026-12-04.
 - A empresa cria **supervisores** e **vagas** (rascunho → publicada → encerrada).
 - Estudantes, coordenação e ADMIN veem as vagas publicadas por empresas aprovadas e ativas.
 - A vaga pode indicar **competências** (obrigatórias ou desejáveis, com nível mínimo) e **cursos-alvo**.

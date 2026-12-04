@@ -104,9 +104,8 @@ LISTA=$(python3 -c "import json; d=json.load(open('$R')); print(json.dumps([{'id
 json POST /documentos/validar "$COORD" "{\"documentos\":$LISTA}"; exigir 200 "documentos validados"
 
 # ---------- empresa, supervisor, vagas ----------
-json POST /empresas "" '{"nome":"Tech Angola (demo)","nif":"5417009901","emailContacto":"rh.demo@techangola.ao"}'; exigir 201 "registo da empresa"; EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; exigir 200 "empresa aprovada"; TOKEN_ATIV=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKEN_ATIV\",\"definirSenha\":\"$S_EMP\"}"
+json POST /empresas "" "{\"nome\":\"Tech Angola (demo)\",\"nif\":\"5417009901\",\"emailContacto\":\"rh.demo@techangola.ao\",\"senha\":\"$S_EMP\"}"; exigir 201 "registo da empresa"; EMP_ID=$(campo "d['id']")
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; exigir 200 "empresa aprovada"
 login rh.demo@techangola.ao "$S_EMP"; exigir 200 "empresa entra"; EMP=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Carla Supervisora","email":"supervisor.demo@techangola.ao","cargo":"Engenheira de Software"}'
 exigir 201 "supervisor"; S_ID=$(campo "d['id']"); TMPS=$(campo "d['senhaTemporaria']")

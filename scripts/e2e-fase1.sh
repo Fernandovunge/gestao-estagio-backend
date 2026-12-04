@@ -207,17 +207,23 @@ file -b --mime-type "$R" | grep -q pdf && echo "OK      o CV descarregado é PDF
 pedido GET /me "$ORI"; passo "/api/me do orientador" 200 "d['orientador']['departamento'] == 'Informática'"
 
 # ---------- empresa e supervisor ----------
-json POST /empresas "" '{"nome":"Tech Angola","nif":"5417000001","emailContacto":"rh@techangola.ao"}'; passo "empresa regista-se" 201
+json POST /empresas "" "{\"nome\":\"Tech Angola\",\"nif\":\"5417000001\",\"emailContacto\":\"rh@techangola.ao\",\"senha\":\"$SENHA\"}"; passo "empresa regista-se" 201
 EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; passo "admin aprova a empresa" 200
-TOKEN_CONVITE=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKEN_CONVITE\",\"definirSenha\":\"$SENHA\"}"; passo "empresa ativa a conta" 204
-login rh@techangola.ao "$SENHA"; EMP=$(campo "d['token']")
+login rh@techangola.ao "$SENHA"; passo "antes da aprovação a empresa não entra" 401
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
+passo "admin aprova a empresa: conta ativa, sem link" 200 "d['contaAtiva'] == True and d['linkAtivacao'] is None and d['expiraEm'] is None"
+login rh@techangola.ao "$SENHA"
+passo "empresa entra com a senha do registo, sem troca obrigatória" 200 "d['alteracaoSenhaObrigatoria'] == False"
+EMP=$(campo "d['token']")
+json POST /empresas "" "{\"nome\":\"Fraca\",\"nif\":\"5417000004\",\"emailContacto\":\"fraca@x.ao\",\"senha\":\"12345678\"}"
+passo "registo com senha fraca dá 422" 422 "d['mensagem'] == 'A senha precisa de uma letra maiúscula e de uma minúscula.'"
+json POST /empresas "" '{"nome":"Sem senha","nif":"5417000005","emailContacto":"sem@x.ao"}'
+passo "registo sem senha dá 400" 400 "d['mensagem'] == 'A senha é obrigatória.'"
 
-json POST /empresas "" '{"nome":"Outra","nif":"5417000002","emailContacto":"RH@techangola.ao"}'
+json POST /empresas "" "{\"nome\":\"Outra\",\"nif\":\"5417000002\",\"emailContacto\":\"RH@techangola.ao\",\"senha\":\"$SENHA\"}"
 passo "empresa com email repetido dá 409 (como o NIF)" 409 "d['mensagem'] == 'Já existe uma empresa com este email.'"
-json POST /empresas "" '{"nome":"Outra","nif":"5417000001","emailContacto":"outra@x.ao"}'; passo "empresa com NIF repetido dá 409" 409
-json POST /empresas "" '{"nome":" ","nif":"5417000003","emailContacto":"outra@x.ao"}'
+json POST /empresas "" "{\"nome\":\"Outra\",\"nif\":\"5417000001\",\"emailContacto\":\"outra@x.ao\",\"senha\":\"$SENHA\"}"; passo "empresa com NIF repetido dá 409" 409
+json POST /empresas "" "{\"nome\":\" \",\"nif\":\"5417000003\",\"emailContacto\":\"outra@x.ao\",\"senha\":\"$SENHA\"}"
 passo "validação da empresa diz qual é o campo" 400 "d['mensagem'] == 'O nome da empresa é obrigatório.'"
 
 pedido PATCH "/empresas/$EMP_ID/desativar" "$ADMIN"; passo "admin desativa a empresa" 200
@@ -226,13 +232,12 @@ pedido PATCH "/empresas/$EMP_ID/ativar" "$ADMIN"; passo "admin reativa a empresa
 login rh@techangola.ao "$SENHA"; passo "reativar a empresa reativa a conta do responsável" 200
 EMP=$(campo "d['token']")
 
-json POST /empresas "" '{"nome":"Por Ativar","nif":"5417000004","emailContacto":"rh@porativar.ao"}'; EMP2=$(campo "d['id']")
-pedido POST "/empresas/$EMP2/aprovar" "$ADMIN"
-pedido PATCH "/empresas/$EMP2/desativar" "$ADMIN"
-pedido PATCH "/empresas/$EMP2/ativar" "$ADMIN"
-pedido GET "/usuarios?termo=rh@porativar.ao" "$ADMIN"
-passo "reativar não ativa conta que ainda espera o convite" 200 "d['content'][0]['contaAtiva'] == False"
-pedido POST "/empresas/$EMP2/reenviar-convite" "$ADMIN"; passo "essa empresa recebe novo convite" 200
+# O caso "aprovada à espera do convite" só existe nos registos anteriores a 2026-12-04 (testes unitários do EmpresaService).
+json POST /empresas "" "{\"nome\":\"Rejeitada\",\"nif\":\"5417000004\",\"emailContacto\":\"rh@rejeitada.ao\",\"senha\":\"$SENHA\"}"; EMP2=$(campo "d['id']")
+pedido PATCH "/empresas/$EMP2/rejeitar" "$ADMIN"; passo "admin rejeita a empresa" 200
+login rh@rejeitada.ao "$SENHA"; passo "empresa rejeitada não entra, mesmo com a senha do registo" 401
+pedido POST "/empresas/$EMP_ID/reenviar-convite" "$ADMIN"
+passo "empresa que escolheu a senha não tem convite a reenviar" 422 "d['mensagem'] == 'A conta desta empresa já foi ativada.'"
 
 json POST /empresas/me/supervisores "$EMP" '{"nomeCompleto":"Supervisor Tech","email":"sup@techangola.ao","cargo":"Engenheiro"}'
 passo "empresa cria supervisor" 201; SUP_ID=$(campo "d['id']"); TMP_SUP=$(campo "d['senhaTemporaria']")

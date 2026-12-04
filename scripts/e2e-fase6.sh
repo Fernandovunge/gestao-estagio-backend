@@ -102,12 +102,10 @@ TMPE=$(campo "d['senhaTemporaria']")
 login INF601 "$TMPE"; EA=$(trocar_senha "$(campo "d['token']")" "$TMPE" "$SENHA")
 pedido POST "/estudantes/me/documentos/$T_FREQ" "$EA" -F "ficheiro=@$TMP/doc.pdf;type=application/pdf"
 
-json POST /empresas "" '{"nome":"Empresa X","nif":"5417000601","emailContacto":"rh@empresax.ao"}'; EMP_ID=$(campo "d['id']")
+json POST /empresas "" "{\"nome\":\"Empresa X\",\"nif\":\"5417000601\",\"emailContacto\":\"rh@empresax.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
 avisos "$ADMIN"; passo "admin recebe EMPRESA_REGISTADA" 200 "$(tem EMPRESA_REGISTADA)"
 pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
-passo "empresa aprovada: link na resposta" 200 "d['credenciaisEnviadas'] == False and 'token=' in d['linkAtivacao']"
-TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
+passo "empresa aprovada: conta ativa, sem link" 200 "d['credenciaisEnviadas'] == False and d['contaAtiva'] == True and d['linkAtivacao'] is None"
 login rh@empresax.ao "$SENHA"; EX=$(campo "d['token']")
 json POST /empresas/me/supervisores "$EX" '{"nomeCompleto":"Supervisor X","email":"sup@empresax.ao","cargo":"Engenheiro"}'
 S_ID=$(campo "d['id']"); TMPS=$(campo "d['senhaTemporaria']")

@@ -128,9 +128,8 @@ enviar "$EA" "$T_NOTAS"; passo "pode substituir enquanto não tem estágio" 201
 enviar "$EB" "$T_BI"
 pedido GET /documentos/pendentes "$COORD"; passo "nada disto entra na fila de validação" 200 "d['totalElements'] == 0"
 
-json POST /empresas "" '{"nome":"Tech Angola","nif":"5417000301","emailContacto":"rh@tech.ao"}'; EMP_ID=$(campo "d['id']")
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
+json POST /empresas "" "{\"nome\":\"Tech Angola\",\"nif\":\"5417000301\",\"emailContacto\":\"rh@tech.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
 login rh@tech.ao "$SENHA"; EMP=$(campo "d['token']")
 json POST /vagas "$EMP" "{\"titulo\":\"Backend\",\"descricao\":\"Estágio\",\"areaFormacao\":\"Informática\",\"modalidade\":\"HIBRIDO\",\"numeroVagas\":1,\"dataLimiteCandidatura\":\"$(DAQUI 20)\"}"
 VAGA=$(campo "d['id']"); pedido PATCH "/vagas/$VAGA/publicar" "$EMP"

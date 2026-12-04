@@ -97,12 +97,13 @@ passo "painel do ADMIN com um só administrador" 200 "d['contas']['adminsAtivos'
 pedido GET /painel/admin "$COORD"; passo "a coordenação não vê o painel do ADMIN" 403
 
 # ---------- 2. empresas ----------
-json POST /empresas "" '{"nome":"Empresa Admin","nif":"5417000701","emailContacto":"rh@empresaadmin.ao"}'; EMP_ID=$(campo "d['id']")
+json POST /empresas "" "{\"nome\":\"Empresa Admin\",\"nif\":\"5417000701\",\"emailContacto\":\"rh@empresaadmin.ao\",\"senha\":\"$SENHA\"}"; EMP_ID=$(campo "d['id']")
+pedido GET "/usuarios?papel=EMPRESA" "$ADMIN"; RH_ID=$(campo "d['content'][0]['id']")
+pedido PATCH "/usuarios/$RH_ID/ativar" "$ADMIN"
+passo "a conta de uma empresa por aprovar não se ativa em Contas" 422 "d['mensagem'] == 'Esta conta é de uma empresa por aprovar ou desativada. Trate da empresa em Empresas.'"
 pedido GET /painel/admin "$ADMIN"; passo "empresa nova aparece por aprovar" 200 "d['empresas']['porAprovar'] == 1 and d['empresas']['maisAntiga']['nome'] == 'Empresa Admin'"
-pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"; TOKC=$(campo "d['linkAtivacao'].split('token=')[1]")
-pedido GET "/empresas/$EMP_ID" "$ADMIN"; passo "aprovada: conta por ativar e validade do convite" 200 "d['contaPorAtivar'] == True and d['conviteExpiraEm'] is not None"
-json POST /empresas/ativar-conta "" "{\"token\":\"$TOKC\",\"definirSenha\":\"$SENHA\"}"
-pedido GET "/empresas/$EMP_ID" "$ADMIN"; passo "depois do convite a conta deixa de estar por ativar" 200 "d['contaPorAtivar'] == False"
+pedido POST "/empresas/$EMP_ID/aprovar" "$ADMIN"
+pedido GET "/empresas/$EMP_ID" "$ADMIN"; passo "aprovada com a senha do registo: nada por ativar, sem convite" 200 "d['contaPorAtivar'] == False and d['conviteExpiraEm'] is None"
 
 # ---------- 3. contas ADMIN ----------
 json POST /usuarios/admin "$ADMIN" '{"nomeCompleto":"Segundo Admin","email":"admin2@insutec.ao"}'

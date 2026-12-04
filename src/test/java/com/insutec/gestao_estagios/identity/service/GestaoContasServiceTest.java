@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.identity.service;
 
+import com.insutec.gestao_estagios.empresas.entity.Empresa;
+import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.identity.dto.ContaResumoResponse;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
@@ -39,12 +41,13 @@ class GestaoContasServiceTest {
 
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private SituacaoAcessoContas situacao;
+    @Mock private com.insutec.gestao_estagios.empresas.repository.EmpresaRepository empresas;
     private GestaoContasService servico;
     private final Authentication admin = autenticacao(1, "ADMIN");
 
     @BeforeEach
     void preparar() {
-        servico = new GestaoContasService(usuarioRepository, new UsuarioAtual(usuarioRepository), situacao);
+        servico = new GestaoContasService(usuarioRepository, new UsuarioAtual(usuarioRepository), situacao, empresas);
         lenient().when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
     }
 
@@ -97,6 +100,45 @@ class GestaoContasServiceTest {
         servico.definirAtiva(2L, false, admin);
 
         assertThat(outro.getContaAtiva()).isFalse();
+    }
+
+    // A empresa escolhe a senha no registo (2026-12-04): ativar a conta em Contas não pode saltar a aprovação.
+    private Usuario contaDeEmpresa(EstadoAprovacaoEmpresa estado, boolean empresaAtiva) {
+        Usuario u = conta(8, "EMPRESA");
+        u.setContaAtiva(false);
+        Empresa e = new Empresa();
+        e.setEstadoAprovacao(estado);
+        e.setContaAtiva(empresaAtiva);
+        lenient().when(empresas.findByUsuarioResponsavel_Id(8L)).thenReturn(Optional.of(e));
+        return u;
+    }
+
+    @Test
+    void naoAtivaAContaDeUmaEmpresaPorAprovar() {
+        conta(1, "ADMIN");
+        Usuario rh = contaDeEmpresa(EstadoAprovacaoEmpresa.PENDENTE, false);
+
+        assertThatThrownBy(() -> servico.definirAtiva(8L, true, admin))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Esta conta é de uma empresa por aprovar ou desativada. Trate da empresa em Empresas.");
+        assertThat(rh.getContaAtiva()).isFalse();
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void naoAtivaAContaDeUmaEmpresaDesativada() {
+        conta(1, "ADMIN");
+        contaDeEmpresa(EstadoAprovacaoEmpresa.APROVADA, false);
+
+        assertThatThrownBy(() -> servico.definirAtiva(8L, true, admin)).isInstanceOf(RegraNegocioException.class);
+    }
+
+    @Test
+    void ativaAContaDeUmaEmpresaAprovadaEAtiva() {
+        conta(1, "ADMIN");
+        contaDeEmpresa(EstadoAprovacaoEmpresa.APROVADA, true);
+
+        assertThat(servico.definirAtiva(8L, true, admin).contaAtiva()).isTrue();
     }
 
     @Test

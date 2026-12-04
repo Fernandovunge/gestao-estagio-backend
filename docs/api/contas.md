@@ -81,6 +81,7 @@ A conta desativada fica bloqueada **no pedido seguinte**, mesmo que tenha um tok
 | 404 | `Utilizador não encontrado.` | ID inexistente |
 | 422 | `Não pode desativar a sua própria conta.` | O ADMIN tenta desativar-se |
 | 422 | `Não é possível desativar o último administrador ativo.` | Só resta um ADMIN ativo |
+| 422 | `Esta conta é de uma empresa por aprovar ou desativada. Trate da empresa em Empresas.` | Ativar a conta de uma empresa que não está aprovada e ativa (desde 2026-12-04 a conta nasce no registo, com a senha da empresa: ativá-la aqui saltava a aprovação) |
 
 A verificação bloqueia as contas ADMIN ativas na base de dados até ao fim do pedido: dois administradores a desativarem-se um ao outro ao mesmo tempo nunca deixam o sistema sem ADMIN (o segundo pedido recebe o 422).
 

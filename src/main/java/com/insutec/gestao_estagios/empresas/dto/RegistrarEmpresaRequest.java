@@ -29,6 +29,10 @@ public record RegistrarEmpresaRequest(
         String setorAtividade,
 
         @Size(max = 5000, message = "A descrição não pode exceder 5000 caracteres.")
-        String descricao
+        String descricao,
+
+        /** A senha da conta da empresa, escolhida no registo (2026-12-04); a regra da senha forte vale no serviço. */
+        @NotBlank(message = "A senha é obrigatória.")
+        String senha
 ) {
 }

@@ -97,6 +97,18 @@ public class ModeloEmail {
         return new Email(para, "Pedido de alteração do email", texto, html("Pedido de alteração do email", corpo, "Entrar", urlFrontend + "/login"));
     }
 
+    /** Registo aprovado: a empresa entra com o email de contacto e a senha que escolheu no registo (2026-12-04). */
+    public Email empresaAprovada(String para, String nomeEmpresa) {
+        String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"
+                + "Já pode entrar com o email de contacto da empresa e a senha que escolheu no registo:\n"
+                + urlFrontend + "/login\n\n" + SISTEMA;
+        String corpo = "<p>O registo da <strong>" + e(nomeEmpresa)
+                + "</strong> na Gestão de Estágios do INSUTEC foi aprovado.</p>"
+                + "<p>Já pode entrar com o email de contacto da empresa e a senha que escolheu no registo.</p>";
+        return new Email(para, "Registo da " + nomeEmpresa + " aprovado", texto,
+                html("Registo aprovado", corpo, "Entrar", urlFrontend + "/login"));
+    }
+
     public Email conviteEmpresa(String para, String nomeEmpresa, String link, Instant expiraEm) {
         String validade = DATA_HORA.format(expiraEm);
         String texto = "O registo da " + nomeEmpresa + " na Gestão de Estágios do INSUTEC foi aprovado.\n"
