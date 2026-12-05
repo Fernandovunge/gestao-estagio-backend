@@ -46,8 +46,10 @@ class DocumentoEmpresaTest {
     private static List<LinhaEstagio> estagios(int n, int comObservacao) {
         List<LinhaEstagio> l = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            l.add(new LinhaEstagio("Estagiário " + i, "Ana Lemos", i < comObservacao ? 60.0 : 100.0, 4, 4, 0,
-                    i < comObservacao ? "Assiduidade abaixo de 85 %" : "—"));
+            l.add(new LinhaEstagio(i % 2 == 0 ? "Engenharia Informática" : "Gestão de Empresas", "Estagiário " + i,
+                    i % 2 == 0 ? "Desenvolvimento Web — Desenvolvimento de software" : "Recursos Humanos", "Ana Lemos",
+                    java.time.LocalDate.parse("2026-11-02"), java.time.LocalDate.parse("2027-02-26"), "Em curso",
+                    i < comObservacao ? 60.0 : 100.0, i < comObservacao ? "Assiduidade abaixo de 85 %" : "—"));
         }
         return l;
     }
@@ -55,7 +57,7 @@ class DocumentoEmpresaTest {
     @Test
     void sinteseComTudo() {
         String html = documento.html(relatorio(new Sintese(6, 2, 1, 1, 4, 2), pendencias(), estagios(6, 1), MOVIMENTO_ZERO,
-                List.of(new LinhaVaga("Desenvolvimento Web", 18, 4, 2, 1, 1))), false);
+                List.of(new LinhaVaga("Desenvolvimento Web", "Engenharia Informática", 18, 4, 2, 1, 1))), false);
         assertThat(html).contains("manteve 6 estágios em curso").contains("Assuntos em aberto à data de emissão; a antiguidade e os prazos contam até esse dia.")
                 .contains("Iniciaram-se 2 estágios, concluiu-se um e foi interrompido um.")
                 .contains("Encontram-se 4 assuntos pendentes de decisão, dos quais 2 com prazo nos próximos sete dias, descritos no ponto 2.")
@@ -79,7 +81,7 @@ class DocumentoEmpresaTest {
     @Test
     void numeracaoSemBuracos() {
         String html = documento.html(relatorio(new Sintese(2, 0, 0, 0, 0, 0), List.of(), estagios(2, 0), MOVIMENTO_ZERO, List.of()), false);
-        assertThat(html).contains("2. Acompanhamento dos estágios em curso").contains("3. Movimento de estágios e recrutamento")
+        assertThat(html).contains("2. Estagiários por área de estágio").contains("3. Movimento de estágios e recrutamento")
                 .doesNotContain("Situação das vagas abertas");
     }
 
@@ -101,9 +103,41 @@ class DocumentoEmpresaTest {
     @Test
     void xlsxTemQuatroFolhas() throws Exception {
         byte[] xlsx = documento.xlsx(relatorio(new Sintese(6, 2, 1, 1, 4, 2), pendencias(), estagios(3, 1), MOVIMENTO_ZERO,
-                List.of(new LinhaVaga("Desenvolvimento Web", 18, 4, 2, 1, 1))));
+                List.of(new LinhaVaga("Desenvolvimento Web", "Engenharia Informática", 18, 4, 2, 1, 1))));
         try (ReadableWorkbook wb = new ReadableWorkbook(new ByteArrayInputStream(xlsx))) {
             assertThat(wb.getSheets().map(Sheet::getName).toList()).containsExactly("Pendentes", "Estágios", "Movimento", "Vagas");
         }
+    }
+
+    @Test
+    void estagiariosAgrupadosPorAreaSemColunasRepetidas() {
+        String html = documento.html(relatorio(new Sintese(3, 0, 0, 0, 0, 0), List.of(), estagios(3, 1), MOVIMENTO_ZERO,
+                List.of(new LinhaVaga("Desenvolvimento Web", "Engenharia Informática", 18, 4, 2, 1, 1))), false);
+        assertThat(html).contains("Engenharia Informática — 2 estagiários").contains("Gestão de Empresas — 1 estagiário")
+                .contains("<td>Desenvolvimento Web — Desenvolvimento de software</td>").contains("<td>2 nov. 2026 a 26 fev. 2027</td>")
+                .contains("<td>Em curso</td>").contains("<th>Estágio / departamento</th>")
+                .doesNotContain("Atividades no prazo").doesNotContain("Diário por validar")
+                .contains("<th>Área</th>")
+                .contains("Os estagiários do período distribuem-se por 2 áreas: Engenharia Informática (2) e Gestão de Empresas (1).");
+    }
+
+    @Test
+    void excelTemAAreaEmCadaLinha() throws Exception {
+        byte[] xlsx = documento.xlsx(relatorio(new Sintese(3, 0, 0, 0, 0, 0), List.of(), estagios(3, 1), MOVIMENTO_ZERO, List.of()));
+        try (ReadableWorkbook wb = new ReadableWorkbook(new ByteArrayInputStream(xlsx))) {
+            Sheet folha = wb.getSheets().filter(f -> f.getName().equals("Estágios")).findFirst().orElseThrow();
+            List<String> textos = folha.read().stream().flatMap(r -> r.stream()).filter(java.util.Objects::nonNull)
+                    .map(c -> c.getText()).toList();
+            assertThat(textos).contains("Área", "Engenharia Informática", "Gestão de Empresas", "Estágio / departamento");
+        }
+    }
+
+    @Test
+    void sinteseComUmaSoArea() {
+        String html = documento.html(relatorio(new Sintese(1, 0, 0, 0, 0, 0), List.of(), estagios(1, 0), MOVIMENTO_ZERO, List.of()), false);
+        assertThat(html).contains("O estagiário do período é da área de Engenharia Informática.");
+        List<LinhaEstagio> doisDaMesma = List.of(estagios(3, 0).get(0), estagios(3, 0).get(2));
+        assertThat(documento.html(relatorio(new Sintese(2, 0, 0, 0, 0, 0), List.of(), doisDaMesma, MOVIMENTO_ZERO, List.of()), false))
+                .contains("Os 2 estagiários do período são da área de Engenharia Informática.");
     }
 }
