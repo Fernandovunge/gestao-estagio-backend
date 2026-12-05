@@ -132,12 +132,10 @@ public class VagaService {
 
     @Transactional(readOnly = true)
     public Page<VagaResponse> listarVagasPublicadas(Pageable pageable) {
+        // Só as abertas a candidaturas: também dentro do prazo e com um lugar livre (uma oferta por responder ocupa-o).
         return vagaRepository
-                .findByEstadoAndEmpresa_ContaAtivaTrueAndEmpresa_EstadoAprovacao(
-                        EstadoVaga.PUBLICADA,
-                        EstadoAprovacaoEmpresa.APROVADA,
-                        pageable
-                )
+                .abertasACandidaturas(RegrasVaga.hoje(),
+                        com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.OCUPAM_LUGAR, pageable)
                 .map(this::paraRespostaPublica);
     }
 

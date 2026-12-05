@@ -28,6 +28,7 @@ public class RepositorioVetores {
     private static final String VAGA_ABERTA = """
             v.estado = 'PUBLICADA' AND e.conta_ativa AND e.estado_aprovacao = 'APROVADA'
             AND v.data_limite_candidatura >= :hoje
+            AND v.numero_vagas > (SELECT count(*) FROM candidatura o WHERE o.vaga_id = v.id AND o.estado IN ('APROVADA', 'CONFIRMADA'))
             AND NOT EXISTS (SELECT 1 FROM candidatura c WHERE c.vaga_id = v.id AND c.estudante_id = :estudante)
             """;
 

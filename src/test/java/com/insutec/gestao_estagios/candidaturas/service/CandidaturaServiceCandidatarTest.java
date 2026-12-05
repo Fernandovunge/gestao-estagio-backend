@@ -118,6 +118,15 @@ class CandidaturaServiceCandidatarTest {
     }
 
     @Test
+    void vagaComOsLugaresOcupadosLanca422() {
+        // 2 lugares: uma oferta por responder e uma confirmação ocupam-nos.
+        when(candidaturaRepository.countByVaga_IdAndEstadoIn(org.mockito.ArgumentMatchers.eq(5L), any())).thenReturn(2L);
+
+        assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Esta vaga já não tem lugares disponíveis.");
+    }
+
+    @Test
     void vagaComDataLimiteHojeEstaAberta() {
         vaga.setDataLimiteCandidatura(LocalDate.now(LUANDA));
 

@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.vagas.repository;
 
+import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
@@ -11,6 +12,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 import java.util.Optional;
@@ -31,9 +34,18 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
 
     Page<Vaga> findByEmpresa_IdAndEstadoOrderByCriadoEmDesc(Long empresaId, EstadoVaga estado, Pageable pageable);
 
-    Page<Vaga> findByEstadoAndEmpresa_ContaAtivaTrueAndEmpresa_EstadoAprovacao(
-            EstadoVaga estado,
-            EstadoAprovacaoEmpresa estadoAprovacao,
-            Pageable pageable
-    );
+    /**
+     * As vagas abertas a candidaturas: publicadas, de empresa ativa e aprovada, dentro do prazo e com pelo menos um lugar
+     * livre (os lugares menos as candidaturas que os ocupam: ofertas por responder e confirmações).
+     */
+    @Query("""
+            select v from Vaga v
+            where v.estado = com.insutec.gestao_estagios.vagas.entity.EstadoVaga.PUBLICADA
+              and v.empresa.contaAtiva = true
+              and v.empresa.estadoAprovacao = com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.APROVADA
+              and v.dataLimiteCandidatura >= :hoje
+              and v.numeroVagas > (select count(c) from Candidatura c where c.vaga = v and c.estado in :ocupam)
+            """)
+    Page<Vaga> abertasACandidaturas(@Param("hoje") LocalDate hoje,
+                                    @Param("ocupam") Collection<EstadoCandidatura> ocupam, Pageable pageable);
 }

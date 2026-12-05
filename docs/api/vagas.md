@@ -165,7 +165,7 @@ Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK
 ## `GET /api/vagas` — Vagas publicadas
 
 **Acesso:** ESTUDANTE, EMPRESA, INSTITUICAO, ADMIN.
-Só vagas **PUBLICADAS** de empresas **aprovadas e ativas**. [Paginação](README.md#6-paginação): 20 por página; sugestão `?sort=dataPublicacao,desc`.
+Só as vagas **abertas a candidaturas**: **PUBLICADAS**, de empresas **aprovadas e ativas**, **dentro do prazo** e com **pelo menos um lugar livre** — os lugares menos as candidaturas que os ocupam (ofertas por responder e confirmações). Quando uma oferta expira ou é recusada, o lugar liberta-se e a vaga volta a aparecer (2026-12-05). [Paginação](README.md#6-paginação): 20 por página; sugestão `?sort=dataPublicacao,desc`.
 
 ## `GET /api/vagas/{id}` — Ver uma vaga publicada
 
