@@ -58,19 +58,7 @@ public class DocumentoEmpresa {
                 linhas = com;
                 nota = resto == 0 ? null : "E mais " + resto + (resto == 1 ? " estágio sem observações." : " estágios sem observações.");
             }
-            m.titulo(n++ + ". Estagiários por área de estágio");
-            Map<String, List<LinhaEstagio>> porArea = porArea(r.estagios());
-            Map<String, List<LinhaEstagio>> mostrar = porArea(linhas);
-            List<String> areas = new ArrayList<>(mostrar.keySet());
-            for (int i = 0; i < areas.size(); i++) {
-                String area = areas.get(i);
-                int total = porArea.get(area).size();
-                m.subtitulo(area + " — " + total + (total == 1 ? " estagiário" : " estagiários"));
-                m.tabela(null, estagios(mostrar.get(area), false), i == areas.size() - 1 ? nota : null, LARGURAS_ESTAGIOS);
-            }
-            if (areas.isEmpty() && nota != null) {
-                m.texto(nota);
-            }
+            m.tabela(n++ + ". Estagiários e áreas de estágio", estagios(linhas, true), nota, LARGURAS_ESTAGIOS);
         }
         m.tabela(n++ + ". Movimento de estágios e recrutamento", movimento(r), null);
         if (!r.vagas().isEmpty()) {
@@ -83,7 +71,7 @@ public class DocumentoEmpresa {
         List<String[]> id = identificacao(r);
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Pendentes", "Assuntos pendentes de decisão", id, pendencias(r, 1)),
-                new EscritorExcel.Folha("Estágios", "Estagiários por área de estágio", id, estagios(r.estagios(), true)),
+                new EscritorExcel.Folha("Estágios", "Estagiários e áreas de estágio", id, estagios(r.estagios(), true)),
                 new EscritorExcel.Folha("Movimento", "Movimento de estágios e recrutamento", id, movimento(r)),
                 new EscritorExcel.Folha("Vagas", "Situação das vagas abertas", id, vagas(r))));
     }
@@ -200,8 +188,8 @@ public class DocumentoEmpresa {
                 new Coluna("Prazo / antiguidade", false), new Coluna("Prioridade", false)), linhas);
     }
 
-    /** Iguais em todas as áreas, para as tabelas ficarem alinhadas. */
-    private static final int[] LARGURAS_ESTAGIOS = {13, 23, 11, 14, 10, 9, 20};
+    /** Larguras fixas: Estagiário, Área, Estágio / departamento, Supervisor, Período, Estado, Assiduidade, Observação. */
+    private static final int[] LARGURAS_ESTAGIOS = {12, 12, 19, 10, 13, 11, 10, 13};
 
     /** Por área, pela ordem em que vêm (o serviço já as ordena). */
     static Map<String, List<LinhaEstagio>> porArea(List<LinhaEstagio> linhas) {
@@ -210,21 +198,23 @@ public class DocumentoEmpresa {
         return m;
     }
 
-    /** {@code comArea}: no Excel a área vai em cada linha (para filtrar); no PDF é o título do grupo. */
+    /** {@code comArea}: com a coluna Área (a seguir ao estagiário). */
     private static Tabela estagios(List<LinhaEstagio> estagios, boolean comArea) {
         List<List<Celula>> linhas = new ArrayList<>();
         for (LinhaEstagio e : estagios) {
             String assid = e.assiduidade() == null ? "—" : Math.round(e.assiduidade()) + " %";
             boolean assidBaixa = e.assiduidade() != null && e.assiduidade() < RelatorioEmpresaService.ASSIDUIDADE_MINIMA;
             List<Celula> l = new ArrayList<>();
+            l.add(Celula.de(e.estagiario()));
             if (comArea) l.add(Celula.de(e.area()));
-            l.addAll(List.of(Celula.de(e.estagiario()), Celula.de(e.estagio()), Celula.de(e.supervisor()), Celula.de(periodo(e)),
+            l.addAll(List.of(Celula.de(e.estagio()), Celula.de(e.supervisor()), Celula.de(periodo(e)),
                     Celula.de(e.estado()), assidBaixa ? Celula.alerta(assid) : Celula.de(assid), Celula.de(e.observacao())));
             linhas.add(l);
         }
         List<Coluna> colunas = new ArrayList<>();
+        colunas.add(new Coluna("Estagiário", false));
         if (comArea) colunas.add(new Coluna("Área", false));
-        colunas.addAll(List.of(new Coluna("Estagiário", false), new Coluna("Estágio / departamento", false), new Coluna("Supervisor", false),
+        colunas.addAll(List.of(new Coluna("Estágio / departamento", false), new Coluna("Supervisor", false),
                 new Coluna("Período", false), new Coluna("Estado", false), new Coluna("Assiduidade", true), new Coluna("Observação", false)));
         return new Tabela(colunas, linhas);
     }

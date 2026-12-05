@@ -103,10 +103,8 @@ class ModeloDocumentoTest {
     }
 
     @Test
-    void tituloSubtituloELargurasFixas() {
-        String html = modelo().titulo("3. Estagiários por área").subtitulo("Informática — 2 estagiários")
-                .tabela(null, tabela(1, "a"), null, 60, 40).html();
-        assertThat(html).contains("<h2>3. Estagiários por área</h2><h3>Informática — 2 estagiários</h3>")
-                .contains("<table class=\"fixa\"><colgroup><col style=\"width:60%\"/><col style=\"width:40%\"/></colgroup><thead>");
+    void largurasFixas() {
+        String html = modelo().tabela(null, tabela(1, "a"), null, 60, 40).html();
+        assertThat(html).contains("<table class=\"fixa\"><colgroup><col style=\"width:60%\"/><col style=\"width:40%\"/></colgroup><thead>");
     }
 }

@@ -57,18 +57,6 @@ public final class ModeloDocumento {
         return this;
     }
 
-    /** Só o título de uma secção, para secções com várias tabelas (cada uma com o seu {@link #subtitulo}). */
-    public ModeloDocumento titulo(String numeroETitulo) {
-        corpo.append("<h2>").append(e(numeroETitulo)).append("</h2>");
-        return this;
-    }
-
-    /** O título de um grupo dentro de uma secção. */
-    public ModeloDocumento subtitulo(String texto) {
-        corpo.append("<h3>").append(e(texto)).append("</h3>");
-        return this;
-    }
-
     /** Texto corrido sem título (declarações). */
     public ModeloDocumento texto(String texto) {
         corpo.append("<p class=\"texto\">").append(e(texto)).append("</p>");
