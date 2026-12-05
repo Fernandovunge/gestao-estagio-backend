@@ -14,6 +14,8 @@ import java.time.LocalDate;
 import java.time.temporal.IsoFields;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /** O "Relatório de Acompanhamento de Estágios" da empresa em PDF e Excel (spec 2026-12-04, secções 3 e 4.1). */
 @Component
@@ -56,7 +58,19 @@ public class DocumentoEmpresa {
                 linhas = com;
                 nota = resto == 0 ? null : "E mais " + resto + (resto == 1 ? " estágio sem observações." : " estágios sem observações.");
             }
-            m.tabela(n++ + ". Acompanhamento dos estágios em curso", estagios(linhas), nota);
+            m.titulo(n++ + ". Estagiários por área de estágio");
+            Map<String, List<LinhaEstagio>> porArea = porArea(r.estagios());
+            Map<String, List<LinhaEstagio>> mostrar = porArea(linhas);
+            List<String> areas = new ArrayList<>(mostrar.keySet());
+            for (int i = 0; i < areas.size(); i++) {
+                String area = areas.get(i);
+                int total = porArea.get(area).size();
+                m.subtitulo(area + " — " + total + (total == 1 ? " estagiário" : " estagiários"));
+                m.tabela(null, estagios(mostrar.get(area), false), i == areas.size() - 1 ? nota : null, LARGURAS_ESTAGIOS);
+            }
+            if (areas.isEmpty() && nota != null) {
+                m.texto(nota);
+            }
         }
         m.tabela(n++ + ". Movimento de estágios e recrutamento", movimento(r), null);
         if (!r.vagas().isEmpty()) {
@@ -69,7 +83,7 @@ public class DocumentoEmpresa {
         List<String[]> id = identificacao(r);
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Pendentes", "Assuntos pendentes de decisão", id, pendencias(r, 1)),
-                new EscritorExcel.Folha("Estágios", "Acompanhamento dos estágios em curso", id, estagios(r.estagios())),
+                new EscritorExcel.Folha("Estágios", "Estagiários por área de estágio", id, estagios(r.estagios(), true)),
                 new EscritorExcel.Folha("Movimento", "Movimento de estágios e recrutamento", id, movimento(r)),
                 new EscritorExcel.Folha("Vagas", "Situação das vagas abertas", id, vagas(r))));
     }
@@ -106,7 +120,8 @@ public class DocumentoEmpresa {
         }
         StringBuilder t = new StringBuilder("No período em referência ");
         t.append(s.emCurso() == 0 ? "a entidade não teve estágios em curso."
-                : "a entidade manteve " + extenso(s.emCurso()) + (s.emCurso() == 1 ? " estágio em curso." : " estágios em curso."));
+                : "a entidade manteve " + extenso(s.emCurso()) + (s.emCurso() == 1 ? " estágio em curso" : " estágios em curso")
+                        + areasEmCurso(r) + ".");
         List<String> partes = new ArrayList<>();
         boolean nome = false;
         if (s.iniciados() > 0) {
@@ -145,6 +160,12 @@ public class DocumentoEmpresa {
         return t.toString();
     }
 
+    /** ", distribuídos por N áreas" quando os estágios em curso são de mais de uma área. */
+    private static String areasEmCurso(RelatorioEmpresa r) {
+        long areas = r.estagios().stream().filter(l -> "Em curso".equals(l.estado())).map(LinhaEstagio::area).distinct().count();
+        return areas > 1 ? ", distribuídos por " + areas + " áreas" : "";
+    }
+
     static String extenso(int n) {
         return Formatos.extenso(n);
     }
@@ -162,19 +183,38 @@ public class DocumentoEmpresa {
                 new Coluna("Prazo / antiguidade", false), new Coluna("Prioridade", false)), linhas);
     }
 
-    private static Tabela estagios(List<LinhaEstagio> estagios) {
+    /** Iguais em todas as áreas, para as tabelas ficarem alinhadas. */
+    private static final int[] LARGURAS_ESTAGIOS = {13, 23, 11, 14, 10, 9, 20};
+
+    /** Por área, pela ordem em que vêm (o serviço já as ordena). */
+    static Map<String, List<LinhaEstagio>> porArea(List<LinhaEstagio> linhas) {
+        Map<String, List<LinhaEstagio>> m = new LinkedHashMap<>();
+        linhas.forEach(l -> m.computeIfAbsent(l.area(), k -> new ArrayList<>()).add(l));
+        return m;
+    }
+
+    /** {@code comArea}: no Excel a área vai em cada linha (para filtrar); no PDF é o título do grupo. */
+    private static Tabela estagios(List<LinhaEstagio> estagios, boolean comArea) {
         List<List<Celula>> linhas = new ArrayList<>();
         for (LinhaEstagio e : estagios) {
             String assid = e.assiduidade() == null ? "—" : Math.round(e.assiduidade()) + " %";
             boolean assidBaixa = e.assiduidade() != null && e.assiduidade() < RelatorioEmpresaService.ASSIDUIDADE_MINIMA;
-            String ativ = e.atividadesNoPrazo() + " / " + e.atividadesTotal();
-            linhas.add(List.of(Celula.de(e.estagiario()), Celula.de(e.supervisor()),
-                    assidBaixa ? Celula.alerta(assid) : Celula.de(assid),
-                    e.atividadesNoPrazo() < e.atividadesTotal() ? Celula.alerta(ativ) : Celula.de(ativ),
-                    Celula.de(String.valueOf(e.diarioPorValidar())), Celula.de(e.observacao())));
+            List<Celula> l = new ArrayList<>();
+            if (comArea) l.add(Celula.de(e.area()));
+            l.addAll(List.of(Celula.de(e.estagiario()), Celula.de(e.estagio()), Celula.de(e.supervisor()), Celula.de(periodo(e)),
+                    Celula.de(e.estado()), assidBaixa ? Celula.alerta(assid) : Celula.de(assid), Celula.de(e.observacao())));
+            linhas.add(l);
         }
-        return new Tabela(List.of(new Coluna("Estagiário", false), new Coluna("Supervisor", false), new Coluna("Assiduidade", true),
-                new Coluna("Atividades no prazo", true), new Coluna("Diário por validar", true), new Coluna("Observação", false)), linhas);
+        List<Coluna> colunas = new ArrayList<>();
+        if (comArea) colunas.add(new Coluna("Área", false));
+        colunas.addAll(List.of(new Coluna("Estagiário", false), new Coluna("Estágio / departamento", false), new Coluna("Supervisor", false),
+                new Coluna("Período", false), new Coluna("Estado", false), new Coluna("Assiduidade", true), new Coluna("Observação", false)));
+        return new Tabela(colunas, linhas);
+    }
+
+    private static String periodo(LinhaEstagio e) {
+        if (e.inicio() == null) return "—";
+        return e.fim() == null ? "Desde " + Formatos.data(e.inicio()) : Formatos.periodo(e.inicio(), e.fim());
     }
 
     private static Tabela movimento(RelatorioEmpresa r) {
@@ -204,11 +244,11 @@ public class DocumentoEmpresa {
 
     private static Tabela vagas(RelatorioEmpresa r) {
         List<List<Celula>> linhas = r.vagas().stream()
-                .map(v -> List.of(Celula.de(v.titulo()), Celula.de(String.valueOf(v.candidaturas())), Celula.de(String.valueOf(v.entrevistas())),
+                .map(v -> List.of(Celula.de(v.titulo()), Celula.de(v.area()), Celula.de(String.valueOf(v.candidaturas())), Celula.de(String.valueOf(v.entrevistas())),
                         Celula.de(String.valueOf(v.ofertas())), Celula.de(String.valueOf(v.aceitacoes())),
                         Celula.de(String.valueOf(v.lugaresPorPreencher()))))
                 .toList();
-        return new Tabela(List.of(new Coluna("Vaga", false), new Coluna("Candidaturas", true), new Coluna("Entrevistas", true),
+        return new Tabela(List.of(new Coluna("Vaga", false), new Coluna("Área", false), new Coluna("Candidaturas", true), new Coluna("Entrevistas", true),
                 new Coluna("Ofertas", true), new Coluna("Aceitações", true), new Coluna("Lugares por preencher", true)), linhas);
     }
 }

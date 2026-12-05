@@ -82,7 +82,7 @@ public class RelatorioEmpresaService {
                 new LinhaMovimento("Vagas publicadas / encerradas", vagasMov(empresaId, de, ate), vagasMov(empresaId, antDe, antAte),
                         anoInicio == null ? "—" : vagasMov(empresaId, anoInicio, ate)));
 
-        List<LinhaEstagio> linhas = linhasEstagio(estagios, de, ate);
+        List<LinhaEstagio> linhas = linhasEstagio(empresaId, estagios, de, ate);
         RelatorioEmpresa.Sintese sintese = new RelatorioEmpresa.Sintese(
                 (int) estagios.stream().filter(e -> e.estado() == EstadoEstagio.EM_CURSO).count(),
                 repositorio.estagiosIniciados(empresaId, de, ate), eventos(empresaId, "CONCLUIDO", de, ate),
@@ -154,14 +154,24 @@ public class RelatorioEmpresaService {
         }
     }
 
-    // --- Estágios em curso --------------------------------------------------------------------------------------
+    // --- Estagiários por área ---------------------------------------------------------------------------------
 
-    private List<LinhaEstagio> linhasEstagio(List<AcompanhamentoResponse> estagios, LocalDate de, LocalDate ate) {
-        List<AcompanhamentoResponse> emCurso = estagios.stream().filter(e -> e.estado() == EstadoEstagio.EM_CURSO).toList();
-        if (emCurso.isEmpty()) {
+    /** Ordem dos estados dentro de cada área. */
+    private static final List<EstadoEstagio> ORDEM = List.of(EstadoEstagio.EM_CURSO, EstadoEstagio.EM_PREPARACAO,
+            EstadoEstagio.CONCLUIDO, EstadoEstagio.INTERROMPIDO);
+    static final String SEM_AREA = "Sem área indicada";
+
+    /** Os estágios em preparação e em curso, e os que terminaram no período, por área, estado e nome. */
+    private List<LinhaEstagio> linhasEstagio(Long empresaId, List<AcompanhamentoResponse> estagios, LocalDate de, LocalDate ate) {
+        java.util.Set<Long> terminados = repositorio.terminadosEntre(empresaId, inicio(de), fimExclusivo(ate));
+        List<AcompanhamentoResponse> doPeriodo = estagios.stream()
+                .filter(e -> e.estado() == EstadoEstagio.EM_CURSO || e.estado() == EstadoEstagio.EM_PREPARACAO
+                        || (ORDEM.contains(e.estado()) && terminados.contains(e.estagioId())))
+                .toList();
+        if (doPeriodo.isEmpty()) {
             return List.of();
         }
-        List<Long> ids = emCurso.stream().map(AcompanhamentoResponse::estagioId).toList();
+        List<Long> ids = doPeriodo.stream().map(AcompanhamentoResponse::estagioId).toList();
         Map<Long, int[]> atividades = new HashMap<>();
         for (var a : repositorio.atividadesComPrazoAte(ids, ate)) {
             int[] c = atividades.computeIfAbsent(a.estagioId(), k -> new int[2]);
@@ -171,26 +181,53 @@ public class RelatorioEmpresaService {
                 c[1]++;
             }
         }
-        Map<Long, LocalDate> inicioEfetivo = repositorio.iniciosEfetivos(ids);
+        Map<Long, RelatorioEmpresaRepository.AreaEstagio> areas = repositorio.areas(ids);
 
         List<LinhaEstagio> linhas = new ArrayList<>();
-        for (AcompanhamentoResponse e : emCurso) {
-            int[] c = atividades.getOrDefault(e.estagioId(), new int[2]);
-            LocalDate ini = inicioEfetivo.get(e.estagioId());
-            String obs;
-            if (e.assiduidade() != null && e.assiduidade() < ASSIDUIDADE_MINIMA) {
-                obs = "Assiduidade abaixo de 85 %";
-            } else if (c[1] > 0) {
-                obs = c[1] + (c[1] == 1 ? " atividade fora do prazo" : " atividades fora do prazo");
-            } else if (ini != null && !ini.isBefore(de) && !ini.isAfter(ate)) {
-                obs = "Iniciado a " + diaMes(ini);
-            } else {
-                obs = "—";
-            }
-            linhas.add(new LinhaEstagio(nome(e), e.supervisor() == null ? "—" : e.supervisor().nome(), e.assiduidade(),
-                    c[0] - c[1], c[0], e.registosPorValidar(), obs));
+        for (AcompanhamentoResponse e : doPeriodo) {
+            RelatorioEmpresaRepository.AreaEstagio a = areas.get(e.estagioId());
+            boolean emCurso = e.estado() == EstadoEstagio.EM_CURSO;
+            String obs = emCurso ? observacao(e, atividades.getOrDefault(e.estagioId(), new int[2])[1], a == null ? null : a.inicio(), de, ate)
+                    : "—";
+            linhas.add(new LinhaEstagio(a == null || a.area() == null ? SEM_AREA : a.area(), nome(e), estagio(a),
+                    e.supervisor() == null ? "—" : e.supervisor().nome(), a == null ? e.dataInicio() : a.inicio(),
+                    a == null ? e.dataFim() : a.fim(), estado(e.estado()),
+                    e.estado() == EstadoEstagio.EM_PREPARACAO ? null : e.assiduidade(), obs));
         }
+        Map<String, Integer> ordem = new HashMap<>();
+        ORDEM.forEach(x -> ordem.put(estado(x), ordem.size()));
+        linhas.sort(java.util.Comparator.comparing((LinhaEstagio l) -> SEM_AREA.equals(l.area())).thenComparing(LinhaEstagio::area)
+                .thenComparing(l -> ordem.getOrDefault(l.estado(), 9)).thenComparing(LinhaEstagio::estagiario));
         return linhas;
+    }
+
+    /** Assiduidade baixa, atividades fora do prazo e início no período, juntos; "—" sem nada a assinalar. */
+    private static String observacao(AcompanhamentoResponse e, int foraDoPrazo, LocalDate ini, LocalDate de, LocalDate ate) {
+        List<String> obs = new ArrayList<>();
+        if (e.assiduidade() != null && e.assiduidade() < ASSIDUIDADE_MINIMA) {
+            obs.add("Assiduidade abaixo de 85 %");
+        }
+        if (foraDoPrazo > 0) {
+            obs.add(foraDoPrazo + (foraDoPrazo == 1 ? " atividade fora do prazo" : " atividades fora do prazo"));
+        }
+        if (obs.isEmpty() && ini != null && !ini.isBefore(de) && !ini.isAfter(ate)) {
+            obs.add("Iniciado a " + diaMes(ini));
+        }
+        return obs.isEmpty() ? "—" : String.join("; ", obs);
+    }
+
+    private static String estagio(RelatorioEmpresaRepository.AreaEstagio a) {
+        String vaga = a == null || a.vaga() == null ? "Estágio interno" : a.vaga();
+        return a == null || a.departamento() == null || a.departamento().isBlank() ? vaga : vaga + " — " + a.departamento();
+    }
+
+    private static String estado(EstadoEstagio e) {
+        return switch (e) {
+            case EM_PREPARACAO -> "Em preparação";
+            case EM_CURSO -> "Em curso";
+            case CONCLUIDO -> "Concluído";
+            case INTERROMPIDO -> "Interrompido";
+        };
     }
 
     // --- Movimento -----------------------------------------------------------------------------------------------
@@ -217,7 +254,7 @@ public class RelatorioEmpresaService {
     // --- Vagas abertas -------------------------------------------------------------------------------------------
 
     private List<LinhaVaga> vagas(Long empresaId) {
-        return repositorio.vagasAbertas(empresaId).stream().map(v -> new LinhaVaga(v.titulo(), v.candidaturas(), v.entrevistas(),
+        return repositorio.vagasAbertas(empresaId).stream().map(v -> new LinhaVaga(v.titulo(), v.area() == null || v.area().isBlank() ? "—" : v.area(), v.candidaturas(), v.entrevistas(),
                 v.ofertas(), v.aceitacoes(), Math.max(0, v.lugares() - v.aceitacoes()))).toList();
     }
 

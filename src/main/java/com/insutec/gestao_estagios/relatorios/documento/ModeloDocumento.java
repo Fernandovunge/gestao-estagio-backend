@@ -57,6 +57,18 @@ public final class ModeloDocumento {
         return this;
     }
 
+    /** Só o título de uma secção, para secções com várias tabelas (cada uma com o seu {@link #subtitulo}). */
+    public ModeloDocumento titulo(String numeroETitulo) {
+        corpo.append("<h2>").append(e(numeroETitulo)).append("</h2>");
+        return this;
+    }
+
+    /** O título de um grupo dentro de uma secção. */
+    public ModeloDocumento subtitulo(String texto) {
+        corpo.append("<h3>").append(e(texto)).append("</h3>");
+        return this;
+    }
+
     /** Texto corrido sem título (declarações). */
     public ModeloDocumento texto(String texto) {
         corpo.append("<p class=\"texto\">").append(e(texto)).append("</p>");
@@ -67,6 +79,24 @@ public final class ModeloDocumento {
     public ModeloDocumento assinatura(String localEData, String cargo) {
         corpo.append("<p class=\"local\">").append(e(localEData)).append("</p><div class=\"assinatura\"><div class=\"linha\"></div><div>")
                 .append(e(cargo)).append("</div></div>");
+        return this;
+    }
+
+    /**
+     * Como {@link #tabela(String, Tabela, String)}, com a largura de cada coluna (em %), para várias tabelas seguidas
+     * ficarem alinhadas.
+     */
+    public ModeloDocumento tabela(String numeroETitulo, Tabela t, String notaFinal, int... larguras) {
+        int antes = corpo.length();
+        tabela(numeroETitulo, t, notaFinal);
+        int i = corpo.indexOf("<table>", antes);
+        if (i >= 0 && larguras.length > 0) {
+            StringBuilder cols = new StringBuilder("<table class=\"fixa\"><colgroup>");
+            for (int l : larguras) {
+                cols.append("<col style=\"width:").append(l).append("%\"/>");
+            }
+            corpo.replace(i, i + "<table>".length(), cols.append("</colgroup>").toString());
+        }
         return this;
     }
 

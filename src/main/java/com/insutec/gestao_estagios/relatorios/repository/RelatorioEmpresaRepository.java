@@ -10,6 +10,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 
@@ -39,7 +43,7 @@ public class RelatorioEmpresaRepository {
     }
 
     /** Uma vaga publicada e os números do funil (ofertas = candidaturas que chegaram a ser aprovadas). */
-    public record VagaAberta(String titulo, int lugares, int candidaturas, int entrevistas, int ofertas, int aceitacoes) {
+    public record VagaAberta(String titulo, String area, int lugares, int candidaturas, int entrevistas, int ofertas, int aceitacoes) {
     }
 
     /** Uma empresa a quem sai o relatório semanal e o responsável que o recebe. */
@@ -156,9 +160,41 @@ public class RelatorioEmpresaRepository {
         return contar("select count(*) from vaga where empresa_id = ? and encerrada_em >= ? and encerrada_em < ?", empresaId, de, ate);
     }
 
+    /** {@code area} nula sem área na vaga; {@code departamento}: o do plano de atividades, senão o setor do interno. */
+    public record AreaEstagio(String vaga, String area, String departamento, LocalDate inicio, LocalDate fim) {
+    }
+
+    /** A vaga, a área e o departamento de cada um destes estágios, e as datas (início efetivo, senão o previsto). */
+    public Map<Long, AreaEstagio> areas(Collection<Long> ids) {
+        Map<Long, AreaEstagio> m = new HashMap<>();
+        if (ids.isEmpty()) {
+            return m;
+        }
+        jdbc.query("""
+                select s.id, v.titulo, nullif(trim(v.area_formacao), '') as area, coalesce(nullif(trim(pe.departamento), ''), s.setor) as departamento,
+                       coalesce(s.inicio_efetivo, s.data_inicio) as inicio, s.data_fim
+                from estagio s left join vaga v on v.id = s.vaga_id left join plano_estagio pe on pe.estagio_id = s.id
+                where s.id in (%s)
+                """.formatted(ids.stream().map(String::valueOf).collect(Collectors.joining(","))), rs -> {
+            Date inicio = rs.getDate("inicio");
+            Date fim = rs.getDate("data_fim");
+            m.put(rs.getLong("id"), new AreaEstagio(rs.getString("titulo"), rs.getString("area"), rs.getString("departamento"),
+                    inicio == null ? null : inicio.toLocalDate(), fim == null ? null : fim.toLocalDate()));
+        });
+        return m;
+    }
+
+    /** Estágios (não externos) da empresa que terminaram (concluídos ou interrompidos) em [de, ate[. */
+    public Set<Long> terminadosEntre(long empresaId, Instant de, Instant ate) {
+        return new HashSet<>(jdbc.queryForList("""
+                select distinct h.estagio_id from estagio_historico h join estagio e on e.id = h.estagio_id
+                where e.empresa_id = ? and not e.externo and h.evento in ('CONCLUIDO', 'INTERROMPIDO') and h.criado_em >= ? and h.criado_em < ?
+                """, Long.class, empresaId, Timestamp.from(de), Timestamp.from(ate)));
+    }
+
     public List<VagaAberta> vagasAbertas(long empresaId) {
         return jdbc.query("""
-                select v.titulo, v.numero_vagas,
+                select v.titulo, v.area_formacao, v.numero_vagas,
                        count(c.id) as candidaturas,
                        count(en.candidatura_id) as entrevistas,
                        count(c.id) filter (where c.estado in ('APROVADA', 'CONFIRMADA', 'RECUSADA', 'EXPIRADA')
@@ -168,8 +204,8 @@ public class RelatorioEmpresaRepository {
                 left join candidatura c on c.vaga_id = v.id
                 left join entrevista en on en.candidatura_id = c.id
                 where v.empresa_id = ? and v.estado = 'PUBLICADA'
-                group by v.id, v.titulo, v.numero_vagas order by v.titulo
-                """, (rs, i) -> new VagaAberta(rs.getString("titulo"), rs.getInt("numero_vagas"), rs.getInt("candidaturas"),
+                group by v.id, v.titulo, v.area_formacao, v.numero_vagas order by v.titulo
+                """, (rs, i) -> new VagaAberta(rs.getString("titulo"), rs.getString("area_formacao"), rs.getInt("numero_vagas"), rs.getInt("candidaturas"),
                 rs.getInt("entrevistas"), rs.getInt("ofertas"), rs.getInt("aceitacoes")), empresaId);
     }
 

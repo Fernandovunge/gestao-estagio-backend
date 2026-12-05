@@ -114,12 +114,10 @@ class RelatorioEmpresaServiceIntegracaoTest {
     void estagioComAtividadeEmAtraso() {
         RelatorioEmpresa r = dados.recolher(empresa, DE, ATE);
 
-        assertThat(r.estagios()).hasSize(1);
         RelatorioEmpresa.LinhaEstagio l = r.estagios().get(0);
         assertThat(l.estagiario()).isEqualTo("João Mateus");
         assertThat(l.supervisor()).isEqualTo("Ana Lemos");
-        assertThat(l.atividadesNoPrazo()).isEqualTo(1);
-        assertThat(l.atividadesTotal()).isEqualTo(2);
+        assertThat(l.estado()).isEqualTo("Em curso");
         assertThat(l.observacao()).isEqualTo("1 atividade fora do prazo");
         assertThat(r.sintese().emCurso()).isEqualTo(1);
         assertThat(r.sintese().iniciados()).isEqualTo(1);
@@ -135,7 +133,7 @@ class RelatorioEmpresaServiceIntegracaoTest {
         assertThat(linha(r, "Estágios concluídos")).isEqualTo(new LinhaMovimento("Estágios concluídos", "1", "0", "1"));
         assertThat(linha(r, "Estágios interrompidos")).isEqualTo(new LinhaMovimento("Estágios interrompidos", "0", "0", "0"));
         assertThat(linha(r, "Vagas publicadas / encerradas")).isEqualTo(new LinhaMovimento("Vagas publicadas / encerradas", "0 / 0", "1 / 0", "1 / 0"));
-        assertThat(r.vagas()).containsExactly(new RelatorioEmpresa.LinhaVaga("Desenvolvimento Web", 6, 0, 3, 2, 0));
+        assertThat(r.vagas()).containsExactly(new RelatorioEmpresa.LinhaVaga("Desenvolvimento Web", "Informática", 6, 0, 3, 2, 0));
     }
 
     @Test
@@ -166,5 +164,30 @@ class RelatorioEmpresaServiceIntegracaoTest {
         RelatorioEmpresa r = dados.recolher(empresa, LocalDate.parse("2026-11-02"), LocalDate.parse("2026-11-08"));
 
         assertThat(r.pendencias().get(0).prazo()).isEqualTo("Pendentes há 8 dias");
+    }
+
+    @Test
+    void estagiosDoPeriodoComAreaVagaEDepartamento() {
+        long joao = jdbc.queryForObject("select s.id from estagio s join usuario u on u.id = s.estudante_id where u.nome_completo = 'João Mateus'",
+                Long.class);
+        jdbc.update("insert into plano_estagio (estagio_id, departamento) values (?, 'Desenvolvimento de software')", joao);
+
+        RelatorioEmpresa r = dados.recolher(empresa, DE, ATE);
+
+        assertThat(r.estagios()).extracting(RelatorioEmpresa.LinhaEstagio::estagiario, RelatorioEmpresa.LinhaEstagio::area,
+                        RelatorioEmpresa.LinhaEstagio::estagio, RelatorioEmpresa.LinhaEstagio::estado)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("João Mateus", "Informática", "Desenvolvimento Web — Desenvolvimento de software", "Em curso"),
+                        org.assertj.core.groups.Tuple.tuple("Paulo Dala", "Informática", "Desenvolvimento Web", "Concluído"));
+        RelatorioEmpresa.LinhaEstagio paulo = r.estagios().get(1);
+        assertThat(paulo.inicio()).isEqualTo(LocalDate.parse("2026-10-01"));
+        assertThat(paulo.fim()).isEqualTo(LocalDate.parse("2026-11-25"));
+        assertThat(paulo.observacao()).isEqualTo("—");
+    }
+
+    @Test
+    void terminadoForaDoPeriodoNaoEntra() {
+        RelatorioEmpresa r = dados.recolher(empresa, LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-22"));
+        assertThat(r.estagios()).extracting(RelatorioEmpresa.LinhaEstagio::estagiario).doesNotContain("Paulo Dala");
     }
 }
