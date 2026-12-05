@@ -161,6 +161,9 @@ public class CandidaturaService {
         if (!aberta(vaga)) {
             throw new RegraNegocioException("A vaga não está aberta a candidaturas.");
         }
+        if (candidaturaRepository.countByVaga_IdAndEstadoIn(vagaId, EstadoCandidatura.OCUPAM_LUGAR) >= vaga.getNumeroVagas()) {
+            throw new RegraNegocioException("Esta vaga já não tem lugares disponíveis.");
+        }
         // Só um estágio interrompido liberta o estudante para novas candidaturas.
         if (estagios.existsByEstudante_IdAndEstadoNot(estudante.getId(), EstadoEstagio.INTERROMPIDO)) {
             throw new RegraNegocioException("Já confirmou um estágio e não pode candidatar-se a outras vagas.");

@@ -248,7 +248,7 @@ sequenceDiagram
     participant API
     actor R as Empresa
     E->>API: POST /vagas/{id}/candidaturas
-    API->>API: vaga aberta? já confirmou? duplicada? limite 5? podeCandidatar?
+    API->>API: vaga aberta (prazo, lugar livre)? já confirmou? duplicada? limite 5? podeCandidatar?
     API-->>E: 201 SUBMETIDA
     R->>API: PUT /candidaturas/{id}/entrevista
     API-->>R: EM_ENTREVISTA (data, formato, local/link)

@@ -10,6 +10,9 @@ public enum EstadoCandidatura {
 
     public static final Set<EstadoCandidatura> ATIVOS = EnumSet.of(SUBMETIDA, EM_ENTREVISTA, APROVADA);
 
+    /** Ocupam um lugar da vaga: a oferta por responder e a confirmada. */
+    public static final Set<EstadoCandidatura> OCUPAM_LUGAR = EnumSet.of(APROVADA, CONFIRMADA);
+
     public boolean ativa() {
         return ATIVOS.contains(this);
     }

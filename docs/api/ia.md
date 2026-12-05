@@ -78,6 +78,8 @@ Pesos e escala estão em `app.ia` ([5. Instalação](../05-instalacao-e-configur
 
 **Acesso:** ESTUDANTE · **Parâmetros:** `page` (desde 0, padrão 0), `size` (1–50, padrão 10).
 
+Só entram vagas abertas a candidaturas, como em `GET /api/vagas`: publicadas, de empresa aprovada e ativa, dentro do prazo, com um lugar livre e ainda sem candidatura do estudante.
+
 ```json
 {
   "estado": "PRONTO",

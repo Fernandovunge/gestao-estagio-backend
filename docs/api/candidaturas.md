@@ -103,6 +103,7 @@ As regras são verificadas por esta ordem:
 |---|---|---|
 | 404 | `Vaga não encontrada.` | ID inexistente |
 | 422 | `A vaga não está aberta a candidaturas.` | Não publicada, empresa não aprovada/ativa, ou data-limite ultrapassada (a data-limite conta até ao fim do dia) |
+| 422 | `Esta vaga já não tem lugares disponíveis.` | Ofertas por responder e confirmações já ocupam todos os lugares (2026-12-05) |
 | 422 | `Já confirmou um estágio e não pode candidatar-se a outras vagas.` | Tem um estágio que **não** foi interrompido (desde a Fase 4, um estágio interrompido liberta o estudante) |
 | 409 | `Já se candidatou a esta vaga.` | Já existe candidatura (qualquer estado) |
 | 422 | `Atingiu o limite de 5 candidaturas ativas.` | 5 ativas (configurável em `app.candidaturas.max-ativas`) |
