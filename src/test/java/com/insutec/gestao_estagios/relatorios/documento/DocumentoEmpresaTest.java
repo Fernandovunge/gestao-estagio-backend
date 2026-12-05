@@ -81,7 +81,7 @@ class DocumentoEmpresaTest {
     @Test
     void numeracaoSemBuracos() {
         String html = documento.html(relatorio(new Sintese(2, 0, 0, 0, 0, 0), List.of(), estagios(2, 0), MOVIMENTO_ZERO, List.of()), false);
-        assertThat(html).contains("2. Estagiários por área de estágio").contains("3. Movimento de estágios e recrutamento")
+        assertThat(html).contains("2. Estagiários e áreas de estágio").contains("3. Movimento de estágios e recrutamento")
                 .doesNotContain("Situação das vagas abertas");
     }
 
@@ -110,11 +110,14 @@ class DocumentoEmpresaTest {
     }
 
     @Test
-    void estagiariosAgrupadosPorAreaSemColunasRepetidas() {
+    void umaSoTabelaComAAreaEmColuna() {
         String html = documento.html(relatorio(new Sintese(3, 0, 0, 0, 0, 0), List.of(), estagios(3, 1), MOVIMENTO_ZERO,
                 List.of(new LinhaVaga("Desenvolvimento Web", "Engenharia Informática", 18, 4, 2, 1, 1))), false);
-        assertThat(html).contains("Engenharia Informática — 2 estagiários").contains("Gestão de Empresas — 1 estagiário")
-                .contains("<td>Desenvolvimento Web — Desenvolvimento de software</td>").contains("<td>2 nov. 2026 a 26 fev. 2027</td>")
+        String secao = html.substring(html.indexOf("Estagiários e áreas de estágio"), html.indexOf("Movimento de estágios"));
+        assertThat(secao.split("<table", -1)).hasSize(2);
+        assertThat(secao).doesNotContain("<h3>").contains("<td>Estagiário 0</td><td>Engenharia Informática</td>")
+                .contains("<td>Estagiário 1</td><td>Gestão de Empresas</td>");
+        assertThat(html).contains("<td>Desenvolvimento Web — Desenvolvimento de software</td>").contains("<td>2 nov. 2026 a 26 fev. 2027</td>")
                 .contains("<td>Em curso</td>").contains("<th>Estágio / departamento</th>")
                 .doesNotContain("Atividades no prazo").doesNotContain("Diário por validar")
                 .contains("<th>Área</th>")
