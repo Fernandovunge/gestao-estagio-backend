@@ -117,7 +117,8 @@ class DocumentoEmpresaTest {
                 .contains("<td>Desenvolvimento Web — Desenvolvimento de software</td>").contains("<td>2 nov. 2026 a 26 fev. 2027</td>")
                 .contains("<td>Em curso</td>").contains("<th>Estágio / departamento</th>")
                 .doesNotContain("Atividades no prazo").doesNotContain("Diário por validar")
-                .contains("<th>Área</th>").contains("distribuídos por 2 áreas");
+                .contains("<th>Área</th>")
+                .contains("Os estagiários do período distribuem-se por 2 áreas: Engenharia Informática (2) e Gestão de Empresas (1).");
     }
 
     @Test
@@ -129,5 +130,14 @@ class DocumentoEmpresaTest {
                     .map(c -> c.getText()).toList();
             assertThat(textos).contains("Área", "Engenharia Informática", "Gestão de Empresas", "Estágio / departamento");
         }
+    }
+
+    @Test
+    void sinteseComUmaSoArea() {
+        String html = documento.html(relatorio(new Sintese(1, 0, 0, 0, 0, 0), List.of(), estagios(1, 0), MOVIMENTO_ZERO, List.of()), false);
+        assertThat(html).contains("O estagiário do período é da área de Engenharia Informática.");
+        List<LinhaEstagio> doisDaMesma = List.of(estagios(3, 0).get(0), estagios(3, 0).get(2));
+        assertThat(documento.html(relatorio(new Sintese(2, 0, 0, 0, 0, 0), List.of(), doisDaMesma, MOVIMENTO_ZERO, List.of()), false))
+                .contains("Os 2 estagiários do período são da área de Engenharia Informática.");
     }
 }

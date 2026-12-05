@@ -120,8 +120,8 @@ public class DocumentoEmpresa {
         }
         StringBuilder t = new StringBuilder("No período em referência ");
         t.append(s.emCurso() == 0 ? "a entidade não teve estágios em curso."
-                : "a entidade manteve " + extenso(s.emCurso()) + (s.emCurso() == 1 ? " estágio em curso" : " estágios em curso")
-                        + areasEmCurso(r) + ".");
+                : "a entidade manteve " + extenso(s.emCurso()) + (s.emCurso() == 1 ? " estágio em curso." : " estágios em curso."));
+        t.append(areas(r));
         List<String> partes = new ArrayList<>();
         boolean nome = false;
         if (s.iniciados() > 0) {
@@ -160,10 +160,27 @@ public class DocumentoEmpresa {
         return t.toString();
     }
 
-    /** ", distribuídos por N áreas" quando os estágios em curso são de mais de uma área. */
-    private static String areasEmCurso(RelatorioEmpresa r) {
-        long areas = r.estagios().stream().filter(l -> "Em curso".equals(l.estado())).map(LinhaEstagio::area).distinct().count();
-        return areas > 1 ? ", distribuídos por " + areas + " áreas" : "";
+    /**
+     * As áreas dos estagiários do período (os da secção 3), com quantos tem cada uma: " Os estagiários do período
+     * distribuem-se por 2 áreas: A (2) e B (1)."; vazio sem estagiários.
+     */
+    static String areas(RelatorioEmpresa r) {
+        Map<String, List<LinhaEstagio>> porArea = porArea(r.estagios());
+        int total = r.estagios().size();
+        if (total == 0) {
+            return "";
+        }
+        if (porArea.size() == 1) {
+            String area = porArea.keySet().iterator().next();
+            String de = RelatorioEmpresaService.SEM_AREA.equals(area) ? " não tem área indicada." : " é da área de " + area + ".";
+            String dos = RelatorioEmpresaService.SEM_AREA.equals(area) ? " não têm área indicada." : " são da área de " + area + ".";
+            return total == 1 ? " O estagiário do período" + de : " Os " + total + " estagiários do período" + dos;
+        }
+        List<String> partes = porArea.entrySet().stream()
+                .map(e -> (RelatorioEmpresaService.SEM_AREA.equals(e.getKey()) ? "sem área indicada" : e.getKey()) + " (" + e.getValue().size() + ")")
+                .toList();
+        return " Os estagiários do período distribuem-se por " + porArea.size() + " áreas: "
+                + String.join(", ", partes.subList(0, partes.size() - 1)) + " e " + partes.getLast() + ".";
     }
 
     static String extenso(int n) {

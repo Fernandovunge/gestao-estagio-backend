@@ -159,7 +159,7 @@ public class RelatorioEmpresaService {
     /** Ordem dos estados dentro de cada área. */
     private static final List<EstadoEstagio> ORDEM = List.of(EstadoEstagio.EM_CURSO, EstadoEstagio.EM_PREPARACAO,
             EstadoEstagio.CONCLUIDO, EstadoEstagio.INTERROMPIDO);
-    static final String SEM_AREA = "Sem área indicada";
+    public static final String SEM_AREA = "Sem área indicada";
 
     /** Os estágios em preparação e em curso, e os que terminaram no período, por área, estado e nome. */
     private List<LinhaEstagio> linhasEstagio(Long empresaId, List<AcompanhamentoResponse> estagios, LocalDate de, LocalDate ate) {
