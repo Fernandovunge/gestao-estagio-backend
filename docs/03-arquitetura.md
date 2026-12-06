@@ -74,6 +74,7 @@ gestao-estagios/
     │   │   ├── painel/           Fase 3: resumo do painel da coordenação (consultas agregadas)
     │   │   ├── estatisticas/     Fase 7 A: estatísticas do ano letivo (JdbcTemplate, uma consulta por bloco)
     │   │   ├── relatorios/       Relatórios em PDF (XHTML → OpenHTMLtoPDF) e Excel (FastExcel): controller/, service/ (regras e contas), repository/ (todo o SQL, JdbcTemplate), documento/ (HTML, PDF, Excel), modelo/, dto/
+    │   │   ├── cartas/           Carta de estágio digital: coordenadores de curso, configuração, pedidos, emissão (PDF com QR, selo PAdES opcional), verificação pública e a consulta só de leitura do coordenador de curso
     │   │   ├── estagios/         Fase 4: estágio, registo diário, dias especiais, plano de atividades (modelos, entregas, decisão, prazos), observações, resumo, transições automáticas
     │   │   ├── instituicao/      Instituição (INSUTEC)
     │   │   ├── cursos/           Cursos da instituição
@@ -241,6 +242,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V27__historico_mes` | `historico_mes`: totais de cada mês fechado para o histórico do ADMIN (contas por papel, empresas, acessos, falhas de login, bloqueios, emails); acessos/emails `NULL` quando o mês já estava fora da retenção; gravado uma vez (Fase 7 B) |
 | `V29__vaga_encerrada_em` | `vaga.encerrada_em` (preenchida ao passar a `ENCERRADA`; as já encerradas recebem `atualizado_em`), para o relatório da empresa (2026-12-04) |
 | `V30__relatorio_semanal` | `empresa.relatorio_semanal` (ligado por omissão); índice único parcial `uk_notificacao_relatorio_semanal` (um envio por empresa e semana); `ck_falha_tipo` com `RELATORIO_SEMANAL` (2026-12-04) |
+| `V31__cartas_estagio` | Papel `COORDENADOR_CURSO`; `coordenador_curso` (+ `coordenador_curso_curso`), `carta_configuracao` (texto, carimbo, logótipo), `pedido_carta` (estados, cópias da emissão, número e código únicos, PDF) e `carta_numeracao` (2026-12-06) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |
 

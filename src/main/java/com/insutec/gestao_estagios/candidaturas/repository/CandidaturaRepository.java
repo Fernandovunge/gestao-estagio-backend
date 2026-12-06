@@ -26,6 +26,8 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
     @Query("select c.vaga.id, c.estado, count(c) from Candidatura c where c.vaga.id in :ids group by c.vaga.id, c.estado")
     List<Object[]> contarPorVagaEEstado(@Param("ids") Collection<Long> ids);
 
+    List<Candidatura> findByEstudante_IdOrderBySubmetidaEmDesc(Long estudanteId);
+
     List<Candidatura> findByEstudante_IdAndEstadoIn(Long estudanteId, Collection<EstadoCandidatura> estados);
 
     List<Candidatura> findByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);

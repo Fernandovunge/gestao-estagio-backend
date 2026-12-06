@@ -76,6 +76,8 @@ public class SecurityConfig {
                                 "/api/auth/confirmar-email"
                         ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        // Verificação pública da carta de estágio (spec 2026-12-06): a entidade lê o QR sem conta.
+                        .requestMatchers(HttpMethod.GET, "/api/publico/cartas/**").permitAll()
 
                         .requestMatchers(
                         HttpMethod.POST,

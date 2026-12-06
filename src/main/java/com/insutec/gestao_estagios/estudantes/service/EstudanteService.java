@@ -215,6 +215,11 @@ public class EstudanteService {
     /**
      * Constrói o DTO enquanto a transação está activa.
      */
+    /** A resposta de um estudante (para a consulta do coordenador de curso). */
+    public EstudanteResponse paraResposta(Estudante estudante) {
+        return converterParaResponse(estudante);
+    }
+
     private EstudanteResponse converterParaResponse(
             Estudante estudante) {
 

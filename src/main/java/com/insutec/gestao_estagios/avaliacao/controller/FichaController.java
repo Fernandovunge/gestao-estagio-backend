@@ -20,7 +20,7 @@ public class FichaController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ESTUDANTE','EMPRESA','SUPERVISOR','ORIENTADOR','INSTITUICAO','ADMIN')")
+    @PreAuthorize("hasAnyRole('ESTUDANTE','EMPRESA','SUPERVISOR','ORIENTADOR','INSTITUICAO','ADMIN','COORDENADOR_CURSO')")
     public FichaResponse obter(@PathVariable Long id, Authentication autor) {
         return fichas.obter(id, autor);
     }
@@ -41,7 +41,7 @@ public class FichaController {
     }
 
     @GetMapping("/ficheiro")
-    @PreAuthorize("hasAnyRole('ESTUDANTE','ORIENTADOR','INSTITUICAO','ADMIN')")
+    @PreAuthorize("hasAnyRole('ESTUDANTE','ORIENTADOR','INSTITUICAO','ADMIN','COORDENADOR_CURSO')")
     public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> ficheiro(@PathVariable Long id,
                                                                                                  Authentication autor) {
         return fichas.ficheiro(id, autor);

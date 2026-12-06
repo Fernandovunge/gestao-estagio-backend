@@ -73,6 +73,51 @@ public class ArmazenamentoFicheiros {
         return guardar(ficheiro, pasta, dono, LIMITE_RELATORIO_BYTES, tipo, extensao);
     }
 
+    /**
+     * Uma imagem PNG (assinatura, carimbo), decidida pelos primeiros bytes, até {@code limiteBytes};
+     * outro formato → 422 com {@code mensagemSeNaoPng}.
+     */
+    public Ficheiro guardarPng(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes, String mensagemSeNaoPng) {
+        if (ficheiro == null || ficheiro.isEmpty()) {
+            throw new RegraNegocioException("O ficheiro está vazio.");
+        }
+        byte[] inicio;
+        try (InputStream entrada = ficheiro.getInputStream()) {
+            inicio = entrada.readNBytes(8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (!comeca(inicio, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)) {
+            throw new RegraNegocioException(mensagemSeNaoPng);
+        }
+        return guardar(ficheiro, pasta, dono, limiteBytes, "image/png", ".png");
+    }
+
+    /** Um ficheiro gerado pelo sistema (ex.: o PDF de uma carta emitida), guardado como os enviados. */
+    public Ficheiro guardarGerado(byte[] conteudo, String nomeOriginal, String pasta, Usuario dono, String tipoConteudo, String extensao) {
+        return guardar(new Gerado(conteudo, nomeOriginal, tipoConteudo), pasta, dono, Long.MAX_VALUE, tipoConteudo, extensao);
+    }
+
+    /** Os bytes do ficheiro, para os juntar a outro documento (ex.: a assinatura e o carimbo na carta). */
+    public byte[] bytes(Ficheiro ficheiro) {
+        try (InputStream entrada = ler(ficheiro).getInputStream()) {
+            return entrada.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private record Gerado(byte[] conteudo, String nome, String tipo) implements MultipartFile {
+        @Override public String getName() { return "ficheiro"; }
+        @Override public String getOriginalFilename() { return nome; }
+        @Override public String getContentType() { return tipo; }
+        @Override public boolean isEmpty() { return conteudo.length == 0; }
+        @Override public long getSize() { return conteudo.length; }
+        @Override public byte[] getBytes() { return conteudo; }
+        @Override public InputStream getInputStream() { return new java.io.ByteArrayInputStream(conteudo); }
+        @Override public void transferTo(java.io.File destino) throws IOException { Files.write(destino.toPath(), conteudo); }
+    }
+
     /** Prova de uma atividade: PDF, PNG ou JPEG (decidido pelos primeiros bytes), até 10 MB. */
     public Ficheiro guardarProva(MultipartFile ficheiro, String pasta, Usuario dono) {
         if (ficheiro == null || ficheiro.isEmpty()) {
