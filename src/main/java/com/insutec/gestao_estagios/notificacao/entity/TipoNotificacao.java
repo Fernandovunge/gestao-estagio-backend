@@ -60,6 +60,16 @@ public enum TipoNotificacao {
     /** Relatório semanal da empresa, com o PDF anexo (relatórios, passo 2). */
     RELATORIO_SEMANAL(true),
 
+    // Carta de estágio (spec 2026-12-06)
+    CARTA_PEDIDA(false),
+    CARTA_EM_ASSINATURA(false),
+    CARTA_PARA_ASSINAR(true),
+    CARTA_RECUSADA(true),
+    CARTA_DEVOLVIDA(false),
+    /** O email leva a carta em anexo (EmailCartaEmitida). */
+    CARTA_EMITIDA(true),
+    CARTA_ANULADA(true),
+
     // Sistema
     /** Uma tarefa em segundo plano falhou (para os ADMIN; no máximo um por tipo de falha por hora). */
     FALHA_SISTEMA(true),

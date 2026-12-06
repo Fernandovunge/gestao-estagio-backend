@@ -20,6 +20,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
     /** "Estágio ativo" para a regra da Fase 2: qualquer um que não foi interrompido. */
     boolean existsByEstudante_IdAndEstadoNot(Long estudanteId, EstadoEstagio estado);
 
+    boolean existsByEstudante_IdAndEstadoIn(Long estudanteId, java.util.Collection<EstadoEstagio> estados);
+
     Optional<Estagio> findFirstByEstudante_IdOrderByIdDesc(Long estudanteId);
 
     /** O estágio que nasceu desta candidatura (para o estudante saber se foi interrompido). */
