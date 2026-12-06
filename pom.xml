@@ -41,6 +41,12 @@
 			<artifactId>openhtmltopdf-pdfbox</artifactId>
 			<version>1.1.100</version>
 		</dependency>
+		<!-- QR da verificação da carta de estágio (spec 2026-12-06). -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
 		<dependency>
 			<groupId>org.dhatim</groupId>
 			<artifactId>fastexcel</artifactId>

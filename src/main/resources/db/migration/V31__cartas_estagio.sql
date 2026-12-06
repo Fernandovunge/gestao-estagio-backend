@@ -22,6 +22,7 @@ CREATE TABLE carta_configuracao (
     instituicao_id      BIGINT PRIMARY KEY REFERENCES instituicao(id),
     texto               TEXT,
     carimbo_ficheiro_id BIGINT REFERENCES ficheiro(id),
+    logotipo_ficheiro_id BIGINT REFERENCES ficheiro(id),
     atualizado_em       TIMESTAMPTZ NOT NULL,
     atualizado_por_id   BIGINT REFERENCES usuario(id) ON DELETE SET NULL
 );
