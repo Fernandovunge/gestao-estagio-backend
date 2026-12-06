@@ -20,9 +20,11 @@ import org.springframework.web.bind.annotation.*;
 public class PedidoCartaCoordenacaoController {
 
     private final PedidoCartaService servico;
+    private final com.insutec.gestao_estagios.cartas.service.EmissaoCartaService emissao;
 
-    public PedidoCartaCoordenacaoController(PedidoCartaService servico) {
+    public PedidoCartaCoordenacaoController(PedidoCartaService servico, com.insutec.gestao_estagios.cartas.service.EmissaoCartaService emissao) {
         this.servico = servico;
+        this.emissao = emissao;
     }
 
     @GetMapping
@@ -39,5 +41,10 @@ public class PedidoCartaCoordenacaoController {
     @PostMapping("/{id}/recusar")
     public PedidoCartaResponse recusar(@PathVariable Long id, @Valid @RequestBody MotivoCartaRequest r, Authentication autor) {
         return servico.recusar(id, r.motivo(), autor);
+    }
+
+    @PostMapping("/{id}/anular")
+    public PedidoCartaResponse anular(@PathVariable Long id, @Valid @RequestBody MotivoCartaRequest r, Authentication autor) {
+        return emissao.anular(id, r.motivo(), autor);
     }
 }
