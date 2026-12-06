@@ -29,7 +29,7 @@ public class AvaliacaoController {
     }
 
     @GetMapping("/estagios/{id}/avaliacao")
-    @PreAuthorize("hasAnyRole('ESTUDANTE','EMPRESA','SUPERVISOR','ORIENTADOR','INSTITUICAO','ADMIN')")
+    @PreAuthorize("hasAnyRole('ESTUDANTE','EMPRESA','SUPERVISOR','ORIENTADOR','INSTITUICAO','ADMIN','COORDENADOR_CURSO')")
     public AvaliacaoResponse detalhe(@PathVariable Long id, Authentication autor) {
         return consulta.detalhe(id, autor);
     }

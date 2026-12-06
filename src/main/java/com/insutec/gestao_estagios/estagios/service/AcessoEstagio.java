@@ -29,12 +29,23 @@ public class AcessoEstagio {
     private final EmpresaAtual empresaAtual;
     private final ContaService contaService;
 
-    public AcessoEstagio(EstagioRepository estagioRepository, UsuarioAtual usuarioAtual,
-                         EmpresaAtual empresaAtual, ContaService contaService) {
+    /** Nulo só nos testes que constroem o acesso à mão (sem a leitura pelo coordenador de curso). */
+    private final com.insutec.gestao_estagios.cartas.repository.CoordenadorCursoRepository coordenadoresCurso;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AcessoEstagio(EstagioRepository estagioRepository, UsuarioAtual usuarioAtual, EmpresaAtual empresaAtual,
+                         ContaService contaService,
+                         com.insutec.gestao_estagios.cartas.repository.CoordenadorCursoRepository coordenadoresCurso) {
         this.estagioRepository = estagioRepository;
         this.usuarioAtual = usuarioAtual;
         this.empresaAtual = empresaAtual;
         this.contaService = contaService;
+        this.coordenadoresCurso = coordenadoresCurso;
+    }
+
+    public AcessoEstagio(EstagioRepository estagioRepository, UsuarioAtual usuarioAtual,
+                         EmpresaAtual empresaAtual, ContaService contaService) {
+        this(estagioRepository, usuarioAtual, empresaAtual, contaService, null);
     }
 
     /** Qualquer perfil envolvido no estágio, a coordenação da instituição ou o ADMIN. */
@@ -152,7 +163,13 @@ public class AcessoEstagio {
     private boolean podeLer(Estagio e, Authentication autor) {
         return UsuarioAtual.temPapel(autor, "ADMIN")
                 || ehEstudante(e, autor) || ehEmpresa(e, autor) || ehSupervisor(e, autor)
-                || ehOrientador(e, autor) || ehCoordenacao(e, autor);
+                || ehOrientador(e, autor) || ehCoordenacao(e, autor) || ehCoordenadorDoCurso(e, autor);
+    }
+
+    /** Só leitura (spec 2026-12-06): o coordenador de curso ativo vê os estágios dos estudantes dos seus cursos. */
+    public boolean ehCoordenadorDoCurso(Estagio e, Authentication autor) {
+        return coordenadoresCurso != null && UsuarioAtual.temPapel(autor, "COORDENADOR_CURSO") && e.getEstudante().getCurso() != null
+                && coordenadoresCurso.coordena(usuarioAtual.id(autor), e.getEstudante().getCurso().getId());
     }
 
     private Estagio paraEscrita(Long id, Predicate<Estagio> permitido) {

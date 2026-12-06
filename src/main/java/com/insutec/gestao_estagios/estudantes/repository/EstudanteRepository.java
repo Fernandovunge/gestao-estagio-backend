@@ -9,6 +9,15 @@ import java.util.Optional;
 
 public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
 
+    /** Os estudantes destes cursos, filtrados por nome, número ou email (termo vazio = todos). */
+    @org.springframework.data.jpa.repository.Query("""
+            select e from Estudante e where e.curso.id in :cursos and (:termo = '' or lower(e.usuario.nomeCompleto) like concat('%', :termo, '%')
+              or lower(e.numeroEstudante) like concat('%', :termo, '%') or lower(e.usuario.email) like concat('%', :termo, '%'))
+            """)
+    org.springframework.data.domain.Page<Estudante> dosCursos(
+            @org.springframework.data.repository.query.Param("cursos") java.util.Collection<Long> cursos,
+            @org.springframework.data.repository.query.Param("termo") String termo, org.springframework.data.domain.Pageable pageable);
+
     boolean existsByNumeroBiAndIdNot(String numeroBi, Long id);
 
     Optional<Estudante> findByNumeroEstudanteIgnoreCase(String numeroEstudante);
