@@ -618,6 +618,30 @@ sequenceDiagram
     end
 ```
 
+## 4.6.12 Carta de estágio digital
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Estudante
+    actor C as Coordenação de Estágios
+    actor K as Coordenador do curso
+    participant S as Sistema
+    actor E as Entidade
+    A->>S: POST /api/cartas (entidade, destinatário) — condições, até 5
+    S-->>C: Aviso CARTA_PEDIDA
+    C->>S: POST /cartas/{id}/triar (orientador) ou /recusar
+    S-->>K: Aviso CARTA_PARA_ASSINAR (email)
+    K->>S: POST /cartas/{id}/assinar ou /devolver
+    S->>S: Número, código, PDF (assinatura + carimbo + QR), selo PAdES se houver certificado, guardar
+    S-->>A: Email CARTA_EMITIDA com a carta em anexo
+    A->>E: Entrega a carta
+    E->>S: Lê o QR → GET /api/publico/cartas/{codigo} (sem login)
+    S-->>E: Válida / Anulada / Expirada, com os dados mínimos
+```
+
+- Ver [api/cartas.md](api/cartas.md).
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

@@ -26,6 +26,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Falhas em segundo plano | [falhas.md](falhas.md) | `/api/admin/falhas` |
 | Estatísticas do ano letivo | [estatisticas.md](estatisticas.md) | `/api/estatisticas/coordenacao` |
 | Relatórios (PDF e Excel) | [relatorios.md](relatorios.md) | `/api/relatorios/empresa` |
+| Carta de estágio | [cartas.md](cartas.md) | `/api/cartas`, `/api/coordenadores-curso`, `/api/publico/cartas/{codigo}` |
 | Empresas | [empresas.md](empresas.md) | `/api/empresas` |
 | Supervisores | [supervisores.md](supervisores.md) | `/api/empresas/me/supervisores` |
 | Vagas | [vagas.md](vagas.md) | `/api/vagas` |
