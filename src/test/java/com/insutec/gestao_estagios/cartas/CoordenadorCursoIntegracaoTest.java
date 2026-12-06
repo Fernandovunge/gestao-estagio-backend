@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.cartas.controller.CoordenadorCursoController;
 import com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoRequest;
 import com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoResponse;
+import com.insutec.gestao_estagios.cartas.service.CartaConfiguracaoService;
 import com.insutec.gestao_estagios.cartas.service.CoordenadorCursoService;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
@@ -53,6 +54,7 @@ class CoordenadorCursoIntegracaoTest {
     @Autowired private CoordenadorCursoService servico;
     @Autowired private CoordenadorCursoController controlador;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private CartaConfiguracaoService configuracao;
 
     private long inst, eng, civil, gestao;
     private Authentication coordenacao;
@@ -155,5 +157,22 @@ class CoordenadorCursoIntegracaoTest {
         controlador.guardarAssinatura(new MockMultipartFile("ficheiro", "a.png", "image/png", PNG), coord);
         assertThat(controlador.me(coord).temAssinatura()).isTrue();
         assertThat(controlador.me(coord).cursos()).extracting(CoordenadorCursoResponse.Curso::nome).containsExactly("Engenharia Informática");
+    }
+
+    @Test
+    void carimboDaInstituicaoParaAPreVisualizacao() {
+        long id = criar("a" + SEQ.incrementAndGet() + "@insutec.ao", List.of(eng)).id();
+        Authentication coord = autenticacao(id, "COORDENADOR_CURSO");
+        SecurityContextHolder.getContext().setAuthentication(coord);
+        assertThatThrownBy(() -> controlador.carimbo(coord))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("A coordenação ainda não carregou o carimbo.");
+
+        configuracao.guardarCarimbo(new MockMultipartFile("ficheiro", "c.png", "image/png", PNG), coordenacao);
+        var r = controlador.carimbo(coord);
+        assertThat(r.getHeaders().getContentType()).hasToString("image/png");
+        assertThat(r.getBody()).isEqualTo(PNG);
+
+        SecurityContextHolder.getContext().setAuthentication(coordenacao);
+        assertThatThrownBy(() -> controlador.carimbo(coordenacao)).isInstanceOf(AuthorizationDeniedException.class);
     }
 }

@@ -102,7 +102,9 @@ login rui@insutec.ao "$TMPR"; RUI=$(trocar_senha "$(campo "d['token']")" "$TMPR"
 pedido PUT /coordenador-curso/assinatura "$RUI" -F "ficheiro=@$TMP/falso.pdf;type=application/pdf"; passo "assinatura que não é PNG dá 422" 422
 pedido PUT /coordenador-curso/assinatura "$RUI" -F "ficheiro=@$TMP/img.png;type=image/png"
 passo "assinatura carregada" 200 '[ "$(campo "d[\"temAssinatura\"]")" = "True" ]'
+pedido GET /coordenador-curso/carimbo "$RUI"; passo "coordenador sem carimbo para pré-visualizar (404)" 404
 pedido PUT /cartas/configuracao/carimbo "$COORD" -F "ficheiro=@$TMP/img.png;type=image/png"; passo "carimbo carregado" 200
+pedido GET /coordenador-curso/carimbo "$RUI"; passo "coordenador vê o carimbo da instituição" 200 '[ "$(head -c 4 "$R" | tail -c 3)" = "PNG" ]'
 json PUT /cartas/configuracao "$COORD" '{"texto":"Olá {nome}."}'; passo "campo desconhecido no texto dá 400" 400
 pedido GET /cartas/configuracao/pre-visualizacao "$COORD"; passo "pré-visualização em PDF" 200 '[ "$(head -c 4 "$R")" = "%PDF" ]'
 

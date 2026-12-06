@@ -12,6 +12,7 @@ import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import org.springframework.http.HttpStatus;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,6 +134,14 @@ public class CartaConfiguracaoService {
         CartaConfiguracao c = repositorio.findById(instituicaoId).orElse(null);
         Function<Ficheiro, byte[]> ler = f -> f == null ? null : armazenamento.bytes(f);
         return c == null ? new byte[][]{null, null} : new byte[][]{ler.apply(c.getCarimbo()), ler.apply(c.getLogotipo())};
+    }
+
+    /** O carimbo da instituição de quem pede (o coordenador de curso vê-o junto da sua assinatura). */
+    @Transactional(readOnly = true)
+    public byte[] carimboDe(Authentication autor) {
+        long instituicaoId = usuarioAtual.usuario(autor).getInstituicao().getId();
+        return repositorio.findById(instituicaoId).map(CartaConfiguracao::getCarimbo).map(armazenamento::bytes)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("A coordenação ainda não carregou o carimbo."));
     }
 
     /** A carta com dados de exemplo, para a coordenação ver o texto e as imagens antes de as usar. */
