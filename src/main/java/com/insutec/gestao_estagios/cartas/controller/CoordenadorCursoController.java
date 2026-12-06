@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.cartas.controller;
 import com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoRequest;
 import com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoResponse;
 import com.insutec.gestao_estagios.cartas.dto.EditarCoordenadorCursoRequest;
+import com.insutec.gestao_estagios.cartas.service.CartaConfiguracaoService;
 import com.insutec.gestao_estagios.cartas.service.CoordenadorCursoService;
 import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
@@ -24,10 +25,12 @@ public class CoordenadorCursoController {
 
     private final CoordenadorCursoService servico;
     private final EntregaCredenciais entrega;
+    private final CartaConfiguracaoService configuracao;
 
-    public CoordenadorCursoController(CoordenadorCursoService servico, EntregaCredenciais entrega) {
+    public CoordenadorCursoController(CoordenadorCursoService servico, EntregaCredenciais entrega, CartaConfiguracaoService configuracao) {
         this.servico = servico;
         this.entrega = entrega;
+        this.configuracao = configuracao;
     }
 
     @PostMapping("/api/coordenadores-curso")
@@ -78,5 +81,12 @@ public class CoordenadorCursoController {
     @PreAuthorize("hasRole('COORDENADOR_CURSO')")
     public ResponseEntity<Resource> assinatura(Authentication autor) {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(servico.assinatura(autor));
+    }
+
+    /** O carimbo da instituição, para a pré-visualização da assinatura; 404 se ainda não foi carregado. */
+    @GetMapping("/api/coordenador-curso/carimbo")
+    @PreAuthorize("hasRole('COORDENADOR_CURSO')")
+    public ResponseEntity<byte[]> carimbo(Authentication autor) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(configuracao.carimboDe(autor));
     }
 }

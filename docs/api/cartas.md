@@ -15,6 +15,7 @@ Estados: `PEDIDA → PARA_ASSINATURA → EMITIDA → ANULADA`; `PEDIDA → RECUS
 | PUT | `/api/coordenadores-curso/{id}` | INSTITUICAO | `{titulo?, cargo, cursoIds[]}` |
 | PATCH | `/api/coordenadores-curso/{id}/ativar` · `/desativar` | INSTITUICAO | Reativar com um curso entretanto atribuído a outro → 409. Desativado deixa de assinar e de consultar logo no pedido seguinte (o token ainda válido dá 403) |
 | GET | `/api/coordenador-curso/me` | COORDENADOR_CURSO | O próprio, com os cursos |
+| GET | `/api/coordenador-curso/carimbo` | COORDENADOR_CURSO | O carimbo da instituição (PNG), para a pré-visualização na página «A minha assinatura»; 404 `A coordenação ainda não carregou o carimbo.` |
 | PUT / GET | `/api/coordenador-curso/assinatura` | COORDENADOR_CURSO | Multipart `ficheiro`: PNG até 1 MB (outro formato → 422 `A assinatura tem de ser uma imagem PNG.`; maior → 413) |
 
 Um coordenador pode ter vários cursos; um curso tem no máximo um coordenador **ativo**.
