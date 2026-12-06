@@ -13,7 +13,7 @@ Estados: `PEDIDA → PARA_ASSINATURA → EMITIDA → ANULADA`; `PEDIDA → RECUS
 | POST | `/api/coordenadores-curso` | INSTITUICAO | `{nomeCompleto, email, titulo?, cargo, cursoIds[]}` → 201 com a senha temporária (como os orientadores). Curso com outro coordenador ativo → 409 `O curso <nome> já tem coordenador.`; curso de outra instituição → 404 |
 | GET | `/api/coordenadores-curso` | INSTITUICAO | Lista: título, nome, cargo, cursos, ativo, `temAssinatura` |
 | PUT | `/api/coordenadores-curso/{id}` | INSTITUICAO | `{titulo?, cargo, cursoIds[]}` |
-| PATCH | `/api/coordenadores-curso/{id}/ativar` · `/desativar` | INSTITUICAO | Reativar com um curso entretanto atribuído a outro → 409. Desativado deixa de assinar e de consultar |
+| PATCH | `/api/coordenadores-curso/{id}/ativar` · `/desativar` | INSTITUICAO | Reativar com um curso entretanto atribuído a outro → 409. Desativado deixa de assinar e de consultar logo no pedido seguinte (o token ainda válido dá 403) |
 | GET | `/api/coordenador-curso/me` | COORDENADOR_CURSO | O próprio, com os cursos |
 | PUT / GET | `/api/coordenador-curso/assinatura` | COORDENADOR_CURSO | Multipart `ficheiro`: PNG até 1 MB (outro formato → 422 `A assinatura tem de ser uma imagem PNG.`; maior → 413) |
 

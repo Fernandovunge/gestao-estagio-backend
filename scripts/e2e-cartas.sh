@@ -95,7 +95,7 @@ printf '%%PDF-1.4' > "$TMP/falso.pdf"
 
 # ---------- coordenador de curso ----------
 json POST /coordenadores-curso "$COORD" "{\"nomeCompleto\":\"Rui Neto\",\"email\":\"rui@insutec.ao\",\"titulo\":\"MSc.\",\"cargo\":\"Coordenador dos Cursos das Engenharias\",\"cursoIds\":[$CURSO]}"
-passo "coordenador de curso criado" 201; TMPR=$(campo "d['senhaTemporaria']")
+passo "coordenador de curso criado" 201; TMPR=$(campo "d['senhaTemporaria']"); RUI_ID=$(campo "d['id']")
 json POST /coordenadores-curso "$COORD" "{\"nomeCompleto\":\"Outro\",\"email\":\"outro@insutec.ao\",\"cargo\":\"Coordenador\",\"cursoIds\":[$CURSO]}"
 passo "curso já com coordenador dá 409" 409
 login rui@insutec.ao "$TMPR"; RUI=$(trocar_senha "$(campo "d['token']")" "$TMPR" "$SENHA")
@@ -140,6 +140,10 @@ pedido PATCH "/estudantes/$ALUNO_ID/desativar" "$RUI"; passo "coordenador não a
 json POST "/cartas/$CARTA/anular" "$COORD" '{"motivo":"Emitida com o destinatário errado."}'
 passo "coordenação anula a carta" 200 '[ "$(campo "d[\"estado\"]")" = "ANULADA" ]'
 C=$(curl -s -o "$R" -w "%{http_code}" "$API/publico/cartas/$CODIGO"); passo "verificação: anulada" 200 '[ "$(campo "d[\"estado\"]")" = "ANULADA" ]'
+
+# ---------- coordenador desativado ----------
+pedido PATCH "/coordenadores-curso/$RUI_ID/desativar" "$COORD"; passo "coordenação desativa o coordenador" 200
+pedido GET /cartas/para-assinar "$RUI"; passo "token do coordenador desativado deixa de servir (403)" 403
 
 C=200; grep -qE " ERROR " "$LOG" && C=500; printf '{}' > "$R"
 passo "log sem erros" 200
