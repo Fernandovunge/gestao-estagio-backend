@@ -4,14 +4,21 @@ import com.insutec.gestao_estagios.falhas.FalhasService;
 import com.insutec.gestao_estagios.falhas.TipoFalha;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.function.Predicate;
 
-/** De hora a hora: inicia os estágios prontos e conclui os que terminaram. */
+/**
+ * De hora a hora: inicia os estágios prontos e conclui os que terminaram.
+ * A cada minuto: só os que começam hoje, para arrancarem à hora de entrada (consulta leve, quase sempre vazia).
+ */
 @Component
 public class TransicoesEstagioJob {
 
@@ -21,9 +28,11 @@ public class TransicoesEstagioJob {
     private final TransicoesEstagio transicoes;
     private final PrazosAtividades prazos;
     private final FalhasService falhas;
+    private final Clock relogio;
 
     public TransicoesEstagioJob(EstagioRepository estagioRepository, TransicoesEstagio transicoes,
-                                PrazosAtividades prazos, FalhasService falhas) {
+                                PrazosAtividades prazos, FalhasService falhas, Clock relogio) {
+        this.relogio = relogio;
         this.falhas = falhas;
         this.estagioRepository = estagioRepository;
         this.transicoes = transicoes;
@@ -49,10 +58,24 @@ public class TransicoesEstagioJob {
         }
     }
 
-    /** Um erro num estágio não trava os outros. */
+    @Scheduled(cron = "${app.estagios.inicio-cron:30 * * * * *}", zone = "Africa/Luanda")
+    public void iniciarOsDeHoje() {
+        LocalDate hoje = LocalDate.now(relogio.withZone(RegrasVaga.LUANDA));
+        int iniciados = percorrer(estagioRepository.idsEmPreparacaoComInicioEm(hoje), EstadoEstagio.EM_PREPARACAO,
+                transicoes::iniciarSePronto);
+        if (iniciados > 0) {
+            log.info("Estágios: {} iniciados à hora de entrada", iniciados);
+        }
+    }
+
     private int percorrer(EstadoEstagio estado, Predicate<Long> acao) {
+        return percorrer(estagioRepository.idsPorEstado(estado), estado, acao);
+    }
+
+    /** Um erro num estágio não trava os outros. */
+    private int percorrer(List<Long> ids, EstadoEstagio estado, Predicate<Long> acao) {
         int feitos = 0;
-        for (Long id : estagioRepository.idsPorEstado(estado)) {
+        for (Long id : ids) {
             try {
                 if (acao.test(id)) {
                     feitos++;

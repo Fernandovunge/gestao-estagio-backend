@@ -97,6 +97,33 @@ class TransicoesEstagioTest {
         assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
     }
 
+    /** No dia de início, só arranca a partir da hora de entrada (relógio: 16:53 e 16:54 em Luanda). */
+    @Test
+    void noDiaDeInicioEsperaPelaHoraDeEntrada() {
+        Estagio e = pronto(LocalDate.of(2026, 12, 7), LocalDate.of(2027, 11, 16));
+        e.setHoraEntrada(java.time.LocalTime.of(16, 54));
+        TransicoesEstagio as1653 = new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
+                prontidaoPlano, planoEstagio, recalculo, relogio("2026-12-07T15:53:00Z"));
+        TransicoesEstagio as1654 = new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
+                prontidaoPlano, planoEstagio, recalculo, relogio("2026-12-07T15:54:00Z"));
+
+        assertThat(as1653.iniciarSePronto(1L)).isFalse();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_PREPARACAO);
+        assertThat(as1654.iniciarSePronto(1L)).isTrue();
+        assertThat(e.getEstado()).isEqualTo(EstadoEstagio.EM_CURSO);
+    }
+
+    /** Depois do dia de início, a hora de entrada já não conta (estágio que ficou pronto atrasado). */
+    @Test
+    void depoisDoDiaDeInicioNaoEsperaPelaHora() {
+        Estagio e = pronto(LocalDate.of(2026, 12, 7), LocalDate.of(2027, 11, 16));
+        e.setHoraEntrada(java.time.LocalTime.of(16, 54));
+        TransicoesEstagio as0700 = new TransicoesEstagio(estagioRepository, documentacaoService, historico, avaliacaoRepository,
+                prontidaoPlano, planoEstagio, recalculo, relogio("2026-12-08T06:00:00Z"));
+
+        assertThat(as0700.iniciarSePronto(1L)).isTrue();
+    }
+
     @Test
     void naoIniciaAntesDaData() {
         Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));

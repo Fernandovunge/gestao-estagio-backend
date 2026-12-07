@@ -36,6 +36,11 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
     @Query("select e.id from Estagio e where e.estado = :estado order by e.id")
     List<Long> idsPorEstado(@Param("estado") EstadoEstagio estado);
 
+    /** Em preparação e a começar no dia indicado: a volta de cada minuto só olha para estes. */
+    @Query("select e.id from Estagio e where e.estado = com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO"
+            + " and e.dataInicio = :dia order by e.id")
+    List<Long> idsEmPreparacaoComInicioEm(@Param("dia") java.time.LocalDate dia);
+
     /**
      * Cada filtro null não filtra. atrasado = em preparação com a data de
      * início já passada (a regra completa, com pendências, fica no detalhe).
