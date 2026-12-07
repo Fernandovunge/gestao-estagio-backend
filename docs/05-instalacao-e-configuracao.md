@@ -141,7 +141,8 @@ dados (sobrevive a reinícios).
 Em `app.estagios`: `prazo-registo-dias` (3), `prazo-correcao-dias` (3),
 `prazo-editar-observacao-horas` (24), `duracao-maxima-meses` (12) e `transicoes-cron` (`0 5 * * * *`, de hora a
 hora, hora de Luanda: início e conclusão automáticos e, desde 2026-11-15, os prazos do plano de atividades — "não
-entregue" e o lembrete de 2 dias).
+entregue" e o lembrete de 2 dias). `inicio-cron` (por omissão `30 * * * * *`, a cada minuto, só na anotação): inicia
+os estágios que começam **hoje** à hora de entrada; a consulta só devolve esses, por isso é leve.
 
 Uploads: `spring.servlet.multipart.max-file-size` 10MB por ficheiro e `max-request-size` 31MB por pedido (a entrega
 de uma atividade leva até 3 anexos de 10 MB).

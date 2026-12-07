@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 /** Início e conclusão automáticos de um estágio, cada um na sua transação (spec §8). */
 @Component
@@ -57,6 +58,11 @@ public class TransicoesEstagio {
         // Período já todo passado: não arranca (concluiria logo, sem nada registado);
         // fica atrasado até a empresa preparar de novo ou a coordenação interromper.
         if (e.getDataFim() != null && e.getDataFim().isBefore(hoje)) {
+            return false;
+        }
+        // No dia de início, arranca à hora de entrada; nos dias seguintes, logo que esteja pronto.
+        if (e.getDataInicio().isEqual(hoje) && e.getHoraEntrada() != null
+                && LocalTime.now(relogio.withZone(RegrasVaga.LUANDA)).isBefore(e.getHoraEntrada())) {
             return false;
         }
         if (!Pendencias.de(e, documentacaoService.situacao(e.getEstudante().getId()), prontidaoPlano.pronto(e)).isEmpty()) {

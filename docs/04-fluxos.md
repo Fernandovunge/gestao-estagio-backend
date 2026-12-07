@@ -302,7 +302,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> EM_PREPARACAO: estudante confirma a oferta
-    EM_PREPARACAO --> EM_CURSO: tarefa automática — data de início chegou e não há pendências
+    EM_PREPARACAO --> EM_CURSO: tarefa automática — data de início chegou (no próprio dia, a hora de entrada) e não há pendências
     EM_CURSO --> CONCLUIDO: tarefa automática — dia seguinte à data de fim
     EM_PREPARACAO --> INTERROMPIDO: coordenação (direto ou ao aceitar um pedido)
     EM_CURSO --> INTERROMPIDO: coordenação
