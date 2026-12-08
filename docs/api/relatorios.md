@@ -39,6 +39,30 @@ Cabeçalho com a entidade acolhedora (nome e NIF), o período, o destinatário (
 
 Secções sem linhas não aparecem no PDF (a numeração ajusta-se); o Excel tem sempre as quatro folhas (Pendentes, Estágios, Movimento, Vagas).
 
+## `GET /api/relatorios/empresa/estatisticas?de={data}&ate={data}`
+
+**Acesso:** EMPRESA (só a própria empresa). Outros papéis → 403; sem token → 401. Os parâmetros `de` e `ate` e os erros `422` são os do relatório acima.
+
+Os **mesmos dados** do relatório da empresa, em JSON, para a página «Relatórios e estatísticas» (`/empresa/relatorios`): não gera o PDF nem o Excel e **não fica no registo de acessos** (ver não é emitir).
+
+**Resposta `200 OK`:**
+
+```json
+{
+  "empresaId": 527, "nomeEmpresa": "Kianda Tech, Lda", "nif": "5417089321",
+  "de": "2026-11-23", "ate": "2026-11-29", "emitidoEm": "2026-11-30T06:00:00Z",
+  "sintese": { "emCurso": 7, "iniciados": 2, "concluidos": 1, "interrompidos": 0, "pendencias": 4, "pendenciasProximas": 2 },
+  "pendencias": [ { "assunto": "Candidaturas sem resposta (3)", "referencia": "Vaga Analista de Dados", "prazo": "Pendentes há 6 dias", "alta": true } ],
+  "estagios": [ { "area": "Engenharia Informática", "estagiario": "Ana Manuel", "estagio": "Analista de Dados", "supervisor": "Rui Kiala",
+                  "inicio": "2026-10-05", "fim": "2027-01-29", "estado": "Em curso", "assiduidade": 96.0, "observacao": "" } ],
+  "movimento": [ { "indicador": "Candidaturas recebidas", "periodo": "12", "anterior": "9", "anoLetivo": "41" } ],
+  "vagas": [ { "titulo": "Analista de Dados", "area": "Engenharia Informática", "candidaturas": 8, "entrevistas": 4, "ofertas": 2,
+               "aceitacoes": 2, "lugaresPorPreencher": 0 } ]
+}
+```
+
+`movimento` tem sempre, por esta ordem, candidaturas recebidas, estágios iniciados, concluídos, interrompidos e vagas publicadas / encerradas (esta com `"3 / 1"`); `anoLetivo` é `"—"` sem ano letivo ativo. `assiduidade` é `null` sem diário.
+
 ## Envio semanal por email (passo 2)
 
 Todas as **segundas-feiras a partir das 07:00 (Luanda)** o relatório da semana anterior (segunda a domingo) vai por email ao responsável de cada empresa, com o PDF **resumido** em anexo.

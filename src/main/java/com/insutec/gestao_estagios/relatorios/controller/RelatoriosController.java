@@ -104,6 +104,19 @@ public class RelatoriosController {
                 .body(conteudo);
     }
 
+    /**
+     * Os dados do relatório da empresa em JSON, para a página de estatísticas: os mesmos números do PDF, sem gerar o
+     * documento e sem registar emissão (ver o relatório não é emiti-lo).
+     */
+    @GetMapping("/empresa/estatisticas")
+    @PreAuthorize("hasRole('EMPRESA')")
+    public RelatorioEmpresa estatisticas(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+                                         Authentication autenticacao) {
+        validarPeriodo(de, ate);
+        return dados.recolher(empresaAtual.obter(autenticacao).getId(), de, ate);
+    }
+
     @GetMapping("/empresa/envio-semanal")
     @PreAuthorize("hasRole('EMPRESA')")
     public EnvioSemanalResponse envioSemanal(Authentication autenticacao) {

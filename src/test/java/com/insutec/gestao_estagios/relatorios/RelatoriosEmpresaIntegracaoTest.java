@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.relatorios;
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.relatorios.controller.RelatoriosController;
 import com.insutec.gestao_estagios.relatorios.controller.RelatoriosController.Formato;
+import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,6 +106,29 @@ class RelatoriosEmpresaIntegracaoTest {
         assertThat(r.getHeaders().getContentType().toString())
                 .isEqualTo("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         assertThat(new String(r.getBody(), 0, 2, StandardCharsets.US_ASCII)).isEqualTo("PK");
+    }
+
+    @Test
+    void estatisticasDevolvemOsDadosDoRelatorioSemRegistarEmissao() {
+        RelatorioEmpresa r = controlador.estatisticas(LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-29"), empresa);
+
+        assertThat(r.nomeEmpresa()).isEqualTo("Kianda Tech");
+        assertThat(r.de()).isEqualTo(LocalDate.parse("2026-11-23"));
+        assertThat(r.ate()).isEqualTo(LocalDate.parse("2026-11-29"));
+        assertThat(r.sintese()).isNotNull();
+        assertThat(r.movimento()).extracting(RelatorioEmpresa.LinhaMovimento::indicador)
+                .startsWith("Candidaturas recebidas", "Estágios iniciados", "Estágios concluídos", "Estágios interrompidos");
+        assertThat(jdbc.queryForObject("select count(*) from registo_acesso where usuario_id = ?", Integer.class, responsavel)).isZero();
+    }
+
+    @Test
+    void estatisticasValidamOPeriodoESoParaEmpresa() {
+        assertThatThrownBy(() -> controlador.estatisticas(LocalDate.parse("2026-11-29"), LocalDate.parse("2026-11-23"), empresa))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("A data de início tem de ser anterior ou igual à data de fim.");
+        Authentication outro = autenticacao(responsavel, "SUPERVISOR");
+        SecurityContextHolder.getContext().setAuthentication(outro);
+        assertThatThrownBy(() -> controlador.estatisticas(LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-29"), outro))
+                .isInstanceOf(AuthorizationDeniedException.class);
     }
 
     @Test
