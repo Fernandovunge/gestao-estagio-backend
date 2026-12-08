@@ -119,3 +119,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-12-05 | Relatório da empresa: uma só tabela | A secção 3 passa a "Estagiários e áreas de estágio": uma tabela com a área em coluna, em vez de uma tabela por área: [api/relatorios.md](api/relatorios.md) |
 | 2026-12-06 | Carta de estágio digital | Nova [api/cartas.md](api/cartas.md) e entrada no índice; decisões em 02; pasta `cartas/` e V31 em 03; fluxo 4.6.12 em 04; estado em 07 (próxima V32); e2e `scripts/e2e-cartas.sh` |
 | 2026-12-08 | Estatísticas da empresa | `GET /api/relatorios/empresa/estatisticas` (os dados do relatório da empresa em JSON, sem registo de emissão) em [api/relatorios.md](api/relatorios.md); estado em 07 |
+| 2026-12-08 | Competência escrita à mão na vaga | `POST /api/competencias` (só EMPRESA; reaproveita a do catálogo com o mesmo nome) em [api/perfil-estudante.md](api/perfil-estudante.md); estado em 07 |
