@@ -14,6 +14,7 @@ Os documentos estão em [documentos.md](documentos.md).
 | GET | `/api/estudantes/me/cv` | ESTUDANTE | Descarregar o CV |
 | DELETE | `/api/estudantes/me/cv` | ESTUDANTE | Apagar o CV |
 | GET | `/api/competencias?termo=` | Qualquer conta autenticada | Autocompletar do catálogo de competências |
+| POST | `/api/competencias` | EMPRESA | Acrescentar ao catálogo uma competência escrita à mão (numa vaga) |
 
 **Quem edita o quê:**
 - **Coordenação:** nome, email, curso, ano curricular (em [estudantes.md](estudantes.md)).
@@ -229,4 +230,12 @@ Exemplo: `GET /api/competencias?termo=spr`
 [ { "id": 2, "nome": "Spring Boot" }, { "id": 9, "nome": "Spring Security" } ]
 ```
 
-O catálogo cresce sozinho com as competências que os estudantes indicam.
+O catálogo cresce sozinho com as competências que os estudantes indicam e com as que as empresas escrevem nas vagas.
+
+## `POST /api/competencias` — Acrescentar uma competência ao catálogo
+
+**Acesso:** EMPRESA (outros papéis → 403). Usado no formulário da vaga quando a competência pedida não está no catálogo.
+
+**Corpo:** `{ "nome": "Gestão de Redes" }` — obrigatório, até 80 caracteres (`400` com `O nome da competência é obrigatório.` ou `O nome da competência não pode exceder 80 caracteres.`).
+
+**Resposta `200 OK`:** `{ "id": 41, "nome": "Gestão de Redes" }`. Os espaços a mais são retirados. Um nome que já existe no catálogo, sem contar maiúsculas, acentos e espaços (`"gestao  de redes"`), devolve a competência existente, sem duplicar.
