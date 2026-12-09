@@ -31,10 +31,13 @@ class IaPropertiesTest {
         assertThat(p.getCandidatosRecomendacao()).isEqualTo(100);
         assertThat(p.getSemelhancaMinima()).isEqualTo(0.30);
         assertThat(p.getSemelhancaMaxima()).isEqualTo(0.85);
-        assertThat(p.getPesos().getSemantica()).isEqualTo(50);
-        assertThat(p.getPesos().getCompetencias()).isEqualTo(30);
-        assertThat(p.getPesos().getAcademico()).isEqualTo(10);
-        assertThat(p.getPesos().getPreferencias()).isEqualTo(10);
+        // Monografia, Tabela 8 e α = 0,6.
+        assertThat(p.getCriterios().getArea()).isEqualTo(25);
+        assertThat(p.getCriterios().getCompetencias()).isEqualTo(30);
+        assertThat(p.getCriterios().getNivel()).isEqualTo(20);
+        assertThat(p.getCriterios().getInteresses()).isEqualTo(15);
+        assertThat(p.getCriterios().getLocalizacao()).isEqualTo(10);
+        assertThat(p.getAlfa()).isEqualTo(0.6);
         assertThat(p.getLocalizacaoIgnorar()).containsExactly("angola");
     }
 }

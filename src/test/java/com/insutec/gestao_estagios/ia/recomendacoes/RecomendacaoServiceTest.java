@@ -100,8 +100,8 @@ class RecomendacaoServiceTest {
     }
 
     private static CompatibilidadeResponse com(Integer valor) {
-        return new CompatibilidadeResponse(EstadoCompatibilidade.CALCULADA, valor, List.of(), Instant.now(),
-                valor == null ? null : valor.doubleValue());
+        return new CompatibilidadeResponse(EstadoCompatibilidade.CALCULADA, valor, true, List.of(), null,
+                List.of(), null, List.of(), Instant.now(), valor == null ? null : valor.doubleValue());
     }
 
     private void tresVagas() {

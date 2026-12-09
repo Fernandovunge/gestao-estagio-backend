@@ -9,9 +9,9 @@ import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.entity.EstudanteCompetencia;
 import com.insutec.gestao_estagios.ia.IaProperties;
-import com.insutec.gestao_estagios.ia.compatibilidade.dto.ChaveComponente;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
-import com.insutec.gestao_estagios.ia.compatibilidade.dto.ComponenteResponse;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.CriterioResponse;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.EstadoCompatibilidade;
 import com.insutec.gestao_estagios.ia.vetores.EstadoVetor;
 import com.insutec.gestao_estagios.ia.vetores.RepositorioVetores;
@@ -78,8 +78,8 @@ class ServicoCompatibilidadeTest {
                 .thenReturn(OptionalDouble.of(0.85));
     }
 
-    private static ComponenteResponse componente(CompatibilidadeResponse r, ChaveComponente chave) {
-        return r.componentes().stream().filter(c -> c.chave() == chave).findFirst().orElseThrow();
+    private static CriterioResponse criterio(CompatibilidadeResponse r, CodigoCriterio codigo) {
+        return r.criterios().stream().filter(c -> c.codigo() == codigo).findFirst().orElseThrow();
     }
 
     @Test
@@ -101,17 +101,16 @@ class ServicoCompatibilidadeTest {
         when(vetores.estado(TipoVetor.ESTUDANTE, 5L)).thenReturn(Optional.of(EstadoVetor.SEM_TEXTO));
         CompatibilidadeResponse r = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
         assertThat(r.estado()).isEqualTo(EstadoCompatibilidade.CALCULADA);
-        assertThat(componente(r, ChaveComponente.SEMANTICA).avaliado()).isFalse();
+        assertThat(r.semantica().avaliada()).isFalse();
     }
 
     @Test
     void usaCompetenciasECursosAlvo() {
         vaga.getCursosAlvo().add(curso);
         CompatibilidadeResponse r = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
-        assertThat(componente(r, ChaveComponente.COMPETENCIAS).percentagem()).isEqualTo(100);
-        assertThat(componente(r, ChaveComponente.ACADEMICO).percentagem()).isEqualTo(100);
-        assertThat(componente(r, ChaveComponente.ACADEMICO).explicacao()).contains("entre os cursos indicados");
-        assertThat(componente(r, ChaveComponente.SEMANTICA).percentagem()).isEqualTo(100);
+        assertThat(criterio(r, CodigoCriterio.CC02).valor()).isEqualTo(100);
+        assertThat(criterio(r, CodigoCriterio.CC01).valor()).isEqualTo(100);
+        assertThat(r.semantica().valor()).isEqualTo(100);
     }
 
     @Test
@@ -128,8 +127,8 @@ class ServicoCompatibilidadeTest {
         Map<Long, CompatibilidadeResponse> r = servico.calcularParaVagas(estudante, List.of(vaga, outra),
                 Leitor.ESTUDANTE);
 
-        assertThat(componente(r.get(3L), ChaveComponente.SEMANTICA).percentagem()).isEqualTo(100);
-        assertThat(componente(r.get(4L), ChaveComponente.SEMANTICA).percentagem()).isZero();
+        assertThat(r.get(3L).semantica().valor()).isEqualTo(100);
+        assertThat(r.get(4L).semantica().valor()).isZero();
         verify(vetores, org.mockito.Mockito.never()).semelhanca(TipoVetor.ESTUDANTE, 5L, TipoVetor.VAGA, 3L);
     }
 
@@ -159,8 +158,8 @@ class ServicoCompatibilidadeTest {
 
     @Test
     void valorParaGravarArredondaADuasCasas() {
-        CompatibilidadeResponse r = new CompatibilidadeResponse(EstadoCompatibilidade.CALCULADA, 86, List.of(),
-                null, 85.555);
+        CompatibilidadeResponse r = new CompatibilidadeResponse(EstadoCompatibilidade.CALCULADA, 86, true, List.of(),
+                null, List.of(), null, List.of(), null, 85.555);
         assertThat(ServicoCompatibilidade.valorParaGravar(r)).isEqualTo(new BigDecimal("85.56"));
         assertThat(ServicoCompatibilidade.valorParaGravar(CompatibilidadeResponse.aCalcular())).isNull();
     }

@@ -27,7 +27,10 @@ public class IaProperties {
     /** Semelhança (cosseno) que vale 0 % e a que vale 100 %. */
     private double semelhancaMinima = 0.30;
     private double semelhancaMaxima = 0.85;
-    private Pesos pesos = new Pesos();
+    /** Pesos dos critérios CC01–CC05 (monografia, Tabela 8). */
+    private Criterios criterios = new Criterios();
+    /** Score = α × P + (1 − α) × S (monografia, 2.5.2). */
+    private double alfa = 0.6;
     /** Partes da localização que não contam na comparação (ex.: o país). */
     private List<String> localizacaoIgnorar = new ArrayList<>(List.of("angola"));
 
@@ -37,10 +40,11 @@ public class IaProperties {
 
     @Getter
     @Setter
-    public static class Pesos {
-        private int semantica = 50;
+    public static class Criterios {
+        private int area = 25;
         private int competencias = 30;
-        private int academico = 10;
-        private int preferencias = 10;
+        private int nivel = 20;
+        private int interesses = 15;
+        private int localizacao = 10;
     }
 }

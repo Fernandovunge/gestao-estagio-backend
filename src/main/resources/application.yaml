@@ -94,11 +94,14 @@ app:
     candidatos-recomendacao: 100
     semelhanca-minima: 0.30   # → 0 %
     semelhanca-maxima: 0.85   # → 100 %
-    pesos:
-      semantica: 50
+    # Monografia 2.5: pesos dos critérios CC01–CC05 (Tabela 8) e Score = α × P + (1 − α) × S.
+    criterios:
+      area: 25
       competencias: 30
-      academico: 10
-      preferencias: 10
+      nivel: 20
+      interesses: 15
+      localizacao: 10
+    alfa: 0.6
     localizacao-ignorar: [angola]
 
   # Fase 4: prazos do estágio.

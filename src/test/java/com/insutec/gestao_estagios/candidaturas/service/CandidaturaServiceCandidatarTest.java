@@ -188,7 +188,7 @@ class CandidaturaServiceCandidatarTest {
     @Test
     void candidatarGravaCompatibilidade() {
         when(compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)).thenReturn(new CompatibilidadeResponse(
-                EstadoCompatibilidade.CALCULADA, 86, List.of(), null, 85.5));
+                EstadoCompatibilidade.CALCULADA, 86, true, List.of(), null, List.of(), null, List.of(), null, 85.5));
         CandidaturaResponse r = candidatar();
         assertThat(r.compatibilidade()).isEqualByComparingTo("85.50");
     }
