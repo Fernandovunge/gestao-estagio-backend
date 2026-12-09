@@ -91,6 +91,11 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
     @Query("update Candidatura c set c.compatibilidade = :valor where c.id = :id")
     int gravarCompatibilidade(@Param("id") Long id, @Param("valor") BigDecimal valor);
 
+    /** Grava só a compatibilidade e a elegibilidade (atualização em massa: não mexe na versão da candidatura). */
+    @Modifying
+    @Query("update Candidatura c set c.compatibilidade = :valor, c.elegivel = :elegivel where c.id = :id")
+    int gravarResultado(@Param("id") Long id, @Param("valor") BigDecimal valor, @Param("elegivel") Boolean elegivel);
+
     /** Ofertas por responder cujo prazo termina entre agora e o limite (lembrete das 24 h). */
     @Query("""
             select c from Candidatura c join fetch c.estudante e join fetch e.usuario join fetch c.vaga

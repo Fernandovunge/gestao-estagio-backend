@@ -107,6 +107,12 @@ public class Estudante {
     @OneToMany(mappedBy = "estudante", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<EstudanteIdioma> idiomas = new HashSet<>();
 
+    /** Interesses profissionais (critério CC04), no máximo 3. */
+    @ManyToMany
+    @JoinTable(name = "estudante_area_interesse", joinColumns = @JoinColumn(name = "estudante_id"),
+            inverseJoinColumns = @JoinColumn(name = "area_interesse_id"))
+    private Set<AreaInteresse> areasInteresse = new HashSet<>();
+
     protected Estudante() {
     }
 

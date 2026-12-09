@@ -21,6 +21,10 @@ public class MarcadorVetores {
         repositorio.marcarPendente(TipoVetor.VAGA_AREA, id);
     }
 
+    public void interesses(long estudanteId) {
+        repositorio.marcarPendente(TipoVetor.INTERESSES, estudanteId);
+    }
+
     public void curso(long id) {
         repositorio.marcarPendente(TipoVetor.CURSO, id);
     }
