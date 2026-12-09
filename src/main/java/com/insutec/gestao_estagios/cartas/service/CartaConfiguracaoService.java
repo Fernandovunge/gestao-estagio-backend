@@ -97,7 +97,8 @@ public class CartaConfiguracaoService {
 
     @Transactional(readOnly = true)
     public CartaConfiguracaoResponse obter(Authentication autor) {
-        return resposta(repositorio.findById(contaService.instituicaoDoAutor(autor).getId()).orElse(null));
+        Instituicao inst = contaService.instituicaoDoAutor(autor);
+        return resposta(repositorio.findById(inst.getId()).orElse(null), inst);
     }
 
     @Transactional
@@ -105,21 +106,21 @@ public class CartaConfiguracaoService {
         validar(texto);
         CartaConfiguracao c = daInstituicao(autor);
         c.setTexto(texto.trim());
-        return resposta(c);
+        return resposta(c, contaService.instituicaoDoAutor(autor));
     }
 
     @Transactional
     public CartaConfiguracaoResponse guardarCarimbo(MultipartFile ficheiro, Authentication autor) {
         CartaConfiguracao c = daInstituicao(autor);
         c.setCarimbo(trocar(c.getCarimbo(), ficheiro, "O carimbo tem de ser uma imagem PNG.", autor));
-        return resposta(c);
+        return resposta(c, contaService.instituicaoDoAutor(autor));
     }
 
     @Transactional
     public CartaConfiguracaoResponse guardarLogotipo(MultipartFile ficheiro, Authentication autor) {
         CartaConfiguracao c = daInstituicao(autor);
         c.setLogotipo(trocar(c.getLogotipo(), ficheiro, "O logótipo tem de ser uma imagem PNG.", autor));
-        return resposta(c);
+        return resposta(c, contaService.instituicaoDoAutor(autor));
     }
 
     /** O texto da instituição, ou o inicial se nunca foi gravado. */
@@ -134,6 +135,15 @@ public class CartaConfiguracaoService {
         CartaConfiguracao c = repositorio.findById(instituicaoId).orElse(null);
         Function<Ficheiro, byte[]> ler = f -> f == null ? null : armazenamento.bytes(f);
         return c == null ? new byte[][]{null, null} : new byte[][]{ler.apply(c.getCarimbo()), ler.apply(c.getLogotipo())};
+    }
+
+    /** O carimbo ou o logótipo da instituição da coordenação, para os mostrar no modelo; 404 se ainda não foi carregado. */
+    @Transactional(readOnly = true)
+    public byte[] imagem(String tipo, Authentication autor) {
+        boolean carimbo = "carimbo".equals(tipo);
+        return repositorio.findById(contaService.instituicaoDoAutor(autor).getId())
+                .map(c -> carimbo ? c.getCarimbo() : c.getLogotipo()).map(armazenamento::bytes)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(carimbo ? "Ainda não carregou o carimbo." : "Ainda não carregou o logótipo."));
     }
 
     /** O carimbo da instituição de quem pede (o coordenador de curso vê-o junto da sua assinatura). */
@@ -182,9 +192,9 @@ public class CartaConfiguracaoService {
         return repositorio.save(c);
     }
 
-    private static CartaConfiguracaoResponse resposta(CartaConfiguracao c) {
+    private static CartaConfiguracaoResponse resposta(CartaConfiguracao c, Instituicao inst) {
         List<String> campos = new ArrayList<>(CAMPOS.stream().map(x -> "{" + x + "}").toList());
         return new CartaConfiguracaoResponse(c == null || c.getTexto() == null ? TEXTO_INICIAL : c.getTexto(), campos,
-                c != null && c.getCarimbo() != null, c != null && c.getLogotipo() != null);
+                c != null && c.getCarimbo() != null, c != null && c.getLogotipo() != null, TEXTO_INICIAL, nomeInstituicao(inst));
     }
 }

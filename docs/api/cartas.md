@@ -24,8 +24,9 @@ Um coordenador pode ter vários cursos; um curso tem no máximo um coordenador *
 
 | Método | Rota | Notas |
 |---|---|---|
-| GET / PUT | `/api/cartas/configuracao` | `{texto}`; parágrafos separados por uma linha em branco; campos `{curso}`, `{estudante}`, `{numero_estudante}`, `{duracao_horas}` (80), `{orientador}`, `{email_orientador}`, `{entidade}`, `{destinatario}`, `{instituicao}` ("nome (sigla)"). Campo desconhecido → 400 com a lista dos válidos. Sem texto gravado vale o do modelo do INSUTEC, neutro quanto ao género |
+| GET / PUT | `/api/cartas/configuracao` | `{texto}`; parágrafos separados por uma linha em branco; campos `{curso}`, `{estudante}`, `{numero_estudante}`, `{duracao_horas}` (80), `{orientador}`, `{email_orientador}`, `{entidade}`, `{destinatario}`, `{instituicao}` ("nome (sigla)"). Campo desconhecido → 400 com a lista dos válidos. Sem texto gravado vale o do modelo do INSUTEC, neutro quanto ao género. A resposta traz ainda `campos`, `temCarimbo`, `temLogotipo`, `textoInicial` (o do modelo, para «Repor o texto original») e `instituicao` ("nome (sigla)") |
 | PUT | `/api/cartas/configuracao/carimbo` · `/logotipo` | PNG até 1 MB. Sem logótipo, o cabeçalho usa o nome da instituição |
+| GET | `/api/cartas/configuracao/carimbo` · `/logotipo` | O PNG carregado, para a folha do modelo no ecrã; 404 `Ainda não carregou o carimbo.` / `Ainda não carregou o logótipo.` |
 | GET | `/api/cartas/configuracao/pre-visualizacao` | PDF com dados de exemplo |
 
 ## Pedidos

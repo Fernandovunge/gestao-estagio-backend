@@ -43,6 +43,18 @@ public class CartaConfiguracaoController {
         return servico.guardarLogotipo(ficheiro, autor);
     }
 
+    /** O carimbo carregado, para a folha do modelo; 404 se ainda não há. */
+    @GetMapping("/carimbo")
+    public ResponseEntity<byte[]> verCarimbo(Authentication autor) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(servico.imagem("carimbo", autor));
+    }
+
+    /** O logótipo carregado, para a folha do modelo; 404 se ainda não há. */
+    @GetMapping("/logotipo")
+    public ResponseEntity<byte[]> verLogotipo(Authentication autor) {
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(servico.imagem("logotipo", autor));
+    }
+
     @GetMapping("/pre-visualizacao")
     public ResponseEntity<byte[]> preVisualizacao(Authentication autor) {
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(servico.preVisualizacao(autor));
