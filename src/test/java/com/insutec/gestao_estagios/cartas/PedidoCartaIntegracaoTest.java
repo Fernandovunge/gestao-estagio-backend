@@ -25,6 +25,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
@@ -236,5 +237,19 @@ class PedidoCartaIntegracaoTest {
                 coordenacao)).isInstanceOf(RegraNegocioException.class).hasMessage("O carimbo tem de ser uma imagem PNG.");
         assertThat(configuracao.guardarCarimbo(new MockMultipartFile("ficheiro", "c.png", "image/png", CoordenadorCursoIntegracaoTest.PNG),
                 coordenacao).temCarimbo()).isTrue();
+    }
+
+    @Test
+    void configuracaoDaOTextoInicialAInstituicaoEAsImagens() {
+        var r = configuracao.obter(coordenacao);
+        assertThat(r.textoInicial()).isEqualTo(CartaConfiguracaoService.TEXTO_INICIAL);
+        Map<String, Object> i = jdbc.queryForMap("select nome, sigla from instituicao where id = ?", inst);
+        assertThat(r.instituicao()).isEqualTo(i.get("nome") + " (" + i.get("sigla") + ")");
+        assertThatThrownBy(() -> configuracao.imagem("carimbo", coordenacao))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Ainda não carregou o carimbo.");
+        assertThatThrownBy(() -> configuracao.imagem("logotipo", coordenacao))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Ainda não carregou o logótipo.");
+        configuracao.guardarLogotipo(new MockMultipartFile("ficheiro", "l.png", "image/png", CoordenadorCursoIntegracaoTest.PNG), coordenacao);
+        assertThat(configuracao.imagem("logotipo", coordenacao)).isEqualTo(CoordenadorCursoIntegracaoTest.PNG);
     }
 }
