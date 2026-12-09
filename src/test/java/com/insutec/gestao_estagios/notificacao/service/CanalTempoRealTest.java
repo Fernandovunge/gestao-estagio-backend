@@ -106,6 +106,18 @@ class CanalTempoRealTest {
     }
 
     @Test
+    void sinalChegaSoAoUtilizadorComONomeDoEvento() {
+        canal.ligar(1L, 0);
+        canal.ligar(2L, 0);
+
+        canal.sinal(1L, "estagio", java.util.Map.of("id", 9L));
+
+        assertThat(criados.get(0).eventos.getLast()).contains("event:estagio").contains("\"id\":9");
+        assertThat(criados.get(1).eventos).hasSize(1);
+        canal.sinal(7L, "estagio", java.util.Map.of("id", 9L));
+    }
+
+    @Test
     void enviarSemLigacoesNaoFalha() {
         canal.enviar(7L, resposta());
 

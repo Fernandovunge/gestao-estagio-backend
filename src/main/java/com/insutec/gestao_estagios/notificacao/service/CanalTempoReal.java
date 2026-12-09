@@ -62,12 +62,20 @@ public class CanalTempoReal {
     }
 
     public void enviar(Long usuarioId, NotificacaoResponse aviso) {
+        sinal(usuarioId, "notificacao", aviso);
+    }
+
+    /**
+     * Um evento sem aviso no sino, para as páginas abertas se atualizarem (ex.: "estagio" quando o estágio muda).
+     * Sem ligações do utilizador não faz nada.
+     */
+    public void sinal(Long usuarioId, String evento, Object dados) {
         Deque<SseEmitter> doUtilizador = ligacoes.get(usuarioId);
         if (doUtilizador == null) {
             return;
         }
         for (SseEmitter emitter : doUtilizador) {
-            enviarA(usuarioId, emitter, "notificacao", aviso);
+            enviarA(usuarioId, emitter, evento, dados);
         }
     }
 

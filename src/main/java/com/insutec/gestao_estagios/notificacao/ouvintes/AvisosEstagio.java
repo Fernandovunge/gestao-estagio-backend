@@ -10,6 +10,7 @@ import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.notificacao.service.Aviso;
+import com.insutec.gestao_estagios.notificacao.service.CanalTempoReal;
 import com.insutec.gestao_estagios.notificacao.service.NotificacaoService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -17,6 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.*;
@@ -33,22 +35,27 @@ public class AvisosEstagio extends OuvinteAvisos {
     private final PedidoInterrupcaoRepository pedidos;
     private final UsuarioRepository usuarios;
     private final NotificacaoService notificacoes;
+    private final CanalTempoReal canal;
 
     public AvisosEstagio(PlatformTransactionManager transacoes, EstagioRepository estagios,
                          RegistoDiarioRepository registos, PedidoInterrupcaoRepository pedidos,
-                         UsuarioRepository usuarios, NotificacaoService notificacoes) {
+                         UsuarioRepository usuarios, NotificacaoService notificacoes, CanalTempoReal canal) {
         super(transacoes);
         this.estagios = estagios;
         this.registos = registos;
         this.pedidos = pedidos;
         this.usuarios = usuarios;
         this.notificacoes = notificacoes;
+        this.canal = canal;
     }
 
     @TransactionalEventListener
     public void aoRegistar(EstagioRegistado ev) {
-        executar(ev, () -> estagios.findById(ev.estagioId())
-                .ifPresent(e -> enviar(avisos(e, ev), ev.autorId())));
+        executar(ev, () -> estagios.findById(ev.estagioId()).ifPresent(e -> {
+            // A página «O meu estágio» aberta volta a pedir o estágio (o que falta, as pessoas, o estado).
+            canal.sinal(estudante(e), "estagio", Map.of("id", e.getId()));
+            enviar(avisos(e, ev), ev.autorId());
+        }));
     }
 
     @TransactionalEventListener
@@ -99,10 +106,20 @@ public class AvisosEstagio extends OuvinteAvisos {
             case ORIENTADOR_ATRIBUIDO -> semNulos(List.of(Aviso.de(orientador, ORIENTADOR_ATRIBUIDO,
                     "Novo estágio para orientar",
                     "Foi atribuído como orientador do estágio de " + nome + " na " + empresa + ".",
-                    linkOrientador, ref)));
+                    linkOrientador, ref),
+                    Aviso.de(estudante, ORIENTADOR_ATRIBUIDO, "Orientador atribuído",
+                            "O seu orientador é " + nomeDe(e.getOrientador()) + ".", LINK_ESTUDANTE, ref)));
             case SUPERVISOR_TROCADO -> semNulos(List.of(Aviso.de(supervisor, SUPERVISOR_ATRIBUIDO,
                     "Novo estágio para supervisionar", "Passou a supervisionar o estágio de " + nome + ".",
-                    linkSupervisor, ref)));
+                    linkSupervisor, ref),
+                    Aviso.de(estudante, SUPERVISOR_ATRIBUIDO, "Supervisor alterado",
+                            "O seu supervisor passou a ser " + nomeDe(e.getSupervisor()) + ".", LINK_ESTUDANTE, ref)));
+            // A empresa preparou (pode repetir-se): o estudante fica a saber quem o supervisiona. No externo quem
+            // regista é o orientador (confirmação do horário) e não há supervisor com conta.
+            case PREPARADO -> e.isExterno() || e.getSupervisor() == null ? List.of() : List.of(Aviso.de(estudante,
+                    SUPERVISOR_ATRIBUIDO, "Supervisor indicado", "O seu supervisor na " + empresa + " é "
+                            + nomeDe(e.getSupervisor()) + ". O estágio começa a " + data(e.getDataInicio()) + ".",
+                    LINK_ESTUDANTE, ref));
             case HORARIO_ALTERADO -> List.of(Aviso.de(estudante, ESTAGIO_ALTERADO, "Estágio alterado",
                     "O horário do seu estágio foi alterado.", LINK_ESTUDANTE, ref));
             case DATA_FIM_ALTERADA -> List.of(Aviso.de(estudante, ESTAGIO_ALTERADO, "Estágio alterado",
@@ -154,6 +171,14 @@ public class AvisosEstagio extends OuvinteAvisos {
         }
         return usuarios.findByInstituicao_IdAndPapeis_NomeAndContaAtivaTrue(e.getEstudante().getInstituicao().getId(),
                 "INSTITUICAO");
+    }
+
+    private static String nomeDe(com.insutec.gestao_estagios.supervisores.entity.Supervisor s) {
+        return s == null ? "—" : s.getUsuario().getNomeCompleto();
+    }
+
+    private static String nomeDe(com.insutec.gestao_estagios.orientadores.entity.Orientador o) {
+        return o == null ? "—" : o.getUsuario().getNomeCompleto();
     }
 
     private static Long estudante(Estagio e) {
