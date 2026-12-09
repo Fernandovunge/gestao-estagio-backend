@@ -34,7 +34,6 @@ public record PlanoRequest(
             @NotNull(message = "O prazo é obrigatório.") LocalDate prazo,
             Long faseId,
             @Size(max = 10, message = "O código não pode exceder 10 caracteres.") String codigo,
-            @Size(max = 500, message = "O objetivo não pode exceder 500 caracteres.") String objetivo,
             @Size(max = 20, message = "No máximo 20 competências por atividade.")
             List<@NotBlank(message = "Competência vazia.") @Size(max = 100, message = "Cada competência tem no máximo 100 caracteres.") String> competencias,
             @Size(max = 2000, message = "As orientações não podem exceder 2000 caracteres.") String orientacoes,
@@ -46,7 +45,7 @@ public record PlanoRequest(
 
         /** Item antigo (sem os campos de 2026-11-16). */
         public Item(Long id, String titulo, String descricao, LocalDate prazo) {
-            this(id, titulo, descricao, prazo, null, null, null, null, null, null, null, null, null, null);
+            this(id, titulo, descricao, prazo, null, null, null, null, null, null, null, null, null);
         }
     }
 }

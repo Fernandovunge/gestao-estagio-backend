@@ -99,7 +99,7 @@ class PlanoEstagioIntegracaoTest {
 
     /** Item com todos os campos de uma atividade existente, mudando só o que se indicar. */
     private static PlanoRequest.Item copia(AtividadeResponse a, String titulo, LocalDate inicio, LocalDate prazo, String orientacoes) {
-        return new PlanoRequest.Item(a.id(), titulo, a.descricao(), prazo, a.faseId(), a.codigo(), a.objetivo(),
+        return new PlanoRequest.Item(a.id(), titulo, a.descricao(), prazo, a.faseId(), a.codigo(),
                 a.competencias(), orientacoes, inicio, a.responsavel(), a.resultadoEsperado(), a.criterioConclusao(),
                 a.evidencia());
     }
@@ -108,8 +108,8 @@ class PlanoEstagioIntegracaoTest {
         return modelos.criar(new PlanoModeloRequest("Web completo", "Engenharia", "presencial",
                 "Participar numa aplicação real.", List.of("Aprender Spring"), List.of(), List.of("Java"),
                 List.of(new PlanoModeloRequest.Fase("f1", "Integração", "Conhecer a equipa")),
-                List.of(new PlanoModeloRequest.Item("API REST", "Endpoints", "f1", null, "Backend", List.of("Java"),
-                        "Analisar, fazer, testar", 3, 10, "Supervisor", "Endpoints documentados", "Testes a passar",
+                List.of(new PlanoModeloRequest.Item("API REST", "Endpoints", "f1", null, List.of("Java"),
+                        "Analisar, fazer, testar", 3, 10, "Endpoints documentados", "Testes a passar",
                         "Código"))), dados.comoEmpresa());
     }
 
@@ -492,7 +492,7 @@ class PlanoEstagioIntegracaoTest {
     @Test
     void inicioPrevistoForaDoIntervalo() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
-        PlanoRequest.Item i = new PlanoRequest.Item(null, "A", null, d("2027-03-10"), null, null, null, null, null,
+        PlanoRequest.Item i = new PlanoRequest.Item(null, "A", null, d("2027-03-10"), null, null, null, null,
                 d("2027-03-12"), null, null, null, null);
 
         assertThatThrownBy(() -> plano.gravar(dados.estagio, pedido(i), dados.comoEmpresa()))
@@ -508,7 +508,7 @@ class PlanoEstagioIntegracaoTest {
                 dados.comoEmpresa());
         Long fase = p.fases().get(0).id();
         List<AtividadeResponse> r = plano.gravar(dados.estagio, pedido(new PlanoRequest.Item(null, "A", null,
-                d("2027-03-10"), fase, null, null, List.of("Git"), null, null, null, null, null, null)), dados.comoEmpresa());
+                d("2027-03-10"), fase, null, List.of("Git"), null, null, null, null, null, null)), dados.comoEmpresa());
 
         assertThat(p.formalizadoEm()).isNull();
         assertThat(r.get(0).faseId()).isEqualTo(fase);
@@ -543,7 +543,7 @@ class PlanoEstagioIntegracaoTest {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
         dados.atividade(dados.estagio, "Login", "2027-02-20", "POR_SUBMETER");
         AtividadeResponse a = plano.listar(dados.estagio, dados.comoEmpresa()).get(0);
-        PlanoRequest.Item comComp = new PlanoRequest.Item(a.id(), "Login", null, a.prazo(), null, null, null,
+        PlanoRequest.Item comComp = new PlanoRequest.Item(a.id(), "Login", null, a.prazo(), null, null,
                 List.of("Gestão de projetos", "Java"), null, null, null, null, null, null);
         plano.gravar(dados.estagio, new PlanoRequest(List.of(comComp), "Competências da atividade."), dados.comoEmpresa());
         em.flush();
@@ -551,7 +551,7 @@ class PlanoEstagioIntegracaoTest {
         AtividadeResponse b = plano.listar(dados.estagio, dados.comoSupervisor()).get(0);
 
         // O supervisor muda só o prazo, com as competências escritas de outra forma.
-        PlanoRequest.Item outraForma = new PlanoRequest.Item(b.id(), "Login", null, d("2027-02-27"), null, b.codigo(), null,
+        PlanoRequest.Item outraForma = new PlanoRequest.Item(b.id(), "Login", null, d("2027-02-27"), null, b.codigo(),
                 List.of("java", "gestão  de projetos"), null, null, null, null, null, null);
         List<AtividadeResponse> r = plano.gravar(dados.estagio, new PlanoRequest(List.of(outraForma), "Mais tempo."),
                 dados.comoSupervisor());
@@ -562,7 +562,7 @@ class PlanoEstagioIntegracaoTest {
         em.clear();
         AtividadeResponse c = plano.listar(dados.estagio, dados.comoEmpresa()).get(0);
         plano.gravar(dados.estagio, new PlanoRequest(List.of(new PlanoRequest.Item(c.id(), "Login", null, c.prazo(), null,
-                c.codigo(), null, List.of("JAVA", "Gestão de Projetos"), null, null, null, null, null, null)), null),
+                c.codigo(), List.of("JAVA", "Gestão de Projetos"), null, null, null, null, null, null)), null),
                 dados.comoEmpresa());
     }
 

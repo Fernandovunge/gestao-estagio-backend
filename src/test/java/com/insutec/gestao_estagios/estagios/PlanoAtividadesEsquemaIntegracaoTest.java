@@ -91,13 +91,25 @@ class PlanoAtividadesEsquemaIntegracaoTest {
                 "plano_modelo_atividade_competencia", "plano_estagio", "plano_estagio_objetivo", "plano_estagio_competencia",
                 "plano_estagio_historico", "atividade_fase", "atividade_competencia", "atividade_tarefa")).allMatch(this::existe);
         assertThat(List.of("departamento", "regime", "objetivo_geral")).allMatch(c -> coluna("plano_modelo", c));
-        assertThat(List.of("fase_id", "codigo", "objetivo", "orientacoes", "dia_inicio", "responsavel", "resultado_esperado",
+        assertThat(List.of("fase_id", "codigo", "orientacoes", "dia_inicio", "resultado_esperado",
                 "criterio_conclusao", "evidencia")).allMatch(c -> coluna("plano_modelo_atividade", c));
-        assertThat(List.of("fase_id", "codigo", "objetivo", "orientacoes", "data_inicio_prevista", "responsavel",
+        assertThat(List.of("fase_id", "codigo", "orientacoes", "data_inicio_prevista", "responsavel",
                 "resultado_esperado", "criterio_conclusao", "evidencia", "iniciada_em", "concluida_em"))
                 .allMatch(c -> coluna("atividade", c));
         assertThat(List.of("modelo_origem_id", "formalizado_em")).allMatch(c -> coluna("plano_estagio", c));
         assertThat(coluna("vaga", "plano_modelo_id")).isTrue();
+    }
+
+    /**
+     * V32 (2026-12-09): o objetivo de cada atividade não servia para nada e saiu; o responsável sai do Plano Base
+     * (um modelo não sabe quem vai acompanhar) mas fica na atividade do estágio, onde o supervisor o define.
+     */
+    @Test
+    void v32TiraObjetivoDasAtividadesEResponsavelDoPlanoBase() {
+        assertThat(coluna("plano_modelo_atividade", "objetivo")).isFalse();
+        assertThat(coluna("plano_modelo_atividade", "responsavel")).isFalse();
+        assertThat(coluna("atividade", "objetivo")).isFalse();
+        assertThat(coluna("atividade", "responsavel")).isTrue();
     }
 
     @Test

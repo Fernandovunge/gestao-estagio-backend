@@ -40,9 +40,6 @@ public class PlanoModeloAtividade {
     @Column(length = 10)
     private String codigo;
 
-    @Column(length = 500)
-    private String objetivo;
-
     @ManyToMany
     @JoinTable(name = "plano_modelo_atividade_competencia", joinColumns = @JoinColumn(name = "atividade_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
@@ -55,9 +52,6 @@ public class PlanoModeloAtividade {
     /** Dia previsto de início (1 = início do estágio); opcional, nunca depois de diaPrazo. */
     @Column(name = "dia_inicio")
     private Integer diaInicio;
-
-    @Column(length = 120)
-    private String responsavel;
 
     @Column(name = "resultado_esperado", length = 500)
     private String resultadoEsperado;

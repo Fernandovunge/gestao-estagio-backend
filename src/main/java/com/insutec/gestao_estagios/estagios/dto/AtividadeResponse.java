@@ -25,7 +25,6 @@ public record AtividadeResponse(
         String motivoCancelamento,
         Long faseId,
         String codigo,
-        String objetivo,
         List<String> competencias,
         String orientacoes,
         LocalDate dataInicioPrevista,

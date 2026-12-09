@@ -324,6 +324,7 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Pauta só com estágios terminados; ficha × 4** | Os em curso não têm nota; a ficha (1–5) passa a 0–20 como no critério h) da nota final. |
 | **Alerta de sem estágio só depois do início da Preparação** | Antes disso é normal não ter estágio; sem a etapa, conta desde o início do ano. |
 | **Mapa em A4 deitado** | Oito colunas não cabem ao alto sem cortar nomes. |
+| **Atividade sem objetivo; responsável só no estágio** (V32, 2026-12-09) | O objetivo de cada atividade repetia «o que deve ficar feito» e já ninguém o preenchia. O Plano Base é um modelo e não sabe quem vai acompanhar; esse nome só se conhece no estágio, onde o supervisor o define em «Ajustar». Apagar as colunas evita dados que ninguém vê nem corrige. |
 
 ### Organização do código
 

@@ -63,9 +63,6 @@ public class Atividade {
     @Column(length = 10)
     private String codigo;
 
-    @Column(length = 500)
-    private String objetivo;
-
     @ManyToMany
     @JoinTable(name = "atividade_competencia", joinColumns = @JoinColumn(name = "atividade_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
