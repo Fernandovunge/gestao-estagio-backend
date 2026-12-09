@@ -50,7 +50,8 @@ class CalculadoraCompatibilidadeTest {
 
         DadosCompatibilidade dados() {
             return new DadosCompatibilidade(semelhanca, semelhancaCursoArea, pedidas, niveis, cursoId, cursoNome,
-                    cursosAlvo, area, disponibilidade, modalidade, locEstudante, locVaga, aceitaDeslocar);
+                    cursosAlvo, area, disponibilidade, modalidade, locEstudante, locVaga, aceitaDeslocar,
+                    false, null, false, (short) 4, Set.of(), null, "");
         }
     }
 

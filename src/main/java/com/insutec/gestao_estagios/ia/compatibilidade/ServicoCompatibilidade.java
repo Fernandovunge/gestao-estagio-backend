@@ -121,7 +121,9 @@ public class ServicoCompatibilidade {
         return new DadosCompatibilidade(semelhanca, cursoArea, pedidas, niveis,
                 curso == null ? null : curso.getId(), curso == null ? null : curso.getNome(),
                 cursosAlvo, v.getAreaFormacao(), e.getDisponibilidade(), v.getModalidade(),
-                e.getLocalizacao(), v.getLocalizacao(), e.isAceitaDeslocar());
+                e.getLocalizacao(), v.getLocalizacao(), e.isAceitaDeslocar(),
+                v.isSoCursosIndicados(), v.getAnoMinimo(), v.isModalidadeExigida(), e.getAnoCurricular(),
+                Set.of(), null, "");
     }
 
     private static boolean pronto(EstadoVetor estado) {
