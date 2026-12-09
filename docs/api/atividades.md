@@ -75,7 +75,7 @@ O **prazo** termina às **23:59 do dia do prazo, hora de Luanda**.
 ### Plano Base (2026-11-16)
 
 O pedido aceita também (todos opcionais; o pedido antigo continua válido):
-`departamento`, `regime`, `objetivoGeral`, `objetivosEspecificos[]` (≤ 10 × 300), `cursoIds[]` (informativos), `competencias[]` (nomes do catálogo), `fases[]` (`chave`, `nome`, `finalidade`), `confirmarCriticas`; e em cada atividade `faseChave`, `codigo` (por omissão A01, A02… pela ordem; único no plano), `objetivo`, `competencias[]`, `orientacoes`, `diaInicio` (≤ `diaPrazo`), `responsavel`, `resultadoEsperado`, `criterioConclusao`, `evidencia`.
+`departamento`, `regime`, `objetivoGeral`, `objetivosEspecificos[]` (≤ 10 × 300), `cursoIds[]` (informativos), `competencias[]` (nomes do catálogo), `fases[]` (`chave`, `nome`, `finalidade`), `confirmarCriticas`; e em cada atividade `faseChave`, `codigo` (por omissão A01, A02… pela ordem; único no plano), `competencias[]`, `orientacoes`, `diaInicio` (≤ `diaPrazo`), `resultadoEsperado`, `criterioConclusao`, `evidencia`. Desde a V32 (2026-12-09) a atividade do Plano Base não tem `objetivo` nem `responsavel`: quem acompanha só se sabe no estágio.
 
 - Grava-se **incompleto** (etapa a etapa). A resposta traz `completo`, `avisos[]` (`Falta o objetivo geral.`, `O plano não tem atividades.`, `A atividade «X» não tem resultado esperado.`, `… critério de conclusão.`, `A fase «X» não tem atividades.`) e `vagas[]` (vagas publicadas que o mostram).
 - Um plano usado numa vaga publicada: não se desativa (422 `Este plano está a ser usado em vagas publicadas.`) e tem de ficar completo (422 `O plano é mostrado em vagas publicadas e ficaria incompleto: …`).
@@ -151,7 +151,7 @@ Os campos `submetidaEm`, `decisao` e `comentario` dizem respeito à **última** 
 
 ### Atividades do estágio (2026-11-16)
 
-O `PUT /api/estagios/{id}/atividades` aceita em cada item `faseId`, `codigo` (null mantém), `objetivo`, `competencias[]`, `orientacoes`, `dataInicioPrevista` (entre o início do estágio e o prazo), `responsavel`, `resultadoEsperado`, `criterioConclusao`, `evidencia`; `motivo` passa a ser a **justificação** (aceita também `justificacao`). Os campos novos a null ficam vazios. A resposta traz também `iniciadaEm`, `concluidaEm`, `tarefasFeitas` e `tarefasTotal`.
+O `PUT /api/estagios/{id}/atividades` aceita em cada item `faseId`, `codigo` (null mantém), `competencias[]`, `orientacoes`, `dataInicioPrevista` (entre o início do estágio e o prazo), `responsavel`, `resultadoEsperado`, `criterioConclusao`, `evidencia`; `motivo` passa a ser a **justificação** (aceita também `justificacao`). Os campos novos a null ficam vazios. A resposta traz também `iniciadaEm`, `concluidaEm`, `tarefasFeitas` e `tarefasTotal`. Desde a V32 a atividade não tem `objetivo`; o `responsavel` fica (o supervisor define-o em «Ajustar»), mas já não vem do Plano Base.
 
 - O **SUPERVISOR** pode usar esta rota, mas só para mudar `dataInicioPrevista`, `prazo`, `orientacoes` e `responsavel` de atividades existentes; criar, retirar ou mudar outro campo → 422 `O supervisor só ajusta datas, orientações e responsável.`. A ordem que envia é ignorada.
 - Só se mexe em atividades ainda não entregues → 422 `Só é possível alterar atividades ainda não entregues.`

@@ -174,11 +174,9 @@ public class PlanoEstagioService {
             Atividade a = nova(e, ordem++, m.getTitulo(), m.getDescricao(), e.getDataInicio().plusDays(m.getDiaPrazo() - 1L), quem);
             a.setFase(m.getFase() == null ? null : copias.get(m.getFase()));
             a.setCodigo(m.getCodigo() == null ? PlanoModeloService.codigoPorOmissao(a.getOrdem()) : m.getCodigo());
-            a.setObjetivo(m.getObjetivo());
             a.setCompetencias(new LinkedHashSet<>(m.getCompetencias()));
             a.setOrientacoes(m.getOrientacoes());
             a.setDataInicioPrevista(m.getDiaInicio() == null ? null : e.getDataInicio().plusDays(m.getDiaInicio() - 1L));
-            a.setResponsavel(m.getResponsavel());
             a.setResultadoEsperado(m.getResultadoEsperado());
             a.setCriterioConclusao(m.getCriterioConclusao());
             a.setEvidencia(m.getEvidencia());
@@ -481,7 +479,6 @@ public class PlanoEstagioService {
     private void preencher(Atividade a, PlanoRequest.Item i, Map<Long, AtividadeFase> fasesDoEstagio, String codigo) {
         a.setFase(i.faseId() == null ? null : fasesDoEstagio.get(i.faseId()));
         a.setCodigo(codigo);
-        a.setObjetivo(vazioParaNull(i.objetivo()));
         a.setCompetencias(competencias(i.competencias()));
         a.setOrientacoes(vazioParaNull(i.orientacoes()));
         a.setDataInicioPrevista(i.dataInicioPrevista());
@@ -532,7 +529,6 @@ public class PlanoEstagioService {
                 || !a.getPrazo().equals(i.prazo())
                 || !Objects.equals(a.getFase() == null ? null : a.getFase().getId(), i.faseId())
                 || (i.codigo() != null && !Objects.equals(a.getCodigo(), i.codigo().trim()))
-                || !Objects.equals(a.getObjetivo(), vazioParaNull(i.objetivo()))
                 || !chaves(nomes(a.getCompetencias())).equals(chaves(lista(i.competencias())))
                 || !Objects.equals(a.getOrientacoes(), vazioParaNull(i.orientacoes()))
                 || !Objects.equals(a.getDataInicioPrevista(), i.dataInicioPrevista())
@@ -545,7 +541,7 @@ public class PlanoEstagioService {
     /** Muda algo além das datas, orientações e responsável? */
     private boolean mudaAlemDoSupervisor(Atividade a, PlanoRequest.Item i) {
         PlanoRequest.Item soPermitido = new PlanoRequest.Item(a.getId(), i.titulo(), i.descricao(), a.getPrazo(),
-                i.faseId(), i.codigo(), i.objetivo(), i.competencias(), a.getOrientacoes(), a.getDataInicioPrevista(),
+                i.faseId(), i.codigo(), i.competencias(), a.getOrientacoes(), a.getDataInicioPrevista(),
                 a.getResponsavel(), i.resultadoEsperado(), i.criterioConclusao(), i.evidencia());
         return mudou(a, soPermitido);
     }

@@ -50,7 +50,6 @@ public record PlanoModeloRequest(
             @Size(max = 2000, message = "A descrição não pode exceder 2000 caracteres.") String descricao,
             String faseChave,
             @Size(max = 10, message = "O código não pode exceder 10 caracteres.") String codigo,
-            @Size(max = 500, message = "O objetivo não pode exceder 500 caracteres.") String objetivo,
             @Size(max = 20, message = "No máximo 20 competências por atividade.")
             List<@NotBlank(message = "Competência vazia.") @Size(max = 100, message = "Cada competência tem no máximo 100 caracteres.") String> competencias,
             @Size(max = 2000, message = "As orientações não podem exceder 2000 caracteres.") String orientacoes,
@@ -58,14 +57,13 @@ public record PlanoModeloRequest(
             @Max(value = 366, message = "O dia de início deve estar entre 1 e 366.") Integer diaInicio,
             @Min(value = 1, message = "O dia do prazo deve estar entre 1 e 366.")
             @Max(value = 366, message = "O dia do prazo deve estar entre 1 e 366.") int diaPrazo,
-            @Size(max = 120, message = "O responsável não pode exceder 120 caracteres.") String responsavel,
             @Size(max = 500, message = "O resultado esperado não pode exceder 500 caracteres.") String resultadoEsperado,
             @Size(max = 500, message = "O critério de conclusão não pode exceder 500 caracteres.") String criterioConclusao,
             @Size(max = 300, message = "A evidência não pode exceder 300 caracteres.") String evidencia) {
 
         /** Item antigo (título, descrição e prazo). */
         public Item(String titulo, String descricao, int diaPrazo) {
-            this(titulo, descricao, null, null, null, null, null, null, diaPrazo, null, null, null, null);
+            this(titulo, descricao, null, null, null, null, null, diaPrazo, null, null, null);
         }
     }
 }

@@ -112,8 +112,8 @@ class PlanoBaseVagaIntegracaoTest {
     }
 
     private static PlanoModeloRequest.Item item(String titulo, int dia, String orientacoes) {
-        return new PlanoModeloRequest.Item(titulo, "Descrição", "f1", null, "Objetivo", List.of("Java"), orientacoes,
-                1, dia, "Supervisor", "Resultado de " + titulo, "Critério", "Código");
+        return new PlanoModeloRequest.Item(titulo, "Descrição", "f1", null, List.of("Java"), orientacoes,
+                1, dia, "Resultado de " + titulo, "Critério", "Código");
     }
 
     private static PlanoModeloRequest pedido(String nome, String objetivo, PlanoModeloRequest.Item... itens) {

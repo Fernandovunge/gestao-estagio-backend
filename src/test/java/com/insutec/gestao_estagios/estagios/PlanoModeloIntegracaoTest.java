@@ -167,8 +167,8 @@ class PlanoModeloIntegracaoTest {
     // ---------- Plano Base ajustado ao documento de estruturação (spec 2026-11-16) ----------
 
     private static PlanoModeloRequest.Item completo(String titulo, String fase, int diaInicio, int dia) {
-        return new PlanoModeloRequest.Item(titulo, "Descrição de " + titulo, fase, null, "Objetivo de " + titulo,
-                List.of("Java"), "1. Analisar · 2. Fazer", diaInicio, dia, "Supervisor técnico",
+        return new PlanoModeloRequest.Item(titulo, "Descrição de " + titulo, fase, null,
+                List.of("Java"), "1. Analisar · 2. Fazer", diaInicio, dia,
                 "Resultado de " + titulo, "Critério de " + titulo, "Código e relatório");
     }
 
@@ -218,7 +218,7 @@ class PlanoModeloIntegracaoTest {
 
         assertThat(m.atividades()).extracting(PlanoModeloResponse.Item::codigo).containsExactly("A01", "A02");
 
-        var repetido = new PlanoModeloRequest.Item("Três", null, null, "A01", null, List.of(), null, null, 9, null, "r", "c", null);
+        var repetido = new PlanoModeloRequest.Item("Três", null, null, "A01", List.of(), null, null, 9, "r", "c", null);
         assertThatThrownBy(() -> comoEmpresa(empresaA, () -> controller.atualizar(m.id(),
                 base("Códigos", List.of(), completo("Um", null, 1, 3), repetido), empresaA)))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("O código «A01» repete-se no plano.");
@@ -237,7 +237,7 @@ class PlanoModeloIntegracaoTest {
     @Test
     void avisosDeConsistencia() {
         var fases = List.of(new PlanoModeloRequest.Fase("f1", "Vazia", null));
-        var semResultado = new PlanoModeloRequest.Item("Incompleta", null, null, null, null, List.of(), null, null, 5, null,
+        var semResultado = new PlanoModeloRequest.Item("Incompleta", null, null, null, List.of(), null, null, 5,
                 null, null, null);
         PlanoModeloResponse m = comoEmpresa(empresaA, () -> controller.criar(base("Avisos", fases, semResultado), empresaA));
 
@@ -268,7 +268,7 @@ class PlanoModeloIntegracaoTest {
     void planoUsadoEmVagaPublicadaTemDeFicarCompleto() {
         PlanoModeloResponse m = comoEmpresa(empresaA, () -> controller.criar(base("Usado 2", List.of(), completo("Um", null, 1, 3)), empresaA));
         vagaPublicadaCom(m.id());
-        var semCriterio = new PlanoModeloRequest.Item("Um", null, null, null, null, List.of(), null, null, 3, null, "r", null, null);
+        var semCriterio = new PlanoModeloRequest.Item("Um", null, null, null, List.of(), null, null, 3, "r", null, null);
 
         assertThatThrownBy(() -> comoEmpresa(empresaA, () -> controller.atualizar(m.id(), base("Usado 2", List.of(), semCriterio), empresaA)))
                 .isInstanceOf(RegraNegocioException.class)

@@ -209,11 +209,9 @@ public class PlanoModeloService {
                 throw new RegraNegocioException("O código «" + codigo + "» repete-se no plano.");
             }
             a.setCodigo(codigo);
-            a.setObjetivo(vazioParaNull(i.objetivo()));
             a.setCompetencias(competencias(i.competencias()));
             a.setOrientacoes(vazioParaNull(i.orientacoes()));
             a.setDiaInicio(i.diaInicio());
-            a.setResponsavel(vazioParaNull(i.responsavel()));
             a.setResultadoEsperado(vazioParaNull(i.resultadoEsperado()));
             a.setCriterioConclusao(vazioParaNull(i.criterioConclusao()));
             a.setEvidencia(vazioParaNull(i.evidencia()));
@@ -260,8 +258,8 @@ public class PlanoModeloService {
                         f.getFinalidade())).toList(),
                 m.getAtividades().stream().map(a -> new PlanoModeloResponse.Item(
                         a.getId(), a.getOrdem(), a.getTitulo(), a.getDescricao(), a.getDiaPrazo(),
-                        a.getFase() == null ? null : a.getFase().getId(), a.getCodigo(), a.getObjetivo(),
-                        nomes(a.getCompetencias()), a.getOrientacoes(), a.getDiaInicio(), a.getResponsavel(),
+                        a.getFase() == null ? null : a.getFase().getId(), a.getCodigo(),
+                        nomes(a.getCompetencias()), a.getOrientacoes(), a.getDiaInicio(),
                         a.getResultadoEsperado(), a.getCriterioConclusao(), a.getEvidencia())).toList(),
                 ConsistenciaPlano.completo(m), ConsistenciaPlano.avisos(m),
                 m.getId() == null ? List.of() : vagasPublicadasQueUsam(m.getId()).stream()

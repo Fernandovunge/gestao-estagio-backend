@@ -20,7 +20,7 @@ final class AtividadeMapper {
                 a.getSubmissoes().size(),
                 a.getMotivoCancelamento(),
                 a.getFase() == null ? null : a.getFase().getId(),
-                a.getCodigo(), a.getObjetivo(),
+                a.getCodigo(),
                 a.getCompetencias().stream().map(Competencia::getNome).toList(),
                 a.getOrientacoes(), a.getDataInicioPrevista(), a.getResponsavel(), a.getResultadoEsperado(),
                 a.getCriterioConclusao(), a.getEvidencia(), a.getIniciadaEm(), a.getConcluidaEm(),

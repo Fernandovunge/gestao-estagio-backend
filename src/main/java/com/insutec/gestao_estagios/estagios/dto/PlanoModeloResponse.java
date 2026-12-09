@@ -31,8 +31,8 @@ public record PlanoModeloResponse(
     }
 
     public record Item(Long id, int ordem, String titulo, String descricao, int diaPrazo, Long faseId, String codigo,
-                       String objetivo, List<String> competencias, String orientacoes, Integer diaInicio,
-                       String responsavel, String resultadoEsperado, String criterioConclusao, String evidencia) {
+                       List<String> competencias, String orientacoes, Integer diaInicio,
+                       String resultadoEsperado, String criterioConclusao, String evidencia) {
     }
 
     public record VagaRef(Long id, String titulo) {
