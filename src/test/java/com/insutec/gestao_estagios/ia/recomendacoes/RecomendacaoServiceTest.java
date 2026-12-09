@@ -217,6 +217,7 @@ class RecomendacaoServiceTest {
         ReflectionTestUtils.setField(c, "id", 40L);
         ReflectionTestUtils.setField(c, "estado", estado);
         ReflectionTestUtils.setField(c, "compatibilidade", guardado == null ? null : new BigDecimal(guardado));
+        c.setElegivel(true);
         return c;
     }
 
@@ -228,7 +229,7 @@ class RecomendacaoServiceTest {
         when(compatibilidade.calcular(estudante, c.getVaga(), Leitor.EMPRESA)).thenReturn(com(80));
 
         assertThat(servico.compatibilidadeDaCandidatura(40L, empresaAuth).compatibilidade()).isEqualTo(80);
-        verify(candidaturas).gravarCompatibilidade(40L, new BigDecimal("80.00"));
+        verify(candidaturas).gravarResultado(40L, new BigDecimal("80.00"), true);
     }
 
     @Test
@@ -238,7 +239,7 @@ class RecomendacaoServiceTest {
         when(compatibilidade.calcular(estudante, c.getVaga(), Leitor.ESTUDANTE)).thenReturn(com(80));
 
         servico.compatibilidadeDaCandidatura(40L, aluno);
-        verify(candidaturas, never()).gravarCompatibilidade(anyLong(), any());
+        verify(candidaturas, never()).gravarResultado(anyLong(), any(), any());
     }
 
     @Test
@@ -248,6 +249,37 @@ class RecomendacaoServiceTest {
         when(compatibilidade.calcular(estudante, c.getVaga(), Leitor.ESTUDANTE)).thenReturn(com(80));
 
         servico.compatibilidadeDaCandidatura(40L, aluno);
-        verify(candidaturas, never()).gravarCompatibilidade(anyLong(), any());
+        verify(candidaturas, never()).gravarResultado(anyLong(), any(), any());
+    }
+
+    private static CompatibilidadeResponse excluida() {
+        return new CompatibilidadeResponse(EstadoCompatibilidade.CALCULADA, null, false,
+                List.of("A vaga exige o 5.º ano; indicou o 4.º."), null, List.of(), null, List.of(), Instant.now(),
+                null);
+    }
+
+    @Test
+    void recomendacoesExcluemNaoElegiveis() {
+        Vaga v1 = vaga(1, 0);
+        Vaga v2 = vaga(2, 0);
+        when(vetores.vagasAbertasMaisProximas(eq(5L), any(LocalDate.class), eq(100))).thenReturn(List.of(1L, 2L));
+        when(vagaRepository.findAllById(anyIterable())).thenReturn(List.of(v1, v2));
+        when(compatibilidade.calcularParaVagas(eq(estudante), any(), eq(Leitor.ESTUDANTE)))
+                .thenReturn(Map.of(1L, com(60), 2L, excluida()));
+
+        RecomendacoesResponse r = servico.recomendadas(aluno, 0, 10);
+
+        assertThat(r.itens()).extracting(i -> i.vaga().id()).containsExactly(1L);
+        assertThat(r.total()).isEqualTo(1);
+    }
+
+    @Test
+    void candidaturaGravaElegibilidadeQuandoMuda() {
+        Candidatura c = candidatura(EstadoCandidatura.SUBMETIDA, null);
+        when(acesso.paraLeitura(40L, aluno)).thenReturn(c);
+        when(compatibilidade.calcular(estudante, c.getVaga(), Leitor.ESTUDANTE)).thenReturn(excluida());
+
+        servico.compatibilidadeDaCandidatura(40L, aluno);
+        verify(candidaturas).gravarResultado(40L, null, false);
     }
 }

@@ -10,6 +10,7 @@ import java.time.LocalDate;
 /**
  * observacoesInternas vem sempre a null para o estudante. estagioInterrompido, motivoInterrupcao e interrompidoEm só
  * se preenchem para o estudante: a candidatura do estágio interrompido fica CONFIRMADA no histórico (2026-11-25).
+ * elegivel: cumpre os requisitos obrigatórios da vaga (null = ainda não recalculado).
  */
 public record CandidaturaResponse(
         Long id,
@@ -23,6 +24,7 @@ public record CandidaturaResponse(
         EntrevistaResponse entrevista,
         String observacoesInternas,
         BigDecimal compatibilidade,
+        Boolean elegivel,
         boolean estagioInterrompido,
         String motivoInterrupcao,
         LocalDate interrompidoEm

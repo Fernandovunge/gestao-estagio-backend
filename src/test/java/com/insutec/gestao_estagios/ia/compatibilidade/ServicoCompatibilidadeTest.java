@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.entity.EstudanteCompetencia;
 import com.insutec.gestao_estagios.ia.IaProperties;
+import com.insutec.gestao_estagios.estudantes.entity.AreaInteresse;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CriterioResponse;
@@ -30,6 +31,7 @@ import java.util.OptionalDouble;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -141,7 +143,7 @@ class ServicoCompatibilidadeTest {
         servico.atualizarCandidaturasDaVaga(3L);
 
         // 100 (sem.) · 50 + 100 (comp.) · 30 + 100 (acad.) · 10 + preferências 100 · 10 → 100
-        verify(candidaturas).gravarCompatibilidade(40L, new BigDecimal("100.00"));
+        verify(candidaturas).gravarResultado(40L, new BigDecimal("100.00"), true);
     }
 
     @Test
@@ -153,7 +155,7 @@ class ServicoCompatibilidadeTest {
 
         servico.atualizarCandidaturasDoEstudante(5L);
 
-        verify(candidaturas).gravarCompatibilidade(41L, null);
+        verify(candidaturas).gravarResultado(41L, null, true);
     }
 
     @Test
@@ -162,5 +164,66 @@ class ServicoCompatibilidadeTest {
                 null, List.of(), null, List.of(), null, 85.555);
         assertThat(ServicoCompatibilidade.valorParaGravar(r)).isEqualTo(new BigDecimal("85.56"));
         assertThat(ServicoCompatibilidade.valorParaGravar(CompatibilidadeResponse.aCalcular())).isNull();
+    }
+
+    @Test
+    void areaInteresseUsaVetorInteresses() {
+        estudante.getAreasInteresse().add(new AreaInteresse(1L, "Informática"));
+        when(vetores.semelhanca(TipoVetor.INTERESSES, 5L, TipoVetor.VAGA_AREA, 3L)).thenReturn(OptionalDouble.of(0.85));
+
+        CompatibilidadeResponse r = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
+
+        assertThat(criterio(r, CodigoCriterio.CC04).avaliado()).isTrue();
+        assertThat(criterio(r, CodigoCriterio.CC04).valor()).isEqualTo(100);
+    }
+
+    @Test
+    void semAreasNaoConsultaVetorInteresses() {
+        CompatibilidadeResponse r = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
+
+        assertThat(criterio(r, CodigoCriterio.CC04).avaliado()).isFalse();
+        verify(vetores, org.mockito.Mockito.never()).semelhanca(eq(TipoVetor.INTERESSES), eq(5L), any(), org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void estudanteMudaAnoPassaAElegivel() {
+        vaga.setAnoMinimo((short) 5);
+        estudante.setAnoCurricular((short) 4);
+        CompatibilidadeResponse antes = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
+        assertThat(antes.elegivel()).isFalse();
+        assertThat(antes.motivos()).anyMatch(m -> m.contains("5.º ano"));
+        assertThat(servico.elegibilidade(estudante, vaga, Leitor.ESTUDANTE).elegivel()).isFalse();
+
+        estudante.setAnoCurricular((short) 5);
+        assertThat(servico.calcular(estudante, vaga, Leitor.ESTUDANTE).elegivel()).isTrue();
+        assertThat(servico.elegibilidade(estudante, vaga, Leitor.ESTUDANTE).elegivel()).isTrue();
+    }
+
+    @Test
+    void vetoresPorCalcularGravamElegibilidadeNaMesma() {
+        vaga.setAnoMinimo((short) 5);
+        estudante.setAnoCurricular((short) 4);
+        when(vetores.estado(TipoVetor.VAGA, 3L)).thenReturn(Optional.of(EstadoVetor.PENDENTE));
+        Candidatura c = Candidatura.nova(vaga, estudante, null, estudante.getUsuario());
+        ReflectionTestUtils.setField(c, "id", 42L);
+        when(candidaturas.findByVaga_IdAndEstadoIn(3L, EstadoCandidatura.ATIVOS)).thenReturn(List.of(c));
+
+        servico.atualizarCandidaturasDaVaga(3L);
+
+        verify(candidaturas).gravarResultado(42L, null, false);
+    }
+
+    @Test
+    void textoDoPerfilJuntaResumoECv() {
+        estudante.setResumo("Trabalhei com Spring.");
+        estudante.setCvTexto("Docker e SQL.");
+        Competencia docker = new Competencia();
+        docker.setId(8L);
+        docker.setNome("Docker");
+        vaga.getCompetencias().add(new VagaCompetencia(vaga, docker, false, (short) 2));
+
+        CompatibilidadeResponse r = servico.calcular(estudante, vaga, Leitor.ESTUDANTE);
+
+        assertThat(r.semantica().pistasTem()).contains("Docker");
     }
 }

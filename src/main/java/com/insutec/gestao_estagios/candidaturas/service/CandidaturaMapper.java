@@ -52,6 +52,7 @@ public class CandidaturaMapper {
                         ent.getDataHora(), ent.getFormato(), ent.getLocal(), ent.getLink(), ent.getNotas()),
                 comObservacoes ? c.getObservacoesInternas() : null,
                 c.getCompatibilidade(),
+                c.getElegivel(),
                 interrompido != null,
                 interrompido == null ? null : interrompido.getMotivoInterrupcao(),
                 interrompido == null ? null : interrompido.getInterrompidoEm());

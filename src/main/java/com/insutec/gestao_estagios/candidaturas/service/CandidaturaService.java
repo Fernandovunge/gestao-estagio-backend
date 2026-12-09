@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
 import org.springframework.context.ApplicationEventPublisher;
 import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import com.insutec.gestao_estagios.candidaturas.CandidaturasProperties;
+import com.insutec.gestao_estagios.ia.compatibilidade.Elegibilidade;
 import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
 import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
@@ -176,6 +177,11 @@ public class CandidaturaService {
             throw new RegraNegocioException(
                     "Atingiu o limite de " + propriedades.getMaxAtivas() + " candidaturas ativas.");
         }
+        Elegibilidade.Resultado elegibilidade = compatibilidade.elegibilidade(estudante, vaga, Leitor.ESTUDANTE);
+        if (!elegibilidade.elegivel()) {
+            throw new RegraNegocioException(
+                    "Não cumpre os requisitos obrigatórios: " + String.join(" ", elegibilidade.motivos()));
+        }
         SituacaoDocumental documentacao = documentacaoService.situacao(estudante.getId());
         if (!documentacao.podeCandidatar()) {
             throw new RegraNegocioException(
@@ -183,6 +189,7 @@ public class CandidaturaService {
         }
 
         Candidatura candidatura = Candidatura.nova(vaga, estudante, request.mensagem(), estudante.getUsuario());
+        candidatura.setElegivel(true);
         // Fica null se os vetores ainda não estiverem prontos; a tarefa da IA preenche-a depois.
         candidatura.definirCompatibilidade(ServicoCompatibilidade.valorParaGravar(
                 compatibilidade.calcular(estudante, vaga, Leitor.EMPRESA)));

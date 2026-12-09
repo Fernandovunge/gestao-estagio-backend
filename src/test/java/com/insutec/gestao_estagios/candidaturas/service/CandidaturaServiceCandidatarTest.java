@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.candidaturas.service;
 import static org.mockito.Mockito.mock;
 import com.insutec.gestao_estagios.candidaturas.eventos.CandidaturaMudou;
 import org.springframework.context.ApplicationEventPublisher;
+import com.insutec.gestao_estagios.ia.compatibilidade.Elegibilidade;
 import com.insutec.gestao_estagios.ia.compatibilidade.Leitor;
 import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
@@ -77,6 +78,8 @@ class CandidaturaServiceCandidatarTest {
                 .thenReturn(new SituacaoDocumental(true, false, List.of(), List.of(), List.of()));
         lenient().when(candidaturaRepository.save(any(Candidatura.class))).thenAnswer(inv -> inv.getArgument(0));
         lenient().when(compatibilidade.calcular(any(), any(), any())).thenReturn(CompatibilidadeResponse.aCalcular());
+        lenient().when(compatibilidade.elegibilidade(any(), any(), any()))
+                .thenReturn(new Elegibilidade.Resultado(true, List.of()));
     }
 
     private CandidaturaResponse candidatar() {
@@ -215,5 +218,24 @@ class CandidaturaServiceCandidatarTest {
 
         verify(eventos).publishEvent(org.mockito.ArgumentMatchers.<Object>argThat(e -> e instanceof CandidaturaMudou m
                 && m.estado() == EstadoCandidatura.SUBMETIDA && Long.valueOf(10L).equals(m.autorId())));
+    }
+
+    @Test
+    void candidatarNaoElegivelDa422() {
+        when(compatibilidade.elegibilidade(estudante, vaga, Leitor.ESTUDANTE)).thenReturn(new Elegibilidade.Resultado(
+                false, List.of("A vaga exige o 5.º ano; indicou o 4.º.", "Indique o seu curso no perfil.")));
+
+        assertThatThrownBy(this::candidatar).isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Não cumpre os requisitos obrigatórios: A vaga exige o 5.º ano; indicou o 4.º. "
+                        + "Indique o seu curso no perfil.");
+        org.mockito.Mockito.verify(candidaturaRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void candidatarElegivelGravaElegivelTrue() {
+        candidatar();
+        ArgumentCaptor<Candidatura> gravada = ArgumentCaptor.forClass(Candidatura.class);
+        verify(candidaturaRepository).save(gravada.capture());
+        assertThat(gravada.getValue().getElegivel()).isTrue();
     }
 }
