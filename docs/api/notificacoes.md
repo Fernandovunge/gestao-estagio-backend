@@ -41,6 +41,7 @@ O frontend abre a ligação com `fetch` e o cabeçalho `Authorization: Bearer �
 | `contagem` | Logo ao ligar | `{ "naoLidas": n }` |
 | `notificacao` | A cada aviso novo | O JSON de um aviso (acima) |
 | `ping` | A cada 25 s | vazio. Serve para os proxies não fecharem a ligação |
+| `estagio` | Ao estudante, a cada mudança do seu estágio (supervisor ou orientador atribuído, preparado, horário, iniciado, concluído…) | `{ "id": 12 }`. Não é um aviso do sino: a página «O meu estágio» aberta volta a pedir o estágio |
 
 - A ligação dura no máximo **30 min**; depois o frontend volta a ligar com o token atual.
 - Cada utilizador pode ter até **5 ligações** (abas). A sexta fecha a mais antiga.
@@ -71,8 +72,8 @@ curl -N -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/notificacoes
 | `DOCUMENTO_PEDIDO` ★ | Estudantes (conta ativa) que ainda não o entregaram **e a quem o tipo se aplica** (`aplicaA`) | A coordenação criou um tipo obrigatório, mudou um para obrigatório, reativou um obrigatório ou **alargou** a quem se aplica. Email só a quem tem o estágio em preparação (o documento trava o início); os outros só no sino. Quem já recebeu o aviso desse tipo não o recebe outra vez; editar o nome não volta a avisar |
 | `EMPRESA_REGISTADA` | ADMIN | Empresa nova à espera de aprovação |
 | `ESTAGIO_INICIADO` ★ | Estudante, supervisor, orientador | O estágio começou |
-| `ORIENTADOR_ATRIBUIDO` | Orientador | Foi atribuído a um estágio |
-| `SUPERVISOR_ATRIBUIDO` | Supervisor | Passou a supervisionar um estágio |
+| `ORIENTADOR_ATRIBUIDO` | Orientador; estudante | Foi atribuído a um estágio; ao estudante: «O seu orientador é …» |
+| `SUPERVISOR_ATRIBUIDO` | Supervisor; estudante | Passou a supervisionar um estágio; ao estudante: «O seu supervisor passou a ser …» na troca e, quando a empresa prepara o estágio (não no externo), «O seu supervisor na … é …. O estágio começa a …» |
 | `ESTAGIO_ALTERADO` | Estudante | Horário ou data de fim alterados |
 | `PLANO_ALTERADO` | Estudante | A empresa (ou o orientador num externo) alterou o plano de atividades já formalizado (um aviso por gravação; na preparação não há aviso, porque o estagiário ainda não vê o plano; a V23 apagou os que tinham sido enviados antes desta regra) |
 | `ATIVIDADE_PRAZO` ★ | Estudante | Faltam 2 dias ou menos para o prazo de uma atividade por submeter (uma vez; volta a poder ser enviado depois de um novo prazo) |

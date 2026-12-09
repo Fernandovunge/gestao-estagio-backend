@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
 import com.insutec.gestao_estagios.notificacao.service.Aviso;
+import com.insutec.gestao_estagios.notificacao.service.CanalTempoReal;
 import com.insutec.gestao_estagios.notificacao.service.NotificacaoService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,8 +36,9 @@ class AvisosEstagioTest {
     private final PedidoInterrupcaoRepository pedidos = mock(PedidoInterrupcaoRepository.class);
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final NotificacaoService notificacoes = mock(NotificacaoService.class);
+    private final CanalTempoReal canal = mock(CanalTempoReal.class);
     private final AvisosEstagio ouvinte = new AvisosEstagio(mock(PlatformTransactionManager.class), estagios,
-            registos, pedidos, usuarios, notificacoes);
+            registos, pedidos, usuarios, notificacoes, canal);
 
     private Estagio e;
 
@@ -45,6 +47,8 @@ class AvisosEstagioTest {
         e = estagioEmCurso(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
         e.getEstudante().getUsuario().setNomeCompleto("Ana Silva");
         e.getEmpresa().setNome("Empresa X");
+        e.getSupervisor().getUsuario().setNomeCompleto("Rui Neto");
+        e.getOrientador().getUsuario().setNomeCompleto("Carlos Mendes");
         when(estagios.findById(1L)).thenReturn(Optional.of(e));
     }
 
@@ -105,22 +109,53 @@ class AvisosEstagioTest {
     }
 
     @Test
-    void orientadorAtribuido() {
-        assertThat(doEstagio(EventoEstagio.ORIENTADOR_ATRIBUIDO, 40L, null)).singleElement().satisfies(x -> {
-            assertThat(x.destinatarioId()).isEqualTo(30L);
-            assertThat(x.tipo()).isEqualTo(TipoNotificacao.ORIENTADOR_ATRIBUIDO);
-            assertThat(x.mensagem())
-                    .isEqualTo("Foi atribuído como orientador do estágio de Ana Silva na Empresa X.");
+    void orientadorAtribuidoAvisaOOrientadorEOEstudante() {
+        List<Aviso> a = doEstagio(EventoEstagio.ORIENTADOR_ATRIBUIDO, 40L, null);
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(30L, 10L);
+        assertThat(a).extracting(Aviso::tipo).containsOnly(TipoNotificacao.ORIENTADOR_ATRIBUIDO);
+        assertThat(a.getFirst().mensagem()).isEqualTo("Foi atribuído como orientador do estágio de Ana Silva na Empresa X.");
+        assertThat(a.get(1).titulo()).isEqualTo("Orientador atribuído");
+        assertThat(a.get(1).mensagem()).isEqualTo("O seu orientador é Carlos Mendes.");
+        assertThat(a.get(1).link()).isEqualTo("/estudante/estagio");
+        assertThat(a).noneMatch(Aviso::email);
+    }
+
+    @Test
+    void supervisorTrocadoAvisaOSupervisorEOEstudante() {
+        List<Aviso> a = doEstagio(EventoEstagio.SUPERVISOR_TROCADO, 50L, null);
+        assertThat(a).extracting(Aviso::destinatarioId).containsExactly(20L, 10L);
+        assertThat(a).extracting(Aviso::tipo).containsOnly(TipoNotificacao.SUPERVISOR_ATRIBUIDO);
+        assertThat(a.getFirst().mensagem()).isEqualTo("Passou a supervisionar o estágio de Ana Silva.");
+        assertThat(a.get(1).titulo()).isEqualTo("Supervisor alterado");
+        assertThat(a.get(1).mensagem()).isEqualTo("O seu supervisor passou a ser Rui Neto.");
+    }
+
+    @Test
+    void preparadoPelaEmpresaDizAoEstudanteQuemEOSupervisor() {
+        assertThat(doEstagio(EventoEstagio.PREPARADO, 50L, null)).singleElement().satisfies(x -> {
+            assertThat(x.destinatarioId()).isEqualTo(10L);
+            assertThat(x.tipo()).isEqualTo(TipoNotificacao.SUPERVISOR_ATRIBUIDO);
+            assertThat(x.titulo()).isEqualTo("Supervisor indicado");
+            assertThat(x.mensagem()).isEqualTo("O seu supervisor na Empresa X é Rui Neto. O estágio começa a 02/11/2026.");
+            assertThat(x.email()).isFalse();
         });
     }
 
     @Test
-    void supervisorTrocado() {
-        assertThat(doEstagio(EventoEstagio.SUPERVISOR_TROCADO, 50L, null)).singleElement().satisfies(x -> {
-            assertThat(x.destinatarioId()).isEqualTo(20L);
-            assertThat(x.tipo()).isEqualTo(TipoNotificacao.SUPERVISOR_ATRIBUIDO);
-            assertThat(x.mensagem()).isEqualTo("Passou a supervisionar o estágio de Ana Silva.");
-        });
+    void preparadoSemSupervisorOuNumExternoNaoAvisa() {
+        e.setSupervisor(null);
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 50L, null));
+        e.setSupervisor(com.insutec.gestao_estagios.estagios.CenarioEstagio.supervisor(20, e.getEmpresa()));
+        e.setExterno(true);
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 30L, "Horário confirmado: 08:00–16:00"));
+        verify(notificacoes, never()).notificar(anyList(), any());
+    }
+
+    @Test
+    void cadaMudancaAvisaAPaginaDoEstudanteEmTempoReal() {
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.ACOMPANHAMENTO_DEFINIDO, 30L, null));
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.INICIADO, null, null));
+        verify(canal, times(2)).sinal(10L, "estagio", java.util.Map.of("id", 1L));
     }
 
     @Test
@@ -218,7 +253,7 @@ class AvisosEstagioTest {
     @Test
     void eventosForaDoCatalogoIgnorados() {
         ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.CRIADO, null, null));
-        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 20L, null));
+        ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.ACOMPANHAMENTO_DEFINIDO, 30L, null));
 
         verify(notificacoes, never()).notificar(anyList(), any());
     }

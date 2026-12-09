@@ -121,3 +121,4 @@ Regra prática: **se a mudança altera o que alguém envia ou recebe da API, a d
 | 2026-12-08 | Estatísticas da empresa | `GET /api/relatorios/empresa/estatisticas` (os dados do relatório da empresa em JSON, sem registo de emissão) em [api/relatorios.md](api/relatorios.md); estado em 07 |
 | 2026-12-08 | Competência escrita à mão na vaga | `POST /api/competencias` (só EMPRESA; reaproveita a do catálogo com o mesmo nome) em [api/perfil-estudante.md](api/perfil-estudante.md); estado em 07 |
 | 2026-12-09 | Modelo da carta editado na folha | `GET /api/cartas/configuracao/carimbo` · `/logotipo` e `textoInicial`/`instituicao` na configuração, em [api/cartas.md](api/cartas.md); estado em 07 |
+| 2026-12-09 | Estágio em tempo real para o estudante | Evento `estagio` no fluxo e avisos ao estudante do orientador e do supervisor em [api/notificacoes.md](api/notificacoes.md); arranque logo a seguir à última atribuição em 02 e 04; estado em 07 |
