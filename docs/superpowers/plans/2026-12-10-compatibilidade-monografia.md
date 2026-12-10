@@ -49,7 +49,7 @@
 
 **Files:**
 - Create:
-  - `src/main/resources/db/migration/V33__compatibilidade_monografia.sql`
+  - `src/main/resources/db/migration/V33__compatibilidade.sql`
   - `src/main/java/com/insutec/gestao_estagios/estudantes/entity/AreaInteresse.java`
   - `src/main/java/com/insutec/gestao_estagios/estudantes/repository/AreaInteresseRepository.java`
 - Modify:
