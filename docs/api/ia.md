@@ -47,7 +47,7 @@ Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendaç
 
 2. **Pontuação ponderada P = Σ wᵢ × Cᵢ** (Tabela 8). Cada Cᵢ vai de 0 a 100.
 
-   | Critério | Peso | Cᵢ | Não avaliado quando |
+   | Critério | Peso | Cᵢ | Conta 0 por falta de dados quando |
    |---|---|---|---|
    | CC01 Área de formação | 25 | Curso nos cursos-alvo → 100. Senão, semelhança entre o nome do curso e a área da vaga (escala abaixo). Sem curso → 0 | — |
    | CC02 Competências técnicas | 30 | Obrigatória vale 2 pontos, desejável 1. Com o nível pedido → tudo; abaixo do nível → metade; em falta → 0 | A vaga não tem competências |
@@ -55,17 +55,19 @@ Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendaç
    | CC04 Interesses profissionais | 15 | Área da vaga igual a uma das áreas escolhidas (sem contar maiúsculas e acentos) → 100. Senão, semelhança entre as áreas escolhidas e a área da vaga | O estudante não escolheu áreas |
    | CC05 Localização e modalidade | 10 | Média de modalidade (igual 100; um lado híbrido 50; presencial × remoto 0) e localização (vaga remota ou mesma cidade 100; diferente 0). Com **aceita deslocar-se**, os zeros passam a 50 | Sem preferências no perfil |
 
-   Um critério **não avaliado** sai da soma e os pesos dos outros são reescalados para somarem 100 (`pesoEfetivo`).
-   A explicação diz porquê, por exemplo «O peso (15) foi repartido pelos outros critérios porque ainda não escolheu
-   áreas.».
+   Os pesos são **fixos** (somam 100). Um critério sem dados vem com `avaliado: false`, **conta 0** e não reparte o peso
+   (desde 2026-12-10, para a nota ser realista: um perfil vazio não pode parecer muito compatível). A explicação diz
+   porquê, por exemplo «Conta 0 porque ainda não escolheu áreas.». Se a falta é da vaga (sem competências), conta 0
+   para todos os candidatos e a explicação di-lo.
 
 3. **Semelhança semântica S.** Cosseno entre o texto do estudante (curso, resumo, competências, idiomas, texto do CV)
    e o da vaga (título, descrição, requisitos, área, competências), passado a 0–100: 0,30 vale 0, 0,85 vale 100.
-   Sem texto no perfil → não avaliada. As **pistas** dizem que competências da vaga aparecem (ou não) no resumo e no
+   **Só conta com texto do próprio estudante** (resumo, CV ou competências): só o nome do curso não chega. Sem isso
+   → `avaliada: false` e S = 0. As **pistas** dizem que competências da vaga aparecem (ou não) no resumo e no
    CV; não são a conta do cosseno.
 
-**Score = α × P + (1 − α) × S**, com α = 0,6. Sem S → Score = P; sem nenhum Cᵢ avaliado → Score = S; sem os dois →
-`null`. Pesos e α estão em `app.ia.criterios` e `app.ia.alfa` ([5. Instalação](../05-instalacao-e-configuracao.md)).
+**Score = α × P + (1 − α) × S**, com α = 0,6. O que falta conta 0 (Cᵢ e S): o Score sobe à medida que o estudante
+preenche o perfil. Pesos e α estão em `app.ia.criterios` e `app.ia.alfa` ([5. Instalação](../05-instalacao-e-configuracao.md)).
 
 **Exemplo — Tabela 9 da monografia, oportunidade O1:** C = (100, 80, 100, 90, 80), S = 86.
 P = 0,25×100 + 0,30×80 + 0,20×100 + 0,15×90 + 0,10×80 = **90,5**; Score = 0,6×90,5 + 0,4×86 = **88,7**.
@@ -111,7 +113,7 @@ P = 0,25×100 + 0,30×80 + 0,20×100 + 0,15×90 + 0,10×80 = **90,5**; Score = 0
 | `compatibilidade` | O Score arredondado (0–100). `null` se não é elegível ou se não há nada avaliado |
 | `elegivel`, `motivos` | Fase 1. Não elegível → `compatibilidade` e `formula` a `null` e nenhuma sugestão |
 | `formula` | `alfa`, `p`, `s` e `score` sem arredondar (o ecrã mostra 1 casa) |
-| `criterios[].pesoEfetivo`, `pontos` | Peso depois de redistribuir; `pontos` = pesoEfetivo × Cᵢ / 100 (somam P) |
+| `criterios[].pesoEfetivo`, `pontos` | Peso em percentagem (igual a `peso`, porque os pesos somam 100); `pontos` = pesoEfetivo × Cᵢ / 100 (somam P). Sem dados: `valor` 0 e `pontos` 0 |
 | `criterios[].detalhe` | Só no CC02 |
 | `sugestoes` | Só para o estudante; até 3, as que mais sobem primeiro. `ganho` em pontos de Score, ou `null` quando não se pode prever (pistas, que mexem em S). Todas terminam em «Só se for verdade.» |
 | `explicacao`, `motivos` | Na 2.ª pessoa formal para o estudante («indicou», «o seu perfil»), na 3.ª para os outros («o estudante») |

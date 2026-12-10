@@ -97,14 +97,16 @@ Pesos na configuração (`app.ia.criterios`): CC01 25 · CC02 30 · CC03 20 · C
 | CC04 Interesses profissionais | Área da vaga igual a uma área escolhida (sem maiúsculas nem acentos) → 100. Senão, `reescalar(cosseno áreas escolhidas ↔ área da vaga)` | O estudante não escolheu áreas |
 | CC05 Localização e modalidade | Regra de hoje (média de modalidade e local, «aceita deslocar-se» passa os zeros a 50) | Sem preferências, como hoje |
 
-**Redistribuição:** um critério não avaliado sai da soma e os outros pesos são reescalados para somarem 100. O ecrã diz-o:
-«O peso de Interesses (15) foi repartido pelos outros critérios porque ainda não escolheu áreas.»
+**Sem redistribuição (revisto a 2026-12-10):** a redistribuição inicial fazia um perfil vazio parecer muito compatível
+(82 % só com o curso). O utilizador decidiu: pesos fixos, o que falta conta 0 (também o que falta à vaga, igual para
+todos) e o ecrã diz «Conta 0 porque …».
 
 ### 5.3 Fase 3 — S e Score
 
 - **S** = `reescalar(cosseno perfil ↔ vaga)`, como hoje: 0,30 → 0, 0,85 → 100.
 - **Score** = α × P + (1 − α) × S, com α = 0,6 (`app.ia.alfa`).
-- Sem S (o estudante não tem texto): Score = P. Sem nenhum Cᵢ avaliado: Score = S. Sem nenhum dos dois: null.
+- S só conta com texto do próprio estudante (resumo, CV ou competências); sem isso, S = 0 (revisto a 2026-12-10).
+- O que falta conta 0: o Score sobe à medida que o perfil se completa.
 - O valor grava-se na candidatura como hoje (`compatibilidade`, com 2 casas); no ecrã aparece arredondado.
 
 ### 5.4 Pistas para S

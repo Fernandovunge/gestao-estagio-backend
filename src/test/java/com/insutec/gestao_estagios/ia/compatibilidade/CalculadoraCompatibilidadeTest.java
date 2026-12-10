@@ -83,36 +83,37 @@ class CalculadoraCompatibilidadeTest {
     }
 
     @Test
-    void semSUsaP() {
+    void semSContaZero() {
         Formula f = CalculadoraCompatibilidade.combinar(valores(100, 80, 100, 90, 80), null, pesos(), 0.6);
-        assertThat(f.s()).isNull();
-        assertThat(f.score()).isCloseTo(90.5, UMA_CASA);
+        assertThat(f.s()).isEqualTo(0.0);
+        assertThat(f.score()).isCloseTo(54.3, UMA_CASA);
     }
 
     @Test
-    void semCriteriosUsaS() {
+    void semCriteriosContamZero() {
         Formula f = CalculadoraCompatibilidade.combinar(Map.of(), 72, pesos(), 0.6);
-        assertThat(f.p()).isNull();
-        assertThat(f.score()).isCloseTo(72.0, UMA_CASA);
+        assertThat(f.p()).isEqualTo(0.0);
+        assertThat(f.score()).isCloseTo(28.8, UMA_CASA);
     }
 
     @Test
-    void semNadaDaNulo() {
-        assertThat(CalculadoraCompatibilidade.combinar(Map.of(), null, pesos(), 0.6).score()).isNull();
+    void semNadaDaZero() {
+        assertThat(CalculadoraCompatibilidade.combinar(Map.of(), null, pesos(), 0.6).score()).isEqualTo(0.0);
     }
 
     @Test
-    void redistribuiQuandoInteressesNaoAvaliado() {
+    void criterioEmFaltaContaZeroSemRepartirOPeso() {
         DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).tem(1, 3);
         d.areasInteresse = new HashSet<>();
         CompatibilidadeResponse r = estudante(d);
         CriterioResponse cc04 = r.criterios().get(3);
         assertThat(cc04.avaliado()).isFalse();
-        assertThat(cc04.pesoEfetivo()).isZero();
-        assertThat(cc04.explicacao())
-                .isEqualTo("O peso (15) foi repartido pelos outros critérios porque ainda não escolheu áreas.");
-        assertThat(r.criterios().get(0).pesoEfetivo()).isCloseTo(25 / 0.85, Offset.offset(1e-9));
-        assertThat(r.criterios().get(1).pesoEfetivo()).isCloseTo(30 / 0.85, Offset.offset(1e-9));
+        assertThat(cc04.valor()).isZero();
+        assertThat(cc04.pontos()).isEqualTo(0.0);
+        assertThat(cc04.pesoEfetivo()).isEqualTo(15.0);
+        assertThat(cc04.explicacao()).isEqualTo("Conta 0 porque ainda não escolheu áreas.");
+        assertThat(r.criterios().get(0).pesoEfetivo()).isEqualTo(25.0);
+        assertThat(r.criterios().get(1).pesoEfetivo()).isEqualTo(30.0);
     }
 
     @Test
@@ -204,7 +205,7 @@ class CalculadoraCompatibilidadeTest {
     void cc02VagaSemCompetenciasNaoAvaliado() {
         CriterioResponse c = criterio(new DadosTeste(), CC02);
         assertThat(c.avaliado()).isFalse();
-        assertThat(c.explicacao()).isEqualTo("O peso (30) foi repartido pelos outros critérios porque a vaga não indica competências.");
+        assertThat(c.explicacao()).isEqualTo("Conta 0 porque a vaga não indica competências (é igual para todos os candidatos).");
     }
 
     // ---- CC03 Nível académico ----
@@ -338,7 +339,37 @@ class CalculadoraCompatibilidadeTest {
         CompatibilidadeResponse r = estudante(d);
         assertThat(r.semantica().avaliada()).isFalse();
         assertThat(r.semantica().explicacao()).isEqualTo("O seu perfil ainda não tem texto para comparar (resumo ou CV).");
-        assertThat(r.formula().s()).isNull();
+        assertThat(r.formula().s()).isEqualTo(0.0);
+    }
+
+    @Test
+    void semanticaSoContaComTextoDoProprioEstudante() {
+        DadosTeste d = new DadosTeste();
+        d.textoPerfil = "";
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.semantica().avaliada()).isFalse();
+        assertThat(r.semantica().explicacao())
+                .isEqualTo("O seu perfil ainda não tem texto seu para comparar (resumo, CV ou competências).");
+        assertThat(r.formula().s()).isEqualTo(0.0);
+        assertThat(r.sugestoes()).extracting(Sugestao::texto).contains(
+                "Escreva o resumo ou envie o CV para comparar o seu perfil com a vaga. Só se for verdade.");
+    }
+
+    @Test
+    void perfilVazioNumaVagaSemRequisitosFicaBaixo() {
+        // O caso real de 2026-12-10: só o curso conta (CC01 = 100); o resto está por preencher.
+        DadosTeste d = new DadosTeste();
+        d.cursosAlvo = new HashSet<>(java.util.Set.of(1L));
+        d.anoEstudante = null;
+        d.areasInteresse = new HashSet<>();
+        d.disponibilidade = null;
+        d.locEstudante = null;
+        d.textoPerfil = "";
+        d.semelhanca = 0.773;
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.formula().p()).isCloseTo(25.0, UMA_CASA);
+        assertThat(r.formula().s()).isEqualTo(0.0);
+        assertThat(r.compatibilidade()).isEqualTo(15);
     }
 
     @Test
@@ -395,10 +426,9 @@ class CalculadoraCompatibilidadeTest {
     void sugestaoDeAreasComGanho() {
         DadosTeste d = new DadosTeste();
         d.areasInteresse = new HashSet<>();
-        d.disponibilidade = Disponibilidade.REMOTO; // CC05 = 50, para a área contar
         Sugestao s = estudante(d).sugestoes().get(0);
         assertThat(s.texto()).isEqualTo("Escolha no perfil as áreas que lhe interessam. Só se for verdade.");
-        assertThat(s.ganho()).isEqualTo(1);
+        assertThat(s.ganho()).isEqualTo(9); // 0,6 × 15
     }
 
     @Test
@@ -441,12 +471,12 @@ class CalculadoraCompatibilidadeTest {
         d.areasInteresse = new HashSet<>();
         d.semelhanca = 0.30;
         CompatibilidadeResponse r = estudante(d);
-        // CC01 = 0 (peso 25), CC02 = 100 (30), CC05 = 100 (10); CC03 e CC04 repartidos → P = 4000 / 65
+        // CC01 = 0 (25), CC02 = 100 (30), CC03 e CC04 contam 0, CC05 = 100 (10) → P = 40; S = 0
         assertThat(r.criterios().get(2).avaliado()).isFalse();
         assertThat(r.criterios().get(3).avaliado()).isFalse();
-        assertThat(r.formula().p()).isCloseTo(4000 / 65.0, Offset.offset(1e-9));
+        assertThat(r.formula().p()).isCloseTo(40.0, Offset.offset(1e-9));
         assertThat(r.formula().s()).isEqualTo(0.0);
-        assertThat(r.valorExato()).isCloseTo(0.6 * 4000 / 65.0, Offset.offset(1e-9));
+        assertThat(r.valorExato()).isCloseTo(24.0, Offset.offset(1e-9));
     }
 
     @Test
