@@ -2,9 +2,13 @@
 
 [← Guia da API](README.md)
 
-O sistema calcula a **compatibilidade** entre um estudante e uma vaga (0–100 %), explicada em quatro
-componentes. O estudante recebe **recomendações** de vagas; a empresa **ordena os candidatos** e vê o detalhe
-de cada um. Desenho completo em [`specs/2026-10-27-fase3-compatibilidade-ia-design.md`](../superpowers/specs/2026-10-27-fase3-compatibilidade-ia-design.md).
+O sistema calcula a **compatibilidade** entre um estudante e uma vaga (0–100 %) **segundo a monografia**
+(secções 2.5.1 e 2.5.2, Tabelas 8 e 9): elegibilidade, pontuação ponderada P, semelhança semântica S e
+Score = α × P + (1 − α) × S. Cada resposta traz a conta completa e a explicação de cada parte; o estudante recebe
+ainda sugestões para subir. O estudante recebe **recomendações** de vagas; a empresa **ordena os candidatos** e vê o
+detalhe de cada um. Desenho em
+[`specs/2026-12-10-compatibilidade-monografia-design.md`](../superpowers/specs/2026-12-10-compatibilidade-monografia-design.md)
+(o anterior, da Fase 3, em [`specs/2026-10-27-fase3-compatibilidade-ia-design.md`](../superpowers/specs/2026-10-27-fase3-compatibilidade-ia-design.md)).
 
 | Verbo | Rota | Acesso | Para quê |
 |---|---|---|---|
@@ -14,6 +18,7 @@ de cada um. Desenho completo em [`specs/2026-10-27-fase3-compatibilidade-ia-desi
 | GET | `/api/candidaturas/empresa?ordenar=compatibilidade` | EMPRESA | Candidatos da maior para a menor compatibilidade ([candidaturas](candidaturas.md)) |
 | PUT | `/api/vagas/{id}/competencias` | EMPRESA | Competências pedidas pela vaga ([vagas](vagas.md)) |
 | PUT | `/api/vagas/{id}/cursos-alvo` | EMPRESA | Cursos a que a vaga se destina ([vagas](vagas.md)) |
+| GET | `/api/areas-interesse` | qualquer sessão | A lista de áreas de interesse (critério CC04), por ordem alfabética |
 | GET | `/api/ia/estado` | ADMIN, INSTITUICAO | Estado do serviço de IA e dos vetores |
 | POST | `/api/ia/recalcular` | ADMIN | Recalcular todos os vetores |
 
@@ -28,49 +33,88 @@ de cada um. Desenho completo em [`specs/2026-10-27-fase3-compatibilidade-ia-desi
 
 Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendações-fase-3).
 
+## As três fases (monografia 2.5.2)
+
+1. **Elegibilidade.** A vaga pode ter **requisitos obrigatórios** ([vagas](vagas.md)). Quem não os cumpre fica
+   `elegivel: false`, com os `motivos`: vê a vaga, mas **não se pode candidatar** (422) e a vaga não entra nas
+   recomendações. Uma competência obrigatória em falta **não exclui** (decisão de 2026-12-10): só baixa o CC02.
+
+   | Requisito da vaga | Exclui quando |
+   |---|---|
+   | `soCursosIndicados` (usa os cursos-alvo) | O estudante não tem curso, ou o curso não está nos cursos-alvo. Sem cursos-alvo não exclui ninguém |
+   | `anoMinimo` (1–5) | O estudante não indicou o ano, ou está num ano abaixo do mínimo |
+   | `modalidadeExigida` | Vaga presencial ou híbrida e o estudante prefere remoto e não aceita deslocar-se |
+
+2. **Pontuação ponderada P = Σ wᵢ × Cᵢ** (Tabela 8). Cada Cᵢ vai de 0 a 100.
+
+   | Critério | Peso | Cᵢ | Não avaliado quando |
+   |---|---|---|---|
+   | CC01 Área de formação | 25 | Curso nos cursos-alvo → 100. Senão, semelhança entre o nome do curso e a área da vaga (escala abaixo). Sem curso → 0 | — |
+   | CC02 Competências técnicas | 30 | Obrigatória vale 2 pontos, desejável 1. Com o nível pedido → tudo; abaixo do nível → metade; em falta → 0 | A vaga não tem competências |
+   | CC03 Nível académico | 20 | Ano ≥ mínimo → 100; abaixo → 0. Vaga sem mínimo → 100 | O estudante não indicou o ano e a vaga não tem mínimo |
+   | CC04 Interesses profissionais | 15 | Área da vaga igual a uma das áreas escolhidas (sem contar maiúsculas e acentos) → 100. Senão, semelhança entre as áreas escolhidas e a área da vaga | O estudante não escolheu áreas |
+   | CC05 Localização e modalidade | 10 | Média de modalidade (igual 100; um lado híbrido 50; presencial × remoto 0) e localização (vaga remota ou mesma cidade 100; diferente 0). Com **aceita deslocar-se**, os zeros passam a 50 | Sem preferências no perfil |
+
+   Um critério **não avaliado** sai da soma e os pesos dos outros são reescalados para somarem 100 (`pesoEfetivo`).
+   A explicação diz porquê, por exemplo «O peso (15) foi repartido pelos outros critérios porque ainda não escolheu
+   áreas.».
+
+3. **Semelhança semântica S.** Cosseno entre o texto do estudante (curso, resumo, competências, idiomas, texto do CV)
+   e o da vaga (título, descrição, requisitos, área, competências), passado a 0–100: 0,30 vale 0, 0,85 vale 100.
+   Sem texto no perfil → não avaliada. As **pistas** dizem que competências da vaga aparecem (ou não) no resumo e no
+   CV; não são a conta do cosseno.
+
+**Score = α × P + (1 − α) × S**, com α = 0,6. Sem S → Score = P; sem nenhum Cᵢ avaliado → Score = S; sem os dois →
+`null`. Pesos e α estão em `app.ia.criterios` e `app.ia.alfa` ([5. Instalação](../05-instalacao-e-configuracao.md)).
+
+**Exemplo — Tabela 9 da monografia, oportunidade O1:** C = (100, 80, 100, 90, 80), S = 86.
+P = 0,25×100 + 0,30×80 + 0,20×100 + 0,15×90 + 0,10×80 = **90,5**; Score = 0,6×90,5 + 0,4×86 = **88,7**.
+(O2: C = (100, 60, 100, 70, 100), S = 72 → P = 83,5; Score = 78,9.)
+
 ## Formato da compatibilidade (`CompatibilidadeResponse`)
 
 ```json
 {
   "estado": "CALCULADA",
-  "compatibilidade": 85,
-  "componentes": [
-    { "chave": "SEMANTICA", "nome": "Semelhança semântica", "peso": 50, "avaliado": true,
-      "percentagem": 88, "explicacao": "O teu perfil e a descrição da vaga são muito semelhantes." },
-    { "chave": "COMPETENCIAS", "nome": "Competências", "peso": 30, "avaliado": true,
-      "percentagem": 80, "explicacao": "Possui 4 de 5 competências obrigatórias. Falta: Docker.",
+  "compatibilidade": 89,
+  "elegivel": true,
+  "motivos": [],
+  "formula": { "alfa": 0.6, "p": 90.5, "s": 86.0, "score": 88.7 },
+  "criterios": [
+    { "codigo": "CC01", "nome": "Área de formação", "peso": 25, "pesoEfetivo": 25.0, "avaliado": true,
+      "valor": 100, "pontos": 25.0,
+      "explicacao": "O curso Engenharia Informática está entre os cursos indicados pela empresa.", "detalhe": null },
+    { "codigo": "CC02", "nome": "Competências técnicas", "peso": 30, "pesoEfetivo": 30.0, "avaliado": true,
+      "valor": 80, "pontos": 24.0, "explicacao": "Possui 4 de 5 competências obrigatórias. Falta: Docker.",
       "detalhe": {
         "obrigatorias": { "total": 5, "possui": ["Git", "Java", "SQL", "Spring"], "faltam": ["Docker"] },
         "desejaveis":   { "total": 0, "possui": [], "faltam": [] },
-        "abaixoDoNivel": [ { "nome": "SQL", "nivelPedido": 4, "nivelEstudante": 3 } ]
+        "abaixoDoNivel": []
       } },
-    { "chave": "ACADEMICO", "nome": "Alinhamento académico", "peso": 10, "avaliado": true,
-      "percentagem": 100, "explicacao": "O curso Engenharia Informática está entre os cursos indicados pela empresa." },
-    { "chave": "PREFERENCIAS", "nome": "Preferências de trabalho", "peso": 10, "avaliado": true,
-      "percentagem": 75, "explicacao": "Híbrida em Luanda; preferes Remoto, mas aceitas deslocar-te." }
+    { "codigo": "CC03", "nome": "Nível académico", "…": "…" },
+    { "codigo": "CC04", "nome": "Interesses profissionais", "…": "…" },
+    { "codigo": "CC05", "nome": "Localização e modalidade", "…": "…" }
   ],
-  "calculadoEm": "2026-10-27T10:00:00Z"
+  "semantica": { "avaliada": true, "cosseno": 0.773, "valor": 86,
+                 "explicacao": "O seu perfil e a descrição da vaga são muito semelhantes.",
+                 "pistasTem": ["Java", "Spring"], "pistasFalta": ["Docker"] },
+  "sugestoes": [
+    { "texto": "Se tem Docker, acrescente-a às suas competências (nível 2 ou mais). Só se for verdade.", "ganho": 4 }
+  ],
+  "calculadoEm": "2026-12-10T10:00:00Z"
 }
 ```
 
 | Campo | Significado |
 |---|---|
-| `estado` | `CALCULADA` ou `A_CALCULAR` (vetores ainda não prontos: `compatibilidade` é `null` e `componentes` vem vazio) |
-| `compatibilidade` | Média ponderada das componentes **avaliadas**, arredondada (0–100). `null` se nenhuma foi avaliada |
-| `avaliado` | `false` quando falta informação (ex.: vaga sem competências). O peso dessa componente é redistribuído pelas outras |
-| `detalhe` | Só em `COMPETENCIAS` |
-| `explicacao` | Na 2.ª pessoa para o estudante ("o teu perfil"), na 3.ª para os outros ("o perfil do estudante") |
-
-### Regras de cada componente
-
-| Componente | Peso | Regra |
-|---|---|---|
-| Semelhança semântica | 50 | Semelhança (cosseno) entre o texto do estudante (curso, resumo, competências, idiomas, texto do CV) e o da vaga (título, descrição, requisitos, área, competências). 0,30 vale 0 %, 0,85 vale 100 %. Sem texto no perfil → não avaliada |
-| Competências | 30 | Obrigatória vale 2 pontos, desejável 1. Tem com o nível pedido → tudo; tem abaixo do nível → metade; não tem → 0. Vaga sem competências → não avaliada |
-| Alinhamento académico | 10 | Sem curso no perfil → 0 %. Curso nos cursos-alvo → 100 %. Senão, semelhança entre o nome do curso e a área da vaga |
-| Preferências de trabalho | 10 | Média de modalidade (igual 100; um lado híbrido 50; presencial × remoto 0) e localização (vaga remota ou mesma cidade 100; diferente 0). Com **aceita deslocar-se**, os zeros passam a 50 |
-
-Pesos e escala estão em `app.ia` ([5. Instalação](../05-instalacao-e-configuracao.md)).
+| `estado` | `CALCULADA` ou `A_CALCULAR` (vetores ainda não prontos: `compatibilidade`, `formula` e `semantica` vêm `null`, as listas vazias) |
+| `compatibilidade` | O Score arredondado (0–100). `null` se não é elegível ou se não há nada avaliado |
+| `elegivel`, `motivos` | Fase 1. Não elegível → `compatibilidade` e `formula` a `null` e nenhuma sugestão |
+| `formula` | `alfa`, `p`, `s` e `score` sem arredondar (o ecrã mostra 1 casa) |
+| `criterios[].pesoEfetivo`, `pontos` | Peso depois de redistribuir; `pontos` = pesoEfetivo × Cᵢ / 100 (somam P) |
+| `criterios[].detalhe` | Só no CC02 |
+| `sugestoes` | Só para o estudante; até 3, as que mais sobem primeiro. `ganho` em pontos de Score, ou `null` quando não se pode prever (pistas, que mexem em S). Todas terminam em «Só se for verdade.» |
+| `explicacao`, `motivos` | Na 2.ª pessoa formal para o estudante («indicou», «o seu perfil»), na 3.ª para os outros («o estudante») |
 
 ---
 
@@ -90,7 +134,7 @@ Só entram vagas abertas a candidaturas, como em `GET /api/vagas`: publicadas, d
 
 | `estado` | Quando | `itens` |
 |---|---|---|
-| `PRONTO` | O perfil já foi processado | Vagas **abertas** a que ainda não se candidatou, da mais para a menos compatível (empate: publicada mais recentemente primeiro). Considera as 100 mais próximas no texto |
+| `PRONTO` | O perfil já foi processado | Vagas **abertas** a que ainda não se candidatou **e cujos requisitos obrigatórios cumpre**, da mais para a menos compatível (empate: publicada mais recentemente primeiro). Considera as 100 mais próximas no texto |
 | `A_CALCULAR` | O perfil ainda não foi processado (ou o Python está desligado e o perfil mudou) | `[]` |
 | `JA_CONFIRMOU` | O estudante já confirmou um estágio | `[]` |
 
@@ -104,8 +148,18 @@ Só entram vagas abertas a candidaturas, como em `GET /api/vagas`: publicadas, d
 ## `GET /api/candidaturas/{id}/compatibilidade` — Compatibilidade de uma candidatura
 
 **Acesso:** quem pode ver a candidatura (`GET /api/candidaturas/{id}`); os outros recebem 404.
-Calculada no momento. Se mudou e a candidatura está ativa, o valor guardado (`candidatura.compatibilidade`,
-usado para ordenar) é atualizado.
+Calculada no momento. Se o valor ou a elegibilidade mudaram e a candidatura está ativa, os valores guardados
+(`candidatura.compatibilidade` e `candidatura.elegivel`, usados para ordenar) são atualizados.
+
+## `GET /api/areas-interesse` — Áreas de interesse
+
+**Acesso:** qualquer sessão · **Resposta:** `[{ "id": 1, "nome": "Arquitetura" }, …]`, por ordem alfabética.
+O estudante escolhe até 3 no perfil ([perfil do estudante](perfil-estudante.md)).
+
+## Recálculo no arranque
+
+As candidaturas ativas com `elegivel` por preencher (as anteriores à V33) são calculadas uma vez quando o backend
+arranca (`RecalculoInicial`); o log diz quantas. Depois não encontra mais nenhuma.
 
 ## `GET /api/ia/estado` — Estado da IA
 

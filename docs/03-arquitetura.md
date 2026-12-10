@@ -244,6 +244,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V30__relatorio_semanal` | `empresa.relatorio_semanal` (ligado por omissão); índice único parcial `uk_notificacao_relatorio_semanal` (um envio por empresa e semana); `ck_falha_tipo` com `RELATORIO_SEMANAL` (2026-12-04) |
 | `V31__cartas_estagio` | Papel `COORDENADOR_CURSO`; `coordenador_curso` (+ `coordenador_curso_curso`), `carta_configuracao` (texto, carimbo, logótipo), `pedido_carta` (estados, cópias da emissão, número e código únicos, PDF) e `carta_numeracao` (2026-12-06) |
 | `V32__atividade_sem_objetivo_responsavel` | Apaga `objetivo` de `plano_modelo_atividade` e `atividade`, e `responsavel` de `plano_modelo_atividade` (o da `atividade` fica) (2026-12-09) |
+| `V33__compatibilidade_monografia` | Compatibilidade da monografia: `vaga.so_cursos_indicados`, `ano_minimo` (1–5) e `modalidade_exigida`; `area_interesse` (10 áreas iniciais) e `estudante_area_interesse`; `candidatura.elegivel` (null = por recalcular); `ck_vetor_ia_tipo` com `INTERESSES` (2026-12-10) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |
 

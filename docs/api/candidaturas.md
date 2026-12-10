@@ -17,7 +17,7 @@ O estudante candidata-se a uma vaga e a empresa conduz a seleção: triagem → 
 | POST | `/api/candidaturas/{id}/confirmar` | ESTUDANTE | Aceitar a oferta |
 | POST | `/api/candidaturas/{id}/recusar` | ESTUDANTE | Recusar a oferta |
 | POST | `/api/candidaturas/{id}/desistir` | ESTUDANTE | Desistir (antes da oferta) |
-| GET | `/api/candidaturas/empresa?vagaId=&estado=&ordenar=` | EMPRESA | Candidaturas às minhas vagas (`ordenar=compatibilidade`: da mais compatível para a menos) |
+| GET | `/api/candidaturas/empresa?vagaId=&estado=&ordenar=` | EMPRESA | Candidaturas às minhas vagas (`ordenar=compatibilidade`: da mais compatível para a menos; quem não cumpre os requisitos obrigatórios no fim) |
 | PUT | `/api/candidaturas/{id}/entrevista` | EMPRESA | Marcar ou reagendar a entrevista |
 | POST | `/api/candidaturas/{id}/nao-selecionar` | EMPRESA | Rejeitar na triagem |
 | POST | `/api/candidaturas/{id}/reprovar` | EMPRESA | Reprovar depois da entrevista |
@@ -73,6 +73,7 @@ stateDiagram-v2
   "entrevista": { "dataHora": "2026-10-28T09:00:00Z", "formato": "ONLINE", "local": null, "link": "https://meet.x/abc", "notas": "Traga o BI." },
   "observacoesInternas": "Muito boa entrevista.",
   "compatibilidade": null,
+  "elegivel": true,
   "estagioInterrompido": false,
   "motivoInterrupcao": null,
   "interrompidoEm": null
@@ -83,6 +84,8 @@ stateDiagram-v2
 - `compatibilidade` (0–100, 2 casas) é calculada ao candidatar-se se a IA já processou o perfil e a vaga;
   senão fica `null` e é preenchida em segundo plano. É atualizada enquanto a candidatura estiver ativa.
   Detalhe em [`GET /api/candidaturas/{id}/compatibilidade`](ia.md).
+- `elegivel` (2026-12-10): o estudante cumpre os requisitos obrigatórios da vaga. Passa a `false` se a empresa mudar
+  os requisitos depois; a candidatura mantém-se, mas fica no fim da ordenação. `null` = ainda não recalculada.
 - `prazoResposta` é o fim desse dia em Luanda (23:59:59), mostrado em UTC.
 - `estagioInterrompido`, `motivoInterrupcao` e `interrompidoEm` (`"2026-11-16"`), **só para o estudante** e só numa
   `CONFIRMADA`: o estágio que nasceu dela foi interrompido. A candidatura fica `CONFIRMADA` no histórico (o lugar da
@@ -107,6 +110,7 @@ As regras são verificadas por esta ordem:
 | 422 | `Já confirmou um estágio e não pode candidatar-se a outras vagas.` | Tem um estágio que **não** foi interrompido (desde a Fase 4, um estágio interrompido liberta o estudante) |
 | 409 | `Já se candidatou a esta vaga.` | Já existe candidatura (qualquer estado) |
 | 422 | `Atingiu o limite de 5 candidaturas ativas.` | 5 ativas (configurável em `app.candidaturas.max-ativas`) |
+| 422 | `Não cumpre os requisitos obrigatórios: A vaga exige o 5.º ano; indicou o 4.º.` | Falha um requisito obrigatório da vaga (2026-12-10); os motivos vêm juntos |
 | 422 | `A sua documentação não permite candidatar-se: em falta: …; rejeitados: ….` | Documentos obrigatórios em falta ou rejeitados |
 
 ### `POST /api/candidaturas/{id}/confirmar`

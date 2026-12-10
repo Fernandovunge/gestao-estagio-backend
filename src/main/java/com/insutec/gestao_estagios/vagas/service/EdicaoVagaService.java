@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
+import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
@@ -44,7 +45,10 @@ public class EdicaoVagaService {
             List.of(EstadoCandidatura.SUBMETIDA, EstadoCandidatura.EM_ENTREVISTA, EstadoCandidatura.APROVADA);
     static final List<EstadoCandidatura> OCUPAM_LUGAR = List.of(EstadoCandidatura.APROVADA, EstadoCandidatura.CONFIRMADA);
     /** Mudam o perfil do candidato ideal: com candidaturas ativas, pedem confirmação e avisam os candidatos. */
-    static final Set<String> CRITICOS = Set.of("titulo", "requisitos", "areaFormacao", "modalidade", "competencias", "cursosAlvo");
+    static final Set<String> CRITICOS = Set.of("titulo", "requisitos", "areaFormacao", "modalidade", "competencias", "cursosAlvo",
+            "soCursosIndicados", "anoMinimo", "modalidadeExigida");
+    /** Os requisitos obrigatórios (elegibilidade): mudam quem pode ficar com a vaga, sem mexer no vetor. */
+    private static final Set<String> OBRIGATORIOS = Set.of("soCursosIndicados", "anoMinimo", "modalidadeExigida");
     /** Os campos que entram na compatibilidade (o vetor da vaga é recalculado). */
     private static final Set<String> DO_TEXTO = Set.of("titulo", "descricao", "requisitos", "areaFormacao", "modalidade", "localizacao");
     private static final Set<String> MODALIDADES = Set.of("PRESENCIAL", "REMOTO", "HIBRIDO");
@@ -58,12 +62,14 @@ public class EdicaoVagaService {
     private final VagaService respostas;
     private final RequisitosVaga requisitos;
     private final MarcadorVetores marcador;
+    private final ServicoCompatibilidade compatibilidade;
     private final ApplicationEventPublisher eventos;
 
     public EdicaoVagaService(VagaRepository vagas, EmpresaAtual empresaAtual, CandidaturaRepository candidaturas,
                              VagaAlteracaoRepository alteracoes, UsuarioRepository usuarios, UsuarioAtual usuarioAtual,
                              VagaService respostas, RequisitosVaga requisitos, MarcadorVetores marcador,
-                             ApplicationEventPublisher eventos) {
+                             ServicoCompatibilidade compatibilidade, ApplicationEventPublisher eventos) {
+        this.compatibilidade = compatibilidade;
         this.requisitos = requisitos;
         this.vagas = vagas;
         this.empresaAtual = empresaAtual;
@@ -93,7 +99,8 @@ public class EdicaoVagaService {
             throw new RegraNegocioException("Modalidade inválida. Utilize PRESENCIAL, REMOTO ou HIBRIDO.");
         }
         Valores novos = new Valores(p.titulo().trim(), p.descricao().trim(), opcional(p.requisitos()), p.areaFormacao().trim(),
-                modalidade, opcional(p.localizacao()), p.numeroVagas(), p.dataLimiteCandidatura());
+                modalidade, opcional(p.localizacao()), p.numeroVagas(), p.dataLimiteCandidatura(),
+                Boolean.TRUE.equals(p.soCursosIndicados()), p.anoMinimo(), Boolean.TRUE.equals(p.modalidadeExigida()));
 
         // As listas validam-se antes de tudo: um erro do catálogo dá 422 sem pedir confirmação.
         var catalogo = p.competencias() == null ? null : requisitos.validarCompetencias(p.competencias());
@@ -141,6 +148,9 @@ public class EdicaoVagaService {
         }
         if (mudancas.stream().anyMatch(m -> DO_TEXTO.contains(m.campo()) || m.campo().equals("competencias") || m.campo().equals("cursosAlvo"))) {
             marcador.vaga(v.getId());
+        }
+        if (mudancas.stream().anyMatch(m -> OBRIGATORIOS.contains(m.campo()) || m.campo().equals("cursosAlvo"))) {
+            compatibilidade.atualizarCandidaturasDaVaga(v.getId());
         }
         return respostas.paraResposta(v);
     }
@@ -190,7 +200,8 @@ public class EdicaoVagaService {
     }
 
     private record Valores(String titulo, String descricao, String requisitos, String area, String modalidade,
-                           String localizacao, int lugares, LocalDate limite) {
+                           String localizacao, int lugares, LocalDate limite, boolean soCursos, Short anoMinimo,
+                           boolean modalidadeExigida) {
     }
 
     /** Pela ordem fixa dos campos (os críticos saem pela ordem titulo, requisitos, areaFormacao, modalidade). */
@@ -204,6 +215,9 @@ public class EdicaoVagaService {
         comparar(m, "localizacao", v.getLocalizacao(), n.localizacao());
         comparar(m, "numeroVagas", String.valueOf(v.getNumeroVagas()), String.valueOf(n.lugares()));
         comparar(m, "dataLimiteCandidatura", String.valueOf(v.getDataLimiteCandidatura()), String.valueOf(n.limite()));
+        comparar(m, "soCursosIndicados", simNao(v.isSoCursosIndicados()), simNao(n.soCursos()));
+        comparar(m, "anoMinimo", ano(v.getAnoMinimo()), ano(n.anoMinimo()));
+        comparar(m, "modalidadeExigida", simNao(v.isModalidadeExigida()), simNao(n.modalidadeExigida()));
         return m;
     }
 
@@ -232,10 +246,23 @@ public class EdicaoVagaService {
         v.setLocalizacao(n.localizacao());
         v.setNumeroVagas(n.lugares());
         v.setDataLimiteCandidatura(n.limite());
+        v.setSoCursosIndicados(n.soCursos());
+        v.setAnoMinimo(n.anoMinimo());
+        v.setModalidadeExigida(n.modalidadeExigida());
+    }
+
+    private static String simNao(boolean valor) {
+        return valor ? "Sim" : "Não";
+    }
+
+    private static String ano(Short ano) {
+        return ano == null ? "Qualquer ano" : ano + ".º ano";
     }
 
     private static final java.util.Map<String, String> NOME_CAMPO = java.util.Map.of(
-            "titulo", "título", "requisitos", "requisitos", "areaFormacao", "área de formação", "modalidade", "modalidade");
+            "titulo", "título", "requisitos", "requisitos", "areaFormacao", "área de formação", "modalidade", "modalidade",
+            "soCursosIndicados", "só os cursos indicados", "anoMinimo", "ano mínimo",
+            "modalidadeExigida", "modalidade obrigatória");
     private static final java.util.Map<String, String> NOME_MODALIDADE = java.util.Map.of(
             "PRESENCIAL", "Presencial", "REMOTO", "Remoto", "HIBRIDO", "Híbrido");
 
@@ -245,7 +272,8 @@ public class EdicaoVagaService {
         return switch (m.campo()) {
             case "modalidade" -> nome + " (" + NOME_MODALIDADE.getOrDefault(m.antes(), m.antes()) + " → "
                     + NOME_MODALIDADE.getOrDefault(m.depois(), m.depois()) + ")";
-            case "areaFormacao" -> nome + " (" + m.antes() + " → " + m.depois() + ")";
+            case "areaFormacao", "anoMinimo", "soCursosIndicados", "modalidadeExigida" ->
+                    nome + " (" + m.antes() + " → " + m.depois() + ")";
             default -> nome;
         };
     }

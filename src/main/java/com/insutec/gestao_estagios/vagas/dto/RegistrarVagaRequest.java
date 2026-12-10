@@ -37,6 +37,14 @@ public record RegistrarVagaRequest(
 
         @NotNull(message = "A data-limite é obrigatória.")
         @FutureOrPresent(message = "A data-limite não pode estar no passado.")
-        LocalDate dataLimiteCandidatura
+        LocalDate dataLimiteCandidatura,
 
+        /** Requisitos obrigatórios (fase de elegibilidade): só os cursos-alvo; omitido = não. */
+        Boolean soCursosIndicados,
+        /** Ano curricular mínimo (1–5); null = qualquer ano. */
+        @Min(value = 1, message = "O ano mínimo deve estar entre 1 e 5.")
+        @Max(value = 5, message = "O ano mínimo deve estar entre 1 e 5.")
+        Short anoMinimo,
+        /** A modalidade é obrigatória (quem só quer remoto sem se deslocar fica de fora); omitido = não. */
+        Boolean modalidadeExigida
 ) {}

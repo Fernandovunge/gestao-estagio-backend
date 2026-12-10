@@ -1,5 +1,13 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.estudantes.dto.AreaResumo;
+import com.insutec.gestao_estagios.estudantes.entity.AreaInteresse;
+import com.insutec.gestao_estagios.estudantes.repository.AreaInteresseRepository;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import com.insutec.gestao_estagios.ia.vetores.MarcadorVetores;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
@@ -32,12 +40,15 @@ public class PerfilEstudanteService {
     private final DocumentacaoService documentacaoService;
     private final EstudanteCompetenciaService competenciaService;
     private final MarcadorVetores marcador;
+    private final AreaInteresseRepository areas;
 
     public PerfilEstudanteService(EstudanteAtual estudanteAtual,
                                   EstudanteRepository estudanteRepository,
                                   DocumentacaoService documentacaoService,
                                   EstudanteCompetenciaService competenciaService,
-                                  MarcadorVetores marcador) {
+                                  MarcadorVetores marcador,
+                                  AreaInteresseRepository areas) {
+        this.areas = areas;
         this.estudanteAtual = estudanteAtual;
         this.estudanteRepository = estudanteRepository;
         this.documentacaoService = documentacaoService;
@@ -71,9 +82,14 @@ public class PerfilEstudanteService {
         estudante.setLinkedinUrl(linkedin);
         estudante.setGithubUrl(github);
         substituirIdiomas(estudante, idiomas);
+        boolean areasMudaram = substituirAreas(estudante, request.areasInteresse());
 
         estudanteRepository.save(estudante);
         marcador.estudante(estudante.getId());
+        if (areasMudaram) {
+            // O vetor das áreas, quando fica pronto, recalcula as candidaturas (ProcessadorVetores).
+            marcador.interesses(estudante.getId());
+        }
         return converter(estudante);
     }
 
@@ -105,6 +121,26 @@ public class PerfilEstudanteService {
         }
         porNomeExato.values().forEach(p -> estudante.getIdiomas()
                 .add(new EstudanteIdioma(estudante, p.idioma(), p.nivel())));
+    }
+
+    /** null = não mexe. Devolve se a escolha mudou. */
+    private boolean substituirAreas(Estudante estudante, List<Long> ids) {
+        if (ids == null) {
+            return false;
+        }
+        Set<AreaInteresse> novas = new HashSet<>();
+        for (Long id : new LinkedHashSet<>(ids)) {
+            novas.add(areas.findById(id)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Área de interesse não encontrada.")));
+        }
+        Set<Long> antes = estudante.getAreasInteresse().stream().map(AreaInteresse::getId).collect(Collectors.toSet());
+        Set<Long> depois = novas.stream().map(AreaInteresse::getId).collect(Collectors.toSet());
+        if (antes.equals(depois)) {
+            return false;
+        }
+        estudante.getAreasInteresse().clear();
+        estudante.getAreasInteresse().addAll(novas);
+        return true;
     }
 
     private static String link(String url, String nome) {
@@ -145,6 +181,10 @@ public class PerfilEstudanteService {
                 documentacao,
                 CalculadoraCompletude.calcular(e, documentacao),
                 e.getTurma(),
-                e.getTurno() == null ? null : e.getTurno().name());
+                e.getTurno() == null ? null : e.getTurno().name(),
+                e.getAreasInteresse().stream()
+                        .map(a -> new AreaResumo(a.getId(), a.getNome()))
+                        .sorted(Comparator.comparing(AreaResumo::nome))
+                        .toList());
     }
 }

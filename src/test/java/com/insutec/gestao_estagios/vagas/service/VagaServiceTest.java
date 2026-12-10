@@ -71,7 +71,7 @@ class VagaServiceTest {
         return new RegistrarVagaRequest(
                 "Estágio Java", "Descrição", "Spring",
                 "Engenharia Informática", modalidade, "Luanda",
-                2, limite);
+                2, limite, null, null, null);
     }
 
     @Test

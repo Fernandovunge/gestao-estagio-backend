@@ -103,6 +103,14 @@ public class ServicoCompatibilidade {
         atualizar(candidaturas.findByVaga_IdAndEstadoIn(vagaId, EstadoCandidatura.ATIVOS));
     }
 
+    /** Calcula as candidaturas ativas que ainda não têm elegibilidade (as anteriores à V33). Devolve quantas. */
+    @Transactional
+    public int recalcularSemElegibilidade() {
+        List<Candidatura> lista = candidaturas.findByElegivelIsNullAndEstadoIn(EstadoCandidatura.ATIVOS);
+        atualizar(lista);
+        return lista.size();
+    }
+
     /** Total exato com 2 casas, ou null quando ainda não há valor. */
     public static BigDecimal valorParaGravar(CompatibilidadeResponse r) {
         return r.valorExato() == null ? null

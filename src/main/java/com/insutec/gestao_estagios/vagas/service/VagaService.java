@@ -69,6 +69,9 @@ public class VagaService {
         vaga.setLocalizacao(normalizarTextoOpcional(request.localizacao()));
         vaga.setNumeroVagas(request.numeroVagas());
         vaga.setDataLimiteCandidatura(request.dataLimiteCandidatura());
+        vaga.setSoCursosIndicados(Boolean.TRUE.equals(request.soCursosIndicados()));
+        vaga.setAnoMinimo(request.anoMinimo());
+        vaga.setModalidadeExigida(Boolean.TRUE.equals(request.modalidadeExigida()));
         vaga.setEstado(EstadoVaga.RASCUNHO);
 
         Vaga vagaGuardada = vagaRepository.save(vaga);
@@ -296,7 +299,10 @@ public class VagaService {
                 VagaRequisitosService.cursosAlvo(vaga),
                 resumo,
                 comPlanoBase ? PlanoBaseVaga.resumoDe(vaga.getPlanoModelo()) : null,
-                vaga.getEmpresa().getWebsite()
+                vaga.getEmpresa().getWebsite(),
+                vaga.isSoCursosIndicados(),
+                vaga.getAnoMinimo(),
+                vaga.isModalidadeExigida()
         );
     }
 }
