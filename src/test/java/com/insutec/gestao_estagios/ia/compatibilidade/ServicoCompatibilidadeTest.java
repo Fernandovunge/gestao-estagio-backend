@@ -142,8 +142,9 @@ class ServicoCompatibilidadeTest {
 
         servico.atualizarCandidaturasDaVaga(3L);
 
-        // 100 (sem.) · 50 + 100 (comp.) · 30 + 100 (acad.) · 10 + preferências 100 · 10 → 100
-        verify(candidaturas).gravarResultado(40L, new BigDecimal("100.00"), true);
+        // CC01 100 × 25 + CC02 100 × 30; ano, áreas e preferências em falta contam 0 → P = 55; S = 100
+        // → Score = 0,6 × 55 + 0,4 × 100 = 73
+        verify(candidaturas).gravarResultado(40L, new BigDecimal("73.00"), true);
     }
 
     @Test

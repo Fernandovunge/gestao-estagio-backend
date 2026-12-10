@@ -30,7 +30,7 @@ final class DadosTeste {
     Short anoEstudante = 4;
     Set<String> areasInteresse = new HashSet<>(Set.of("Informática"));
     Double semelhancaInteresses = 0.85;
-    String textoPerfil = "";
+    String textoPerfil = "Gosto de resolver problemas.";
 
     DadosTeste pede(long id, String nome, boolean obrigatoria, int nivel) {
         pedidas.add(new CompetenciaPedida(id, nome, obrigatoria, nivel));

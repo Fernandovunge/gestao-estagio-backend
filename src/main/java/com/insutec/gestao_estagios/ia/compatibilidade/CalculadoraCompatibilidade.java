@@ -57,29 +57,21 @@ public class CalculadoraCompatibilidade {
     }
 
     /**
-     * P = Σ wᵢ × Cᵢ sobre os critérios avaliados, com os pesos reescalados para somar 100; Score = α × P + (1 − α) × S.
-     * Sem S → Score = P; sem critérios → Score = S; sem os dois → null.
+     * P = Σ wᵢ × Cᵢ com os pesos fixos da Tabela 8 (somam 100); Score = α × P + (1 − α) × S. O que falta conta 0:
+     * um critério sem valor e S sem texto do estudante (decisão de 2026-12-10, «mais realista»).
      */
     static Formula combinar(Map<CodigoCriterio, Integer> valores, Integer s, Map<CodigoCriterio, Integer> pesos,
                             double alfa) {
         double soma = 0;
         int somaPesos = 0;
-        for (Map.Entry<CodigoCriterio, Integer> e : valores.entrySet()) {
-            int w = pesos.get(e.getKey());
-            soma += (double) w * e.getValue();
-            somaPesos += w;
+        for (Map.Entry<CodigoCriterio, Integer> e : pesos.entrySet()) {
+            Integer c = valores.get(e.getKey());
+            soma += (double) e.getValue() * (c == null ? 0 : c);
+            somaPesos += e.getValue();
         }
-        Double p = somaPesos == 0 ? null : soma / somaPesos;
-        Double sd = s == null ? null : s.doubleValue();
-        Double score;
-        if (p == null) {
-            score = sd;
-        } else if (sd == null) {
-            score = p;
-        } else {
-            score = alfa * p + (1 - alfa) * sd;
-        }
-        return new Formula(alfa, p, sd, score);
+        double p = somaPesos == 0 ? 0 : soma / somaPesos;
+        double sd = s == null ? 0 : s;
+        return new Formula(alfa, p, sd, alfa * p + (1 - alfa) * sd);
     }
 
     public CompatibilidadeResponse calcular(DadosCompatibilidade d, Leitor leitor) {
@@ -89,15 +81,14 @@ public class CalculadoraCompatibilidade {
         Map<CodigoCriterio, Integer> pesos = pesos();
         Formula formula = formula(parciais, semantica, pesos);
 
-        int somaPesos = parciais.stream().filter(Parcial::avaliado).mapToInt(p -> pesos.get(p.codigo())).sum();
+        int somaPesos = pesos.values().stream().mapToInt(Integer::intValue).sum();
         List<CriterioResponse> criterios = parciais.stream().map(p -> {
             int peso = pesos.get(p.codigo());
-            if (!p.avaliado()) {
-                return new CriterioResponse(p.codigo(), nome(p.codigo()), peso, 0, false,
-                        null, null, "O peso (" + peso + ") foi repartido pelos outros critérios porque " + p.texto(),
-                        null);
-            }
             double efetivo = somaPesos == 0 ? 0 : peso * 100.0 / somaPesos;
+            if (!p.avaliado()) {
+                return new CriterioResponse(p.codigo(), nome(p.codigo()), peso, efetivo, false, 0, 0.0,
+                        "Conta 0 porque " + p.texto(), null);
+            }
             return new CriterioResponse(p.codigo(), nome(p.codigo()), peso, efetivo, true, p.valor(),
                     efetivo * p.valor() / 100.0, p.texto(), p.detalhe());
         }).toList();
@@ -182,7 +173,7 @@ public class CalculadoraCompatibilidade {
 
     private Parcial competencias(DadosCompatibilidade d) {
         if (d.pedidas() == null || d.pedidas().isEmpty()) {
-            return Parcial.sem(CodigoCriterio.CC02, "a vaga não indica competências.");
+            return Parcial.sem(CodigoCriterio.CC02, "a vaga não indica competências (é igual para todos os candidatos).");
         }
         List<CompetenciaPedida> pedidas = d.pedidas().stream()
                 .sorted(Comparator.comparing(CompetenciaPedida::nome)).toList();
@@ -359,6 +350,15 @@ public class CalculadoraCompatibilidade {
                     ? "O seu perfil ainda não tem texto para comparar (resumo ou CV)."
                     : "O perfil do estudante ainda não tem texto para comparar.", tem, falta);
         }
+        // Só o curso (dos dados académicos) não chega: S conta quando o estudante escreveu algo seu.
+        boolean temTextoProprio = (d.textoPerfil() != null && !d.textoPerfil().isBlank())
+                || (d.niveisEstudante() != null && !d.niveisEstudante().isEmpty());
+        if (!temTextoProprio) {
+            return new SemanticaResponse(false, null, null, e
+                    ? "O seu perfil ainda não tem texto seu para comparar (resumo, CV ou competências)."
+                    : "O perfil do estudante ainda não tem texto seu para comparar (resumo, CV ou competências).",
+                    tem, falta);
+        }
         int p = reescalar(d.semelhanca());
         String adjetivo = p >= 75 ? "muito semelhantes" : p >= 50 ? "semelhantes"
                 : p >= 25 ? "pouco semelhantes" : "muito diferentes";
@@ -397,6 +397,10 @@ public class CalculadoraCompatibilidade {
         }
         if (d.cursoId() == null) {
             lista.add(new Sugestao("Indique o seu curso no perfil." + SO_SE_FOR_VERDADE, null));
+        }
+        if (!semantica.avaliada()) {
+            lista.add(new Sugestao("Escreva o resumo ou envie o CV para comparar o seu perfil com a vaga."
+                    + SO_SE_FOR_VERDADE, null));
         }
         if (!semantica.pistasFalta().isEmpty()) {
             lista.add(new Sugestao("A vaga fala de " + juntarComE(semantica.pistasFalta())
