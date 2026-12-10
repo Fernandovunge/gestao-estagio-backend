@@ -287,8 +287,15 @@ sequenceDiagram
     JOB->>DB: grava vetores (ATUALIZADO) e recalcula candidatura.compatibilidade das candidaturas ativas
     E->>API: GET /vagas/recomendadas
     API->>DB: 100 vagas abertas mais próximas (ordem pelo vetor)
-    API->>API: pontuação completa (4 componentes), ordena e pagina
+    API->>API: elegibilidade, P, S e Score (monografia); tira as não elegíveis, ordena e pagina
 ```
+
+**Compatibilidade segundo a monografia (2026-12-10):** 1) elegibilidade pelos requisitos obrigatórios da vaga (não
+elegível → vê a vaga, mas candidatar dá 422 e não aparece nas recomendações); 2) P = Σ wᵢ × Cᵢ com os critérios
+CC01–CC05; 3) S pelo cosseno dos vetores; Score = 0,6 × P + 0,4 × S. Mudar os requisitos (ou os cursos-alvo) de uma
+vaga recalcula logo a elegibilidade das candidaturas ativas; mudar as áreas de interesse do estudante marca o vetor
+`INTERESSES`, que, ao ficar pronto, recalcula as candidaturas dele. No arranque, as candidaturas ativas com
+`elegivel` por preencher são calculadas uma vez. Regras em [api/ia.md](api/ia.md#as-três-fases-monografia-252).
 
 - **Python desligado:** o lote é desfeito e fica tudo `PENDENTE`, sem contar tentativas; o aviso no registo
   aparece no máximo de 5 em 5 minutos. As rotas respondem `A_CALCULAR` para o que ainda não tem vetor.

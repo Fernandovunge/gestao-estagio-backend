@@ -64,7 +64,8 @@ class EdicaoVagaServiceTest {
     @BeforeEach
     void preparar() {
         servico = new EdicaoVagaService(vagas, empresaAtual, candidaturas, alteracoes, usuarios, usuarioAtual,
-                new VagaService(null, null, null, null, null), new RequisitosVaga(catalogo, cursosRepo), marcador, eventos);
+                new VagaService(null, null, null, null, null), new RequisitosVaga(catalogo, cursosRepo), marcador,
+                org.mockito.Mockito.mock(com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade.class), eventos);
         empresa = new Empresa();
         empresa.setId(10L);
         empresa.setNome("Tech Angola");
@@ -88,7 +89,7 @@ class EdicaoVagaServiceTest {
     }
 
     private EditarVagaRequest pedido(String titulo, String descricao, String modalidade, int lugares, LocalDate limite, Boolean confirmar) {
-        return new EditarVagaRequest(titulo, descricao, "Java", "Informática", modalidade, "Luanda", lugares, limite, confirmar, null, null);
+        return new EditarVagaRequest(titulo, descricao, "Java", "Informática", modalidade, "Luanda", lugares, limite, confirmar, null, null, null, null, null);
     }
 
     private void ativas(long n) {
@@ -237,7 +238,8 @@ class EdicaoVagaServiceTest {
 
     private EditarVagaRequest comListas(String titulo, String descricao, Boolean confirmar) {
         return new EditarVagaRequest(titulo, descricao, "Java", "Informática", "REMOTO", "Luanda", 2, vaga.getDataLimiteCandidatura(), confirmar,
-                List.of(new com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest(7L, true, 3)), List.of(1L));
+                List.of(new com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest(7L, true, 3)), List.of(1L),
+                null, null, null);
     }
 
     private void catalogos() {

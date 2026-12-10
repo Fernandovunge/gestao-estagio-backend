@@ -38,6 +38,7 @@ Os documentos estão em [documentos.md](documentos.md).
   "localizacao": "Luanda",
   "disponibilidade": "HIBRIDO",
   "aceitaDeslocar": true,
+  "areasInteresse": [ { "id": 4, "nome": "Informática e Sistemas de Informação" } ],
   "linkedinUrl": "https://linkedin.com/in/ana",
   "githubUrl": "https://github.com/ana",
   "idiomas": [
@@ -91,6 +92,7 @@ Os documentos estão em [documentos.md](documentos.md).
 | `githubUrl` | texto | não | Máx. 255; tem de começar por `https://` |
 | `idiomas` | lista | não | Máx. 10. Cada item: `idioma` (texto, obrigatório, máx. 60) e `nivel` (enum obrigatório: `BASICO`, `INTERMEDIO`, `AVANCADO`, `NATIVO`). O mesmo idioma não pode repetir-se (sem distinguir maiúsculas). |
 | `aceitaDeslocar` | booleano | não | Fase 3. `true` = aceita deslocar-se para outra cidade ou trabalhar presencialmente; melhora as **preferências de trabalho** na [compatibilidade](ia.md). Omitido = `false` |
+| `areasInteresse` | lista de ids | não | 2026-12-10. Até 3 áreas de `GET /api/areas-interesse` (400 `Escolha no máximo 3 áreas.`; id que não existe → 404 `Área de interesse não encontrada.`). Contam no critério **CC04 Interesses profissionais** da [compatibilidade](ia.md). Omitido (`null`) = não mexe; `[]` = nenhuma |
 
 Textos só com espaços são guardados como vazios.
 

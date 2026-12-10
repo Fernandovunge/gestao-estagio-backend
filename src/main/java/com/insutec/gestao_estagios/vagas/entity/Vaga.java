@@ -70,6 +70,16 @@ public class Vaga {
             inverseJoinColumns = @JoinColumn(name = "curso_id"))
     private Set<Curso> cursosAlvo = new HashSet<>();
 
+    /** Requisitos obrigatórios (elegibilidade, spec 2026-12-10): só os cursos-alvo; ano mínimo; modalidade exigida. */
+    @Column(name = "so_cursos_indicados", nullable = false)
+    private boolean soCursosIndicados;
+
+    @Column(name = "ano_minimo")
+    private Short anoMinimo;
+
+    @Column(name = "modalidade_exigida", nullable = false)
+    private boolean modalidadeExigida;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 

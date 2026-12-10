@@ -26,12 +26,14 @@ public record PerfilEstudanteResponse(
         CompletudeResponse completude,
         /** Turma e turno (spec 2026-11-21): ajudam a empresa a pensar no horário. */
         String turma,
-        String turno
+        String turno,
+        /** Áreas de interesse profissional, por ordem alfabética (critério CC04). */
+        List<AreaResumo> areasInteresse
 ) {
     /** Cópia sem a situação documental (para a empresa ver o candidato). */
     public PerfilEstudanteResponse semDocumentacao() {
         return new PerfilEstudanteResponse(id, nomeCompleto, email, numeroEstudante, curso, anoCurricular,
                 resumo, localizacao, disponibilidade, aceitaDeslocar, linkedinUrl, githubUrl, idiomas, competencias, cv,
-                null, completude, turma, turno);
+                null, completude, turma, turno, areasInteresse);
     }
 }

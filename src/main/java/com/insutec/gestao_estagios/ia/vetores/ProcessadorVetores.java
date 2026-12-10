@@ -176,6 +176,7 @@ public class ProcessadorVetores {
             case VAGA -> vagas.findById(id).map(v -> "Vetor da vaga «" + v.getTitulo() + "»");
             case VAGA_AREA -> vagas.findById(id).map(v -> "Vetor da área da vaga «" + v.getTitulo() + "»");
             case CURSO -> cursos.findById(id).map(c -> "Vetor do curso " + c.getNome());
+            case INTERESSES -> estudantes.findById(id).map(e -> "Vetor dos interesses do estudante " + e.getUsuario().getNomeCompleto());
         };
         return nome.orElse("Vetor " + tipo + " #" + id);
     }
@@ -184,7 +185,7 @@ public class ProcessadorVetores {
         Set<Long> estudantesTratados = new LinkedHashSet<>();
         Set<Long> vagasTratadas = new LinkedHashSet<>();
         for (LinhaVetor linha : prontas) {
-            if (linha.tipo() == TipoVetor.ESTUDANTE) {
+            if (linha.tipo() == TipoVetor.ESTUDANTE || linha.tipo() == TipoVetor.INTERESSES) {
                 estudantesTratados.add(linha.entidadeId());
             } else if (linha.tipo() == TipoVetor.VAGA) {
                 vagasTratadas.add(linha.entidadeId());
@@ -205,6 +206,7 @@ public class ProcessadorVetores {
             case VAGA -> vagas.findById(id).map(composicao::vaga);
             case VAGA_AREA -> vagas.findById(id).map(composicao::area);
             case CURSO -> cursos.findById(id).map(composicao::curso);
+            case INTERESSES -> estudantes.findById(id).map(composicao::interesses);
         };
     }
 

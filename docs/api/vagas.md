@@ -42,9 +42,16 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
   "competencias": [
     { "competenciaId": 7, "nome": "Java", "obrigatoria": true, "nivelMinimo": 3 }
   ],
-  "cursosAlvo": [ { "id": 1, "nome": "Engenharia Informática" } ]
+  "cursosAlvo": [ { "id": 1, "nome": "Engenharia Informática" } ],
+  "soCursosIndicados": false,
+  "anoMinimo": 4,
+  "modalidadeExigida": false
 }
 ```
+
+`soCursosIndicados`, `anoMinimo` e `modalidadeExigida` são os **requisitos obrigatórios** (2026-12-10, fase de
+elegibilidade da monografia): quem não os cumpre vê a vaga mas não se pode candidatar, e a vaga não lhe aparece nas
+recomendações (ver [ia.md](ia.md#as-três-fases-monografia-252)).
 
 `estado`: `RASCUNHO`, `PUBLICADA`, `ENCERRADA` (`CANCELADA` existe mas ainda não tem rota). `dataPublicacao` é `null` em rascunho.
 
@@ -66,6 +73,9 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | `localizacao` | texto | não | Máx. 180 |
 | `numeroVagas` | número | sim | 1 a 10000 |
 | `dataLimiteCandidatura` | data | sim | `AAAA-MM-DD`, hoje ou futura |
+| `soCursosIndicados` | boolean | não | Requisito obrigatório: só aceitar os cursos-alvo. Omitido = `false`. Sem cursos-alvo não exclui ninguém |
+| `anoMinimo` | número | não | Requisito obrigatório: ano curricular mínimo, 1 a 5 (`O ano mínimo deve estar entre 1 e 5.`). Omitido = qualquer ano |
+| `modalidadeExigida` | boolean | não | Requisito obrigatório: a modalidade não é negociável (exclui quem só quer remoto e não aceita deslocar-se). Omitido = `false` |
 
 ```json
 {
@@ -110,7 +120,7 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 | Estado | O que se pode mudar |
 |---|---|
 | `RASCUNHO` | Tudo, com as validações do criar |
-| `PUBLICADA` | **Simples** (gravam logo): `descricao`, `localizacao`, `dataLimiteCandidatura` (só adiar), `numeroVagas` (nunca abaixo de ofertas pendentes + confirmadas). **Críticos:** `titulo`, `requisitos`, `areaFormacao`, `modalidade` |
+| `PUBLICADA` | **Simples** (gravam logo): `descricao`, `localizacao`, `dataLimiteCandidatura` (só adiar), `numeroVagas` (nunca abaixo de ofertas pendentes + confirmadas). **Críticos:** `titulo`, `requisitos`, `areaFormacao`, `modalidade`, `soCursosIndicados`, `anoMinimo`, `modalidadeExigida` |
 | `ENCERRADA` / `CANCELADA` | Nada |
 
 Críticos numa vaga publicada com candidaturas ativas (`SUBMETIDA`, `EM_ENTREVISTA`, `APROVADA`) sem `"confirmarCriticas": true` → **409** e nada é gravado:
@@ -119,7 +129,10 @@ Críticos numa vaga publicada com candidaturas ativas (`SUBMETIDA`, `EM_ENTREVIS
 { "mensagem": "Estas alterações vão ser comunicadas aos candidatos ativos.", "camposCriticos": ["titulo", "modalidade"], "candidatosAtivos": 4 }
 ```
 
-Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK`:** a `VagaResponse`.
+Numa vaga publicada, cada campo que mudou fica no histórico. Quando mudam os requisitos obrigatórios (ou os
+cursos-alvo), a elegibilidade das candidaturas ativas é recalculada logo: quem deixou de cumprir **mantém a
+candidatura**, mas passa para o fim da lista da empresa, sem percentagem, com «Não cumpre: …».
+**Resposta `200 OK`:** a `VagaResponse`.
 
 | Código | Mensagem | Quando |
 |---|---|---|
@@ -137,7 +150,7 @@ Numa vaga publicada, cada campo que mudou fica no histórico. **Resposta `200 OK
 [ { "campo": "modalidade", "antes": "REMOTO", "depois": "PRESENCIAL", "alteradoPor": { "id": 5, "nome": "Rita RH" }, "alteradoEm": "2026-11-06T10:00:00Z" } ]
 ```
 
-`campo`: `titulo`, `descricao`, `requisitos`, `areaFormacao`, `modalidade`, `localizacao`, `numeroVagas`, `dataLimiteCandidatura`, `competencias`, `cursosAlvo`.
+`campo`: `titulo`, `descricao`, `requisitos`, `areaFormacao`, `modalidade`, `localizacao`, `numeroVagas`, `dataLimiteCandidatura`, `competencias`, `cursosAlvo`, `soCursosIndicados` (`Sim`/`Não`), `anoMinimo` (`4.º ano`, `Qualquer ano`), `modalidadeExigida` (`Sim`/`Não`).
 
 ## `PATCH /api/vagas/{id}/encerrar` — Encerrar
 

@@ -61,6 +61,10 @@ public class Candidatura {
     @Column(precision = 5, scale = 2)
     private BigDecimal compatibilidade;
 
+    /** Cumpre os requisitos obrigatórios da vaga? null = ainda não calculado no modelo da monografia. */
+    @Setter
+    private Boolean elegivel;
+
     @Version
     @Column(nullable = false)
     private Long versao;

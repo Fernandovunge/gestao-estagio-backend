@@ -32,6 +32,10 @@ public record VagaResponse(
         PlanoBaseResumo planoBase,
         /** O website da empresa, quando existe (spec 2026-11-21). */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        String websiteEmpresa
+        String websiteEmpresa,
+        /** Requisitos obrigatórios (spec 2026-12-10): quem não os cumpre não se pode candidatar. */
+        boolean soCursosIndicados,
+        Short anoMinimo,
+        boolean modalidadeExigida
 ) {
 }

@@ -32,6 +32,9 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
 
     List<Candidatura> findByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);
 
+    /** As que ainda não foram calculadas no modelo da monografia (elegivel por preencher). */
+    List<Candidatura> findByElegivelIsNullAndEstadoIn(Collection<EstadoCandidatura> estados);
+
     List<Candidatura> findByEstadoAndPrazoRespostaBefore(EstadoCandidatura estado, Instant limite);
 
     /** estado null = todos; mais recentes primeiro. */
@@ -58,13 +61,13 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                 @Param("estado") EstadoCandidatura estado,
                                 Pageable pageable);
 
-    /** Como daEmpresa, mas da maior compatibilidade para a menor (sem valor no fim). */
+    /** Como daEmpresa, mas da maior compatibilidade para a menor; quem não cumpre os requisitos e sem valor no fim. */
     @Query("""
             select c from Candidatura c
             where c.vaga.empresa.id = :empresaId
               and (:vagaId is null or c.vaga.id = :vagaId)
               and (:estado is null or c.estado = :estado)
-            order by c.compatibilidade desc nulls last, c.submetidaEm asc, c.id asc
+            order by c.elegivel desc nulls last, c.compatibilidade desc nulls last, c.submetidaEm asc, c.id asc
             """)
     Page<Candidatura> daEmpresaPorCompatibilidade(@Param("empresaId") Long empresaId,
                                                   @Param("vagaId") Long vagaId,
@@ -86,10 +89,10 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                     @Param("estudanteId") Long estudanteId,
                                     Pageable pageable);
 
-    /** Grava só a compatibilidade (atualização em massa: não mexe na versão da candidatura). */
+    /** Grava só a compatibilidade e a elegibilidade (atualização em massa: não mexe na versão da candidatura). */
     @Modifying
-    @Query("update Candidatura c set c.compatibilidade = :valor where c.id = :id")
-    int gravarCompatibilidade(@Param("id") Long id, @Param("valor") BigDecimal valor);
+    @Query("update Candidatura c set c.compatibilidade = :valor, c.elegivel = :elegivel where c.id = :id")
+    int gravarResultado(@Param("id") Long id, @Param("valor") BigDecimal valor, @Param("elegivel") Boolean elegivel);
 
     /** Ofertas por responder cujo prazo termina entre agora e o limite (lembrete das 24 h). */
     @Query("""

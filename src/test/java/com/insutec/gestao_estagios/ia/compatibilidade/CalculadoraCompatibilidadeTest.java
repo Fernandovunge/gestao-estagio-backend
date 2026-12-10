@@ -3,309 +3,450 @@ package com.insutec.gestao_estagios.ia.compatibilidade;
 import com.insutec.gestao_estagios.estudantes.entity.Disponibilidade;
 import com.insutec.gestao_estagios.ia.IaProperties;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.AbaixoDoNivel;
-import com.insutec.gestao_estagios.ia.compatibilidade.dto.ChaveComponente;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
-import com.insutec.gestao_estagios.ia.compatibilidade.dto.ComponenteResponse;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.CriterioResponse;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.EstadoCompatibilidade;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.Formula;
+import com.insutec.gestao_estagios.ia.compatibilidade.dto.Sugestao;
+import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC01;
+import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC02;
+import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC03;
+import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC04;
+import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC05;
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Monografia 2.5 (Tabelas 8 e 9) e spec 2026-12-10. */
 class CalculadoraCompatibilidadeTest {
 
-    private final CalculadoraCompatibilidade calculadora = new CalculadoraCompatibilidade(new IaProperties());
+    private static final Offset<Double> UMA_CASA = Offset.offset(0.05);
 
-    /** Dados variáveis; por omissão o estudante e a vaga coincidem em tudo menos competências. */
-    private static final class D {
-        Double semelhanca = 0.85;
-        Double semelhancaCursoArea = 0.85;
-        List<CompetenciaPedida> pedidas = new ArrayList<>();
-        Map<Long, Short> niveis = new HashMap<>();
-        Long cursoId = 1L;
-        String cursoNome = "Engenharia Informática";
-        Set<Long> cursosAlvo = new HashSet<>();
-        String area = "Informática";
-        Disponibilidade disponibilidade = Disponibilidade.PRESENCIAL;
-        String modalidade = "PRESENCIAL";
-        String locEstudante = "Luanda";
-        String locVaga = "Luanda";
-        boolean aceitaDeslocar = false;
+    private final IaProperties propriedades = new IaProperties();
+    private final CalculadoraCompatibilidade calculadora = new CalculadoraCompatibilidade(propriedades);
 
-        D pede(long id, String nome, boolean obrigatoria, int nivel) {
-            pedidas.add(new CompetenciaPedida(id, nome, obrigatoria, nivel));
-            return this;
-        }
-
-        D tem(long id, int nivel) {
-            niveis.put(id, (short) nivel);
-            return this;
-        }
-
-        DadosCompatibilidade dados() {
-            return new DadosCompatibilidade(semelhanca, semelhancaCursoArea, pedidas, niveis, cursoId, cursoNome,
-                    cursosAlvo, area, disponibilidade, modalidade, locEstudante, locVaga, aceitaDeslocar);
-        }
+    private Map<CodigoCriterio, Integer> pesos() {
+        return calculadora.pesos();
     }
 
-    private ComponenteResponse componente(D d, ChaveComponente chave, Leitor leitor) {
-        return calculadora.calcular(d.dados(), leitor).componentes().stream()
-                .filter(c -> c.chave() == chave).findFirst().orElseThrow();
+    private static Map<CodigoCriterio, Integer> valores(int c1, int c2, int c3, int c4, int c5) {
+        Map<CodigoCriterio, Integer> m = new EnumMap<>(CodigoCriterio.class);
+        m.put(CC01, c1);
+        m.put(CC02, c2);
+        m.put(CC03, c3);
+        m.put(CC04, c4);
+        m.put(CC05, c5);
+        return m;
     }
 
-    private ComponenteResponse componente(D d, ChaveComponente chave) {
-        return componente(d, chave, Leitor.ESTUDANTE);
+    private CompatibilidadeResponse estudante(DadosTeste d) {
+        return calculadora.calcular(d.dados(), Leitor.ESTUDANTE);
     }
 
-    // ---- Semântica ----
+    private CriterioResponse criterio(DadosTeste d, CodigoCriterio codigo, Leitor leitor) {
+        return calculadora.calcular(d.dados(), leitor).criterios().stream()
+                .filter(c -> c.codigo() == codigo).findFirst().orElseThrow();
+    }
+
+    private CriterioResponse criterio(DadosTeste d, CodigoCriterio codigo) {
+        return criterio(d, codigo, Leitor.ESTUDANTE);
+    }
+
+    // ---- Fórmulas da monografia ----
+
+    @Test
+    void pesosEAlfaDaMonografia() {
+        assertThat(pesos()).containsExactlyEntriesOf(valores(25, 30, 20, 15, 10));
+        assertThat(propriedades.getAlfa()).isEqualTo(0.6);
+    }
+
+    @Test
+    void tabela9O1() {
+        Formula f = CalculadoraCompatibilidade.combinar(valores(100, 80, 100, 90, 80), 86, pesos(), 0.6);
+        assertThat(f.p()).isCloseTo(90.5, UMA_CASA);
+        assertThat(f.s()).isCloseTo(86.0, UMA_CASA);
+        assertThat(f.score()).isCloseTo(88.7, UMA_CASA);
+    }
+
+    @Test
+    void tabela9O2() {
+        Formula f = CalculadoraCompatibilidade.combinar(valores(100, 60, 100, 70, 100), 72, pesos(), 0.6);
+        assertThat(f.p()).isCloseTo(83.5, UMA_CASA);
+        assertThat(f.score()).isCloseTo(78.9, UMA_CASA);
+    }
+
+    @Test
+    void semSUsaP() {
+        Formula f = CalculadoraCompatibilidade.combinar(valores(100, 80, 100, 90, 80), null, pesos(), 0.6);
+        assertThat(f.s()).isNull();
+        assertThat(f.score()).isCloseTo(90.5, UMA_CASA);
+    }
+
+    @Test
+    void semCriteriosUsaS() {
+        Formula f = CalculadoraCompatibilidade.combinar(Map.of(), 72, pesos(), 0.6);
+        assertThat(f.p()).isNull();
+        assertThat(f.score()).isCloseTo(72.0, UMA_CASA);
+    }
+
+    @Test
+    void semNadaDaNulo() {
+        assertThat(CalculadoraCompatibilidade.combinar(Map.of(), null, pesos(), 0.6).score()).isNull();
+    }
+
+    @Test
+    void redistribuiQuandoInteressesNaoAvaliado() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).tem(1, 3);
+        d.areasInteresse = new HashSet<>();
+        CompatibilidadeResponse r = estudante(d);
+        CriterioResponse cc04 = r.criterios().get(3);
+        assertThat(cc04.avaliado()).isFalse();
+        assertThat(cc04.pesoEfetivo()).isZero();
+        assertThat(cc04.explicacao())
+                .isEqualTo("O peso (15) foi repartido pelos outros critérios porque ainda não escolheu áreas.");
+        assertThat(r.criterios().get(0).pesoEfetivo()).isCloseTo(25 / 0.85, Offset.offset(1e-9));
+        assertThat(r.criterios().get(1).pesoEfetivo()).isCloseTo(30 / 0.85, Offset.offset(1e-9));
+    }
+
+    @Test
+    void respostaCompletaComCriteriosPelaOrdem() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).tem(1, 3);
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.estado()).isEqualTo(EstadoCompatibilidade.CALCULADA);
+        assertThat(r.elegivel()).isTrue();
+        assertThat(r.motivos()).isEmpty();
+        assertThat(r.criterios()).extracting(CriterioResponse::codigo).containsExactly(CC01, CC02, CC03, CC04, CC05);
+        assertThat(r.criterios()).extracting(CriterioResponse::nome).containsExactly("Área de formação",
+                "Competências técnicas", "Nível académico", "Interesses profissionais", "Localização e modalidade");
+        assertThat(r.formula().alfa()).isEqualTo(0.6);
+        assertThat(r.compatibilidade()).isEqualTo(100);
+        assertThat(r.valorExato()).isCloseTo(100.0, Offset.offset(1e-9));
+        assertThat(r.calculadoEm()).isNotNull();
+        CriterioResponse cc02 = r.criterios().get(1);
+        assertThat(cc02.pontos()).isCloseTo(30.0, Offset.offset(1e-9));
+    }
+
+    // ---- CC01 Área de formação ----
+
+    @Test
+    void cc01SemCursoValeZero() {
+        DadosTeste d = new DadosTeste();
+        d.cursoId = null;
+        d.cursoNome = null;
+        CriterioResponse c = criterio(d, CC01);
+        assertThat(c.avaliado()).isTrue();
+        assertThat(c.valor()).isZero();
+        assertThat(c.explicacao()).isEqualTo("Não indicou o seu curso no perfil.");
+    }
+
+    @Test
+    void cc01CursoNosAlvoValeCem() {
+        DadosTeste d = new DadosTeste();
+        d.cursosAlvo.add(1L);
+        d.semelhancaCursoArea = null;
+        CriterioResponse c = criterio(d, CC01);
+        assertThat(c.valor()).isEqualTo(100);
+        assertThat(c.explicacao()).isEqualTo("O curso Engenharia Informática está entre os cursos indicados pela empresa.");
+    }
+
+    @Test
+    void cc01ComparaCursoComArea() {
+        DadosTeste d = new DadosTeste();
+        d.semelhancaCursoArea = 0.64;
+        CriterioResponse c = criterio(d, CC01);
+        assertThat(c.valor()).isEqualTo(62);
+        assertThat(c.explicacao()).isEqualTo("O curso Engenharia Informática comparado com a área Informática: 62 %.");
+    }
+
+    @Test
+    void cc01SemVetoresNaoAvaliado() {
+        DadosTeste d = new DadosTeste();
+        d.semelhancaCursoArea = null;
+        assertThat(criterio(d, CC01).avaliado()).isFalse();
+    }
+
+    // ---- CC02 Competências técnicas ----
+
+    @Test
+    void cc02CompetenciaObrigatoriaEmFalta() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "SQL", true, 2).tem(1, 4);
+        CriterioResponse c = criterio(d, CC02);
+        assertThat(c.valor()).isEqualTo(50);
+        assertThat(c.explicacao()).isEqualTo("Possui 1 de 2 competências obrigatórias. Falta: SQL (obrigatória).");
+        assertThat(c.detalhe().obrigatorias().faltam()).containsExactly("SQL");
+    }
+
+    @Test
+    void cc02AbaixoDoNivelContaMetade() {
+        DadosTeste d = new DadosTeste().pede(1, "SQL", true, 4).tem(1, 3);
+        CriterioResponse c = criterio(d, CC02);
+        assertThat(c.valor()).isEqualTo(50);
+        assertThat(c.detalhe().abaixoDoNivel()).containsExactly(new AbaixoDoNivel("SQL", 4, 3));
+    }
+
+    @Test
+    void cc02ComDesejaveis() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "Angular", false, 2)
+                .pede(3, "Kubernetes", false, 1).tem(1, 3).tem(2, 2);
+        CriterioResponse c = criterio(d, CC02);
+        assertThat(c.valor()).isEqualTo(75);
+        assertThat(c.explicacao()).isEqualTo("Possui 1 de 1 competências obrigatórias. Desejáveis: 1 de 2.");
+    }
+
+    @Test
+    void cc02VagaSemCompetenciasNaoAvaliado() {
+        CriterioResponse c = criterio(new DadosTeste(), CC02);
+        assertThat(c.avaliado()).isFalse();
+        assertThat(c.explicacao()).isEqualTo("O peso (30) foi repartido pelos outros critérios porque a vaga não indica competências.");
+    }
+
+    // ---- CC03 Nível académico ----
+
+    @Test
+    void cc03SemMinimoContaCem() {
+        CriterioResponse c = criterio(new DadosTeste(), CC03);
+        assertThat(c.valor()).isEqualTo(100);
+        assertThat(c.explicacao()).isEqualTo("A vaga não pede um ano mínimo.");
+    }
+
+    @Test
+    void cc03AnoAcimaDoMinimoContaCem() {
+        DadosTeste d = new DadosTeste();
+        d.anoMinimo = 3;
+        CriterioResponse c = criterio(d, CC03);
+        assertThat(c.valor()).isEqualTo(100);
+        assertThat(c.explicacao()).isEqualTo("A vaga pede o 3.º ano ou superior; está no 4.º.");
+        assertThat(criterio(d, CC03, Leitor.EMPRESA).explicacao())
+                .isEqualTo("A vaga pede o 3.º ano ou superior; o estudante está no 4.º.");
+    }
+
+    @Test
+    void cc03SemAnoNemMinimoNaoAvaliado() {
+        DadosTeste d = new DadosTeste();
+        d.anoEstudante = null;
+        assertThat(criterio(d, CC03).avaliado()).isFalse();
+    }
+
+    // ---- CC04 Interesses profissionais ----
+
+    @Test
+    void cc04AreaIgualSemAcentosContaCem() {
+        DadosTeste d = new DadosTeste();
+        d.area = "informatica e sistemas de informação";
+        d.areasInteresse = Set.of("Informática e Sistemas de Informação");
+        d.semelhancaInteresses = null;
+        CriterioResponse c = criterio(d, CC04);
+        assertThat(c.valor()).isEqualTo(100);
+        assertThat(c.explicacao()).isEqualTo("A área da vaga (informatica e sistemas de informação) está entre as que escolheu.");
+    }
+
+    @Test
+    void cc04UsaSemelhancaQuandoDiferente() {
+        DadosTeste d = new DadosTeste();
+        d.areasInteresse = Set.of("Economia", "Direito");
+        d.semelhancaInteresses = 0.64;
+        CriterioResponse c = criterio(d, CC04);
+        assertThat(c.valor()).isEqualTo(62);
+        assertThat(c.explicacao()).isEqualTo("As áreas que escolheu (Direito, Economia) comparadas com a área da vaga (Informática): 62 %.");
+    }
+
+    @Test
+    void cc04SemVetorNaoAvaliado() {
+        DadosTeste d = new DadosTeste();
+        d.areasInteresse = Set.of("Direito");
+        d.semelhancaInteresses = null;
+        assertThat(criterio(d, CC04).avaliado()).isFalse();
+    }
+
+    // ---- CC05 Localização e modalidade ----
+
+    @Test
+    void cc05IguaisValeCem() {
+        CriterioResponse c = criterio(new DadosTeste(), CC05);
+        assertThat(c.valor()).isEqualTo(100);
+        assertThat(c.explicacao()).isEqualTo("Presencial em Luanda; prefere Presencial.");
+    }
+
+    @Test
+    void cc05PresencialContraRemoto() {
+        DadosTeste d = new DadosTeste();
+        d.disponibilidade = Disponibilidade.REMOTO;
+        assertThat(criterio(d, CC05).valor()).isEqualTo(50);
+        d.aceitaDeslocar = true;
+        CriterioResponse c = criterio(d, CC05);
+        assertThat(c.valor()).isEqualTo(75);
+        assertThat(c.explicacao()).isEqualTo("Presencial em Luanda; prefere Remoto, mas aceita deslocar-se.");
+        assertThat(criterio(d, CC05, Leitor.EMPRESA).explicacao())
+                .isEqualTo("Presencial em Luanda; o estudante prefere Remoto, mas aceita deslocar-se.");
+    }
+
+    @Test
+    void cc05HibridoContraRemotoEVagaRemota() {
+        DadosTeste d = new DadosTeste();
+        d.modalidade = "HIBRIDO";
+        d.disponibilidade = Disponibilidade.REMOTO;
+        assertThat(criterio(d, CC05).valor()).isEqualTo(75);
+        d.modalidade = "REMOTO";
+        d.locEstudante = null;
+        d.locVaga = null;
+        assertThat(criterio(d, CC05).valor()).isEqualTo(100);
+    }
+
+    @Test
+    void cc05SemDadosNaoAvaliado() {
+        DadosTeste d = new DadosTeste();
+        d.disponibilidade = null;
+        d.locEstudante = null;
+        assertThat(criterio(d, CC05).avaliado()).isFalse();
+    }
+
+    // ---- Semelhança semântica ----
 
     @Test
     void semanticaReescala() {
         assertThat(calculadora.reescalar(0.30)).isZero();
         assertThat(calculadora.reescalar(0.85)).isEqualTo(100);
         assertThat(calculadora.reescalar(0.575)).isEqualTo(50);
-        assertThat(calculadora.reescalar(0.95)).isEqualTo(100);
+        assertThat(calculadora.reescalar(0.64)).isEqualTo(62);
         assertThat(calculadora.reescalar(0.10)).isZero();
     }
 
     @Test
-    void semanticaExplicacaoParaEstudanteEEmpresa() {
-        D d = new D();
-        ComponenteResponse estudante = componente(d, ChaveComponente.SEMANTICA, Leitor.ESTUDANTE);
-        assertThat(estudante.nome()).isEqualTo("Semelhança semântica");
-        assertThat(estudante.peso()).isEqualTo(50);
-        assertThat(estudante.percentagem()).isEqualTo(100);
-        assertThat(estudante.explicacao()).isEqualTo("O teu perfil e a descrição da vaga são muito semelhantes.");
-        assertThat(componente(d, ChaveComponente.SEMANTICA, Leitor.EMPRESA).explicacao())
-                .isEqualTo("O perfil do estudante e a descrição da vaga são muito semelhantes.");
-    }
-
-    @Test
-    void semanticaAdjetivosPorFaixa() {
-        D d = new D();
-        d.semelhanca = 0.60;  // 55 %
-        assertThat(componente(d, ChaveComponente.SEMANTICA).explicacao()).endsWith("são semelhantes.");
-        d.semelhanca = 0.45;  // 27 %
-        assertThat(componente(d, ChaveComponente.SEMANTICA).explicacao()).endsWith("são pouco semelhantes.");
-        d.semelhanca = 0.35;  // 9 %
-        assertThat(componente(d, ChaveComponente.SEMANTICA).explicacao()).endsWith("são muito diferentes.");
+    void semanticaComCossenoEExplicacao() {
+        DadosTeste d = new DadosTeste();
+        d.semelhanca = 0.64;
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.semantica().avaliada()).isTrue();
+        assertThat(r.semantica().cosseno()).isEqualTo(0.64);
+        assertThat(r.semantica().valor()).isEqualTo(62);
+        assertThat(r.semantica().explicacao()).isEqualTo("O seu perfil e a descrição da vaga são semelhantes.");
+        assertThat(calculadora.calcular(d.dados(), Leitor.EMPRESA).semantica().explicacao())
+                .isEqualTo("O perfil do estudante e a descrição da vaga são semelhantes.");
     }
 
     @Test
     void semanticaSemTextoNaoAvaliada() {
-        D d = new D();
+        DadosTeste d = new DadosTeste();
         d.semelhanca = null;
-        ComponenteResponse c = componente(d, ChaveComponente.SEMANTICA);
-        assertThat(c.avaliado()).isFalse();
-        assertThat(c.percentagem()).isNull();
-        assertThat(c.explicacao()).isEqualTo("Perfil sem dados suficientes para comparar.");
-    }
-
-    // ---- Competências ----
-
-    @Test
-    void competenciasFaltaUmaObrigatoria() {
-        D d = new D().pede(1, "Java", true, 3).pede(2, "SQL", true, 3).pede(3, "Git", true, 2)
-                .pede(4, "Spring", true, 3).pede(5, "Docker", true, 2)
-                .tem(1, 4).tem(2, 3).tem(3, 2).tem(4, 5);
-        ComponenteResponse c = componente(d, ChaveComponente.COMPETENCIAS);
-        assertThat(c.nome()).isEqualTo("Competências");
-        assertThat(c.percentagem()).isEqualTo(80);
-        assertThat(c.explicacao()).isEqualTo("Possui 4 de 5 competências obrigatórias. Falta: Docker.");
-        assertThat(c.detalhe().obrigatorias().total()).isEqualTo(5);
-        assertThat(c.detalhe().obrigatorias().possui()).containsExactly("Git", "Java", "SQL", "Spring");
-        assertThat(c.detalhe().obrigatorias().faltam()).containsExactly("Docker");
-        assertThat(c.detalhe().abaixoDoNivel()).isEmpty();
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.semantica().avaliada()).isFalse();
+        assertThat(r.semantica().explicacao()).isEqualTo("O seu perfil ainda não tem texto para comparar (resumo ou CV).");
+        assertThat(r.formula().s()).isNull();
     }
 
     @Test
-    void competenciaAbaixoDoNivelContaMetade() {
-        D d = new D().pede(1, "SQL", true, 4).tem(1, 3);
-        ComponenteResponse c = componente(d, ChaveComponente.COMPETENCIAS);
-        assertThat(c.percentagem()).isEqualTo(50);
-        assertThat(c.detalhe().abaixoDoNivel()).containsExactly(new AbaixoDoNivel("SQL", 4, 3));
-        assertThat(c.detalhe().obrigatorias().possui()).containsExactly("SQL");
+    void pistasSemAcentosEMaiusculas() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "Docker", false, 1).pede(3, "Gestão", false, 1);
+        d.textoPerfil = "Programo em JAVA e gosto de gestao de equipas.";
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.semantica().pistasTem()).containsExactly("Gestão", "Java");
+        assertThat(r.semantica().pistasFalta()).containsExactly("Docker");
+    }
+
+    // ---- Sugestões ----
+
+    @Test
+    void sugestaoCompetenciaComGanhoExato() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "SQL", true, 2).tem(1, 3);
+        CompatibilidadeResponse r = estudante(d);
+        DadosTeste com = new DadosTeste().pede(1, "Java", true, 3).pede(2, "SQL", true, 2).tem(1, 3).tem(2, 2);
+        long esperado = Math.round(estudante(com).valorExato() - r.valorExato());
+        Sugestao s = r.sugestoes().get(0);
+        assertThat(s.texto()).isEqualTo("Se tem SQL, acrescente-a às suas competências (nível 2 ou mais). Só se for verdade.");
+        assertThat(s.ganho()).isEqualTo((int) esperado).isPositive();
     }
 
     @Test
-    void competenciasComDesejaveis() {
-        D d = new D().pede(1, "Java", true, 3).pede(2, "Angular", false, 2).pede(3, "Kubernetes", false, 1)
-                .tem(1, 3).tem(2, 2);
-        ComponenteResponse c = componente(d, ChaveComponente.COMPETENCIAS);
-        assertThat(c.percentagem()).isEqualTo(75);
-        assertThat(c.explicacao()).isEqualTo("Possui 1 de 1 competências obrigatórias. Desejáveis: 1 de 2.");
-        assertThat(c.detalhe().desejaveis().faltam()).containsExactly("Kubernetes");
+    void sugestaoNivelAbaixo() {
+        DadosTeste d = new DadosTeste().pede(1, "Spring", true, 3).tem(1, 2);
+        assertThat(estudante(d).sugestoes().get(0).texto())
+                .isEqualTo("Se já domina Spring ao nível 3, atualize o nível nas suas competências. Só se for verdade.");
     }
 
     @Test
-    void vagaSemCompetenciasNaoAvaliada() {
-        ComponenteResponse c = componente(new D(), ChaveComponente.COMPETENCIAS);
-        assertThat(c.avaliado()).isFalse();
-        assertThat(c.percentagem()).isNull();
-        assertThat(c.detalhe()).isNull();
-        assertThat(c.explicacao()).isEqualTo("A vaga não indica competências.");
-    }
-
-    // ---- Académico ----
-
-    @Test
-    void semCursoValeZero() {
-        D d = new D();
-        d.cursoId = null;
-        d.cursoNome = null;
-        ComponenteResponse c = componente(d, ChaveComponente.ACADEMICO);
-        assertThat(c.nome()).isEqualTo("Alinhamento académico");
-        assertThat(c.avaliado()).isTrue();
-        assertThat(c.percentagem()).isZero();
-        assertThat(c.explicacao()).isEqualTo("Curso não indicado no perfil.");
+    void sugestoesOrdenadasNoMaximoTres() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "SQL", true, 2).pede(3, "Git", false, 1)
+                .pede(4, "Docker", false, 1);
+        d.areasInteresse = new HashSet<>();
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.sugestoes()).hasSize(3);
+        assertThat(r.sugestoes()).extracting(Sugestao::ganho)
+                .isSortedAccordingTo((a, b) -> Integer.compare(b == null ? -1 : b, a == null ? -1 : a));
     }
 
     @Test
-    void cursoNosAlvoValeCem() {
-        D d = new D();
-        d.cursosAlvo.add(1L);
-        d.semelhancaCursoArea = null;
-        ComponenteResponse c = componente(d, ChaveComponente.ACADEMICO);
-        assertThat(c.percentagem()).isEqualTo(100);
-        assertThat(c.explicacao())
-                .isEqualTo("O curso Engenharia Informática está entre os cursos indicados pela empresa.");
+    void sugestaoTerminaComSoSeForVerdade() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).pede(2, "Docker", false, 1);
+        d.areasInteresse = new HashSet<>();
+        d.anoEstudante = null;
+        d.textoPerfil = "nada";
+        assertThat(estudante(d).sugestoes()).isNotEmpty()
+                .allSatisfy(s -> assertThat(s.texto()).endsWith("Só se for verdade."));
     }
 
     @Test
-    void cursoForaDosAlvoComparaComArea() {
-        D d = new D();
-        d.cursosAlvo.add(9L);
-        ComponenteResponse c = componente(d, ChaveComponente.ACADEMICO);
-        assertThat(c.percentagem()).isEqualTo(100);
-        assertThat(c.explicacao()).isEqualTo("Curso Engenharia Informática comparado com a área Informática: 100%.");
+    void sugestaoDeAreasComGanho() {
+        DadosTeste d = new DadosTeste();
+        d.areasInteresse = new HashSet<>();
+        d.disponibilidade = Disponibilidade.REMOTO; // CC05 = 50, para a área contar
+        Sugestao s = estudante(d).sugestoes().get(0);
+        assertThat(s.texto()).isEqualTo("Escolha no perfil as áreas que lhe interessam. Só se for verdade.");
+        assertThat(s.ganho()).isEqualTo(1);
     }
 
     @Test
-    void cursoSemVetoresNaoAvaliado() {
-        D d = new D();
-        d.semelhancaCursoArea = null;
-        ComponenteResponse c = componente(d, ChaveComponente.ACADEMICO);
-        assertThat(c.avaliado()).isFalse();
-        assertThat(c.explicacao()).isEqualTo("A comparar o curso com a área da vaga.");
-    }
-
-    // ---- Preferências ----
-
-    @Test
-    void preferenciasIguaisValeCem() {
-        ComponenteResponse c = componente(new D(), ChaveComponente.PREFERENCIAS);
-        assertThat(c.nome()).isEqualTo("Preferências de trabalho");
-        assertThat(c.percentagem()).isEqualTo(100);
+    void sugestaoDePistasSemGanho() {
+        DadosTeste d = new DadosTeste().pede(1, "Docker", false, 1).tem(1, 1);
+        d.textoPerfil = "Trabalho com Java.";
+        Sugestao s = estudante(d).sugestoes().get(0);
+        assertThat(s.ganho()).isNull();
+        assertThat(s.texto()).isEqualTo("A vaga fala de Docker e o seu perfil não. Se tem experiência, conte-a no resumo ou no CV. Só se for verdade.");
     }
 
     @Test
-    void hibridoContraRemotoMetade() {
-        D d = new D();
-        d.modalidade = "HIBRIDO";
-        d.disponibilidade = Disponibilidade.REMOTO;
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).percentagem()).isEqualTo(75);
+    void empresaNaoRecebeSugestoes() {
+        DadosTeste d = new DadosTeste().pede(1, "SQL", true, 2);
+        assertThat(calculadora.calcular(d.dados(), Leitor.EMPRESA).sugestoes()).isEmpty();
     }
 
-    @Test
-    void presencialContraRemoto() {
-        D d = new D();
-        d.disponibilidade = Disponibilidade.REMOTO;
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).percentagem()).isEqualTo(50);
-        d.aceitaDeslocar = true;
-        ComponenteResponse c = componente(d, ChaveComponente.PREFERENCIAS);
-        assertThat(c.percentagem()).isEqualTo(75);
-        assertThat(c.explicacao()).isEqualTo("Presencial em Luanda; preferes Remoto, mas aceitas deslocar-te.");
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS, Leitor.EMPRESA).explicacao())
-                .isEqualTo("Presencial em Luanda; o estudante prefere Remoto, mas aceita deslocar-se.");
-    }
+    // ---- Elegibilidade e casos limite ----
 
     @Test
-    void vagaRemotaLocalizacaoSempreCem() {
-        D d = new D();
-        d.modalidade = "REMOTO";
-        d.disponibilidade = Disponibilidade.REMOTO;
-        d.locEstudante = null;
-        d.locVaga = null;
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).percentagem()).isEqualTo(100);
-    }
-
-    @Test
-    void cidadesDiferentes() {
-        D d = new D();
-        d.locEstudante = "Benguela";
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).percentagem()).isEqualTo(50);
-        d.aceitaDeslocar = true;
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).percentagem()).isEqualTo(75);
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).explicacao()).contains("aceitas deslocar-te");
-    }
-
-    @Test
-    void semDadosDePreferenciaNaoAvaliada() {
-        D d = new D();
-        d.disponibilidade = null;
-        d.locEstudante = null;
-        ComponenteResponse c = componente(d, ChaveComponente.PREFERENCIAS);
-        assertThat(c.avaliado()).isFalse();
-        assertThat(c.explicacao()).isEqualTo("Preferências de trabalho não indicadas.");
-    }
-
-    @Test
-    void aceitaDeslocarNaoApareceQuandoNaoConta() {
-        D d = new D();
-        d.aceitaDeslocar = true;
-        assertThat(componente(d, ChaveComponente.PREFERENCIAS).explicacao())
-                .isEqualTo("Presencial em Luanda; preferes Presencial.");
-    }
-
-    // ---- Total ----
-
-    @Test
-    void totalPonderado() {
-        // 88 / 80 / 100 / 75 → (50·88 + 30·80 + 10·100 + 10·75) / 100 = 85,5
-        D d = new D().pede(1, "Java", true, 3).pede(2, "SQL", true, 3).pede(3, "Git", true, 2)
-                .pede(4, "Spring", true, 3).pede(5, "Docker", true, 2)
-                .tem(1, 4).tem(2, 3).tem(3, 2).tem(4, 5);
-        d.semelhanca = 0.30 + 0.88 * 0.55;
-        d.modalidade = "HIBRIDO";
-        d.disponibilidade = Disponibilidade.REMOTO;
-        CompatibilidadeResponse r = calculadora.calcular(d.dados(), Leitor.ESTUDANTE);
-        assertThat(r.estado()).isEqualTo(EstadoCompatibilidade.CALCULADA);
-        assertThat(r.valorExato()).isCloseTo(85.5, org.assertj.core.data.Offset.offset(1e-9));
-        assertThat(r.compatibilidade()).isEqualTo(86);
-        assertThat(r.componentes()).extracting(ComponenteResponse::chave).containsExactly(
-                ChaveComponente.SEMANTICA, ChaveComponente.COMPETENCIAS,
-                ChaveComponente.ACADEMICO, ChaveComponente.PREFERENCIAS);
-        assertThat(r.calculadoEm()).isNotNull();
-    }
-
-    @Test
-    void pesoDaComponenteNaoAvaliadaRedistribuido() {
-        // sem competências: (50·88 + 10·100 + 10·75) / 70 = 87,86
-        D d = new D();
-        d.semelhanca = 0.30 + 0.88 * 0.55;
-        d.modalidade = "HIBRIDO";
-        d.disponibilidade = Disponibilidade.REMOTO;
-        CompatibilidadeResponse r = calculadora.calcular(d.dados(), Leitor.ESTUDANTE);
-        assertThat(r.compatibilidade()).isEqualTo(88);
-    }
-
-    @Test
-    void nenhumaAvaliadaDaNulo() {
-        D d = new D();
-        d.semelhanca = null;
-        d.semelhancaCursoArea = null;
-        d.disponibilidade = null;
-        d.locEstudante = null;
-        CompatibilidadeResponse r = calculadora.calcular(d.dados(), Leitor.ESTUDANTE);
-        assertThat(r.estado()).isEqualTo(EstadoCompatibilidade.CALCULADA);
+    void excluidoSemScoreComMotivos() {
+        DadosTeste d = new DadosTeste().pede(1, "SQL", true, 2);
+        d.anoMinimo = 5;
+        CompatibilidadeResponse r = estudante(d);
+        assertThat(r.elegivel()).isFalse();
+        assertThat(r.motivos()).containsExactly("A vaga exige o 5.º ano; indicou o 4.º.");
         assertThat(r.compatibilidade()).isNull();
         assertThat(r.valorExato()).isNull();
+        assertThat(r.formula()).isNull();
+        assertThat(r.sugestoes()).isEmpty();
+        assertThat(r.criterios()).hasSize(5);
+    }
+
+    @Test
+    void estudanteSemDadosNumaVagaSemRequisitos() {
+        DadosTeste d = new DadosTeste().pede(1, "Java", true, 3).tem(1, 3);
+        d.cursoId = null;
+        d.cursoNome = null;
+        d.anoEstudante = null;
+        d.areasInteresse = new HashSet<>();
+        d.semelhanca = 0.30;
+        CompatibilidadeResponse r = estudante(d);
+        // CC01 = 0 (peso 25), CC02 = 100 (30), CC05 = 100 (10); CC03 e CC04 repartidos → P = 4000 / 65
+        assertThat(r.criterios().get(2).avaliado()).isFalse();
+        assertThat(r.criterios().get(3).avaliado()).isFalse();
+        assertThat(r.formula().p()).isCloseTo(4000 / 65.0, Offset.offset(1e-9));
+        assertThat(r.formula().s()).isEqualTo(0.0);
+        assertThat(r.valorExato()).isCloseTo(0.6 * 4000 / 65.0, Offset.offset(1e-9));
     }
 
     @Test
@@ -313,6 +454,7 @@ class CalculadoraCompatibilidadeTest {
         CompatibilidadeResponse r = CompatibilidadeResponse.aCalcular();
         assertThat(r.estado()).isEqualTo(EstadoCompatibilidade.A_CALCULAR);
         assertThat(r.compatibilidade()).isNull();
-        assertThat(r.componentes()).isEmpty();
+        assertThat(r.criterios()).isEmpty();
+        assertThat(r.sugestoes()).isEmpty();
     }
 }

@@ -41,6 +41,15 @@ public record EditarVagaRequest(
         List<@Valid @NotNull VagaCompetenciaRequest> competencias,
         /** Opcional: substitui os cursos-alvo na mesma gravação (null = não mexe). */
         @Size(max = 30, message = "Pode indicar no máximo 30 cursos.")
-        List<@NotNull Long> cursoIds
+        List<@NotNull Long> cursoIds,
+
+        /** Requisitos obrigatórios (fase de elegibilidade): só os cursos-alvo; omitido = não. */
+        Boolean soCursosIndicados,
+        /** Ano curricular mínimo (1–5); null = qualquer ano. */
+        @Min(value = 1, message = "O ano mínimo deve estar entre 1 e 5.")
+        @Max(value = 5, message = "O ano mínimo deve estar entre 1 e 5.")
+        Short anoMinimo,
+        /** A modalidade é obrigatória (quem só quer remoto sem se deslocar fica de fora); omitido = não. */
+        Boolean modalidadeExigida
 ) {
 }

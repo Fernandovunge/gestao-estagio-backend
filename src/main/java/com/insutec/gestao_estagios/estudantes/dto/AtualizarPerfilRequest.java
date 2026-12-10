@@ -27,6 +27,10 @@ public record AtualizarPerfilRequest(
         List<@Valid @NotNull IdiomaRequest> idiomas,
 
         /** Aceita deslocar-se para outra cidade ou para o local da vaga. Omitido = não. */
-        Boolean aceitaDeslocar
+        Boolean aceitaDeslocar,
+
+        /** Áreas de interesse profissional (até 3); null = não mexe. */
+        @Size(max = 3, message = "Escolha no máximo 3 áreas.")
+        List<@NotNull Long> areasInteresse
 ) {
 }

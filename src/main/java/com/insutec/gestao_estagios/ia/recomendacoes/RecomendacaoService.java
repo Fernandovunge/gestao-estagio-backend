@@ -98,7 +98,10 @@ public class RecomendacaoService {
                 .comparing((Vaga v) -> valor(pontuacoes.get(v.getId())), Comparator.reverseOrder())
                 .thenComparing(Vaga::getDataPublicacao, Comparator.nullsLast(Comparator.reverseOrder()))
                 .thenComparing(Vaga::getId, Comparator.reverseOrder());
-        List<Vaga> ordenadas = vagas.stream().sorted(ordem).toList();
+        // Quem não cumpre os requisitos obrigatórios não recebe a vaga como recomendação (spec 2026-12-10).
+        List<Vaga> ordenadas = vagas.stream()
+                .filter(v -> pontuacoes.get(v.getId()) == null || pontuacoes.get(v.getId()).elegivel())
+                .sorted(ordem).toList();
 
         List<VagaRecomendada> itens = ordenadas.stream()
                 .skip((long) pagina * tamanho)
@@ -128,8 +131,8 @@ public class RecomendacaoService {
 
         if (r.estado() == EstadoCompatibilidade.CALCULADA && EstadoCandidatura.ATIVOS.contains(c.getEstado())) {
             BigDecimal novo = ServicoCompatibilidade.valorParaGravar(r);
-            if (!iguais(novo, c.getCompatibilidade())) {
-                candidaturas.gravarCompatibilidade(c.getId(), novo);
+            if (!iguais(novo, c.getCompatibilidade()) || !Objects.equals(r.elegivel(), c.getElegivel())) {
+                candidaturas.gravarResultado(c.getId(), novo, r.elegivel());
             }
         }
         return r;

@@ -46,7 +46,8 @@ class PerfilEstudanteServiceTest {
     @BeforeEach
     void preparar() {
         servico = new PerfilEstudanteService(estudanteAtual, estudanteRepository,
-                documentacaoService, new EstudanteCompetenciaService(null, estudanteAtual, marcador), marcador);
+                documentacaoService, new EstudanteCompetenciaService(null, estudanteAtual, marcador), marcador,
+                org.mockito.Mockito.mock(com.insutec.gestao_estagios.estudantes.repository.AreaInteresseRepository.class));
         estudante = new Estudante(usuario(10, "a@x.ao", "ESTUDANTE"), "INF1");
         estudante.setId(10L);
         curso = new Curso();
@@ -61,7 +62,7 @@ class PerfilEstudanteServiceTest {
 
     private static AtualizarPerfilRequest pedido(String linkedin, List<IdiomaRequest> idiomas) {
         return new AtualizarPerfilRequest(" Gosto de backend. ", "Luanda", Disponibilidade.REMOTO,
-                linkedin, null, idiomas, null);
+                linkedin, null, idiomas, null, null);
     }
 
     @Test
@@ -117,7 +118,7 @@ class PerfilEstudanteServiceTest {
     @Test
     void gravaAceitaDeslocarEMarcaVetor() {
         PerfilEstudanteResponse resposta = servico.atualizarMeu(aluno, new AtualizarPerfilRequest(
-                null, "Luanda", Disponibilidade.REMOTO, null, null, List.of(), true));
+                null, "Luanda", Disponibilidade.REMOTO, null, null, List.of(), true, null));
 
         assertThat(resposta.aceitaDeslocar()).isTrue();
         assertThat(estudante.isAceitaDeslocar()).isTrue();

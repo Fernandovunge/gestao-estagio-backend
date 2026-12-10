@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.ia.vetores;
 
 import com.insutec.gestao_estagios.competencias.entity.Competencia;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
+import com.insutec.gestao_estagios.estudantes.entity.AreaInteresse;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.entity.EstudanteCompetencia;
 import com.insutec.gestao_estagios.estudantes.entity.EstudanteIdioma;
@@ -130,5 +131,14 @@ class ComposicaoTextosTest {
         String texto = composicao.vaga(v);
         assertThat(texto.codePointCount(0, texto.length())).isLessThanOrEqualTo(ComposicaoTextos.MAX_CARACTERES);
         assertThat(texto).startsWith("Estágio\n");
+    }
+
+    @Test
+    void interessesSaoOsNomesOrdenados() {
+        Estudante e = estudante();
+        assertThat(composicao.interesses(e)).isEmpty();
+        e.getAreasInteresse().add(new AreaInteresse(2L, "Economia"));
+        e.getAreasInteresse().add(new AreaInteresse(1L, "Direito"));
+        assertThat(composicao.interesses(e)).isEqualTo("Direito\nEconomia");
     }
 }

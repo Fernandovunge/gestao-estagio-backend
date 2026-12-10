@@ -2,13 +2,18 @@ package com.insutec.gestao_estagios.ia.compatibilidade.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-/** Uma parte da compatibilidade. Não avaliada = sem dados; o peso passa para as outras. */
-public record ComponenteResponse(
-        ChaveComponente chave,
+/**
+ * Um critério de P. pesoEfetivo = peso depois de repartir os dos critérios não avaliados (soma 100);
+ * pontos = pesoEfetivo × valor / 100.
+ */
+public record CriterioResponse(
+        CodigoCriterio codigo,
         String nome,
         int peso,
+        double pesoEfetivo,
         boolean avaliado,
-        Integer percentagem,
+        Integer valor,
+        Double pontos,
         String explicacao,
         @JsonInclude(JsonInclude.Include.NON_NULL) DetalheCompetencias detalhe
 ) {

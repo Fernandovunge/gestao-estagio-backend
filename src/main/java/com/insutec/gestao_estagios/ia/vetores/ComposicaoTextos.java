@@ -42,6 +42,11 @@ public class ComposicaoTextos {
         return juntar(partes);
     }
 
+    /** As áreas de interesse do estudante, uma por linha, por ordem alfabética (vazio = sem áreas). */
+    public String interesses(Estudante e) {
+        return juntar(e.getAreasInteresse().stream().map(a -> a.getNome()).sorted().toList());
+    }
+
     public String vaga(Vaga v) {
         List<String> partes = new ArrayList<>();
         partes.add(v.getTitulo());
