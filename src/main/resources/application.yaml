@@ -70,7 +70,7 @@ app:
     secret: ${JWT_SECRET}
 
   frontend:
-    url: ${FRONTEND_URL:http://localhost:4200}
+    url: ${FRONTEND_URL:http://localhost:4200/}
 
   # Fase 6: remetente dos emails (vazio = o MAIL_USERNAME).
   email:
