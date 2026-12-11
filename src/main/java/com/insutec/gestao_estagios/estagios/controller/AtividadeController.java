@@ -12,6 +12,7 @@ import com.insutec.gestao_estagios.estagios.dto.PlanoRequest;
 import com.insutec.gestao_estagios.estagios.dto.PedirCorrecoesRequest;
 import com.insutec.gestao_estagios.estagios.dto.MarcarTarefaRequest;
 import com.insutec.gestao_estagios.estagios.dto.OrdenarTarefasRequest;
+import com.insutec.gestao_estagios.estagios.dto.TarefaFeitaResponse;
 import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
 import com.insutec.gestao_estagios.estagios.service.TarefaAtividadeService;
 import com.insutec.gestao_estagios.estagios.service.DecisaoAtividadeService;
@@ -19,6 +20,7 @@ import com.insutec.gestao_estagios.estagios.service.PlanoEstagioService;
 import com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +28,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Plano de atividades do estágio, entregas e decisões (spec 2026-11-15). */
@@ -47,6 +50,15 @@ public class AtividadeController {
     }
 
     // ---------- Tarefas (passos) de uma atividade — spec 2026-11-16 §5 ----------
+
+    /** Tarefas feitas em cada dia, para o diário (spec 2026-12-11). */
+    @GetMapping("/estagios/{id}/tarefas-feitas")
+    public List<TarefaFeitaResponse> tarefasFeitas(@PathVariable Long id,
+                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+                                                   Authentication autor) {
+        return tarefas.feitasEntre(id, de, ate, autor);
+    }
 
     @PostMapping("/atividades/{id}/tarefas")
     @PreAuthorize("hasAnyRole('EMPRESA', 'SUPERVISOR', 'ORIENTADOR')")

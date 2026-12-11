@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.estagios;
 
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
+import com.insutec.gestao_estagios.estagios.dto.TarefaFeitaResponse;
 import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
 import com.insutec.gestao_estagios.estagios.dto.TarefaResponse;
 import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -118,6 +120,30 @@ class TarefasAtividadeIntegracaoTest {
         assertThat(d.tarefas().get(0).feita()).isTrue();
         assertThat(d.tarefas().get(0).feitaEm()).isNotNull();
         assertThat(d.historico()).extracting(h -> h.evento()).contains("INICIADA", "TAREFA_FEITA");
+    }
+
+    @Test
+    void diarioMostraAsTarefasFeitasNoDia() {
+        DadosPlano dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
+        long a = dados.atividade(dados.estagio, "API REST", "2027-02-20", "POR_SUBMETER");
+        List<TarefaResponse> criadas = tarefas.criar(a, new TarefaRequest("Analisar", "Detalhe."), dados.comoSupervisor()).tarefas();
+        tarefas.criar(a, new TarefaRequest("Por fazer", "Detalhe."), dados.comoSupervisor());
+        tarefas.marcar(a, criadas.get(0).id(), true, dados.comoEstudante());
+        LocalDate hoje = LocalDate.of(2027, 2, 10);
+
+        List<TarefaFeitaResponse> l = tarefas.feitasEntre(dados.estagio, hoje.minusDays(7), hoje, dados.comoSupervisor());
+
+        assertThat(l).singleElement().satisfies(t -> {
+            assertThat(t.data()).isEqualTo(hoje);
+            assertThat(t.titulo()).isEqualTo("Analisar");
+            assertThat(t.atividadeTitulo()).isEqualTo("API REST");
+        });
+        assertThat(tarefas.feitasEntre(dados.estagio, hoje, hoje, dados.comoEstudante())).hasSize(1);
+        assertThat(tarefas.feitasEntre(dados.estagio, hoje.minusDays(3), hoje.minusDays(1), dados.comoSupervisor())).isEmpty();
+        assertThatThrownBy(() -> tarefas.feitasEntre(dados.estagio, hoje, hoje.minusDays(1), dados.comoSupervisor()))
+                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> tarefas.feitasEntre(dados.estagio, hoje.minusDays(100), hoje, dados.comoSupervisor()))
+                .isInstanceOf(RegraNegocioException.class);
     }
 
     @Test
