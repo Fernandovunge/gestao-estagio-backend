@@ -1,12 +1,14 @@
 package com.insutec.gestao_estagios.estagios.repository;
 
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
+import com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -16,6 +18,14 @@ public interface AtividadeRepository extends JpaRepository<Atividade, Long> {
     List<Atividade> findByEstagio_IdOrderByPrazoAscOrdemAsc(Long estagioId);
 
     List<Atividade> findByEstagio_IdIn(Collection<Long> estagioIds);
+
+    /** Tarefas feitas num intervalo [de, ate[, com a atividade carregada (diário, spec 2026-12-11). */
+    @Query("""
+            select t from AtividadeTarefa t join fetch t.atividade a
+            where a.estagio.id = :estagioId and t.feita = true and t.feitaEm >= :de and t.feitaEm < :ate
+            order by t.feitaEm""")
+    List<AtividadeTarefa> tarefasFeitasEntre(@Param("estagioId") Long estagioId, @Param("de") Instant de,
+                                             @Param("ate") Instant ate);
 
     /** Apaga na base (o histórico vai em cascata); só para atividades nunca submetidas, na preparação. */
     @Modifying(flushAutomatically = true)

@@ -169,6 +169,17 @@ O `PUT /api/estagios/{id}/atividades` aceita em cada item `faseId`, `codigo` (nu
 
 Todas devolvem o detalhe da atividade (com `tarefas[]`). Só em atividades ainda não entregues (422 `Esta atividade já foi entregue.` / `Esta atividade já não está aberta.`); o estudante só marca com o estágio em curso ou concluído (antes do início, 404 `Atividade não encontrada.`). Desmarcar todas não volta a Pendente. Uma atividade pode ser entregue com tarefas por marcar.
 
+### Tarefas feitas em cada dia — para o diário (2026-12-11)
+
+`GET /api/estagios/{id}/tarefas-feitas?de=AAAA-MM-DD&ate=AAAA-MM-DD` — quem lê o estágio. Devolve as tarefas marcadas como feitas entre `de` e `ate` (inclusive, dias de Luanda), por ordem de marcação:
+
+```json
+[{"data": "2026-12-10", "atividadeId": 41, "atividadeCodigo": "A02", "atividadeTitulo": "Estudo da arquitetura do produto",
+  "tarefaId": 7, "titulo": "Dizer olá", "feitaEm": "2026-12-10T21:15:03Z"}]
+```
+
+O diário mostra-as em cada dia ("Tarefas feitas: A02 · Dizer olá"); o estagiário não escreve nada a mais. `ate` antes de `de` ou intervalo de 100 dias ou mais → 422. O estagiário recebe `[]` antes do início (o plano ainda é interno). Uma tarefa desmarcada deixa de aparecer.
+
 ## Entrega do estagiário
 
 `POST /api/atividades/{id}/submeter` (ESTUDANTE, `multipart/form-data`):

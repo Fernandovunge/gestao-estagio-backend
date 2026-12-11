@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.estagios.service;
 
 import com.insutec.gestao_estagios.estagios.dto.AtividadeDetalheResponse;
+import com.insutec.gestao_estagios.estagios.dto.TarefaFeitaResponse;
 import com.insutec.gestao_estagios.estagios.dto.TarefaRequest;
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa;
@@ -13,6 +14,7 @@ import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
@@ -56,6 +60,35 @@ public class TarefaAtividadeService {
         this.usuarioAtual = usuarioAtual;
         this.eventos = eventos;
         this.relogio = relogio;
+    }
+
+    static final int INTERVALO_MAXIMO_DIAS = 100;
+
+    // ---------- Diário: tarefas feitas em cada dia ----------
+
+    /**
+     * Tarefas marcadas como feitas entre {@code de} e {@code ate} (inclusive, dias de Luanda), para o diário mostrar
+     * o que o estagiário fez no plano em cada dia. Quem lê o estágio vê-as; o estagiário só depois do início.
+     */
+    @Transactional(readOnly = true)
+    public List<TarefaFeitaResponse> feitasEntre(Long estagioId, LocalDate de, LocalDate ate, Authentication autor) {
+        Estagio e = acesso.paraLeitura(estagioId, autor);
+        if (ate.isBefore(de)) {
+            throw new RegraNegocioException("A data final tem de ser igual ou posterior à inicial.");
+        }
+        if (ChronoUnit.DAYS.between(de, ate) >= INTERVALO_MAXIMO_DIAS) {
+            throw new RegraNegocioException("O intervalo não pode passar de " + INTERVALO_MAXIMO_DIAS + " dias.");
+        }
+        if (acesso.planoOcultoAoEstudante(e, autor)) {
+            return List.of();
+        }
+        Instant inicio = de.atStartOfDay(RegrasVaga.LUANDA).toInstant();
+        Instant fim = ate.plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant();
+        return atividades.tarefasFeitasEntre(e.getId(), inicio, fim).stream()
+                .map(t -> new TarefaFeitaResponse(t.getFeitaEm().atZone(RegrasVaga.LUANDA).toLocalDate(),
+                        t.getAtividade().getId(), t.getAtividade().getCodigo(), t.getAtividade().getTitulo(),
+                        t.getId(), t.getTitulo(), t.getFeitaEm()))
+                .toList();
     }
 
     // ---------- Quem detalha o plano ----------
