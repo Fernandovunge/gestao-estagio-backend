@@ -39,6 +39,7 @@ Os documentos estão em [documentos.md](documentos.md).
   "disponibilidade": "HIBRIDO",
   "aceitaDeslocar": true,
   "areasInteresse": [ { "id": 4, "nome": "Informática e Sistemas de Informação" } ],
+  "cvEstado": "CONTA",
   "linkedinUrl": "https://linkedin.com/in/ana",
   "githubUrl": "https://github.com/ana",
   "idiomas": [
@@ -97,7 +98,17 @@ Os documentos estão em [documentos.md](documentos.md).
 Textos só com espaços são guardados como vazios.
 
 Gravar o perfil, as competências ou o CV marca o perfil para a IA recalcular (alguns segundos depois); ver [ia.md](ia.md).
-O texto do CV é extraído automaticamente; um CV digitalizado (imagem, sem texto) é ignorado na compatibilidade.
+O texto do CV é extraído automaticamente; um CV digitalizado (imagem, sem texto) ou um PDF que **não parece um CV**
+(ex.: um orçamento) é ignorado na compatibilidade.
+
+`cvEstado` (só no perfil do próprio estudante; `null` sem CV e na vista da empresa):
+
+| Valor | Significado |
+|---|---|
+| `A_VERIFICAR` | O CV acabou de ser enviado e ainda não foi lido (alguns segundos) |
+| `CONTA` | É um CV com texto: conta na compatibilidade |
+| `SEM_TEXTO` | Sem texto selecionável (digitalizado): não conta |
+| `NAO_PARECE_CV` | Não parece um CV ([regra](ia.md#só-um-cv-conta)): não conta; o frontend avisa e sugere «Substituir» |
 
 ```json
 {

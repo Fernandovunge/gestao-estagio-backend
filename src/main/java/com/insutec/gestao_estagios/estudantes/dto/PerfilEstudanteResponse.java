@@ -28,12 +28,14 @@ public record PerfilEstudanteResponse(
         String turma,
         String turno,
         /** Áreas de interesse profissional, por ordem alfabética (critério CC04). */
-        List<AreaResumo> areasInteresse
+        List<AreaResumo> areasInteresse,
+        /** Se o CV conta na compatibilidade; só o estudante vê. */
+        EstadoCv cvEstado
 ) {
-    /** Cópia sem a situação documental (para a empresa ver o candidato). */
+    /** Cópia sem a situação documental nem o estado do CV (para a empresa ver o candidato). */
     public PerfilEstudanteResponse semDocumentacao() {
         return new PerfilEstudanteResponse(id, nomeCompleto, email, numeroEstudante, curso, anoCurricular,
                 resumo, localizacao, disponibilidade, aceitaDeslocar, linkedinUrl, githubUrl, idiomas, competencias, cv,
-                null, completude, turma, turno, areasInteresse);
+                null, completude, turma, turno, areasInteresse, null);
     }
 }

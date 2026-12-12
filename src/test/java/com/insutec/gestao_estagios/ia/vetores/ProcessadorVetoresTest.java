@@ -254,7 +254,7 @@ class ProcessadorVetoresTest {
         Ficheiro cv = ficheiro(9);
         estudante.setCv(cv);
         when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
-        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf")).thenReturn(new RespostaCv("Spring Boot", 1, true));
+        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf")).thenReturn(cv("Spring Boot"));
         when(repositorio.reservarPendentes(20)).thenReturn(List.of(
                 linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
         when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
@@ -263,8 +263,34 @@ class ProcessadorVetoresTest {
 
         assertThat(estudante.getCvTexto()).isEqualTo("Spring Boot");
         assertThat(estudante.getCvTextoLegivel()).isTrue();
+        assertThat(estudante.getCvPareceCv()).isTrue();
         assertThat(estudante.getCvTextoFicheiro()).isSameAs(cv);
         verify(cliente).vetores(List.of("Programador Java.\nSpring Boot"));
+    }
+
+    private static RespostaCv cv(String texto) {
+        return new RespostaCv(texto, 1, true, true, 0.1, List.of("formação", "experiência", "email"));
+    }
+
+    @Test
+    void documentoQueNaoPareceCvNaoConta() {
+        // Ex.: um orçamento enviado no lugar do CV fazia subir a semelhança com as vagas de informática.
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
+        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf")).thenReturn(
+                new RespostaCv("ORÇAMENTO - SERVIÇOS WEB", 1, true, false, -0.03, List.of("perfil")));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+        when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
+
+        processador.processarLote();
+
+        assertThat(estudante.getCvTexto()).isNull();
+        assertThat(estudante.getCvTextoLegivel()).isTrue();
+        assertThat(estudante.getCvPareceCv()).isFalse();
+        assertThat(estudante.getCvTextoFicheiro()).isSameAs(cv);
+        verify(cliente).vetores(List.of("Programador Java."));
     }
 
     @Test
@@ -275,7 +301,7 @@ class ProcessadorVetoresTest {
         estudante.setCv(cv);
         when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
         when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf"))
-                .thenReturn(new RespostaCv("Intro\u0000du\u0007ção\nJava\tSpring\r\nSQL\u001F", 1, true));
+                .thenReturn(cv("Intro\u0000du\u0007ção\nJava\tSpring\r\nSQL\u001F"));
         when(repositorio.reservarPendentes(20)).thenReturn(List.of(
                 linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
         when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
@@ -315,6 +341,7 @@ class ProcessadorVetoresTest {
 
         assertThat(estudante.getCvTexto()).isNull();
         assertThat(estudante.getCvTextoLegivel()).isFalse();
+        assertThat(estudante.getCvPareceCv()).isNull();
         assertThat(estudante.getCvTextoFicheiro()).isSameAs(cv);
         verify(cliente).vetores(List.of("Programador Java."));
     }
@@ -324,6 +351,7 @@ class ProcessadorVetoresTest {
         estudante.setCvTextoFicheiro(ficheiro(9));
         estudante.setCvTexto("texto antigo");
         estudante.setCvTextoLegivel(true);
+        estudante.setCvPareceCv(true);
         when(repositorio.reservarPendentes(20)).thenReturn(List.of(
                 linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
         when(cliente.vetores(anyList())).thenReturn(resposta(MODELO, 384, 1));
@@ -332,6 +360,7 @@ class ProcessadorVetoresTest {
 
         assertThat(estudante.getCvTexto()).isNull();
         assertThat(estudante.getCvTextoLegivel()).isNull();
+        assertThat(estudante.getCvPareceCv()).isNull();
         assertThat(estudante.getCvTextoFicheiro()).isNull();
         verify(cliente).vetores(List.of("Programador Java."));
     }

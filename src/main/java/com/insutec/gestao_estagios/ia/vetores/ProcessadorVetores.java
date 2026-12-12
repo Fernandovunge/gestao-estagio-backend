@@ -210,12 +210,16 @@ public class ProcessadorVetores {
         };
     }
 
-    /** Extrai o texto do CV só quando o CV mudou desde a última extração. */
+    /**
+     * Extrai o texto do CV só quando o CV mudou desde a última extração. Um PDF que não parece um CV
+     * (ex.: um orçamento) fica sem texto: não conta na compatibilidade, e o estudante é avisado no perfil.
+     */
     private void atualizarTextoCv(Estudante e) {
         Ficheiro cv = e.getCv();
         if (cv == null) {
             e.setCvTexto(null);
             e.setCvTextoLegivel(null);
+            e.setCvPareceCv(null);
             e.setCvTextoFicheiro(null);
             return;
         }
@@ -225,11 +229,14 @@ public class ProcessadorVetores {
         }
         try {
             RespostaCv r = cliente.textoCv(ler(cv), cv.getNomeOriginal());
-            e.setCvTexto(r.legivel() ? semControlo(r.texto()) : null);
+            boolean pareceCv = r.legivel() && Boolean.TRUE.equals(r.pareceCv());
+            e.setCvTexto(pareceCv ? semControlo(r.texto()) : null);
             e.setCvTextoLegivel(r.legivel());
+            e.setCvPareceCv(r.legivel() ? pareceCv : null);
         } catch (IaPedidoRejeitadoException rejeitado) {
             e.setCvTexto(null);
             e.setCvTextoLegivel(false);
+            e.setCvPareceCv(null);
         }
         e.setCvTextoFicheiro(cv);
     }

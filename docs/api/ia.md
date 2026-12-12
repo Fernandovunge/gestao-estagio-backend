@@ -62,6 +62,7 @@ Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendaç
 
 3. **Semelhança semântica S.** Cosseno entre o texto do estudante (curso, resumo, competências, idiomas, texto do CV)
    e o da vaga (título, descrição, requisitos, área, competências), passado a 0–100: 0,30 vale 0, 0,85 vale 100.
+   O texto do CV só entra se o PDF **parecer um CV** (ver [Só um CV conta](#só-um-cv-conta)).
    **Só conta com texto do próprio estudante** (resumo, CV ou competências): só o nome do curso não chega. Sem isso
    → `avaliada: false` e S = 0. As **pistas** dizem que competências da vaga aparecem (ou não) no resumo e no
    CV; não são a conta do cosseno.
@@ -192,3 +193,17 @@ como pendentes; a tarefa em segundo plano recalcula-os. Usar depois de trocar de
 4. `GET /api/vagas/recomendadas` com o token do estudante.
 
 Teste automático completo: `bash scripts/e2e-fase3.sh`.
+
+## Só um CV conta
+
+Desde 2026-12-12 o serviço de IA (`POST /v1/cv/texto`) diz se o PDF enviado como CV parece mesmo um CV.
+Quando não parece (ex.: um orçamento), o texto não entra no vetor do estudante nem nas pistas, e S fica como se
+não houvesse CV. Têm de passar as duas provas:
+
+1. **Sentido:** média dos 2 exemplos de CV mais parecidos − média dos 2 exemplos de outros documentos ≥ **0,04**
+   (`margem`; exemplos em `gestao-estagios-ia/app/verificador_cv.py`).
+2. **Sinais:** pelo menos **3** de: contacto, perfil, formação, experiência, competências, idiomas, email, telefone.
+
+Resposta do Python: `{"texto","paginas","legivel","pareceCv","margem","sinais"}`. O resultado fica em
+`estudante.cv_parece_cv`; o estudante vê o estado em `cvEstado` no seu perfil
+([perfil-estudante.md](perfil-estudante.md)). A empresa continua a ver o CV, mas não este estado.
