@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.estudantes.entity.Estudante;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.ia.IaProperties;
 import com.insutec.gestao_estagios.ia.cliente.ClienteIa;
+import com.insutec.gestao_estagios.ia.cliente.IaIndisponivelException;
 import com.insutec.gestao_estagios.ia.cliente.IaPedidoRejeitadoException;
 import com.insutec.gestao_estagios.ia.cliente.RespostaCv;
 import com.insutec.gestao_estagios.ia.cliente.RespostaVetores;
@@ -229,6 +230,11 @@ public class ProcessadorVetores {
         }
         try {
             RespostaCv r = cliente.textoCv(ler(cv), cv.getNomeOriginal());
+            if (r.legivel() && r.pareceCv() == null) {
+                // Serviço de IA anterior à verificação: o CV fica por ler (o vetor pendente) até ser atualizado.
+                throw new IaIndisponivelException("O serviço de IA não verifica se o PDF é um CV: atualize e "
+                        + "reinicie o gestao-estagios-ia.", null);
+            }
             boolean pareceCv = r.legivel() && Boolean.TRUE.equals(r.pareceCv());
             e.setCvTexto(pareceCv ? semControlo(r.texto()) : null);
             e.setCvTextoLegivel(r.legivel());

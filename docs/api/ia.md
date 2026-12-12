@@ -151,7 +151,7 @@ Só entram vagas abertas a candidaturas, como em `GET /api/vagas`: publicadas, d
 ## `GET /api/candidaturas/{id}/compatibilidade` — Compatibilidade de uma candidatura
 
 **Acesso:** quem pode ver a candidatura (`GET /api/candidaturas/{id}`); os outros recebem 404.
-Calculada no momento. Se o valor ou a elegibilidade mudaram e a candidatura está ativa, os valores guardados
+Calculada no momento. Se o valor ou a elegibilidade mudaram, em qualquer estado da candidatura, os valores guardados
 (`candidatura.compatibilidade` e `candidatura.elegivel`, usados para ordenar) são atualizados.
 
 ## `GET /api/areas-interesse` — Áreas de interesse
@@ -161,7 +161,7 @@ O estudante escolhe até 3 no perfil ([perfil do estudante](perfil-estudante.md)
 
 ## Recálculo no arranque
 
-As candidaturas ativas com `elegivel` por preencher (as anteriores à V33) são calculadas uma vez quando o backend
+As candidaturas com `elegivel` por preencher (as marcadas pela V34 e pela V36) são calculadas uma vez quando o backend
 arranca (`RecalculoInicial`); o log diz quantas. Depois não encontra mais nenhuma.
 
 ## `GET /api/ia/estado` — Estado da IA

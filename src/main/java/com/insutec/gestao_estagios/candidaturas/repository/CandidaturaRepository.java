@@ -32,8 +32,13 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
 
     List<Candidatura> findByVaga_IdAndEstadoIn(Long vagaId, Collection<EstadoCandidatura> estados);
 
-    /** As que ainda não foram calculadas no modelo da monografia (elegivel por preencher). */
-    List<Candidatura> findByElegivelIsNullAndEstadoIn(Collection<EstadoCandidatura> estados);
+    /** Todas, em qualquer estado: a compatibilidade gravada acompanha sempre os dados atuais. */
+    List<Candidatura> findByEstudante_Id(Long estudanteId);
+
+    List<Candidatura> findByVaga_Id(Long vagaId);
+
+    /** As que ainda não foram calculadas (elegivel por preencher), em qualquer estado. */
+    List<Candidatura> findByElegivelIsNull();
 
     List<Candidatura> findByEstadoAndPrazoRespostaBefore(EstadoCandidatura estado, Instant limite);
 

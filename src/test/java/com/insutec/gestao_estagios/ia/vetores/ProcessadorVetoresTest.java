@@ -294,6 +294,24 @@ class ProcessadorVetoresTest {
     }
 
     @Test
+    void servicoDeIaAntigoNaoMarcaOCvComoOutroDocumento() {
+        // 2026-12-12: o backend arrancou com a V35 antes do serviço de IA novo; o serviço antigo não diz
+        // se o PDF parece um CV, e os CVs verdadeiros ficaram todos marcados como «não parece CV».
+        Ficheiro cv = ficheiro(9);
+        estudante.setCv(cv);
+        when(armazenamento.ler(cv)).thenReturn(new ByteArrayResource(new byte[]{1, 2}));
+        when(cliente.textoCv(new byte[]{1, 2}, "cv.pdf")).thenReturn(new RespostaCv("Spring Boot", 1, true, null, null, null));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, null, null, 0, false)));
+
+        assertThatThrownBy(() -> processador.processarLote()).isInstanceOf(IaIndisponivelException.class)
+                .hasMessageContaining("atualize");
+        assertThat(estudante.getCvPareceCv()).isNull();
+        assertThat(estudante.getCvTextoFicheiro()).isNull();
+        verify(cliente, never()).vetores(anyList());
+    }
+
+    @Test
     void textoDoCvSemCaracteresNulosNemDeControlo() {
         // O PostgreSQL recusa \u0000 num texto ("invalid byte sequence for encoding UTF8: 0x00"):
         // a gravação falhava, o lote era desfeito e o vetor do estudante ficava pendente para sempre.

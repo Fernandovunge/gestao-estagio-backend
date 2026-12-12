@@ -243,13 +243,14 @@ class RecomendacaoServiceTest {
     }
 
     @Test
-    void candidaturaConfirmadaNaoGrava() {
+    void candidaturaConfirmadaTambemGrava() {
+        // Decisão de 2026-12-12: a lista da empresa (valor gravado) bate sempre com o painel (calculado na hora).
         Candidatura c = candidatura(EstadoCandidatura.CONFIRMADA, "50.00");
         when(acesso.paraLeitura(40L, aluno)).thenReturn(c);
         when(compatibilidade.calcular(estudante, c.getVaga(), Leitor.ESTUDANTE)).thenReturn(com(80));
 
         servico.compatibilidadeDaCandidatura(40L, aluno);
-        verify(candidaturas, never()).gravarResultado(anyLong(), any(), any());
+        verify(candidaturas).gravarResultado(40L, new BigDecimal("80.00"), true);
     }
 
     private static CompatibilidadeResponse excluida() {

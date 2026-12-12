@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.ia.compatibilidade;
 
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
-import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.estudantes.entity.AreaInteresse;
@@ -93,20 +92,24 @@ public class ServicoCompatibilidade {
         return resultado;
     }
 
+    /**
+     * Todas as candidaturas, também as fechadas (decisão de 2026-12-12): a lista da empresa e o painel do candidato
+     * mostram sempre o mesmo valor, o atual.
+     */
     @Transactional
     public void atualizarCandidaturasDoEstudante(long estudanteId) {
-        atualizar(candidaturas.findByEstudante_IdAndEstadoIn(estudanteId, EstadoCandidatura.ATIVOS));
+        atualizar(candidaturas.findByEstudante_Id(estudanteId));
     }
 
     @Transactional
     public void atualizarCandidaturasDaVaga(long vagaId) {
-        atualizar(candidaturas.findByVaga_IdAndEstadoIn(vagaId, EstadoCandidatura.ATIVOS));
+        atualizar(candidaturas.findByVaga_Id(vagaId));
     }
 
-    /** Calcula as candidaturas ativas que ainda não têm elegibilidade (as anteriores à V33). Devolve quantas. */
+    /** Calcula as candidaturas que ainda não têm elegibilidade (marcadas pela V34 e pela V36). Devolve quantas. */
     @Transactional
     public int recalcularSemElegibilidade() {
-        List<Candidatura> lista = candidaturas.findByElegivelIsNullAndEstadoIn(EstadoCandidatura.ATIVOS);
+        List<Candidatura> lista = candidaturas.findByElegivelIsNull();
         atualizar(lista);
         return lista.size();
     }
