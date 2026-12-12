@@ -138,7 +138,7 @@ class ServicoCompatibilidadeTest {
     void atualizarCandidaturasDaVagaGravaValorExato() {
         Candidatura c = Candidatura.nova(vaga, estudante, null, estudante.getUsuario());
         ReflectionTestUtils.setField(c, "id", 40L);
-        when(candidaturas.findByVaga_IdAndEstadoIn(3L, EstadoCandidatura.ATIVOS)).thenReturn(List.of(c));
+        when(candidaturas.findByVaga_Id(3L)).thenReturn(List.of(c));
 
         servico.atualizarCandidaturasDaVaga(3L);
 
@@ -152,11 +152,25 @@ class ServicoCompatibilidadeTest {
         when(vetores.estado(TipoVetor.VAGA, 3L)).thenReturn(Optional.of(EstadoVetor.PENDENTE));
         Candidatura c = Candidatura.nova(vaga, estudante, null, estudante.getUsuario());
         ReflectionTestUtils.setField(c, "id", 41L);
-        when(candidaturas.findByEstudante_IdAndEstadoIn(5L, EstadoCandidatura.ATIVOS)).thenReturn(List.of(c));
+        when(candidaturas.findByEstudante_Id(5L)).thenReturn(List.of(c));
 
         servico.atualizarCandidaturasDoEstudante(5L);
 
         verify(candidaturas).gravarResultado(41L, null, true);
+    }
+
+    @Test
+    void candidaturaFechadaTambemERecalculada() {
+        // 2026-12-12: a lista da empresa mostrava 0,9 % (gravado ao candidatar-se, sem o ano) e o painel 13 %
+        // (calculado com o ano já indicado): a candidatura confirmada tinha deixado de ser recalculada.
+        Candidatura c = Candidatura.nova(vaga, estudante, null, estudante.getUsuario());
+        ReflectionTestUtils.setField(c, "id", 42L);
+        ReflectionTestUtils.setField(c, "estado", EstadoCandidatura.CONFIRMADA);
+        when(candidaturas.findByEstudante_Id(5L)).thenReturn(List.of(c));
+
+        servico.atualizarCandidaturasDoEstudante(5L);
+
+        verify(candidaturas).gravarResultado(42L, new BigDecimal("73.00"), true);
     }
 
     @Test
@@ -207,7 +221,7 @@ class ServicoCompatibilidadeTest {
         when(vetores.estado(TipoVetor.VAGA, 3L)).thenReturn(Optional.of(EstadoVetor.PENDENTE));
         Candidatura c = Candidatura.nova(vaga, estudante, null, estudante.getUsuario());
         ReflectionTestUtils.setField(c, "id", 42L);
-        when(candidaturas.findByVaga_IdAndEstadoIn(3L, EstadoCandidatura.ATIVOS)).thenReturn(List.of(c));
+        when(candidaturas.findByVaga_Id(3L)).thenReturn(List.of(c));
 
         servico.atualizarCandidaturasDaVaga(3L);
 

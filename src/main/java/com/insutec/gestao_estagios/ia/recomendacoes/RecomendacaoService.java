@@ -3,7 +3,6 @@ package com.insutec.gestao_estagios.ia.recomendacoes;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
-import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.candidaturas.service.AcessoCandidatura;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
@@ -122,14 +121,14 @@ public class RecomendacaoService {
         return compatibilidade.calcular(estudante, vaga, Leitor.ESTUDANTE);
     }
 
-    /** Calculada no momento; atualiza o valor guardado se mudou e a candidatura está ativa. */
+    /** Calculada no momento; atualiza o valor guardado se mudou (em qualquer estado da candidatura). */
     @Transactional
     public CompatibilidadeResponse compatibilidadeDaCandidatura(Long candidaturaId, Authentication autor) {
         Candidatura c = acesso.paraLeitura(candidaturaId, autor);
         Leitor leitor = UsuarioAtual.temPapel(autor, "ESTUDANTE") ? Leitor.ESTUDANTE : Leitor.EMPRESA;
         CompatibilidadeResponse r = compatibilidade.calcular(c.getEstudante(), c.getVaga(), leitor);
 
-        if (r.estado() == EstadoCompatibilidade.CALCULADA && EstadoCandidatura.ATIVOS.contains(c.getEstado())) {
+        if (r.estado() == EstadoCompatibilidade.CALCULADA) {
             BigDecimal novo = ServicoCompatibilidade.valorParaGravar(r);
             if (!iguais(novo, c.getCompatibilidade()) || !Objects.equals(r.elegivel(), c.getElegivel())) {
                 candidaturas.gravarResultado(c.getId(), novo, r.elegivel());

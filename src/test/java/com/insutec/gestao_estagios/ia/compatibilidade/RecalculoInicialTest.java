@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.ia.compatibilidade;
 
 import com.insutec.gestao_estagios.candidaturas.entity.Candidatura;
-import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
@@ -44,7 +43,7 @@ class RecalculoInicialTest {
         Candidatura c = Candidatura.nova(v, e, null, e.getUsuario());
         ReflectionTestUtils.setField(c, "id", 40L);
         when(vetores.estado(any(), anyLong())).thenReturn(Optional.empty());
-        when(candidaturas.findByElegivelIsNullAndEstadoIn(EstadoCandidatura.ATIVOS)).thenReturn(List.of(c));
+        when(candidaturas.findByElegivelIsNull()).thenReturn(List.of(c));
 
         new RecalculoInicial(servico).run(null);
 
@@ -53,7 +52,7 @@ class RecalculoInicialTest {
 
     @Test
     void semNadaPorPreencherNaoGrava() {
-        when(candidaturas.findByElegivelIsNullAndEstadoIn(EstadoCandidatura.ATIVOS)).thenReturn(List.of());
+        when(candidaturas.findByElegivelIsNull()).thenReturn(List.of());
         assertThat(servico.recalcularSemElegibilidade()).isZero();
     }
 }
