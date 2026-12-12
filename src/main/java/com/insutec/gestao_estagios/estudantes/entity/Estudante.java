@@ -97,6 +97,10 @@ public class Estudante {
     @Column(name = "cv_texto_legivel")
     private Boolean cvTextoLegivel;
 
+    /** O PDF enviado como CV parece mesmo um CV; se não, o texto não conta (null = ainda não verificado). */
+    @Column(name = "cv_parece_cv")
+    private Boolean cvPareceCv;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cv_texto_ficheiro_id")
     private Ficheiro cvTextoFicheiro;

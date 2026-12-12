@@ -15,6 +15,7 @@ import com.insutec.gestao_estagios.candidaturas.entity.OrigemTransicao;
 import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.estudantes.dto.EstadoCv;
 import com.insutec.gestao_estagios.estudantes.dto.CompletudeResponse;
 import com.insutec.gestao_estagios.estudantes.dto.PerfilEstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.service.CvService;
@@ -117,12 +118,13 @@ class ConsultaCandidaturaServiceTest {
         PerfilEstudanteResponse perfil = new PerfilEstudanteResponse(10L, "Aluno", "a@x.ao", "INF10", null, null,
                 null, null, null, false, null, null, List.of(), List.of(), null,
                 new SituacaoDocumental(true, false, List.of(), List.of("Declaração"), List.of()),
-                new CompletudeResponse(50, List.of()), null, null, List.of());
+                new CompletudeResponse(50, List.of()), null, null, List.of(), EstadoCv.NAO_PARECE_CV);
         when(perfilService.obterDoEstudante(10L)).thenReturn(perfil);
 
         PerfilEstudanteResponse r = servico.candidato(1L, rh);
 
         assertThat(r.documentacao()).isNull();
+        assertThat(r.cvEstado()).isNull();
         assertThat(r.nomeCompleto()).isEqualTo("Aluno");
         assertThat(r.completude().percentagem()).isEqualTo(50);
     }

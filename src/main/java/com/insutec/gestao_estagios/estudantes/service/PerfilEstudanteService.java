@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.estudantes.service;
 
+import com.insutec.gestao_estagios.estudantes.dto.EstadoCv;
 import com.insutec.gestao_estagios.estudantes.dto.AreaResumo;
 import com.insutec.gestao_estagios.estudantes.entity.AreaInteresse;
 import com.insutec.gestao_estagios.estudantes.repository.AreaInteresseRepository;
@@ -185,6 +186,7 @@ public class PerfilEstudanteService {
                 e.getAreasInteresse().stream()
                         .map(a -> new AreaResumo(a.getId(), a.getNome()))
                         .sorted(Comparator.comparing(AreaResumo::nome))
-                        .toList());
+                        .toList(),
+                EstadoCv.de(e));
     }
 }

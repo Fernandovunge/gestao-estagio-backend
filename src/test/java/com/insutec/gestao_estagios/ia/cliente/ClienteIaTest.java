@@ -74,9 +74,11 @@ class ClienteIaTest {
     void textoCvLeResposta() {
         servidor.expect(requestTo("http://127.0.0.1:8001/v1/cv/texto"))
                 .andExpect(header("X-Chave-Servico", "segredo"))
-                .andRespond(withSuccess("{\"texto\":\"Java\",\"paginas\":1,\"legivel\":true}",
+                .andRespond(withSuccess("{\"texto\":\"Java\",\"paginas\":1,\"legivel\":true,"
+                                + "\"pareceCv\":false,\"margem\":-0.02,\"sinais\":[\"email\"]}",
                         MediaType.APPLICATION_JSON));
-        assertThat(cliente.textoCv(new byte[]{1}, "cv.pdf")).isEqualTo(new RespostaCv("Java", 1, true));
+        assertThat(cliente.textoCv(new byte[]{1}, "cv.pdf"))
+                .isEqualTo(new RespostaCv("Java", 1, true, false, -0.02, List.of("email")));
     }
 
     @Test

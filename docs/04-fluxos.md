@@ -281,7 +281,7 @@ sequenceDiagram
     E->>API: grava perfil / CV / vaga / competências
     API->>DB: dados + vetor_ia = PENDENTE (mesma transação)
     JOB->>DB: reserva até 20 PENDENTE (FOR UPDATE SKIP LOCKED)
-    JOB->>PY: POST /v1/cv/texto (só se o CV mudou)
+    JOB->>PY: POST /v1/cv/texto (só se o CV mudou) → texto + pareceCv (não parece CV → o texto não conta)
     JOB->>JOB: compõe os textos; hash igual ao anterior? → não chama o Python
     JOB->>PY: POST /v1/vetores (um pedido para o lote)
     JOB->>DB: grava vetores (ATUALIZADO) e recalcula candidatura.compatibilidade das candidaturas ativas
