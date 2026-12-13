@@ -105,7 +105,7 @@ Dados geridos pela coordenação (ou o ADMIN). **Não** altera o nº de estudant
 | `numeroBi` | texto | não | 9 dígitos + 2 letras + 3 dígitos (ex.: `000000000LA000`); passa a maiúsculas; único |
 | `turma` | texto | não | Máx. 30 (ex.: "EISI 4.º A") |
 | `turno` | `DIURNO` \| `POS_LABORAL` | não | |
-| `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone` | texto | não | Nome 3–150 com uma letra; parentesco máx. 50; telefone com a regra acima |
+| `emergenciaNome`, `emergenciaParentesco`, `emergenciaTelefone` | texto | não | Nome: nome e apelido, só letras, hífen e apóstrofo (máx. 150); parentesco máx. 50; telefone com a regra acima |
 
 ```json
 { "nomeCompleto": "Ana Maria Estudante", "cursoId": 1, "anoCurricular": 4, "telefone": "923 456 789",

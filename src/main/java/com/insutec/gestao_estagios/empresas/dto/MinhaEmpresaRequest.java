@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.empresas.dto;
 
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import com.insutec.gestao_estagios.shared.validacao.TelefoneValido;
 import com.insutec.gestao_estagios.shared.validacao.WebsiteValido;
 import jakarta.validation.constraints.Pattern;
@@ -20,7 +22,7 @@ public record MinhaEmpresaRequest(
         String website,
 
         @Size(max = 150, message = "O nome do representante não pode exceder 150 caracteres.")
-        @Pattern(regexp = "^$|^(?=.*\\p{L}).{3,}$", message = "O nome do representante deve ter pelo menos 3 caracteres e uma letra.")
+        @Pattern(regexp = Regras.NOME_PESSOA_OPCIONAL, message = Regras.MSG_NOME_PESSOA)
         String representanteNome,
 
         @Size(max = 100, message = "O cargo do representante não pode exceder 100 caracteres.")

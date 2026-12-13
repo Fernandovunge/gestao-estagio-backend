@@ -39,7 +39,7 @@ class EmpresaRequestValidacaoTest {
         assertThat(mensagens(violacoes)).containsExactlyInAnyOrder(
                 "O nome da empresa não pode exceder 150 caracteres.",
                 "O email de contacto não é válido.",
-                "O telefone não pode exceder 30 caracteres.",
+                "O telefone deve ter 9 dígitos e começar por 9 ou 2 (pode ter +244).",
                 "O endereço não pode exceder 255 caracteres.",
                 "O setor de atividade não pode exceder 100 caracteres.",
                 "A descrição não pode exceder 5000 caracteres.");

@@ -144,7 +144,7 @@ public class EmpresaService {
         empresa.setNome(request.nome().trim());
         empresa.setNif(nif);
         empresa.setEmailContacto(email);
-        empresa.setTelefone(normalizarOpcional(request.telefone()));
+        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
         empresa.setEndereco(normalizarOpcional(request.endereco()));
 
         empresa.setSetorAtividade(

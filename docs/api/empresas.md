@@ -257,7 +257,7 @@ o convite antigo é apagado e o ADMIN tem de usar `reenviar-convite`.
 
 ## Atributos novos e a ficha da própria empresa (2026-11-21)
 
-- `PUT /api/empresas/{id}` (coordenação/ADMIN) aceita também `localidade`, `representanteNome` (3–150, com uma letra), `representanteCargo` (máx. 100) e `website` (`http://` ou `https://`, máx. 255). O `telefone` passa a seguir a regra de Angola.
+- `PUT /api/empresas/{id}` (coordenação/ADMIN) aceita também `localidade`, `representanteNome` (nome e apelido, só letras, hífen e apóstrofo; máx. 150 — regras de campos de 2026-12-13), `representanteCargo` (máx. 100) e `website` (`http://` ou `https://`, máx. 255). O `telefone` passa a seguir a regra de Angola.
 - **Email:** se o email de contacto for também o de entrada de uma conta **que já foi ativada** (mesmo que a empresa esteja agora desativada), mudá-lo aqui dá 422 `O email de uma empresa com conta muda pelo pedido de alteração de email.` (usar `POST /api/usuarios/{responsavel}/email`; ao confirmar, o `emailContacto` acompanha). Empresas por aprovar, à espera de ativação ou externas mudam-no diretamente, como antes.
 - `GET` / `PUT /api/empresas/me` (EMPRESA): a ficha da própria empresa — `telefone`, `endereco`, `localidade`, `website`, `representanteNome`, `representanteCargo`, `setorAtividade`, `descricao`. Nome, NIF e email não existem neste pedido (400).
 - `EmpresaResponse` traz `localidade`, `representanteNome`, `representanteCargo`, `website` e `emailPendente` (do responsável).

@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estudantes.dto;
 
+import jakarta.validation.constraints.Pattern;
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import com.insutec.gestao_estagios.estudantes.entity.Disponibilidade;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -10,9 +13,11 @@ import java.util.List;
 /** Campos que o próprio estudante edita. Curso e ano são da coordenação. */
 public record AtualizarPerfilRequest(
         @Size(max = 5000, message = "O resumo não pode exceder 5000 caracteres.")
+        @Pattern(regexp = Regras.RESUMO, message = Regras.MSG_RESUMO)
         String resumo,
 
         @Size(max = 180, message = "A localização não pode exceder 180 caracteres.")
+        @Pattern(regexp = Regras.LOCALIZACAO, message = Regras.MSG_LOCALIZACAO)
         String localizacao,
 
         Disponibilidade disponibilidade,

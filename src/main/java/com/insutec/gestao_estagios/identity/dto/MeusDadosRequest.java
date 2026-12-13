@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.identity.dto;
 
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import com.insutec.gestao_estagios.shared.validacao.TelefoneValido;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -16,7 +18,7 @@ public record MeusDadosRequest(
         String formacao,
 
         @Size(max = 150, message = "O nome do contacto de emergência não pode exceder 150 caracteres.")
-        @Pattern(regexp = "^$|^(?=.*\\p{L}).{3,}$", message = "O nome do contacto de emergência deve ter pelo menos 3 caracteres e uma letra.")
+        @Pattern(regexp = Regras.NOME_PESSOA_OPCIONAL, message = Regras.MSG_NOME_PESSOA)
         String emergenciaNome,
 
         @Size(max = 50, message = "O parentesco não pode exceder 50 caracteres.")
