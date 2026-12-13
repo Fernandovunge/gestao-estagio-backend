@@ -15,6 +15,7 @@ public record MeusDadosRequest(
         String telefone,
 
         @Size(max = 150, message = "A formação não pode exceder 150 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_FORMACAO)
         String formacao,
 
         @Size(max = 150, message = "O nome do contacto de emergência não pode exceder 150 caracteres.")
@@ -22,6 +23,7 @@ public record MeusDadosRequest(
         String emergenciaNome,
 
         @Size(max = 50, message = "O parentesco não pode exceder 50 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_PARENTESCO)
         String emergenciaParentesco,
 
         @TelefoneValido

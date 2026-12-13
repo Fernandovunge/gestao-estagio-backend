@@ -28,6 +28,7 @@ public record CoordenadorCursoRequest(
 
         @NotBlank(message = "O cargo é obrigatório.")
         @Size(max = 150, message = "O cargo não pode exceder 150 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_CARGO)
         String cargo,
 
         @NotEmpty(message = "Escolha pelo menos um curso.")

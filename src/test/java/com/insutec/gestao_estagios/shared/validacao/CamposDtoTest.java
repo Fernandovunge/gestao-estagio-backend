@@ -116,4 +116,22 @@ class CamposDtoTest {
                 "Resp 1", null, null, true, null, null, null);
         assertThat(mensagens(p)).contains(Regras.MSG_NOME_PESSOA);
     }
+
+    @Test
+    void cargosSetoresEOutrosTextosSoComLetras() {
+        assertThat(mensagens(new CriarSupervisorRequest("Ana Lopes", "ana@x.ao", "123", null))).contains(Regras.MSG_CARGO);
+        assertThat(mensagens(new EditarSupervisorRequest("Ana Lopes", "abc123", null, "456", "789")))
+                .contains(Regras.MSG_CARGO, Regras.MSG_DEPARTAMENTO, Regras.MSG_FORMACAO);
+        assertThat(mensagens(new MinhaEmpresaRequest(null, null, null, null, null, "12", "34", null)))
+                .contains(Regras.MSG_CARGO, Regras.MSG_SETOR);
+        assertThat(mensagens(new RegistrarEmpresaRequest("Kianda Tech, Lda", "5417100009", "geral@kianda.ao", null, null, "99", null, "x")))
+                .contains(Regras.MSG_SETOR);
+        assertThat(mensagens(new CoordenadorCursoRequest("Ana Lopes", "ana@x.ao", null, "1", List.of(1L)))).contains(Regras.MSG_CARGO);
+        assertThat(mensagens(new MeusDadosRequest(null, "123", null, "9", null))).contains(Regras.MSG_FORMACAO, Regras.MSG_PARENTESCO);
+        assertThat(mensagens(new CriarOrientadorRequest("Ana Lopes", "ana@x.ao", "42"))).contains(Regras.MSG_DEPARTAMENTO);
+        assertThat(mensagens(new EditarOrientadorRequest("Ana Lopes", null, "7"))).contains(Regras.MSG_AREA);
+        assertThat(mensagens(new PedidoExternoRequest("Empresa X", "5000000000", "geral@x.ao", null, "1", null,
+                null, "2", null, true, null, null, null))).contains(Regras.MSG_SETOR, Regras.MSG_CARGO);
+        assertThat(mensagens(new EditarSupervisorRequest("Ana Lopes", "Técnica de Redes", null, "TI", "Engenharia Informática"))).isEmpty();
+    }
 }

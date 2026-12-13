@@ -350,6 +350,7 @@ classe, `shared/validacao/Regras`, usadas com `@Pattern` nos DTOs; o frontend re
 | Resumo | Pelo menos 30 caracteres, se preenchido |
 | N.º de estudante | Começa por letra, tem algarismos (ex.: EISI26001) |
 | Nome de competência | Começa por letra; letras, algarismos, espaços e `+ # . - /` |
+| Cargo, setor de atividade, parentesco, departamento, formação, área de especialidade | Começa por letra; só letras, espaços e `- , . / & '`; sem algarismos; pelo menos 2 letras (aceita «TI», «RH») |
 
 Nomes de empresas não mudam. As regras valem daqui para a frente: um registo antigo inválido só tem de ser corrigido
 quando volta a ser gravado (o perfil do estudante grava-se inteiro, por isso um resumo antigo curto aparece como erro

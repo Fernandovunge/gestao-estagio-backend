@@ -25,10 +25,10 @@ public record PedidoExternoRequest(
         @NotBlank(message = "Indique um contacto da empresa (email ou telefone).")
         @Size(max = 254, message = "O contacto não pode exceder 254 caracteres.") String empresaContacto,
         @Size(max = 120, message = "A localidade não pode exceder 120 caracteres.") String empresaLocalidade,
-        @Size(max = 100, message = "O setor não pode exceder 100 caracteres.") String empresaSetor,
+        @Size(max = 100, message = "O setor não pode exceder 100 caracteres.") @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_SETOR) String empresaSetor,
         @Pattern(regexp = "PUBLICA|PRIVADA", message = "O tipo da empresa é PUBLICA ou PRIVADA.") String empresaTipo,
         @Size(max = 150, message = "O nome do responsável não pode exceder 150 caracteres.") @Pattern(regexp = Regras.NOME_PESSOA_OPCIONAL, message = Regras.MSG_NOME_PESSOA) String responsavelNome,
-        @Size(max = 120, message = "O cargo do responsável não pode exceder 120 caracteres.") String responsavelCargo,
+        @Size(max = 120, message = "O cargo do responsável não pode exceder 120 caracteres.") @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_CARGO) String responsavelCargo,
         @Valid HorarioEstagio horario,
         Boolean concluido,
         LocalDate dataInicio,

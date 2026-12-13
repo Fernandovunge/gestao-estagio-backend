@@ -75,4 +75,15 @@ class RegrasTest {
         }
         for (String v : new String[]{"#@€", "123", "++", " "}) assertThat(ok(Regras.COMPETENCIA, v)).as(v).isFalse();
     }
+
+    @Test
+    void textoSoComLetrasParaCargosSetoresEOutros() {
+        for (String v : new String[]{"", "Técnico de Redes", "Director-Geral", "Banca e Seguros", "Petróleo & Gás", "Eng.º Civil",
+                "TI", "RH", "Mãe", "Comércio, Indústria"}) {
+            assertThat(ok(Regras.TEXTO_LETRAS, v)).as(v).isTrue();
+        }
+        for (String v : new String[]{"123", "abc123", "Gestor 2", "#@!", "x", "-TI", "..."}) {
+            assertThat(ok(Regras.TEXTO_LETRAS, v)).as(v).isFalse();
+        }
+    }
 }

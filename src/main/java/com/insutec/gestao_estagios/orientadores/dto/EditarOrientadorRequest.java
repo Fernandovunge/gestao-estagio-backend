@@ -18,6 +18,7 @@ public record EditarOrientadorRequest(
         String telefone,
 
         @Size(max = 150, message = "A área de especialidade não pode exceder 150 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_AREA)
         String areaEspecialidade
 ) {
 }

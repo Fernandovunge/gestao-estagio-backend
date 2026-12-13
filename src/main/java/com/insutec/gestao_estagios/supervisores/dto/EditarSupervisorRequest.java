@@ -15,15 +15,18 @@ public record EditarSupervisorRequest(
         String nomeCompleto,
 
         @Size(max = 120, message = "O cargo não pode exceder 120 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_CARGO)
         String cargo,
 
         @TelefoneValido
         String telefone,
 
         @Size(max = 100, message = "O departamento não pode exceder 100 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_DEPARTAMENTO)
         String departamento,
 
         @Size(max = 150, message = "A formação não pode exceder 150 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_FORMACAO)
         String formacao
 ) {
 }

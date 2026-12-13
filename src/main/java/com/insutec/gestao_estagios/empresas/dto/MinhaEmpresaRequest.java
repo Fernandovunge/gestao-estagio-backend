@@ -26,9 +26,11 @@ public record MinhaEmpresaRequest(
         String representanteNome,
 
         @Size(max = 100, message = "O cargo do representante não pode exceder 100 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_CARGO)
         String representanteCargo,
 
         @Size(max = 100, message = "O setor de atividade não pode exceder 100 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_SETOR)
         String setorAtividade,
 
         @Size(max = 5000, message = "A descrição não pode exceder 5000 caracteres.")

@@ -44,6 +44,7 @@ public record AtualizarEstudanteRequest(
         String emergenciaNome,
 
         @Size(max = 50, message = "O parentesco não pode exceder 50 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_PARENTESCO)
         String emergenciaParentesco,
 
         @TelefoneValido

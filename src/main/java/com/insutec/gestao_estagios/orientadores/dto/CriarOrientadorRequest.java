@@ -20,6 +20,7 @@ public record CriarOrientadorRequest(
         String email,
 
         @Size(max = 120, message = "O departamento não pode exceder 120 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_DEPARTAMENTO)
         String departamento
 ) {
 }

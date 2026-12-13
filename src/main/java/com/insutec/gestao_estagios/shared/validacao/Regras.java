@@ -34,6 +34,18 @@ public final class Regras {
     public static final String COMPETENCIA = "\\s*\\p{L}[\\p{L}\\d +#./\\-]*\\s*";
     public static final String MSG_COMPETENCIA = "O nome da competência começa por uma letra (ex.: Excel, C++, Node.js).";
 
+    /**
+     * Cargo, setor, parentesco, departamento, formação, área (2026-12-13): começa por letra; só letras, espaços e
+     * {@code - , . / & '}; sem algarismos; pelo menos 2 letras ("TI", "RH"). A mensagem é a de cada campo.
+     */
+    public static final String TEXTO_LETRAS = "\\s*|(?=(?:[^\\p{L}]*\\p{L}){2})\\s*\\p{L}[\\p{L} ,./&'’\\-]*\\s*";
+    public static final String MSG_CARGO = "O cargo só pode ter letras, sem algarismos (ex.: Técnico de Redes).";
+    public static final String MSG_SETOR = "O setor de atividade só pode ter letras, sem algarismos (ex.: Banca e Seguros).";
+    public static final String MSG_PARENTESCO = "O parentesco só pode ter letras (ex.: Mãe).";
+    public static final String MSG_DEPARTAMENTO = "O departamento só pode ter letras, sem algarismos (ex.: Informática).";
+    public static final String MSG_FORMACAO = "A formação só pode ter letras, sem algarismos (ex.: Engenharia Informática).";
+    public static final String MSG_AREA = "A área de especialidade só pode ter letras, sem algarismos (ex.: Redes).";
+
     private Regras() {
     }
 }
