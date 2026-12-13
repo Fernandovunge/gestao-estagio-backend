@@ -335,6 +335,27 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Mapa em A4 deitado** | Oito colunas não cabem ao alto sem cortar nomes. |
 | **Atividade sem objetivo; responsável só no estágio** (V32, 2026-12-09) | O objetivo de cada atividade repetia «o que deve ficar feito» e já ninguém o preenchia. O Plano Base é um modelo e não sabe quem vai acompanhar; esse nome só se conhece no estágio, onde o supervisor o define em «Ajustar». Apagar as colunas evita dados que ninguém vê nem corrige. |
 
+### Regras de formato dos campos (2026-12-13)
+
+Entrava lixo sem controlo (ex.: contacto de emergência «Aghahwhwhwbwbwbwbb», turma «#@€@%@^»). As regras ficam numa só
+classe, `shared/validacao/Regras`, usadas com `@Pattern` nos DTOs; o frontend repete-as com as mesmas mensagens.
+
+| Campo | Regra |
+|---|---|
+| Nome de pessoa (estudante, orientador, supervisor, coordenador de curso, conta da coordenação, contacto de emergência, representante da empresa, responsável de estágio externo) | Nome e apelido; só letras, espaços, hífen e apóstrofo |
+| Email (criação de contas e pedidos de mudança) | Começa por uma letra |
+| Telefone | 9 algarismos começados por 9 ou 2 (+244 opcional); também no registo da empresa |
+| Turma | Letras, algarismos, espaço e hífen |
+| Localização do estudante | Letras, espaços, vírgula e hífen; pelo menos 4 letras |
+| Resumo | Pelo menos 30 caracteres, se preenchido |
+| N.º de estudante | Começa por letra, tem algarismos (ex.: EISI26001) |
+| Nome de competência | Começa por letra; letras, algarismos, espaços e `+ # . - /` |
+| Cargo, setor de atividade, parentesco, departamento, formação, área de especialidade | Começa por letra; só letras, espaços e `- , . / & '`; sem algarismos; pelo menos 2 letras (aceita «TI», «RH») |
+
+Nomes de empresas não mudam. As regras valem daqui para a frente: um registo antigo inválido só tem de ser corrigido
+quando volta a ser gravado (o perfil do estudante grava-se inteiro, por isso um resumo antigo curto aparece como erro
+mesmo ao mudar só as competências). Regras de formato não apanham palavras reais fora do sítio nem invenções bem formadas.
+
 ### Organização do código
 
 | Decisão | Porquê |

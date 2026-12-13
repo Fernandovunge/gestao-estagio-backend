@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estudantes.dto;
 
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import com.insutec.gestao_estagios.estudantes.entity.Turno;
 import com.insutec.gestao_estagios.shared.validacao.BiValido;
 import com.insutec.gestao_estagios.shared.validacao.TelefoneValido;
@@ -16,6 +18,7 @@ import jakarta.validation.constraints.Size;
 public record AtualizarEstudanteRequest(
         @NotBlank(message = "O nome completo é obrigatório")
         @Size(max = 150, message = "O nome completo não pode exceder 150 caracteres.")
+        @Pattern(regexp = Regras.NOME_PESSOA, message = Regras.MSG_NOME_PESSOA)
         String nomeCompleto,
 
         Long cursoId,
@@ -31,15 +34,17 @@ public record AtualizarEstudanteRequest(
         String numeroBi,
 
         @Size(max = 30, message = "A turma não pode exceder 30 caracteres.")
+        @Pattern(regexp = Regras.TURMA, message = Regras.MSG_TURMA)
         String turma,
 
         Turno turno,
 
         @Size(max = 150, message = "O nome do contacto de emergência não pode exceder 150 caracteres.")
-        @Pattern(regexp = "^$|^(?=.*\\p{L}).{3,}$", message = "O nome do contacto de emergência deve ter pelo menos 3 caracteres e uma letra.")
+        @Pattern(regexp = Regras.NOME_PESSOA_OPCIONAL, message = Regras.MSG_NOME_PESSOA)
         String emergenciaNome,
 
         @Size(max = 50, message = "O parentesco não pode exceder 50 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_PARENTESCO)
         String emergenciaParentesco,
 
         @TelefoneValido

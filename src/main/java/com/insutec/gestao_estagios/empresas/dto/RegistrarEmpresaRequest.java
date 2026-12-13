@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.empresas.dto;
 
+import jakarta.validation.constraints.Pattern;
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,15 +20,17 @@ public record RegistrarEmpresaRequest(
         @NotBlank(message = "O email de contacto é obrigatório.")
         @Email(message = "O email de contacto não é válido.")
         @Size(max = 254, message = "O email de contacto não pode exceder 254 caracteres.")
+        @Pattern(regexp = Regras.EMAIL_INICIO, message = Regras.MSG_EMAIL_INICIO)
         String emailContacto,
 
-        @Size(max = 30, message = "O telefone não pode exceder 30 caracteres.")
+        @com.insutec.gestao_estagios.shared.validacao.TelefoneValido
         String telefone,
 
         @Size(max = 255, message = "O endereço não pode exceder 255 caracteres.")
         String endereco,
 
         @Size(max = 100, message = "O setor de atividade não pode exceder 100 caracteres.")
+        @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_SETOR)
         String setorAtividade,
 
         @Size(max = 5000, message = "A descrição não pode exceder 5000 caracteres.")

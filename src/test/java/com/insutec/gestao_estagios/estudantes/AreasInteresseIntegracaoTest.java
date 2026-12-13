@@ -72,7 +72,7 @@ class AreasInteresseIntegracaoTest {
     }
 
     private static AtualizarPerfilRequest pedido(List<Long> areas) {
-        return new AtualizarPerfilRequest("Resumo", "Luanda", null, null, null, List.of(), false, areas);
+        return new AtualizarPerfilRequest("Gosto de redes e de resolver problemas.", "Luanda", null, null, null, List.of(), false, areas);
     }
 
     @Test

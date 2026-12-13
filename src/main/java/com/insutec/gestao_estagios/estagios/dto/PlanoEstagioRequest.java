@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.estagios.dto;
 
+import jakarta.validation.constraints.Pattern;
+import com.insutec.gestao_estagios.shared.validacao.Regras;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -13,7 +16,7 @@ import java.util.List;
  * justificacao: obrigatória depois de o plano estar formalizado (5–1000).
  */
 public record PlanoEstagioRequest(
-        @Size(max = 120, message = "O departamento não pode exceder 120 caracteres.") String departamento,
+        @Size(max = 120, message = "O departamento não pode exceder 120 caracteres.") @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_DEPARTAMENTO) String departamento,
         @Size(max = 200, message = "O regime não pode exceder 200 caracteres.") String regime,
         @Size(max = 1000, message = "O objetivo geral não pode exceder 1000 caracteres.") String objetivoGeral,
         @Size(max = 10, message = "No máximo 10 objetivos específicos.")
