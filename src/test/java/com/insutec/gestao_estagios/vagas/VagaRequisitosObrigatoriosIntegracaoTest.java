@@ -32,7 +32,7 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Requisitos obrigatórios da vaga (fase de elegibilidade da monografia, spec 2026-12-10). */
+/** Requisitos obrigatórios da vaga (fase de elegibilidade, spec 2026-12-10). */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 @Transactional
 class VagaRequisitosObrigatoriosIntegracaoTest {

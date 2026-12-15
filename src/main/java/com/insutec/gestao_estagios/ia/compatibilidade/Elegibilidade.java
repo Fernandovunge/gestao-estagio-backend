@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Fase 1 da monografia (2.5.2): o estudante cumpre os requisitos obrigatórios da vaga? Quem não cumpre fica fora
+ * Fase 1 da compatibilidade: o estudante cumpre os requisitos obrigatórios da vaga? Quem não cumpre fica fora
  * da classificação e não se pode candidatar. Competências em falta não excluem (decisão de 2026-12-10): só baixam
  * o CC02. A documentação continua a ser a que a candidatura já exige.
  */

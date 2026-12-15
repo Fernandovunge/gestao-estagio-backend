@@ -29,7 +29,7 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Áreas de interesse do estudante (critério CC04 da monografia, spec 2026-12-10). */
+/** Áreas de interesse do estudante (critério CC04 da compatibilidade, spec 2026-12-10). */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 @Transactional
 class AreasInteresseIntegracaoTest {

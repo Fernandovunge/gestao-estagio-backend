@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Compatibilidade estudante↔vaga segundo a monografia (2.5): elegibilidade, P, S e Score (0–100), explicada.
+ * Compatibilidade estudante↔vaga: elegibilidade, P, S e Score (0–100), explicada.
  * Quem não é elegível tem compatibilidade, fórmula e valorExato a null.
  *
  * @param valorExato Score antes de arredondar (é o que se grava na candidatura)

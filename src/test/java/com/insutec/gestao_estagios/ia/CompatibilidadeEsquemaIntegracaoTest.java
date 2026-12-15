@@ -13,7 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** V33: compatibilidade segundo a monografia (spec 2026-12-10). */
+/** V33: compatibilidade (spec 2026-12-10). */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
 class CompatibilidadeEsquemaIntegracaoTest {
 

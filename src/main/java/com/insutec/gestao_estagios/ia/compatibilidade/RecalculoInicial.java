@@ -7,7 +7,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * No arranque, calcula segundo a monografia as candidaturas ativas que ainda não têm elegibilidade
+ * No arranque, calcula com o modelo atual as candidaturas ativas que ainda não têm elegibilidade
  * (as que existiam antes da V33). Depois da primeira vez não encontra nenhuma.
  */
 @Component
@@ -25,7 +25,7 @@ public class RecalculoInicial implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         int n = compatibilidade.recalcularSemElegibilidade();
         if (n > 0) {
-            log.info("Compatibilidade recalculada segundo a monografia em {} candidatura(s).", n);
+            log.info("Compatibilidade recalculada em {} candidatura(s).", n);
         }
     }
 }

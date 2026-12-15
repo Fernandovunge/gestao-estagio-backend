@@ -50,8 +50,8 @@ A empresa cria a vaga em **rascunho**, publica-a e, mais tarde, encerra-a. Ciclo
 ```
 
 `soCursosIndicados`, `anoMinimo` e `modalidadeExigida` são os **requisitos obrigatórios** (2026-12-10, fase de
-elegibilidade da monografia): quem não os cumpre vê a vaga mas não se pode candidatar, e a vaga não lhe aparece nas
-recomendações (ver [ia.md](ia.md#as-três-fases-monografia-252)).
+elegibilidade): quem não os cumpre vê a vaga mas não se pode candidatar, e a vaga não lhe aparece nas
+recomendações (ver [ia.md](ia.md#as-três-fases)).
 
 `estado`: `RASCUNHO`, `PUBLICADA`, `ENCERRADA` (`CANCELADA` existe mas ainda não tem rota). `dataPublicacao` é `null` em rascunho.
 

@@ -24,7 +24,7 @@ import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.
 import static com.insutec.gestao_estagios.ia.compatibilidade.dto.CodigoCriterio.CC05;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Monografia 2.5 (Tabelas 8 e 9) e spec 2026-12-10. */
+/** Compatibilidade: pesos, fórmula e exemplo completo (spec 2026-12-10). */
 class CalculadoraCompatibilidadeTest {
 
     private static final Offset<Double> UMA_CASA = Offset.offset(0.05);
@@ -59,10 +59,10 @@ class CalculadoraCompatibilidadeTest {
         return criterio(d, codigo, Leitor.ESTUDANTE);
     }
 
-    // ---- Fórmulas da monografia ----
+    // ---- Fórmulas ----
 
     @Test
-    void pesosEAlfaDaMonografia() {
+    void pesosEAlfa() {
         assertThat(pesos()).containsExactlyEntriesOf(valores(25, 30, 20, 15, 10));
         assertThat(propriedades.getAlfa()).isEqualTo(0.6);
     }

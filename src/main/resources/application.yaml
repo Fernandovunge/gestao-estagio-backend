@@ -94,7 +94,7 @@ app:
     candidatos-recomendacao: 100
     semelhanca-minima: 0.30   # → 0 %
     semelhanca-maxima: 0.85   # → 100 %
-    # Monografia 2.5: pesos dos critérios CC01–CC05 (Tabela 8) e Score = α × P + (1 − α) × S.
+    # Pesos dos critérios CC01–CC05 e Score = α × P + (1 − α) × S.
     criterios:
       area: 25
       competencias: 30

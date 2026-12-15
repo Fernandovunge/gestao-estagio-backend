@@ -31,7 +31,7 @@ class IaPropertiesTest {
         assertThat(p.getCandidatosRecomendacao()).isEqualTo(100);
         assertThat(p.getSemelhancaMinima()).isEqualTo(0.30);
         assertThat(p.getSemelhancaMaxima()).isEqualTo(0.85);
-        // Monografia, Tabela 8 e α = 0,6.
+        // Pesos dos critérios e α = 0,6.
         assertThat(p.getCriterios().getArea()).isEqualTo(25);
         assertThat(p.getCriterios().getCompetencias()).isEqualTo(30);
         assertThat(p.getCriterios().getNivel()).isEqualTo(20);
