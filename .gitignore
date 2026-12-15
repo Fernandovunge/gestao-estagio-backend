@@ -46,3 +46,7 @@ storage/
 
 ### Workspace do plano ###
 .superpowers/
+
+### Documentos do TCC e arquivos locais ###
+docs_tcc/
+*.zip
