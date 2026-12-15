@@ -27,7 +27,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * A compatibilidade segundo a monografia (2.5): fase 1 elegibilidade ({@link Elegibilidade}), fase 2
+ * A compatibilidade em três fases: fase 1 elegibilidade ({@link Elegibilidade}), fase 2
  * P = Σ wᵢ × Cᵢ com os critérios CC01–CC05 (Tabela 8) e fase 3 S (semelhança semântica); Score = α × P + (1 − α) × S.
  * Cada parte vem explicada e o estudante recebe sugestões. Sem acesso à base (os dados chegam já carregados).
  */

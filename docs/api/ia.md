@@ -2,12 +2,12 @@
 
 [← Guia da API](README.md)
 
-O sistema calcula a **compatibilidade** entre um estudante e uma vaga (0–100 %) **segundo a monografia**
+O sistema calcula a **compatibilidade** entre um estudante e uma vaga (0–100 %) **em três fases**
 (secções 2.5.1 e 2.5.2, Tabelas 8 e 9): elegibilidade, pontuação ponderada P, semelhança semântica S e
 Score = α × P + (1 − α) × S. Cada resposta traz a conta completa e a explicação de cada parte; o estudante recebe
 ainda sugestões para subir. O estudante recebe **recomendações** de vagas; a empresa **ordena os candidatos** e vê o
 detalhe de cada um. Desenho em
-[`specs/2026-12-10-compatibilidade-monografia-design.md`](../superpowers/specs/2026-12-10-compatibilidade-monografia-design.md)
+[`specs/2026-12-10-compatibilidade-tres-fases-design.md`](../superpowers/specs/2026-12-10-compatibilidade-tres-fases-design.md)
 (o anterior, da Fase 3, em [`specs/2026-10-27-fase3-compatibilidade-ia-design.md`](../superpowers/specs/2026-10-27-fase3-compatibilidade-ia-design.md)).
 
 | Verbo | Rota | Acesso | Para quê |
@@ -33,7 +33,7 @@ detalhe de cada um. Desenho em
 
 Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendações-fase-3).
 
-## As três fases (monografia 2.5.2)
+## As três fases
 
 1. **Elegibilidade.** A vaga pode ter **requisitos obrigatórios** ([vagas](vagas.md)). Quem não os cumpre fica
    `elegivel: false`, com os `motivos`: vê a vaga, mas **não se pode candidatar** (422) e a vaga não entra nas
@@ -70,7 +70,7 @@ Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendaç
 **Score = α × P + (1 − α) × S**, com α = 0,6. O que falta conta 0 (Cᵢ e S): o Score sobe à medida que o estudante
 preenche o perfil. Pesos e α estão em `app.ia.criterios` e `app.ia.alfa` ([5. Instalação](../05-instalacao-e-configuracao.md)).
 
-**Exemplo — Tabela 9 da monografia, oportunidade O1:** C = (100, 80, 100, 90, 80), S = 86.
+**Exemplo completo:** C = (100, 80, 100, 90, 80), S = 86.
 P = 0,25×100 + 0,30×80 + 0,20×100 + 0,15×90 + 0,10×80 = **90,5**; Score = 0,6×90,5 + 0,4×86 = **88,7**.
 (O2: C = (100, 60, 100, 70, 100), S = 72 → P = 83,5; Score = 78,9.)
 

@@ -8,7 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
 
-/** Área que um estudante pode escolher como interesse profissional (critério CC04 da monografia). */
+/** Área que um estudante pode escolher como interesse profissional (critério CC04 da compatibilidade). */
 @Getter
 @Entity
 @Table(name = "area_interesse")

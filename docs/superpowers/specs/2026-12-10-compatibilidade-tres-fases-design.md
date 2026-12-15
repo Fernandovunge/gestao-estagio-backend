@@ -1,26 +1,26 @@
-# Compatibilidade segundo a monografia, explicada — desenho
+# Compatibilidade, explicada — desenho
 
 Data: 2026-12-10 · Backend + frontend · Pré-visualização: https://claude.ai/artifact/R1kFmkWHbCra9EUvrowtDD
 
 ## 1. Porquê
 
 Hoje o estudante e a empresa veem uma percentagem de compatibilidade, mas não percebem como ela foi obtida.
-A monografia (secções 2.5.1 e 2.5.2, Tabelas 8 e 9) descreve um mecanismo que o sistema não segue:
+O modelo de compatibilidade (secções 2.5.1 e 2.5.2, Tabelas 8 e 9) descreve um mecanismo que o sistema não segue:
 
 - falta a fase de elegibilidade;
 - os critérios são outros;
 - a semelhança semântica pesa 50 % em vez de 40 %.
 
-O utilizador decidiu (2026-12-10) que **o sistema passa a seguir a monografia**. O ecrã passa a mostrar a conta com
+O utilizador decidiu (2026-12-10) que **o sistema passa a seguir o modelo de compatibilidade**. O ecrã passa a mostrar a conta com
 as mesmas fórmulas e a mesma notação, uma explicação de cada critério e, ao estudante, sugestões para subir.
 
-O objetivo é que, na defesa, alguém com a monografia aberta possa refazer no ecrã a Tabela 9 de qualquer vaga.
+O objetivo é que, na defesa, qualquer pessoa possa refazer no ecrã a conta de qualquer vaga.
 
 ## 2. Objetivos, não-objetivos, anti-objetivos
 
 **Objetivos**
 
-- Três fases, como na monografia:
+- Três fases, como:
   1. elegibilidade;
   2. pontuação ponderada P = Σ wᵢ × Cᵢ, com os 5 critérios da Tabela 8;
   3. semelhança semântica S.
@@ -46,7 +46,7 @@ O objetivo é que, na defesa, alguém com a monografia aberta possa refazer no e
 
 | Tema | Decisão |
 |---|---|
-| Que modelo manda | A monografia |
+| Que modelo manda | O modelo de compatibilidade |
 | Excluído | **Vê a vaga, mas não se pode candidatar.** A vaga não entra nas recomendações. Ao abri-la vê «Não cumpre: …» e o botão Candidatar fica desligado |
 | Competência obrigatória em falta | **Não exclui** (desvio assumido face à lista da 2.5.2). Conta 0 no CC02 e a explicação diz «Falta: SQL (obrigatória)» |
 | Interesses profissionais (CC04) | O estudante escolhe áreas de uma lista (opção A) |
@@ -165,7 +165,7 @@ Rotas e vetores:
 ## 8. Ecrãs (frontend)
 
 - **Painel da vaga (estudante) e painel do candidato (empresa):** como na pré-visualização, mas com a notação da
-  monografia. A tabela fica com os critérios CC01–CC05 (peso, Cᵢ, pontos), a linha **P**, a linha **S** e
+  modelo de compatibilidade. A tabela fica com os critérios CC01–CC05 (peso, Cᵢ, pontos), a linha **P**, a linha **S** e
   **Score = 0,6 × P + 0,4 × S = …**.
 - **Excluído:** no lugar do anel aparece «Não cumpre os requisitos obrigatórios», com os motivos, e o botão Candidatar
   fica desligado.
@@ -181,7 +181,7 @@ Rotas e vetores:
 - **Ficheiros por gravar do utilizador:** `CalculadoraCompatibilidade.java`, `CompetenciaPedida.java`,
   `VagaService.java` e `application.yaml` têm alterações por gravar no `main`, e este trabalho mexe nos quatro.
   Antes de juntar o ramo, o utilizador grava-as ou descarta-as. Nunca se mexe nelas sem lhe perguntar.
-- **Testes:** os da compatibilidade são reescritos para o modelo novo. A Tabela 9 da monografia (O1 = 88,7;
+- **Testes:** os da compatibilidade são reescritos para o modelo novo. A Tabela 9 (O1 = 88,7;
   O2 = 78,9) entra como teste da calculadora com esses Cᵢ e S.
 - **Recalcular depois da migração:** as compatibilidades das candidaturas ativas recalculam-se uma vez depois da
   migração, porque os valores mudam. O mecanismo fica à escolha de quem constrói.

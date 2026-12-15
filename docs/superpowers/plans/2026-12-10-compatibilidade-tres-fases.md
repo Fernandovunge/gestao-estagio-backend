@@ -1,8 +1,8 @@
-# Compatibilidade segundo a monografia — plano de implementação
+# Compatibilidade — plano de implementação
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A compatibilidade passa a seguir a monografia: elegibilidade, P = Σ wᵢ × Cᵢ e Score = α·P + (1−α)·S. Cada resultado vem explicado e, para o estudante, com sugestões.
+**Goal:** A compatibilidade passa a seguir o modelo de compatibilidade: elegibilidade, P = Σ wᵢ × Cᵢ e Score = α·P + (1−α)·S. Cada resultado vem explicado e, para o estudante, com sugestões.
 
 **Architecture:**
 - O cálculo continua puro em `CalculadoraCompatibilidade`, que recebe um `DadosCompatibilidade` alargado; a elegibilidade fica numa classe pura própria.
@@ -12,7 +12,7 @@
 
 **Tech Stack:** Spring Boot 4 / Java 21 / Postgres + pgvector / Flyway; Angular 22 (signals, OnPush) / Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-10-compatibilidade-monografia-design.md` (neste ramo).
+**Spec:** `docs/superpowers/specs/2026-12-10-compatibilidade-tres-fases-design.md` (neste ramo).
 
 ## Global Constraints
 
@@ -28,10 +28,10 @@
 - **Texto:** português de Portugal. Estudante na 2.ª pessoa formal («o seu perfil», «indique») e os outros na 3.ª, como já faz `Leitor`. Todas as sugestões terminam com «Só se for verdade.»
 - **Ficheiros por gravar do utilizador no `main`:** `CalculadoraCompatibilidade.java`, `CompetenciaPedida.java`, `VagaService.java` e `application.yaml`. Mexe-se neles neste ramo, mas não se junta ao `main` sem o utilizador os gravar ou descartar.
 - **Backend:**
-  - worktree `gestao-estagios/.worktrees/compatibilidade-monografia` (`ln -s ../../.env .env`; tirar antes de juntar);
+  - worktree `gestao-estagios/.worktrees/compatibilidade` (`ln -s ../../.env .env`; tirar antes de juntar);
   - testes `./mvnw test`, nunca em simultâneo com os do frontend.
 - **Frontend:**
-  - worktree `gestao-estagios-fd/.worktrees/compatibilidade-monografia` (`ln -s ../../node_modules node_modules`);
+  - worktree `gestao-estagios-fd/.worktrees/compatibilidade` (`ln -s ../../node_modules node_modules`);
   - testes `npx ng test --watch=false`, build `npx ng build`.
 - **Commits:** caminhos exatos (nunca `-a`), terminados com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -97,7 +97,7 @@
 - [ ] **Step 2:** Run `./mvnw -q test -Dtest='*EsquemaIntegracaoTest,ComposicaoTextosTest'`. Expected: FAIL, porque não há colunas nem método.
 - [ ] **Step 3:** Escrever a migração, as entidades e o enum. Em `ProcessadorVetores`, `case INTERESSES` usa `estudantes.findById(id).map(composicao::interesses)`, e o nome legível é «Vetor dos interesses do estudante X».
 - [ ] **Step 4:** Run o mesmo comando. Expected: PASS. Depois `./mvnw -q test-compile`: compila.
-- [ ] **Step 5:** Commit: `feat(ia): campos da compatibilidade segundo a monografia (V33)`.
+- [ ] **Step 5:** Commit: `feat(ia): campos da compatibilidade (V33)`.
 
 ### Task 2: Elegibilidade (classe pura)
 
@@ -128,7 +128,7 @@ Esses campos acrescentam-se nesta task, com os construtores de teste atualizados
 - [ ] **Step 2:** Run `./mvnw -q test -Dtest=ElegibilidadeTest`. Expected: FAIL (não compila).
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** Run o mesmo comando. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(ia): elegibilidade da monografia (fase 1)`.
+- [ ] **Step 5:** Commit: `feat(ia): elegibilidade (fase 1)`.
 
 ### Task 3: Calculadora — P, S, Score, explicações, pistas e sugestões
 
@@ -176,7 +176,7 @@ Para um excluído, a resposta traz `elegivel=false`, `motivos`, e `compatibilida
   - Para normalizar, usar `java.text.Normalizer` (NFD, tirar marcas) e `toLowerCase(Locale.ROOT)`.
   - A sugestão com ganho recalcula com uma cópia de `DadosCompatibilidade`, alterando `niveisEstudante` ou `areasInteresse`.
 - [ ] **Step 4:** Run o mesmo comando. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(ia): pontuação da monografia com explicação e sugestões`.
+- [ ] **Step 5:** Commit: `feat(ia): pontuação com explicação e sugestões`.
 
 ### Task 4: Serviço, recomendações e candidaturas
 
@@ -187,7 +187,7 @@ Para um excluído, a resposta traz `elegivel=false`, `motivos`, e `compatibilida
   - `candidaturas/service/CandidaturaService.java` (`candidatar`: não elegível → `RegraNegocioException` com «Não cumpre os requisitos obrigatórios: » + motivos juntos por « »; grava `elegivel`);
   - `CandidaturaRepository` (ordenação da empresa: `order by c.elegivel desc nulls last, c.compatibilidade desc nulls last, …`; o mesmo em `daEmpresa` quando ordena por compatibilidade);
   - `CandidaturaResponse` (acrescentar `Boolean elegivel`).
-- Test: `ia/compatibilidade/ServicoCompatibilidadeTest.java`, `ia/recomendacoes/RecomendacaoServiceTest.java` e um teste de integração `ia/CompatibilidadeMonografiaIntegracaoTest.java`.
+- Test: `ia/compatibilidade/ServicoCompatibilidadeTest.java`, `ia/recomendacoes/RecomendacaoServiceTest.java` e um teste de integração `ia/CompatibilidadeEsquemaIntegracaoTest.java`.
 
 **Interfaces — Consumes:** Tasks 1–3. **Produces:** `ServicoCompatibilidade.atualizarCandidaturasDaVaga/DoEstudante` passa a gravar `(valor, elegivel)` via `gravarResultado`.
 
@@ -197,7 +197,7 @@ Para um excluído, a resposta traz `elegivel=false`, `motivos`, e `compatibilida
   - `candidatarElegivelGravaElegivelTrue`;
   - `estudanteMudaAnoPassaAElegivel` (Review Focus 3: depois de atualizar o ano, a vaga volta às recomendações e candidatar funciona);
   - `areaInteresseUsaVetorInteresses` (o mock de `RepositorioVetores` devolve um cosseno para `(INTERESSES, VAGA_AREA)`).
-- [ ] **Step 2:** Run `./mvnw -q test -Dtest='ServicoCompatibilidadeTest,RecomendacaoServiceTest,CompatibilidadeMonografiaIntegracaoTest'`. Expected: FAIL.
+- [ ] **Step 2:** Run `./mvnw -q test -Dtest='ServicoCompatibilidadeTest,RecomendacaoServiceTest,CompatibilidadeEsquemaIntegracaoTest'`. Expected: FAIL.
 - [ ] **Step 3:** Implementar.
 - [ ] **Step 4:** Run o mesmo comando. Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(ia): elegibilidade nas recomendações e candidaturas`.
@@ -268,7 +268,7 @@ No caso de excluído, mostra só «Não cumpre os requisitos obrigatórios» e a
 - [ ] **Step 2:** Run `npx ng test --watch=false --include='src/app/shared/ui/compatibilidade-explicada/*.spec.ts'`. Expected: FAIL.
 - [ ] **Step 3:** Implementar. Formatar números com `Intl.NumberFormat('pt-PT', {minimumFractionDigits:1, maximumFractionDigits:1})`.
 - [ ] **Step 4:** Run o mesmo comando e depois os specs dos três painéis. Expected: PASS.
-- [ ] **Step 5:** Commit: `feat(compatibilidade): explicação segundo a monografia nos painéis`.
+- [ ] **Step 5:** Commit: `feat(compatibilidade): explicação nos painéis`.
 
 ### Task 7: Frontend — requisitos na vaga, áreas no perfil, excluídos
 
