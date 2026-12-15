@@ -2,7 +2,7 @@ package com.insutec.gestao_estagios.seguranca.limite;
 
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
-import com.insutec.gestao_estagios.shared.exception.ErroApiHandler.MensagemErro;
+import com.insutec.gestao_estagios.shared.exception.ErroApiHandler.MensagemEspera;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,7 +69,7 @@ public class FiltroLimitePedidos extends OncePerRequestFilter {
         resposta.setHeader("Retry-After", String.valueOf(resultado.segundosEspera()));
         resposta.setContentType(MediaType.APPLICATION_JSON_VALUE);
         resposta.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        resposta.getWriter().write(json.writeValueAsString(new MensagemErro(MENSAGEM)));
+        resposta.getWriter().write(json.writeValueAsString(new MensagemEspera(MENSAGEM, resultado.segundosEspera())));
     }
 
     private static String caminho(HttpServletRequest pedido) {

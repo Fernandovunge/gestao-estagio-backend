@@ -54,4 +54,15 @@ class ErroApiHandlerTest {
 
     record Pedido(String nome) {
     }
+
+    @Test
+    void acessoSuspensoDa429ComRetryAfterEOsSegundos() {
+        var resposta = new ErroApiHandler().tratarAcessoSuspenso(new com.insutec.gestao_estagios.seguranca.bloqueio.AcessoSuspenso(
+                new com.insutec.gestao_estagios.seguranca.bloqueio.Suspensao(java.time.Instant.parse("2026-12-15T04:03:00Z"), 840)));
+
+        org.assertj.core.api.Assertions.assertThat(resposta.getStatusCode().value()).isEqualTo(429);
+        org.assertj.core.api.Assertions.assertThat(resposta.getHeaders().getFirst("Retry-After")).isEqualTo("840");
+        org.assertj.core.api.Assertions.assertThat(resposta.getBody()).isEqualTo(new ErroApiHandler.MensagemEspera(
+                "Demasiadas tentativas falhadas. Por segurança, só pode tentar de novo às 05:03.", 840));
+    }
 }

@@ -12,6 +12,9 @@ import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
 import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.seguranca.bloqueio.AcessoSuspenso;
+import com.insutec.gestao_estagios.seguranca.bloqueio.Suspensao;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -122,10 +125,16 @@ class AutenticacaoServiceTest {
     }
 
     @Test
-    void identificadorBloqueadoNaoVerificaSenha() {
-        when(protecaoLogin.bloqueado("coord@insutec.ao")).thenReturn(true);
+    void identificadorBloqueadoNaoVerificaSenhaEDizAteQuando() {
+        when(protecaoLogin.suspensao("coord@insutec.ao"))
+                .thenReturn(Optional.of(new Suspensao(Instant.parse("2026-12-15T04:03:00Z"), 840)));
 
-        falha401(new LoginRequest("Coord@insutec.ao", "SenhaCerta#2026"));
+        assertThatThrownBy(() -> autenticacaoService.autenticar(new LoginRequest("Coord@insutec.ao", "SenhaCerta#2026")))
+                .isInstanceOfSatisfying(AcessoSuspenso.class, e -> {
+                    assertThat(e.getSegundos()).isEqualTo(840);
+                    assertThat(e.getMessage()).isEqualTo(
+                            "Demasiadas tentativas falhadas. Por segurança, só pode tentar de novo às 05:03.");
+                });
 
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(registoAcessos).registar(EventoAcesso.LOGIN_BLOQUEADO, null, "coord@insutec.ao");
@@ -149,9 +158,12 @@ class AutenticacaoServiceTest {
     void senhaErradaContaFalhaERegistaBloqueioQuandoAtiva() {
         porEmail(usuarioAtivo());
         when(passwordEncoder.matches("errada", "hash")).thenReturn(false);
-        when(protecaoLogin.registarFalha("aluno@insutec.ao")).thenReturn(true);
+        when(protecaoLogin.registarFalha("aluno@insutec.ao"))
+                .thenReturn(Optional.of(new Suspensao(Instant.parse("2026-12-15T04:03:00Z"), 900)));
 
-        falha401(new LoginRequest("aluno@insutec.ao", "errada"));
+        // A falha que ativa o bloqueio já diz até quando: a pessoa não fica a tentar às cegas.
+        assertThatThrownBy(() -> autenticacaoService.autenticar(new LoginRequest("aluno@insutec.ao", "errada")))
+                .isInstanceOfSatisfying(AcessoSuspenso.class, e -> assertThat(e.getSegundos()).isEqualTo(900));
 
         InOrder ordem = inOrder(registoAcessos);
         ordem.verify(registoAcessos).registar(EventoAcesso.LOGIN_SENHA_ERRADA, 1L, "aluno@insutec.ao");

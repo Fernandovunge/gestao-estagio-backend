@@ -40,7 +40,8 @@ class ProtecaoLoginTest {
     void quintaFalhaAtivaBloqueioDe15Minutos() {
         when(repositorio.registarFalha(eq(ID), any(), any())).thenReturn(5);
 
-        assertThat(protecao.registarFalha(ID)).isTrue();
+        assertThat(protecao.registarFalha(ID))
+                .contains(new Suspensao(Instant.parse("2026-10-29T10:15:00Z"), 900));
         verify(repositorio).bloquear(ID, Instant.parse("2026-10-29T10:15:00Z"));
     }
 
@@ -48,7 +49,7 @@ class ProtecaoLoginTest {
     void quartaFalhaNaoBloqueia() {
         when(repositorio.registarFalha(eq(ID), any(), any())).thenReturn(4);
 
-        assertThat(protecao.registarFalha(ID)).isFalse();
+        assertThat(protecao.registarFalha(ID)).isEmpty();
         verify(repositorio, never()).bloquear(anyString(), any());
     }
 
@@ -70,14 +71,21 @@ class ProtecaoLoginTest {
     }
 
     @Test
-    void bloqueadoSoAntesDoFim() {
+    void suspensoSoAntesDoFimEComOsSegundosQueFaltam() {
         when(repositorio.bloqueadoAte(ID))
                 .thenReturn(Optional.of(Instant.parse("2026-10-29T10:05:00Z")))
                 .thenReturn(Optional.of(Instant.parse("2026-10-29T09:59:00Z")))
                 .thenReturn(Optional.empty());
 
-        assertThat(protecao.bloqueado(ID)).isTrue();
-        assertThat(protecao.bloqueado(ID)).isFalse();
-        assertThat(protecao.bloqueado(ID)).isFalse();
+        assertThat(protecao.suspensao(ID)).contains(new Suspensao(Instant.parse("2026-10-29T10:05:00Z"), 300));
+        assertThat(protecao.suspensao(ID)).isEmpty();
+        assertThat(protecao.suspensao(ID)).isEmpty();
+    }
+
+    @Test
+    void segundosQueFaltamArredondamParaCima() {
+        when(repositorio.bloqueadoAte(ID)).thenReturn(Optional.of(Instant.parse("2026-10-29T10:00:00.200Z")));
+
+        assertThat(protecao.suspensao(ID)).contains(new Suspensao(Instant.parse("2026-10-29T10:00:00.200Z"), 1));
     }
 }

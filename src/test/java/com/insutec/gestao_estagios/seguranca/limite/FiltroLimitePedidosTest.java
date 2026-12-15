@@ -68,7 +68,8 @@ class FiltroLimitePedidosTest {
         assertThat(resposta.getHeader("Retry-After")).isEqualTo("60");
         assertThat(resposta.getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
                 .contains("Demasiadas tentativas. Tente novamente dentro de instantes.")
-                .contains("\"mensagem\"");
+                .contains("\"mensagem\"")
+                .contains("\"segundos\":60");
         assertThat(cadeia.getRequest()).isNull();
     }
 

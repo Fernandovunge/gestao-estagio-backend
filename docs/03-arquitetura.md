@@ -160,7 +160,7 @@ flowchart LR
 ### Proteção do login e da troca de senha
 
 - **Limite por IP:** o `FiltroLimitePedidos` corre antes da validação do token e conta os `POST` a `/api/auth/login` e `/api/auth/alterar-senha` por IP (20/min cada, em memória). Acima disso responde **429** com `Retry-After`.
-- **Bloqueio por falhas:** `ProtecaoLogin` guarda as falhas por identificador escrito na tabela `tentativa_login` (5 falhas → 15 min). Um identificador bloqueado dá sempre 401, sem verificar a senha.
+- **Bloqueio por falhas:** `ProtecaoLogin` guarda as falhas por identificador escrito na tabela `tentativa_login` (5 falhas → 15 min). Um identificador bloqueado dá 429 com a hora do fim (`AcessoSuspenso`, tratado no `ErroApiHandler`), sem verificar a senha; a falha que bloqueia também.
 - **Registo:** `RegistoAcessosService` grava cada tentativa em `registo_acesso` (com IP e navegador), numa transação própria. O ADMIN consulta em `GET /api/seguranca/acessos`; a `LimpezaAcessosJob` apaga o que tem mais de 180 dias e as linhas de `tentativa_login` que já não têm efeito.
 - **Sem transação durante o BCrypt:** `autenticar` e `alterarSenha` leem a conta numa transação curta e gravam com instruções próprias. Com uma transação aberta, cada login seguraria uma ligação e pediria outra para gravar a falha, e uns 10 logins simultâneos esgotariam o pool (10 ligações).
 - O filtro compara o caminho **já descodificado** (`/api/auth/%6Cogin` conta como `/api/auth/login`).

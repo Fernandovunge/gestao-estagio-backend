@@ -13,7 +13,9 @@ import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.seguranca.SegurancaProperties;
 import com.insutec.gestao_estagios.seguranca.acessos.EventoAcesso;
 import com.insutec.gestao_estagios.seguranca.acessos.RegistoAcessosService;
+import com.insutec.gestao_estagios.seguranca.bloqueio.AcessoSuspenso;
 import com.insutec.gestao_estagios.seguranca.bloqueio.ProtecaoLogin;
+import com.insutec.gestao_estagios.seguranca.bloqueio.Suspensao;
 import com.insutec.gestao_estagios.shared.exception.CredenciasIncorretas;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
@@ -102,9 +104,10 @@ public class AutenticacaoService {
         String identificador = request.identificador().trim();
         String chave = identificador.toLowerCase(Locale.ROOT);
 
-        if (protecaoLogin.bloqueado(chave)) {
+        Optional<Suspensao> suspensao = protecaoLogin.suspensao(chave);
+        if (suspensao.isPresent()) {
             registoAcessos.registar(EventoAcesso.LOGIN_BLOQUEADO, null, chave);
-            throw credenciaisInvalidas();
+            throw new AcessoSuspenso(suspensao.get());
         }
 
         Optional<Usuario> encontrado = ler(() -> estudanteRepository
@@ -193,12 +196,16 @@ public class AutenticacaoService {
         return usuario == null ? Optional.empty() : usuario;
     }
 
-    /** Conta a falha e regista-a; se esta falha bloquear, regista também o bloqueio. */
-    private CredenciasIncorretas falha(EventoAcesso evento, Long usuarioId, String chave) {
-        boolean bloqueou = protecaoLogin.registarFalha(chave);
+    /**
+     * Conta a falha e regista-a. Se esta falha bloquear, regista também o bloqueio e a resposta já diz até
+     * quando (429); senão, a resposta de sempre (401).
+     */
+    private RuntimeException falha(EventoAcesso evento, Long usuarioId, String chave) {
+        Optional<Suspensao> suspensao = protecaoLogin.registarFalha(chave);
         registoAcessos.registar(evento, usuarioId, chave);
-        if (bloqueou) {
+        if (suspensao.isPresent()) {
             registoAcessos.registar(EventoAcesso.BLOQUEIO_ATIVADO, usuarioId, chave);
+            return new AcessoSuspenso(suspensao.get());
         }
         return credenciaisInvalidas();
     }

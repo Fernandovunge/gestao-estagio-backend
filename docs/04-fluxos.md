@@ -56,11 +56,11 @@ flowchart TD
     A[POST /api/auth/login] --> B{Mais de 20 pedidos<br/>deste IP neste minuto?}
     B -- sim --> B1[429 + Retry-After<br/>regista LIMITE_IP uma vez]
     B -- não --> C{Identificador bloqueado?<br/>5 falhas há menos de 15 min}
-    C -- sim --> C1[401 · regista LOGIN_BLOQUEADO]
+    C -- sim --> C1[429 com a hora do fim · regista LOGIN_BLOQUEADO]
     C -- não --> D{Conta existe?<br/>nº de estudante, depois email}
     D -- não --> D1[verifica a senha contra hash falso] --> F
     D -- sim --> E{Senha certa?}
-    E -- não --> F[conta 1 falha · regista o motivo<br/>5.ª falha: regista BLOQUEIO_ATIVADO] --> F1[401]
+    E -- não --> F[conta 1 falha · regista o motivo<br/>5.ª falha: regista BLOQUEIO_ATIVADO] --> F1[401<br/>429 com a hora se bloqueou]
     E -- sim --> G{Conta ativa?}
     G -- não --> G1[401 · regista LOGIN_CONTA_INDISPONIVEL<br/>não conta como falha]
     G -- sim --> H[apaga as falhas do identificador]

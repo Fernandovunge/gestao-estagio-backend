@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.shared.exception;
 
+import com.insutec.gestao_estagios.seguranca.bloqueio.AcessoSuspenso;
+import org.springframework.http.HttpHeaders;
 import com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse;
 import com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException;
 
@@ -73,6 +75,15 @@ public class ErroApiHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<MensagemErro> tratarRotaInexistente(NoResourceFoundException excecao) {
         return resposta(HttpStatus.NOT_FOUND, "Rota não encontrada.");
+    }
+
+    /** Demasiadas falhas no login: 429 com o tempo de espera (no cabeçalho e no corpo, que o browser lê sempre). */
+    @ExceptionHandler(AcessoSuspenso.class)
+    public ResponseEntity<MensagemEspera> tratarAcessoSuspenso(AcessoSuspenso excecao) {
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(excecao.getSegundos()))
+                .body(new MensagemEspera(excecao.getMessage(), excecao.getSegundos()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -157,4 +168,7 @@ public class ErroApiHandler {
     }
 
     public record MensagemErro(String mensagem) {}
+
+    /** Resposta 429: a mensagem e quantos segundos esperar. */
+    public record MensagemEspera(String mensagem, long segundos) {}
 }
