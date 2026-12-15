@@ -107,7 +107,7 @@ bash scripts/e2e-seguranca.sh
 ```
 
 Usa a base `gestao_estagios_e2e_seg` e arranca com `limite-ip-por-minuto=40` e a limpeza do registo de 5 em 5
-segundos. Verifica: senha de 10 caracteres recusada à coordenação; 5 falhas bloqueiam (até a senha certa dá 401);
+segundos. Verifica: senha de 10 caracteres recusada à coordenação; 5 falhas bloqueiam (a 5.ª e as seguintes, até com a senha certa, dão 429 com a hora e os segundos);
 um email inexistente também bloqueia; repor a senha tira o bloqueio; consulta do registo pelo ADMIN (filtros,
 máximo 100 por página, 400 para evento desconhecido, 403 para a coordenação); a limpeza apaga só o que tem mais
 de 180 dias e as tentativas sem efeito (mantém os bloqueios em curso); o caminho codificado `/auth/%6Cogin` também conta para o limite; e, no fim, o 429 com `Retry-After` registado uma vez.

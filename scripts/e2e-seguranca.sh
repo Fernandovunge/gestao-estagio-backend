@@ -98,15 +98,17 @@ json POST /auth/alterar-senha "$TOK" "{\"senhaAtual\":\"$TMPC\",\"novaSenha\":\"
 passo "coordenação troca para 15 caracteres" 200
 
 # ---------- bloqueio de uma conta real ----------
-for i in 1 2 3 4 5; do login coord@insutec.ao "Errada#$i"; done
-passo "5.ª senha errada dá 401" 401
+for i in 1 2 3 4; do login coord@insutec.ao "Errada#$i"; done
+passo "4.ª senha errada dá 401" 401
+login coord@insutec.ao "Errada#5"
+passo "5.ª senha errada bloqueia: 429 com a hora e os segundos" 429 \
+  "d['mensagem'].startswith('Demasiadas tentativas falhadas. Por segurança, só pode tentar de novo às ') and 890 < d['segundos'] <= 900"
 login COORD@insutec.ao "$SENHA"
-passo "bloqueada: até a senha certa dá 401 (mesma mensagem)" 401 \
-  "d['mensagem'] == 'Credencias inválidas ou conta indisponivel'"
+passo "bloqueada: até a senha certa dá 429" 429 "d['segundos'] > 0"
 
 # ---------- bloqueio de um email inexistente ----------
 for i in 1 2 3 4 5; do login ninguem@insutec.ao "Errada#$i"; done
-login ninguem@insutec.ao "Errada#6"; passo "email inexistente também bloqueia (401)" 401
+login ninguem@insutec.ao "Errada#6"; passo "email inexistente também bloqueia (429, igual a uma conta real)" 429
 
 # ---------- repor a senha tira o bloqueio ----------
 pedido POST "/usuarios/$COORD_ID/repor-senha" "$ADMIN"; passo "admin repõe a senha da coordenação" 200

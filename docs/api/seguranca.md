@@ -36,7 +36,7 @@ A ordem é sempre do mais recente para o mais antigo.
 | `LOGIN_SENHA_ERRADA` | A conta existe mas a senha está errada |
 | `LOGIN_IDENTIFICADOR_DESCONHECIDO` | Nenhuma conta com esse email ou nº de estudante |
 | `LOGIN_CONTA_INDISPONIVEL` | Senha certa, mas conta desativada ou bloqueada manualmente |
-| `LOGIN_BLOQUEADO` | Tentativa durante um bloqueio por 5 falhas |
+| `LOGIN_BLOQUEADO` | Tentativa durante um bloqueio por 5 falhas (respondida com 429) |
 | `BLOQUEIO_ATIVADO` | A 5.ª falha seguida ativou o bloqueio de 15 minutos |
 | `LIMITE_IP` | Um IP passou o limite de pedidos por minuto (um registo por IP, rota e minuto) |
 | `SENHA_ALTERADA` | A própria pessoa trocou a senha |

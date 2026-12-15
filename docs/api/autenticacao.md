@@ -29,10 +29,10 @@
 
 **Proteção contra tentativas repetidas**
 
-- **5 falhas seguidas** no mesmo identificador (email ou nº, sem distinguir maiúsculas) **bloqueiam-no durante 15 minutos**. Durante o bloqueio, até a senha certa dá 401 com a mesma mensagem.
+- **5 falhas seguidas** no mesmo identificador (email ou nº, sem distinguir maiúsculas) **bloqueiam-no durante 15 minutos**. A falha que bloqueia e as tentativas durante o bloqueio (até com a senha certa) dão **429** com a hora a que pode tentar de novo e os segundos que faltam, para a pessoa não continuar a tentar às cegas.
 - Conta como falha: identificador que não existe ou senha errada. Uma senha certa numa conta desativada não conta.
 - As falhas recomeçam do zero se passarem 15 minutos sem novas falhas, depois de um login certo, ou quando o ADMIN (ou a coordenação) **repõe a senha** da conta.
-- Um identificador que não existe também fica "bloqueado": assim não se descobre que emails têm conta. Pela mesma razão o login demora o mesmo tempo quer a conta exista quer não.
+- Um identificador que não existe também fica "bloqueado" (e recebe o mesmo 429): assim não se descobre que emails têm conta. Pela mesma razão o login demora o mesmo tempo quer a conta exista quer não.
 - **No máximo 20 pedidos por minuto por IP** a esta rota (e outros 20 a `alterar-senha`). Os pedidos a mais recebem **429**.
 - Todas as tentativas ficam no [registo de acessos](seguranca.md).
 - Os valores são configuráveis em `app.seguranca` (ver [05 — Instalação](../05-instalacao-e-configuracao.md)).
@@ -65,8 +65,9 @@
 |---|---|---|
 | 400 | `O identificador é obrigatório.` / `A senha é obrigatória.` | Campo vazio |
 | 400 | `A senha não pode exceder 72 caracteres.` | Senha longa |
-| 401 | `Credencias inválidas ou conta indisponivel` | Identificador não existe, senha errada, conta desativada ou bloqueada, identificador bloqueado por 5 falhas, ou empresa que ainda não ativou a conta. A mensagem é sempre a mesma, de propósito, para não revelar qual destes casos é. |
-| 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos no mesmo minuto vindos do mesmo IP. O cabeçalho `Retry-After` diz quantos segundos esperar. |
+| 401 | `Credencias inválidas ou conta indisponivel` | Identificador não existe, senha errada, conta desativada ou bloqueada pelo ADMIN, ou empresa que ainda não ativou a conta. A mensagem é sempre a mesma, de propósito, para não revelar qual destes casos é. |
+| 429 | `Demasiadas tentativas falhadas. Por segurança, só pode tentar de novo às 05:03.` | Identificador suspenso pelas falhas seguidas (a falha que o suspende e as tentativas seguintes). A hora é a de Luanda. Corpo: `{ "mensagem": "…", "segundos": 840 }`; o cabeçalho `Retry-After` traz os mesmos segundos. |
+| 429 | `Demasiadas tentativas. Tente novamente dentro de instantes.` | Mais de 20 pedidos no mesmo minuto vindos do mesmo IP. Também traz `segundos` no corpo e `Retry-After`. |
 
 **Como testar**
 
