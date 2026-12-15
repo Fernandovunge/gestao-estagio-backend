@@ -14,6 +14,8 @@ import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
+import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -32,14 +34,14 @@ public class VagaService {
     private final EmpresaAtual empresaAtual;
     private final EncerramentoCandidaturas encerramento;
     private final MarcadorVetores marcador;
-    private final com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
+    private final CandidaturaRepository candidaturas;
 
     public VagaService(
             VagaRepository vagaRepository,
             EmpresaAtual empresaAtual,
             EncerramentoCandidaturas encerramento,
             MarcadorVetores marcador,
-            com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas
+            CandidaturaRepository candidaturas
     ) {
         this.candidaturas = candidaturas;
         this.vagaRepository = vagaRepository;
@@ -138,7 +140,7 @@ public class VagaService {
         // Só as abertas a candidaturas: também dentro do prazo e com um lugar livre (uma oferta por responder ocupa-o).
         return vagaRepository
                 .abertasACandidaturas(RegrasVaga.hoje(),
-                        com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.OCUPAM_LUGAR, pageable)
+                        EstadoCandidatura.OCUPAM_LUGAR, pageable)
                 .map(this::paraRespostaPublica);
     }
 
@@ -165,7 +167,7 @@ public class VagaService {
         for (Object[] linha : candidaturas.contarPorVagaEEstado(ids)) {
             long[] c = contas.computeIfAbsent((Long) linha[0], k -> new long[4]);
             long n = ((Number) linha[2]).longValue();
-            switch ((com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura) linha[1]) {
+            switch ((EstadoCandidatura) linha[1]) {
                 case SUBMETIDA -> c[0] += n;
                 case EM_ENTREVISTA -> c[1] += n;
                 case APROVADA -> c[2] += n;

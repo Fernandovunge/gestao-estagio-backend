@@ -42,6 +42,12 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest;
+import com.insutec.gestao_estagios.estagios.dto.DataFimRequest;
+import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
+import com.insutec.gestao_estagios.estagios.repository.AtividadeRepository;
+import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import static java.time.DayOfWeek.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -82,8 +88,8 @@ class RecalculoPrazosIntegracaoTest {
     @Autowired private RecalculoPrazos recalculo;
     @Autowired private EstagioRepository estagios;
     @Autowired private ConsultaEstagioService consulta;
-    @Autowired private com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository registos;
-    @Autowired private com.insutec.gestao_estagios.estagios.repository.AtividadeRepository atividadesRepo;
+    @Autowired private RegistoDiarioRepository registos;
+    @Autowired private AtividadeRepository atividadesRepo;
 
     private DadosPlano dados;
     private long estagio;
@@ -198,7 +204,7 @@ class RecalculoPrazosIntegracaoTest {
     void orientadorDoInternoMudaDataFimEHorario() {
         comecar("2027-02-01");
         RELOGIO.acertar("2027-02-02T10:00:00Z");
-        var r = estagioService.mudarDataFim(estagio, new com.insutec.gestao_estagios.estagios.dto.DataFimRequest(LocalDate.of(2027, 2, 26)),
+        var r = estagioService.mudarDataFim(estagio, new DataFimRequest(LocalDate.of(2027, 2, 26)),
                 dados.comoOrientador());
         assertThat(r.dataFim()).isEqualTo(LocalDate.of(2027, 2, 26));
         var h = estagioService.alterarHorario(estagio, new HorarioRequest(LocalTime.of(8, 0), LocalTime.of(14, 0), 60), dados.comoOrientador());
@@ -208,9 +214,9 @@ class RecalculoPrazosIntegracaoTest {
     @Test
     void orientadorDoInternoNaoDefineAcompanhamento() {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> estagioService.definirAcompanhamento(estagio,
-                        new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(List.of(MONDAY), LocalTime.of(17, 0), LocalTime.of(18, 0)),
+                        new AcompanhamentoRequest(List.of(MONDAY), LocalTime.of(17, 0), LocalTime.of(18, 0)),
                         dados.comoOrientador()))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
+                .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("Estágio não encontrado.");
     }
 
@@ -221,7 +227,7 @@ class RecalculoPrazosIntegracaoTest {
                 estagio);
         jdbc.update("update atividade set estado = 'SUBMETIDA' where estagio_id = ? and titulo = 'Inventário'", estagio);
         em.clear();
-        assertThat(registos.porValidarDoOrientador(com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, dados.orientador))
+        assertThat(registos.porValidarDoOrientador(EstadoRegisto.SUBMETIDO, dados.orientador))
                 .extracting(r -> r.getEstagio().getId()).contains(estagio);
         assertThat(atividadesRepo.submetidasDoOrientador(dados.orientador)).extracting(a -> a.getEstagio().getId()).contains(estagio);
     }

@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -35,7 +36,7 @@ class CvServiceTest {
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile pdf =
-            new MockMultipartFile("ficheiro", "cv.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            new MockMultipartFile("ficheiro", "cv.pdf", "application/pdf", PdfDeTeste.VALIDO);
     private Estudante estudante;
 
     @BeforeEach

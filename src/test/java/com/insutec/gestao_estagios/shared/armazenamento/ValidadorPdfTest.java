@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.shared.armazenamento;
 
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
@@ -11,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ValidadorPdfTest {
 
-    static final byte[] PDF = com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO;
+    static final byte[] PDF = PdfDeTeste.VALIDO;
 
     private static MockMultipartFile ficheiro(String nome, String tipo, byte[] conteudo) {
         return new MockMultipartFile("ficheiro", nome, tipo, conteudo);

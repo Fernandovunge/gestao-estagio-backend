@@ -25,6 +25,7 @@ import java.util.List;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.estudantes.repository.AreaInteresseRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -47,7 +48,7 @@ class PerfilEstudanteServiceTest {
     void preparar() {
         servico = new PerfilEstudanteService(estudanteAtual, estudanteRepository,
                 documentacaoService, new EstudanteCompetenciaService(null, estudanteAtual, marcador), marcador,
-                org.mockito.Mockito.mock(com.insutec.gestao_estagios.estudantes.repository.AreaInteresseRepository.class));
+                org.mockito.Mockito.mock(AreaInteresseRepository.class));
         estudante = new Estudante(usuario(10, "a@x.ao", "ESTUDANTE"), "INF1");
         estudante.setId(10L);
         curso = new Curso();

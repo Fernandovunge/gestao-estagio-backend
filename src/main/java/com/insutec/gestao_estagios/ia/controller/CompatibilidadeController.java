@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.ia.controller;
 import com.insutec.gestao_estagios.ia.compatibilidade.dto.CompatibilidadeResponse;
 import com.insutec.gestao_estagios.ia.recomendacoes.RecomendacaoService;
 import com.insutec.gestao_estagios.ia.recomendacoes.RecomendacoesResponse;
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,10 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class CompatibilidadeController {
 
     private final RecomendacaoService servico;
-    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    private final EstagioExternoAtivo externo;
 
     public CompatibilidadeController(RecomendacaoService servico,
-                                     com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+                                     EstagioExternoAtivo externo) {
         this.servico = servico;
         this.externo = externo;
     }

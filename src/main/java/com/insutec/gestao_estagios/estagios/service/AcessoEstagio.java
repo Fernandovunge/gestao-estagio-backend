@@ -8,6 +8,7 @@ import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.cartas.repository.CoordenadorCursoRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
@@ -30,12 +31,12 @@ public class AcessoEstagio {
     private final ContaService contaService;
 
     /** Nulo só nos testes que constroem o acesso à mão (sem a leitura pelo coordenador de curso). */
-    private final com.insutec.gestao_estagios.cartas.repository.CoordenadorCursoRepository coordenadoresCurso;
+    private final CoordenadorCursoRepository coordenadoresCurso;
 
     @org.springframework.beans.factory.annotation.Autowired
     public AcessoEstagio(EstagioRepository estagioRepository, UsuarioAtual usuarioAtual, EmpresaAtual empresaAtual,
                          ContaService contaService,
-                         com.insutec.gestao_estagios.cartas.repository.CoordenadorCursoRepository coordenadoresCurso) {
+                         CoordenadorCursoRepository coordenadoresCurso) {
         this.estagioRepository = estagioRepository;
         this.usuarioAtual = usuarioAtual;
         this.empresaAtual = empresaAtual;

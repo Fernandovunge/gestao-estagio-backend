@@ -23,6 +23,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,7 +39,7 @@ class SupervisorServiceTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
     @Mock private EmpresaAtual empresaAtual;
-    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    @Mock private AlteracaoEmailConsulta emailPendente;
     @InjectMocks private SupervisorService supervisorService;
 
     private final Authentication empresaAutenticada = autenticacao(4, "EMPRESA");

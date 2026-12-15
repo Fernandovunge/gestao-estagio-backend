@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.empresas.dto;
 
 import jakarta.validation.constraints.Pattern;
 import com.insutec.gestao_estagios.shared.validacao.Regras;
+import com.insutec.gestao_estagios.shared.validacao.TelefoneValido;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -23,7 +24,7 @@ public record RegistrarEmpresaRequest(
         @Pattern(regexp = Regras.EMAIL_INICIO, message = Regras.MSG_EMAIL_INICIO)
         String emailContacto,
 
-        @com.insutec.gestao_estagios.shared.validacao.TelefoneValido
+        @TelefoneValido
         String telefone,
 
         @Size(max = 255, message = "O endereço não pode exceder 255 caracteres.")

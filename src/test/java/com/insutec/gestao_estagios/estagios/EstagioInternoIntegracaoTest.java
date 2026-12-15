@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.estagios.service.PlanoEstagioService;
 import static java.time.DayOfWeek.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,7 +59,7 @@ class EstagioInternoIntegracaoTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private PlanoCursoService planos;
     @Autowired private EstagioInternoService servico;
-    @Autowired private com.insutec.gestao_estagios.estagios.service.PlanoEstagioService planoEstagio;
+    @Autowired private PlanoEstagioService planoEstagio;
     @Autowired private jakarta.persistence.EntityManager em;
 
     private DadosPlano dados;

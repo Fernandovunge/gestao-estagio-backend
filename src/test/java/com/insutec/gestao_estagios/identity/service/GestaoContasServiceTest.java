@@ -28,6 +28,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.empresas.repository.EmpresaRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +42,7 @@ class GestaoContasServiceTest {
 
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private SituacaoAcessoContas situacao;
-    @Mock private com.insutec.gestao_estagios.empresas.repository.EmpresaRepository empresas;
+    @Mock private EmpresaRepository empresas;
     private GestaoContasService servico;
     private final Authentication admin = autenticacao(1, "ADMIN");
 

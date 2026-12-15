@@ -13,6 +13,9 @@ import org.springframework.security.core.Authentication;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailService;
+import com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -21,10 +24,10 @@ class UsuarioControllerTest {
 
     private final EntregaCredenciais entrega = mock(EntregaCredenciais.class);
     private final ContaService contas = mock(ContaService.class);
-    private final com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService redefinicao =
-            mock(com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService.class);
+    private final RedefinicaoSenhaService redefinicao =
+            mock(RedefinicaoSenhaService.class);
     private final UsuarioController controller = new UsuarioController(entrega, contas, mock(GestaoContasService.class), redefinicao,
-            mock(com.insutec.gestao_estagios.identity.service.AlteracaoEmailService.class));
+            mock(AlteracaoEmailService.class));
     private final Authentication admin = autenticacao(1, "ADMIN");
 
     @Test
@@ -47,7 +50,7 @@ class UsuarioControllerTest {
 
     @Test
     void reporSenhaDeAdminEnviaOLink() {
-        var resposta = new com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse(2L, null, true);
+        var resposta = new SenhaRepostaResponse(2L, null, true);
         when(redefinicao.ehAdmin(2L)).thenReturn(true);
         when(redefinicao.pedir(2L, admin)).thenReturn(resposta);
 

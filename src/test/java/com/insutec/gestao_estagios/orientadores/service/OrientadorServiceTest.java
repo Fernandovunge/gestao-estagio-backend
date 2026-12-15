@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.*;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,8 +42,8 @@ class OrientadorServiceTest {
     @Mock private OrientadorRepository orientadorRepository;
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private ContaService contaService;
-    @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
-    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    @Mock private EstagioRepository estagioRepository;
+    @Mock private AlteracaoEmailConsulta emailPendente;
     @InjectMocks private OrientadorService orientadorService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");

@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.vagas.entity;
 
 import com.insutec.gestao_estagios.cursos.entity.Curso;
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
+import com.insutec.gestao_estagios.estagios.entity.PlanoModelo;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,7 +29,7 @@ public class Vaga {
     /** Plano Base mostrado aos candidatos (spec 2026-11-16); opcional. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "plano_modelo_id")
-    private com.insutec.gestao_estagios.estagios.entity.PlanoModelo planoModelo;
+    private PlanoModelo planoModelo;
 
     @Column(nullable = false, length = 180)
     private String titulo;

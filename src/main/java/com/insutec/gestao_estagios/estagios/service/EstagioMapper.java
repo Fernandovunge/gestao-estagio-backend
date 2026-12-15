@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.estagios.dto.HistoricoEstagioResponse;
 import com.insutec.gestao_estagios.estagios.dto.Ref;
 import com.insutec.gestao_estagios.estagios.entity.Estagio;
 import com.insutec.gestao_estagios.estagios.entity.HistoricoEstagio;
+import com.insutec.gestao_estagios.estagios.dto.Contactos;
 
 import java.util.List;
 
@@ -59,15 +60,15 @@ public final class EstagioMapper {
                 fimDoPlano);
     }
 
-    private static com.insutec.gestao_estagios.estagios.dto.Contactos contactos(Estagio e, boolean verEmergencia) {
+    private static Contactos contactos(Estagio e, boolean verEmergencia) {
         var est = e.getEstudante();
         boolean temEmergencia = est.getEmergenciaNome() != null || est.getEmergenciaTelefone() != null;
-        return new com.insutec.gestao_estagios.estagios.dto.Contactos(
+        return new Contactos(
                 est.getUsuario().getTelefone(),
                 e.getSupervisor() == null ? null : e.getSupervisor().getUsuario().getTelefone(),
                 e.getOrientador() == null ? null : e.getOrientador().getUsuario().getTelefone(),
                 verEmergencia && temEmergencia
-                        ? new com.insutec.gestao_estagios.estagios.dto.Contactos.Emergencia(est.getEmergenciaNome(),
+                        ? new Contactos.Emergencia(est.getEmergenciaNome(),
                         est.getEmergenciaParentesco(), est.getEmergenciaTelefone())
                         : null);
     }

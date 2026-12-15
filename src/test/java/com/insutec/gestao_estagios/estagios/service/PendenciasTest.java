@@ -10,6 +10,8 @@ import java.util.List;
 
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagio;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioPronto;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class PendenciasTest {
@@ -70,7 +72,7 @@ class PendenciasTest {
     @Test
     void remotoSemLocalNaoTemPendenciaDeLocal() {
         Estagio e = estagioPronto(1, LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
-        e.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO);
+        e.setModalidade(Modalidade.REMOTO);
         e.setLocal(null);
         assertThat(Pendencias.de(e, VALIDADOS, true)).isEmpty();
     }
@@ -85,7 +87,7 @@ class PendenciasTest {
 
     @Test
     void externoSemSupervisorNaoTemEssaPendenciaMasPrecisaDoHorarioConfirmado() {
-        Estagio e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(1);
+        Estagio e = CenarioEstagio.estagioExterno(1);
         assertThat(Pendencias.de(e, VALIDADOS, true)).containsExactly("Falta o orientador confirmar o horário.");
         e.setHorarioConfirmadoEm(java.time.Instant.parse("2026-11-01T10:00:00Z"));
         assertThat(Pendencias.de(e, VALIDADOS, true)).isEmpty();

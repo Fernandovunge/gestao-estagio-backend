@@ -3,8 +3,11 @@ package com.insutec.gestao_estagios.empresas.controller;
 import com.insutec.gestao_estagios.notificacao.service.EntregaCredenciais;
 import com.insutec.gestao_estagios.empresas.dto.*;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
+import com.insutec.gestao_estagios.empresas.service.AprovacaoEmpresaService;
 import com.insutec.gestao_estagios.empresas.service.EmpresaService;
+import com.insutec.gestao_estagios.empresas.service.RegistoEmpresaService;
 import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
+import com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,20 +26,23 @@ public class EmpresaController {
     private final EntregaCredenciais entrega;
 
     private final EmpresaService empresaService;
+    private final RegistoEmpresaService registo;
+    private final AprovacaoEmpresaService aprovacao;
 
-    public EmpresaController(EntregaCredenciais entrega, EmpresaService empresaService) {
+    public EmpresaController(EntregaCredenciais entrega, EmpresaService empresaService,
+                             RegistoEmpresaService registo, AprovacaoEmpresaService aprovacao) {
         this.entrega = entrega;
         this.empresaService = empresaService;
+        this.registo = registo;
+        this.aprovacao = aprovacao;
     }
 
-    // Registo público: "autenticacao" pode vir null (utilizador anónimo).
+    /** Registo público (utilizador anónimo). */
     @PostMapping
     public ResponseEntity<EmpresaResponse> registarEmpresa(
-            @Valid @RequestBody RegistrarEmpresaRequest request,
-            Authentication autenticacao) {
+            @Valid @RequestBody RegistrarEmpresaRequest request) {
 
-        EmpresaResponse resposta =
-                empresaService.registarEmpresa(request, autenticacao);
+        EmpresaResponse resposta = registo.registarEmpresa(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
@@ -87,14 +93,14 @@ public class EmpresaController {
     /** A ficha da própria empresa (spec 2026-11-21). */
     @GetMapping("/me")
     @PreAuthorize("hasRole('EMPRESA')")
-    public EmpresaResponse minha(org.springframework.security.core.Authentication autor) {
+    public EmpresaResponse minha(Authentication autor) {
         return empresaService.minha(autor);
     }
 
     @PutMapping("/me")
     @PreAuthorize("hasRole('EMPRESA')")
-    public EmpresaResponse editarMinha(@Valid @RequestBody com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
-                                       org.springframework.security.core.Authentication autor) {
+    public EmpresaResponse editarMinha(@Valid @RequestBody MinhaEmpresaRequest r,
+                                       Authentication autor) {
         return empresaService.editarMinha(r, autor);
     }
 
@@ -116,7 +122,7 @@ public class EmpresaController {
             Authentication autenticacao) {
 
         EmpresaConviteResponse resposta =
-                empresaService.aprovarEmpresa(id, autenticacao);
+                aprovacao.aprovarEmpresa(id, autenticacao);
 
         return ResponseEntity.ok(entregar(resposta));
     }
@@ -130,7 +136,7 @@ public class EmpresaController {
     public ResponseEntity<EmpresaConviteResponse> reenviarConvite(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(entregar(empresaService.reenviarConvite(id)));
+        return ResponseEntity.ok(entregar(aprovacao.reenviarConvite(id)));
     }
 
     /**
@@ -140,7 +146,7 @@ public class EmpresaController {
     public ResponseEntity<Void> ativarConta(
             @Valid @RequestBody AtivarContaRequest request) {
 
-        empresaService.ativarContaPrimeiroAcesso(request);
+        registo.ativarContaPrimeiroAcesso(request);
         return ResponseEntity.noContent().build();
     }
 
@@ -150,7 +156,7 @@ public class EmpresaController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
-                empresaService.rejeitarEmpresa(id)
+                aprovacao.rejeitarEmpresa(id)
         );
     }
 
@@ -160,7 +166,7 @@ public class EmpresaController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
-                empresaService.ativarEmpresa(id)
+                aprovacao.ativarEmpresa(id)
         );
     }
 
@@ -170,7 +176,7 @@ public class EmpresaController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(
-                empresaService.desativarEmpresa(id)
+                aprovacao.desativarEmpresa(id)
         );
     }
 

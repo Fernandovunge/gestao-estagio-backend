@@ -52,15 +52,20 @@ class EmpresaServiceTest {
     @Mock private ConviteEmpresaRepository conviteEmpresaRepository;
 
     private EmpresaService empresaService;
+    private RegistoEmpresaService registo;
+    private AprovacaoEmpresaService aprovacao;
     private Empresa empresa;
     private Usuario responsavel;
 
     @BeforeEach
     void preparar() {
-        empresaService = new EmpresaService(
-                empresaRepository, usuarioRepository, papelRepository,
-                passwordEncoder, conviteEmpresaRepository,
-                "http://localhost:4200/", eventos, null, id -> java.util.Optional.empty());
+        var contas = new ContaResponsavelEmpresa(usuarioRepository, papelRepository, passwordEncoder);
+        var convites = new ConvitesEmpresa(conviteEmpresaRepository, "http://localhost:4200/");
+        var respostas = new RespostasEmpresa(conviteEmpresaRepository, id -> Optional.empty());
+        empresaService = new EmpresaService(empresaRepository, null, contas, convites, respostas);
+        registo = new RegistoEmpresaService(empresaRepository, usuarioRepository, conviteEmpresaRepository,
+                passwordEncoder, contas, respostas, eventos);
+        aprovacao = new AprovacaoEmpresaService(empresaRepository, usuarioRepository, contas, convites, respostas);
 
         Papel papelEmpresa = criarPapel("EMPRESA");
 
@@ -112,7 +117,7 @@ class EmpresaServiceTest {
 
     @Test
     void reenviarConviteGeraNovoLinkParaEmpresaAprovada() {
-        EmpresaConviteResponse resposta = empresaService.reenviarConvite(3L);
+        EmpresaConviteResponse resposta = aprovacao.reenviarConvite(3L);
 
         assertThat(resposta.linkAtivacao())
                 .startsWith("http://localhost:4200/ativar-conta?token=");
@@ -123,7 +128,7 @@ class EmpresaServiceTest {
     void reenviarConviteFalhaSeContaJaAtiva() {
         responsavel.setContaAtiva(true);
 
-        assertThatThrownBy(() -> empresaService.reenviarConvite(3L))
+        assertThatThrownBy(() -> aprovacao.reenviarConvite(3L))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -133,8 +138,8 @@ class EmpresaServiceTest {
     void registarEmpresaComEmailRepetidoLancaDuplicadoComoONif() {
         when(empresaRepository.existsByEmailContacto("rh@empresa.ao")).thenReturn(true);
 
-        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Nova", "5417000009", " RH@empresa.ao ", null, null, null, null, SENHA), null))
+        assertThatThrownBy(() -> registo.registarEmpresa(new RegistrarEmpresaRequest(
+                "Nova", "5417000009", " RH@empresa.ao ", null, null, null, null, SENHA)))
                 .isInstanceOf(RecursoDuplicadoException.class)
                 .hasMessage("Já existe uma empresa com este email.");
     }
@@ -155,8 +160,8 @@ class EmpresaServiceTest {
     void registarCriaAContaComASenhaEscolhidaInativaAteAAprovacao() {
         contaNova();
 
-        var r = empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA), null);
+        var r = registo.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA));
 
         org.mockito.ArgumentCaptor<Empresa> guardada = org.mockito.ArgumentCaptor.forClass(Empresa.class);
         verify(empresaRepository).saveAndFlush(guardada.capture());
@@ -174,8 +179,8 @@ class EmpresaServiceTest {
     void registarComSenhaFracaRecusaENaoGravaNada() {
         contaNova();
 
-        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, "12345678"), null))
+        assertThatThrownBy(() -> registo.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, "12345678")))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("A senha precisa de uma letra maiúscula e de uma minúscula.");
         verify(empresaRepository, never()).saveAndFlush(any());
@@ -187,8 +192,8 @@ class EmpresaServiceTest {
         contaNova();
         when(usuarioRepository.findByEmail("rh@kianda.ao")).thenReturn(Optional.of(usuario(40, "rh@kianda.ao", "ESTUDANTE")));
 
-        assertThatThrownBy(() -> empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA), null))
+        assertThatThrownBy(() -> registo.registarEmpresa(new RegistrarEmpresaRequest(
+                "Kianda Tech", "5417000010", "rh@kianda.ao", null, null, null, null, SENHA)))
                 .isInstanceOf(RecursoDuplicadoException.class)
                 .hasMessage("O email de contacto já está associado a outra conta.");
         verify(empresaRepository, never()).saveAndFlush(any());
@@ -203,7 +208,7 @@ class EmpresaServiceTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(usuario(1, "admin@x.ao", "ADMIN")));
         when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        EmpresaConviteResponse r = empresaService.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
+        EmpresaConviteResponse r = aprovacao.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
 
         assertThat(responsavel.getContaAtiva()).isTrue();
         assertThat(responsavel.getAlteracaoSenhaObrigatoria()).isFalse();
@@ -223,7 +228,7 @@ class EmpresaServiceTest {
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
         when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        empresaService.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
+        aprovacao.aprovarEmpresa(3L, autenticacao(1, "ADMIN"));
 
         // Empresa registada antes de 2026-12-04, sem senha: continua a receber o link do convite.
         Usuario criada = empresa.getUsuarioResponsavel();
@@ -238,7 +243,7 @@ class EmpresaServiceTest {
                 .thenReturn(Optional.of(new ConviteEmpresa("tok", ZonedDateTime.now().plusHours(1), empresa)));
         when(passwordEncoder.encode("SenhaNova#123")).thenReturn("hash");
 
-        empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "SenhaNova#123"));
+        registo.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "SenhaNova#123"));
 
         assertThat(responsavel.getContaAtiva()).isTrue();
         assertThat(responsavel.getAlteracaoSenhaObrigatoria()).isFalse();
@@ -249,7 +254,7 @@ class EmpresaServiceTest {
         when(conviteEmpresaRepository.findByToken("tok"))
                 .thenReturn(Optional.of(new ConviteEmpresa("tok", ZonedDateTime.now().plusHours(1), empresa)));
 
-        assertThatThrownBy(() -> empresaService.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "12345678")))
+        assertThatThrownBy(() -> registo.ativarContaPrimeiroAcesso(new AtivarContaRequest("tok", "12345678")))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("A senha precisa de uma letra maiúscula e de uma minúscula.");
         assertThat(responsavel.getContaAtiva()).isFalse();
@@ -261,7 +266,7 @@ class EmpresaServiceTest {
         responsavel.setContaAtiva(false);
         responsavel.setAlteracaoSenhaObrigatoria(false);
 
-        empresaService.ativarEmpresa(3L);
+        aprovacao.ativarEmpresa(3L);
 
         assertThat(empresa.getContaAtiva()).isTrue();
         assertThat(responsavel.getContaAtiva()).isTrue();
@@ -274,7 +279,7 @@ class EmpresaServiceTest {
         responsavel.setContaAtiva(false);
         responsavel.setAlteracaoSenhaObrigatoria(true);
 
-        empresaService.ativarEmpresa(3L);
+        aprovacao.ativarEmpresa(3L);
 
         assertThat(empresa.getContaAtiva()).isTrue();
         assertThat(responsavel.getContaAtiva()).isFalse();
@@ -283,8 +288,8 @@ class EmpresaServiceTest {
     @Test
     void listarEmpresasNaoMostraAsExternasNemAInterna() {
         org.springframework.data.domain.Pageable pagina = org.springframework.data.domain.PageRequest.of(0, 20);
-        var fora = java.util.List.of(com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA,
-                com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.INTERNA);
+        var fora = java.util.List.of(EstadoAprovacaoEmpresa.EXTERNA,
+                EstadoAprovacaoEmpresa.INTERNA);
         when(empresaRepository.findByEstadoAprovacaoNotIn(fora, pagina)).thenReturn(org.springframework.data.domain.Page.empty());
 
         empresaService.listarEmpresas(pagina);
@@ -314,8 +319,8 @@ class EmpresaServiceTest {
         when(empresaRepository.findByNif("5417000009")).thenReturn(Optional.of(externa));
         when(empresaRepository.saveAndFlush(any(Empresa.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        empresaService.registarEmpresa(new RegistrarEmpresaRequest(
-                "Nova, Lda", "5417000009", "rh@nova.ao", null, null, null, null, SENHA), null);
+        registo.registarEmpresa(new RegistrarEmpresaRequest(
+                "Nova, Lda", "5417000009", "rh@nova.ao", null, null, null, null, SENHA));
 
         assertThat(externa.getEstadoAprovacao()).isEqualTo(EstadoAprovacaoEmpresa.PENDENTE);
         assertThat(externa.getNome()).isEqualTo("Nova, Lda");

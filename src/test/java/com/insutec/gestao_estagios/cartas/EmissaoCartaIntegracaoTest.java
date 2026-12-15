@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -109,7 +110,7 @@ class EmissaoCartaIntegracaoTest {
     @Test
     void outroCursoNaoVe() {
         long id = d.paraAssinar(pedidos, "Unitel");
-        long outro = coordenadores.criar(new com.insutec.gestao_estagios.cartas.dto.CoordenadorCursoRequest("Outro", "o" + id + "@dc.ao", null,
+        long outro = coordenadores.criar(new CoordenadorCursoRequest("Outro", "o" + id + "@dc.ao", null,
                 "Coordenador de Gestão", java.util.List.of(d.curso("Gestão"))), d.coordenacao).id();
         Authentication alheio = autenticacao(outro, "COORDENADOR_CURSO");
         assertThat(emissao.paraAssinar(alheio)).isEmpty();

@@ -35,6 +35,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -83,7 +84,7 @@ class SubmissaoAtividadeIntegracaoTest {
         dados = new DadosPlano(jdbc).criar("EM_CURSO", "2027-02-01", "2027-03-31");
     }
 
-    private static final byte[] PDF = com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO;
+    private static final byte[] PDF = PdfDeTeste.VALIDO;
     private static final String DESCRICAO = "Escrevi 14 testes unitários para o serviço de autenticação.";
 
     private static MockMultipartFile pdf(String nome) {

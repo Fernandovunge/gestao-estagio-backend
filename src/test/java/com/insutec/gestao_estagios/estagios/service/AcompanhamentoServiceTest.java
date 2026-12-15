@@ -35,6 +35,16 @@ import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioPronto;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
+import com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
+import com.insutec.gestao_estagios.avaliacao.service.Prazos;
+import com.insutec.gestao_estagios.empresas.service.EmpresaAtual;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Atividade;
+import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
+import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
+import com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -55,14 +65,14 @@ class AcompanhamentoServiceTest {
     @Mock private AvaliacaoRepository avaliacoes;
     @Mock private RelatorioEstagioRepository relatorios;
     @Mock private UsuarioAtual usuarioAtual;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
+    @Mock private FichaEmpresaRepository fichas;
     @Mock private PedidoInterrupcaoRepository pedidos;
-    @Mock private com.insutec.gestao_estagios.empresas.service.EmpresaAtual empresaAtual;
+    @Mock private EmpresaAtual empresaAtual;
 
     private AcompanhamentoService servico;
     private final Authentication orientador = autenticacao(30, "ORIENTADOR");
     private final Authentication supervisor = autenticacao(40, "SUPERVISOR");
-    private final com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties propsAvaliacao = new com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties();
+    private final AvaliacaoProperties propsAvaliacao = new AvaliacaoProperties();
     private final List<RegistoDiario> lista = new ArrayList<>();
     // hoje = quarta 3 fev. 2027 (Luanda)
     private static final LocalDate INICIO = LocalDate.of(2027, 1, 4);
@@ -170,9 +180,9 @@ class AcompanhamentoServiceTest {
         comEstagios(e);
         validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
         when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE),
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.REJEITADA),
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.VALIDADA)));
+                atividade(e, EstadoAtividade.NAO_ENTREGUE),
+                atividade(e, EstadoAtividade.REJEITADA),
+                atividade(e, EstadoAtividade.VALIDADA)));
 
         AcompanhamentoResponse a = servico.listar(false, orientador).get(0);
 
@@ -186,14 +196,14 @@ class AcompanhamentoServiceTest {
         comEstagios(e);
         validados(e, INICIO, LocalDate.of(2027, 3, 31), "8");
         when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.NAO_ENTREGUE)));
+                atividade(e, EstadoAtividade.NAO_ENTREGUE)));
 
         assertThat(servico.listar(false, orientador).get(0).emRisco()).isFalse();
     }
 
-    private static com.insutec.gestao_estagios.estagios.entity.Atividade atividade(
-            Estagio e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade estado) {
-        var a = new com.insutec.gestao_estagios.estagios.entity.Atividade();
+    private static Atividade atividade(
+            Estagio e, EstadoAtividade estado) {
+        var a = new Atividade();
         a.setEstagio(e);
         a.setEstado(estado);
         a.setPrazo(LocalDate.of(2027, 1, 15));
@@ -285,8 +295,8 @@ class AcompanhamentoServiceTest {
         return av;
     }
 
-    private com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa ficha(Avaliacao av, boolean submetida) {
-        var f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+    private FichaEmpresa ficha(Avaliacao av, boolean submetida) {
+        var f = new FichaEmpresa();
         f.setAvaliacao(av);
         if (submetida) f.setSubmetidaEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
         return f;
@@ -313,9 +323,9 @@ class AcompanhamentoServiceTest {
         Estagio e = estagioEmCurso(23, INICIO, LocalDate.of(2027, 4, 30));
         when(estagios.findBySupervisor_IdOrderByDataInicio(40L)).thenReturn(List.of(e));
         when(atividades.findByEstagio_IdIn(anyCollection())).thenReturn(List.of(
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA),
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA),
-                atividade(e, com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.VALIDADA)));
+                atividade(e, EstadoAtividade.SUBMETIDA),
+                atividade(e, EstadoAtividade.SUBMETIDA),
+                atividade(e, EstadoAtividade.VALIDADA)));
         assertThat(servico.listar(false, supervisor).get(0).atividadesPorValidar()).isEqualTo(2);
     }
 
@@ -345,7 +355,7 @@ class AcompanhamentoServiceTest {
         assertThat(r.get(0).fichaSubmetida()).isNull();
         assertThat(r.get(1).fichaSubmetida()).isFalse();
         assertThat(r.get(2).fichaSubmetida()).isTrue();
-        assertThat(r.get(1).prazoFicha()).isEqualTo(com.insutec.gestao_estagios.avaliacao.service.Prazos.ficha(fim, propsAvaliacao));
+        assertThat(r.get(1).prazoFicha()).isEqualTo(Prazos.ficha(fim, propsAvaliacao));
         verify(fichas, times(1)).findByAvaliacao_IdIn(anyCollection());
     }
 
@@ -380,7 +390,7 @@ class AcompanhamentoServiceTest {
     private final Authentication rh = autenticacao(60, "EMPRESA");
 
     private void daEmpresa(Estagio... e) {
-        lenient().when(empresaAtual.obter(rh)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.empresa(3));
+        lenient().when(empresaAtual.obter(rh)).thenReturn(CenarioEstagio.empresa(3));
         when(estagios.findByEmpresa_IdAndExternoFalseOrderByDataInicio(3L)).thenReturn(List.of(e));
     }
 
@@ -407,7 +417,7 @@ class AcompanhamentoServiceTest {
 
     @Test
     void pendenciasSoEmPreparacaoESupervisorNoItem() {
-        Estagio novo = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagio(55);
+        Estagio novo = CenarioEstagio.estagio(55);
         Estagio curso = estagioEmCurso(56, INICIO, LocalDate.of(2027, 4, 30));
         daEmpresa(novo, curso);
         var r = servico.listar(false, rh);
@@ -421,11 +431,11 @@ class AcompanhamentoServiceTest {
     void interrupcaoPedidaEmComUmaConsulta() {
         Estagio e = estagioEmCurso(57, INICIO, LocalDate.of(2027, 4, 30));
         daEmpresa(e);
-        var p = new com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao();
+        var p = new PedidoInterrupcao();
         p.setEstagio(e);
-        p.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO);
+        p.setEstado(EstadoPedido.ABERTO);
         p.setCriadoEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
-        when(pedidos.findByEstagio_IdInAndEstado(anyCollection(), eq(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))).thenReturn(List.of(p));
+        when(pedidos.findByEstagio_IdInAndEstado(anyCollection(), eq(EstadoPedido.ABERTO))).thenReturn(List.of(p));
         assertThat(servico.listar(false, rh).get(0).interrupcaoPedidaEm()).isEqualTo(java.time.Instant.parse("2027-02-01T10:00:00Z"));
         verify(pedidos, times(1)).findByEstagio_IdInAndEstado(anyCollection(), any());
     }
@@ -433,7 +443,7 @@ class AcompanhamentoServiceTest {
     @Test
     void semAcompanhamentoMostraHorasDeclaradasESemPrazoDaFicha() {
         Estagio e = externoEmCurso(9);
-        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        e.setEstado(EstadoEstagio.CONCLUIDO);
         e.setSemAcompanhamento(true);
         e.setHorasDeclaradas(new BigDecimal("120.0"));
         comEstagios(e);
@@ -446,15 +456,15 @@ class AcompanhamentoServiceTest {
     @Test
     void relatorioDevolvidoVemMarcado() {
         Estagio e = externoEmCurso(10);
-        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        e.setEstado(EstadoEstagio.CONCLUIDO);
         e.setSemAcompanhamento(true);
         comEstagios(e);
-        var av = new com.insutec.gestao_estagios.avaliacao.entity.Avaliacao();
+        var av = new Avaliacao();
         av.setId(70L);
         av.setEstagio(e);
-        av.setEstado(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
+        av.setEstado(EstadoAvaliacao.EM_CURSO);
         when(avaliacoes.findByEstagio_IdIn(any())).thenReturn(List.of(av));
-        var r = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        var r = new RelatorioEstagio();
         r.setAvaliacao(av);
         r.setDevolvidoEm(java.time.Instant.parse("2027-02-01T10:00:00Z"));
         when(relatorios.findByAvaliacao_IdInAndTipo(any(), any())).thenReturn(List.of(r));

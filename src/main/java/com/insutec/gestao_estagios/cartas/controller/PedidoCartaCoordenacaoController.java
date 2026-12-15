@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.cartas.dto.PedidoCartaResponse;
 import com.insutec.gestao_estagios.cartas.dto.TriarCartaRequest;
 import com.insutec.gestao_estagios.cartas.entity.EstadoCarta;
 import com.insutec.gestao_estagios.cartas.service.PedidoCartaService;
+import com.insutec.gestao_estagios.cartas.service.EmissaoCartaService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,9 +21,9 @@ import org.springframework.web.bind.annotation.*;
 public class PedidoCartaCoordenacaoController {
 
     private final PedidoCartaService servico;
-    private final com.insutec.gestao_estagios.cartas.service.EmissaoCartaService emissao;
+    private final EmissaoCartaService emissao;
 
-    public PedidoCartaCoordenacaoController(PedidoCartaService servico, com.insutec.gestao_estagios.cartas.service.EmissaoCartaService emissao) {
+    public PedidoCartaCoordenacaoController(PedidoCartaService servico, EmissaoCartaService emissao) {
         this.servico = servico;
         this.emissao = emissao;
     }

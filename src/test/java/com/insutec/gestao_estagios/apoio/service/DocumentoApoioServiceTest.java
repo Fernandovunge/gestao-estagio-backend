@@ -27,6 +27,7 @@ import java.util.Optional;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,7 +50,7 @@ class DocumentoApoioServiceTest {
     private final Authentication estudante = autenticacao(10, "ESTUDANTE");
     private final Authentication orientador = autenticacao(30, "ORIENTADOR");
     private final Authentication supervisor = autenticacao(20, "SUPERVISOR");
-    private final MockMultipartFile pdf = new MockMultipartFile("ficheiro", "regulamento.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+    private final MockMultipartFile pdf = new MockMultipartFile("ficheiro", "regulamento.pdf", "application/pdf", PdfDeTeste.VALIDO);
 
     @BeforeEach
     void preparar() {

@@ -25,6 +25,7 @@ import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.identity.entity.Usuario;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -147,7 +148,7 @@ public class EstagioInternoService {
     }
 
     /** Um pedido de estágio externo por decidir deixa de fazer sentido: fica rejeitado e o estudante é avisado. */
-    private void rejeitarPedidoExternoPendente(Estudante est, com.insutec.gestao_estagios.identity.entity.Usuario quem) {
+    private void rejeitarPedidoExternoPendente(Estudante est, Usuario quem) {
         pedidosExternos.findByEstudante_IdOrderByCriadoEmDesc(est.getId()).stream()
                 .filter(p -> p.getEstado() == EstadoPedidoExterno.PENDENTE)
                 .forEach(p -> {

@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.shared.exception;
 
+import com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse;
+import com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,10 +28,10 @@ public class ErroApiHandler {
     private static final Logger log =
             LoggerFactory.getLogger(ErroApiHandler.class);
 
-    @ExceptionHandler(com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException.class)
-    public ResponseEntity<com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse> tratarAlteracoesCriticas(
-            com.insutec.gestao_estagios.vagas.service.AlteracoesCriticasException excecao) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(new com.insutec.gestao_estagios.vagas.dto.AlteracoesCriticasResponse(
+    @ExceptionHandler(AlteracoesCriticasException.class)
+    public ResponseEntity<AlteracoesCriticasResponse> tratarAlteracoesCriticas(
+            AlteracoesCriticasException excecao) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new AlteracoesCriticasResponse(
                 excecao.getMessage(), excecao.getCamposCriticos(), excecao.getCandidatosAtivos()));
     }
 

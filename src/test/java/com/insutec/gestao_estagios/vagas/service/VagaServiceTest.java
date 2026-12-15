@@ -14,6 +14,9 @@ import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
+import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
+import com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +50,7 @@ class VagaServiceTest {
     private MarcadorVetores marcador;
 
     @Mock
-    private com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
+    private CandidaturaRepository candidaturas;
 
     @InjectMocks
     private VagaService vagaService;
@@ -176,16 +179,16 @@ class VagaServiceTest {
         when(vagaRepository.findByEmpresa_IdOrderByCriadoEmDesc(10L, pagina))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(java.util.List.of(vagaPublicada(1), vagaPublicada(2))));
         when(candidaturas.contarPorVagaEEstado(java.util.List.of(1L, 2L))).thenReturn(java.util.List.of(
-                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.SUBMETIDA, 3L},
-                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.EM_ENTREVISTA, 2L},
-                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.APROVADA, 1L},
-                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.CONFIRMADA, 1L},
-                new Object[]{1L, com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.REPROVADA, 4L}));
+                new Object[]{1L, EstadoCandidatura.SUBMETIDA, 3L},
+                new Object[]{1L, EstadoCandidatura.EM_ENTREVISTA, 2L},
+                new Object[]{1L, EstadoCandidatura.APROVADA, 1L},
+                new Object[]{1L, EstadoCandidatura.CONFIRMADA, 1L},
+                new Object[]{1L, EstadoCandidatura.REPROVADA, 4L}));
 
         var r = vagaService.listarMinhasVagas(autenticacao, null, pagina).getContent();
 
-        assertThat(r.get(0).candidaturas()).isEqualTo(new com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas(3, 2, 1, 1));
-        assertThat(r.get(1).candidaturas()).isEqualTo(new com.insutec.gestao_estagios.vagas.dto.ResumoCandidaturas(0, 0, 0, 0));
+        assertThat(r.get(0).candidaturas()).isEqualTo(new ResumoCandidaturas(3, 2, 1, 1));
+        assertThat(r.get(1).candidaturas()).isEqualTo(new ResumoCandidaturas(0, 0, 0, 0));
         org.mockito.Mockito.verify(candidaturas, org.mockito.Mockito.times(1)).contarPorVagaEEstado(any());
     }
 

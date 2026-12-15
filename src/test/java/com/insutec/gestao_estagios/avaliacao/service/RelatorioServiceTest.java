@@ -35,6 +35,11 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
+import com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest;
+import com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
+import com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,8 +59,8 @@ class RelatorioServiceTest {
     @Mock private ArmazenamentoFicheiros armazenamento;
     @Mock private HistoricoAvaliacoes historico;
     @Mock private UsuarioAtual usuarioAtual;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichaRepository;
-    @Mock private com.insutec.gestao_estagios.externos.repository.PedidoEstagioExternoRepository pedidosExternos;
+    @Mock private FichaEmpresaRepository fichaRepository;
+    @Mock private PedidoEstagioExternoRepository pedidosExternos;
 
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
@@ -65,7 +70,7 @@ class RelatorioServiceTest {
     private RelatorioEstagio guardado;
 
     private static final MockMultipartFile PDF =
-            new MockMultipartFile("ficheiro", "relatorio.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            new MockMultipartFile("ficheiro", "relatorio.pdf", "application/pdf", PdfDeTeste.VALIDO);
 
     @BeforeEach
     void preparar() {
@@ -202,8 +207,8 @@ class RelatorioServiceTest {
     }
 
     private final Authentication ori = autenticacao(30, "ORIENTADOR");
-    private final com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest motivo =
-            new com.insutec.gestao_estagios.avaliacao.dto.DevolucaoRequest(" Falta a ficha da empresa. ");
+    private final DevolucaoRequest motivo =
+            new DevolucaoRequest(" Falta a ficha da empresa. ");
 
     /** Estágio sem acompanhamento com o relatório do pedido (ficheiro 8) já entregue. */
     private Ficheiro doPedido() {
@@ -261,7 +266,7 @@ class RelatorioServiceTest {
         guardado = new RelatorioEstagio();
         guardado.setTipo(TipoRelatorio.FINAL);
         assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").devolver(1L, motivo, ori))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
+                .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("Relatório não encontrado.");
     }
 
@@ -281,8 +286,8 @@ class RelatorioServiceTest {
                 any(), anyString());
     }
 
-    private com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa fichaSubmetida() {
-        var f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+    private FichaEmpresa fichaSubmetida() {
+        var f = new FichaEmpresa();
         f.setSubmetidaEm(java.time.Instant.parse("2027-01-09T10:00:00Z"));
         return f;
     }
@@ -305,6 +310,6 @@ class RelatorioServiceTest {
         props.setRelatorioIntercalar(true);
         doPedido();
         assertThatThrownBy(() -> em("2027-01-10T10:00:00Z").entregarIntercalar(1L, PDF, aluno))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+                .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

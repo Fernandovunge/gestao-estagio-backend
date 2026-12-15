@@ -36,6 +36,11 @@ import java.util.Optional;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import com.insutec.gestao_estagios.apoio.Fabrica;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
+import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest;
+import com.insutec.gestao_estagios.estagios.dto.HorarioEstagio;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import static java.time.DayOfWeek.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -307,17 +312,17 @@ class EstagioServicePreparacaoTest {
                 "Esta alteração não é possível no estado atual do estágio.");
     }
 
-    private final Authentication ori = com.insutec.gestao_estagios.apoio.Fabrica.autenticacao(30, "ORIENTADOR");
+    private final Authentication ori = Fabrica.autenticacao(30, "ORIENTADOR");
 
-    private com.insutec.gestao_estagios.estagios.entity.Estagio externo() {
-        var e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+    private Estagio externo() {
+        var e = CenarioEstagio.estagioExterno(2);
         lenient().when(acesso.doOrientador(2L, ori)).thenReturn(e);
         return e;
     }
 
-    private static com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest acompanhamento(
+    private static AcompanhamentoRequest acompanhamento(
             java.util.List<java.time.DayOfWeek> dias, String inicio, String fim) {
-        return new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(dias,
+        return new AcompanhamentoRequest(dias,
                 java.time.LocalTime.parse(inicio), java.time.LocalTime.parse(fim));
     }
 
@@ -331,11 +336,11 @@ class EstagioServicePreparacaoTest {
     @Test
     void confirmarHorarioComCorrecaoAplicaOHorario() {
         var e = externo();
-        servico.confirmarHorario(2L, new com.insutec.gestao_estagios.estagios.dto.HorarioEstagio(
+        servico.confirmarHorario(2L, new HorarioEstagio(
                 java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 4, 30),
                 java.util.List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY),
                 java.time.LocalTime.of(8, 0), java.time.LocalTime.of(16, 0), 60,
-                com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO, null, null), ori);
+                Modalidade.REMOTO, null, null), ori);
         assertThat(e.getHoraEntrada()).isEqualTo(java.time.LocalTime.of(8, 0));
         assertThat(e.getDiasTrabalho()).hasSize(3);
         assertThat(e.getHorarioConfirmadoEm()).isNotNull();
@@ -345,7 +350,7 @@ class EstagioServicePreparacaoTest {
     void confirmarHorarioNumEstagioNormalDa404() {
         when(acesso.doOrientador(1L, ori)).thenReturn(estagio);
         assertThatThrownBy(() -> servico.confirmarHorario(1L, null, ori))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+                .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     @Test
@@ -367,7 +372,7 @@ class EstagioServicePreparacaoTest {
     void acompanhamentoComDiaNuloFalhaNaValidacao() {
         java.util.List<java.time.DayOfWeek> dias = new java.util.ArrayList<>();
         dias.add(null);
-        var r = new com.insutec.gestao_estagios.estagios.dto.AcompanhamentoRequest(dias, java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 0));
+        var r = new AcompanhamentoRequest(dias, java.time.LocalTime.of(10, 0), java.time.LocalTime.of(11, 0));
         try (var fabrica = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
             assertThat(fabrica.getValidator().validate(r)).extracting(jakarta.validation.ConstraintViolation::getMessage)
                     .contains("Os dias de acompanhamento não podem estar vazios.");
@@ -400,7 +405,7 @@ class EstagioServicePreparacaoTest {
     @Test
     void alterarHorarioQueChocaComOAcompanhamentoDa422() {
         var e = externo();
-        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO);
+        e.setEstado(EstadoEstagio.EM_CURSO);
         e.setAcompanhamento("MONDAY 17:00-18:00");
         when(acesso.daEmpresaOuSupervisor(2L, ori)).thenReturn(e);
         assertThatThrownBy(() -> servico.alterarHorario(2L, new HorarioRequest(LocalTime.of(9, 0), LocalTime.of(18, 0), 60), ori))
@@ -412,11 +417,11 @@ class EstagioServicePreparacaoTest {
     void confirmarComCorrecaoQueChocaComOAcompanhamentoDa422() {
         var e = externo();
         e.setAcompanhamento("MONDAY 17:00-18:00");
-        assertThatThrownBy(() -> servico.confirmarHorario(2L, new com.insutec.gestao_estagios.estagios.dto.HorarioEstagio(
+        assertThatThrownBy(() -> servico.confirmarHorario(2L, new HorarioEstagio(
                 java.time.LocalDate.of(2027, 2, 1), java.time.LocalDate.of(2027, 4, 30),
                 java.util.List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY),
                 java.time.LocalTime.of(10, 0), java.time.LocalTime.of(18, 0), 60,
-                com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO, null, null), ori))
+                Modalidade.REMOTO, null, null), ori))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("O acompanhamento não pode coincidir com o horário na empresa.");
     }
@@ -424,9 +429,9 @@ class EstagioServicePreparacaoTest {
     @Test
     void orientadorMudaADataDeFimDoExterno() {
         var e = externo();
-        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO);
+        e.setEstado(EstadoEstagio.EM_CURSO);
         e.setDataInicio(java.time.LocalDate.of(2026, 10, 1));
-        servico.mudarDataFim(2L, new com.insutec.gestao_estagios.estagios.dto.DataFimRequest(java.time.LocalDate.of(2027, 1, 15)), ori);
+        servico.mudarDataFim(2L, new DataFimRequest(java.time.LocalDate.of(2027, 1, 15)), ori);
         assertThat(e.getDataFim()).isEqualTo(java.time.LocalDate.of(2027, 1, 15));
     }
 }

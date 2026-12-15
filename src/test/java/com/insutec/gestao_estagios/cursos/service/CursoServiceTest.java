@@ -24,6 +24,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
+import com.insutec.gestao_estagios.apoio.Fabrica;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -102,7 +103,7 @@ class CursoServiceTest {
 
     @Test
     void estudanteQuePedeTodosSoVeAtivos() {
-        org.springframework.security.core.Authentication aluno = com.insutec.gestao_estagios.apoio.Fabrica.autenticacao(10, "ESTUDANTE");
+        org.springframework.security.core.Authentication aluno = Fabrica.autenticacao(10, "ESTUDANTE");
         when(contaService.instituicaoDoAutor(aluno)).thenReturn(insutec);
         when(cursoRepository.findByInstituicao_IdAndAtivoTrueOrderByNome(1L)).thenReturn(List.of(curso(7, insutec, true)));
 

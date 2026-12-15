@@ -4,6 +4,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.junit.jupiter.api.AfterAll;
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
+import com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class ConsultasVagaAlteracaoTest {
 
     @Autowired private EntityManager em;
     @Autowired private VagaAlteracaoRepository alteracoes;
-    @Autowired private com.insutec.gestao_estagios.candidaturas.repository.CandidaturaRepository candidaturas;
+    @Autowired private CandidaturaRepository candidaturas;
 
     private long id(String sql) {
         return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();

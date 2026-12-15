@@ -31,6 +31,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.candidaturas.service.Cenario.*;
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,7 +54,7 @@ class CandidaturaServiceRespostasTest {
     @Mock private EncerramentoCandidaturas encerramento;
     @Mock private EstagioRepository estagios;
     @Mock private CriacaoEstagio criacaoEstagio;
-    @Mock private com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    @Mock private EstagioExternoAtivo externo;
 
     private CandidaturaService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");

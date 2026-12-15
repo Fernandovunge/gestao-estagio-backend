@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -106,7 +107,7 @@ class ArmazenamentoFicheirosTest {
         // Um PDF verdadeiro seguido de espaços até ao tamanho pedido.
         byte[] conteudo = new byte[bytes];
         java.util.Arrays.fill(conteudo, (byte) ' ');
-        byte[] pdf = com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO;
+        byte[] pdf = PdfDeTeste.VALIDO;
         System.arraycopy(pdf, 0, conteudo, 0, pdf.length);
         return new MockMultipartFile("ficheiro", "grande.pdf", "application/pdf", conteudo);
     }

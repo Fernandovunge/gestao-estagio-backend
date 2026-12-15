@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
@@ -145,7 +146,7 @@ class AvisosEstagioTest {
     void preparadoSemSupervisorOuNumExternoNaoAvisa() {
         e.setSupervisor(null);
         ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 50L, null));
-        e.setSupervisor(com.insutec.gestao_estagios.estagios.CenarioEstagio.supervisor(20, e.getEmpresa()));
+        e.setSupervisor(CenarioEstagio.supervisor(20, e.getEmpresa()));
         e.setExterno(true);
         ouvinte.aoRegistar(new EstagioRegistado(1L, EventoEstagio.PREPARADO, 30L, "Horário confirmado: 08:00–16:00"));
         verify(notificacoes, never()).notificar(anyList(), any());

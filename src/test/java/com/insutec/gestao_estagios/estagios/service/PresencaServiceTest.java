@@ -31,6 +31,8 @@ import java.util.Optional;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -126,7 +128,7 @@ class PresencaServiceTest {
 
     @Test
     void entradaComEstagioNaoEmCurso422() {
-        estagio.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO);
+        estagio.setEstado(EstadoEstagio.CONCLUIDO);
         falha(() -> em("2026-11-10T07:00:00Z").entrada(1L, NO_LOCAL, aluno), "O estágio não está em curso.");
     }
 
@@ -227,7 +229,7 @@ class PresencaServiceTest {
 
     @Test
     void remotoNaoGuardaCoordenadas() {
-        estagio.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.REMOTO);
+        estagio.setModalidade(Modalidade.REMOTO);
         org.mockito.ArgumentCaptor<RegistoDiario> captor = org.mockito.ArgumentCaptor.forClass(RegistoDiario.class);
 
         em("2026-11-10T07:02:00Z").entrada(1L, NO_LOCAL, aluno);
@@ -239,7 +241,7 @@ class PresencaServiceTest {
 
     @Test
     void hibridoDiaNaoPresencialNaoGuardaCoordenadasNaSaida() {
-        estagio.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.HIBRIDO);
+        estagio.setModalidade(Modalidade.HIBRIDO);
         estagio.setDiasPresenciais(java.util.EnumSet.of(java.time.DayOfWeek.MONDAY));
         RegistoDiario r = aberto(TERCA, Instant.parse("2026-11-10T07:00:00Z"));
         when(registoRepository.findByEstagio_IdAndData(1L, TERCA)).thenReturn(Optional.of(r));

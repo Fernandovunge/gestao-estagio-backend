@@ -67,12 +67,12 @@ class DocumentoHorasTest {
 
     @Test
     void interrompidoNaoFicaAVermelhoNaAssiduidade() {
-        com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras interrompido =
-                new com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Interrompido",
+        RelatorioHorasService.LinhaHoras interrompido =
+                new RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Interrompido",
                         new java.math.BigDecimal("80"), java.math.BigDecimal.ZERO, 0, 0.0);
         assertThat(interrompido.alertaAssiduidade()).isFalse();
-        com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras emCurso =
-                new com.insutec.gestao_estagios.relatorios.service.RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Em curso",
+        RelatorioHorasService.LinhaHoras emCurso =
+                new RelatorioHorasService.LinhaHoras("1", "Ana", "EI", "Kianda", "Em curso",
                         new java.math.BigDecimal("80"), java.math.BigDecimal.ZERO, 0, 60.0);
         assertThat(emCurso.alertaAssiduidade()).isTrue();
     }

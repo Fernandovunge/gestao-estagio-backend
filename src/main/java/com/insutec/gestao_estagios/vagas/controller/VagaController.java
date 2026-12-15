@@ -10,6 +10,12 @@ import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaResponse;
 import com.insutec.gestao_estagios.vagas.service.VagaRequisitosService;
 import com.insutec.gestao_estagios.vagas.dto.VagaResponse;
 import com.insutec.gestao_estagios.vagas.service.VagaService;
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
+import com.insutec.gestao_estagios.vagas.dto.EditarVagaRequest;
+import com.insutec.gestao_estagios.vagas.dto.VagaAlteracaoResponse;
+import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
+import com.insutec.gestao_estagios.vagas.service.EdicaoVagaService;
+import com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,15 +32,15 @@ public class VagaController {
 
     private final VagaService vagaService;
     private final VagaRequisitosService requisitosService;
-    private final com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao;
+    private final EdicaoVagaService edicao;
     /** Com um estágio externo, o estudante não vê as vagas. */
-    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    private final EstagioExternoAtivo externo;
 
-    private final com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga planoBase;
+    private final PlanoBaseVaga planoBase;
 
     public VagaController(VagaService vagaService, VagaRequisitosService requisitosService,
-                          com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo,
-                          com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao, com.insutec.gestao_estagios.vagas.service.PlanoBaseVaga planoBase) {
+                          EstagioExternoAtivo externo,
+                          EdicaoVagaService edicao, PlanoBaseVaga planoBase) {
         this.externo = externo;
         this.edicao = edicao;
         this.planoBase = planoBase;
@@ -109,7 +115,7 @@ public class VagaController {
     @PreAuthorize("hasRole('EMPRESA')")
     public Page<VagaResponse> listarMinhasVagas(
             Authentication autenticacao,
-            @RequestParam(required = false) com.insutec.gestao_estagios.vagas.entity.EstadoVaga estado,
+            @RequestParam(required = false) EstadoVaga estado,
             Pageable pageable
     ) {
         return vagaService.listarMinhasVagas(autenticacao, estado, pageable);
@@ -125,14 +131,14 @@ public class VagaController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('EMPRESA')")
     public VagaResponse editar(@PathVariable Long id,
-                               @Valid @RequestBody com.insutec.gestao_estagios.vagas.dto.EditarVagaRequest pedido,
+                               @Valid @RequestBody EditarVagaRequest pedido,
                                Authentication autenticacao) {
         return edicao.editar(id, pedido, autenticacao);
     }
 
     @GetMapping("/{id}/alteracoes")
     @PreAuthorize("hasRole('EMPRESA')")
-    public List<com.insutec.gestao_estagios.vagas.dto.VagaAlteracaoResponse> alteracoes(@PathVariable Long id,
+    public List<VagaAlteracaoResponse> alteracoes(@PathVariable Long id,
                                                                                         Authentication autenticacao) {
         return edicao.alteracoes(id, autenticacao);
     }

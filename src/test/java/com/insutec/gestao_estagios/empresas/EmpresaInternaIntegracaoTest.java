@@ -6,6 +6,7 @@ import com.insutec.gestao_estagios.empresas.service.EmpresaInterna;
 import com.insutec.gestao_estagios.empresas.service.EmpresaService;
 import com.insutec.gestao_estagios.instituicao.repository.InstituicaoRepository;
 import com.insutec.gestao_estagios.painel.repository.ConsultasPainel;
+import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,7 +46,7 @@ class EmpresaInternaIntegracaoTest {
     @Autowired private ConsultasPainel painel;
     @Autowired private InstituicaoRepository instituicoes;
 
-    private com.insutec.gestao_estagios.instituicao.entity.Instituicao insutec() {
+    private Instituicao insutec() {
         return instituicoes.findById(jdbc.queryForObject("select id from instituicao where sigla = 'INSUTEC'", Long.class)).orElseThrow();
     }
 

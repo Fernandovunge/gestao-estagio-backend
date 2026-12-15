@@ -31,6 +31,10 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.*;
 import static com.insutec.gestao_estagios.documentos.service.TipoDocumentoServiceTest.tipo;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,13 +52,13 @@ class DocumentoEstudanteServiceTest {
     @Mock private EstudanteRepository estudanteRepository;
     @Mock private FaseEstudante faseEstudante;
     @Mock private ArmazenamentoFicheiros armazenamento;
-    @Mock private com.insutec.gestao_estagios.estagios.repository.EstagioRepository estagioRepository;
+    @Mock private EstagioRepository estagioRepository;
     @InjectMocks private DocumentoEstudanteService servico;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile pdf =
-            new MockMultipartFile("ficheiro", "decl.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            new MockMultipartFile("ficheiro", "decl.pdf", "application/pdf", PdfDeTeste.VALIDO);
     private Estudante estudante;
     private TipoDocumento frequencia;
 
@@ -192,7 +196,7 @@ class DocumentoEstudanteServiceTest {
     }
 
     private void institucional() {
-        frequencia.setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        frequencia.setOrigem(OrigemDocumento.INSTITUICAO);
         frequencia.setExigeValidacao(false);
     }
 
@@ -206,7 +210,7 @@ class DocumentoEstudanteServiceTest {
         org.mockito.ArgumentCaptor<DocumentoEstudante> c = org.mockito.ArgumentCaptor.forClass(DocumentoEstudante.class);
         verify(documentoRepository).save(c.capture());
         assertThat(c.getValue().getEstado()).isEqualTo(EstadoDocumento.VALIDADO);
-        assertThat(c.getValue().getOrigemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.DISPENSADA);
+        assertThat(c.getValue().getOrigemValidacao()).isEqualTo(OrigemValidacao.DISPENSADA);
         assertThat(c.getValue().getValidadoEm()).isNotNull();
         assertThat(c.getValue().getValidadoPor()).isNull();
     }
@@ -237,7 +241,7 @@ class DocumentoEstudanteServiceTest {
         semValidacao();
         documentoExistente(EstadoDocumento.VALIDADO, ficheiro(1));
         when(estagioRepository.existsByEstudante_IdAndEstadoNot(10L,
-                com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)).thenReturn(true);
+                EstadoEstagio.INTERROMPIDO)).thenReturn(true);
 
         assertThatThrownBy(() -> servico.enviar(aluno, 5L, pdf))
                 .isInstanceOf(RegraNegocioException.class)
@@ -253,7 +257,7 @@ class DocumentoEstudanteServiceTest {
         DocumentoResponse resposta = servico.enviar(aluno, 5L, pdf);
 
         assertThat(resposta.estado()).isEqualTo(EstadoDocumento.VALIDADO);
-        assertThat(resposta.origemValidacao()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemValidacao.DISPENSADA);
+        assertThat(resposta.origemValidacao()).isEqualTo(OrigemValidacao.DISPENSADA);
     }
 
     @Test

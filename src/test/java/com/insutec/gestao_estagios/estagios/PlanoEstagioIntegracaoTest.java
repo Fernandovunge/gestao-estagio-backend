@@ -15,6 +15,7 @@ import com.insutec.gestao_estagios.estagios.service.PlanoModeloService;
 import com.insutec.gestao_estagios.estagios.service.ProntidaoPlano;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -69,7 +70,7 @@ class PlanoEstagioIntegracaoTest {
     }
 
     @Autowired private PlanoEstagioService plano;
-    @Autowired private com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService submissoes;
+    @Autowired private SubmissaoAtividadeService submissoes;
     @Autowired private PlanoModeloService modelos;
     @Autowired private ProntidaoPlano prontidao;
     @Autowired private EstagioRepository estagios;
@@ -266,9 +267,9 @@ class PlanoEstagioIntegracaoTest {
     void estudanteSoVeOPlanoDepoisDeFormalizado() {
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
-        plano.gravarPlano(dados.estagio, new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest(
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(
                 "Engenharia", null, "Objetivo.", List.of(), List.of(),
-                List.of(new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest.Fase(null, "Integração", null)), null),
+                List.of(new PlanoEstagioRequest.Fase(null, "Integração", null)), null),
                 dados.comoEmpresa());
         long atividade = plano.listar(dados.estagio, dados.comoEmpresa()).get(0).id();
 
@@ -294,9 +295,9 @@ class PlanoEstagioIntegracaoTest {
         // A coordenação pode interromper antes do início: o plano nunca foi formalizado e continua interno.
         DadosPlano dados = new DadosPlano(jdbc).criar("EM_PREPARACAO", "2027-03-01", "2027-03-30");
         plano.gravar(dados.estagio, pedido(novo("A", "2027-03-05")), dados.comoEmpresa());
-        plano.gravarPlano(dados.estagio, new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest(
+        plano.gravarPlano(dados.estagio, new PlanoEstagioRequest(
                 "Engenharia", null, "Objetivo.", List.of(), List.of(),
-                List.of(new com.insutec.gestao_estagios.estagios.dto.PlanoEstagioRequest.Fase(null, "Integração", null)), null),
+                List.of(new PlanoEstagioRequest.Fase(null, "Integração", null)), null),
                 dados.comoEmpresa());
         long atividade = plano.listar(dados.estagio, dados.comoEmpresa()).get(0).id();
 

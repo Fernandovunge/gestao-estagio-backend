@@ -21,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.*;
+import com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno;
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -33,7 +35,7 @@ class MeServiceTest {
     @Mock private OrientadorService orientadorService;
     @Mock private SupervisorService supervisorService;
     @Mock private EmpresaRepository empresaRepository;
-    @Mock private com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    @Mock private EstagioExternoAtivo externo;
 
     private MeService meService;
 
@@ -115,7 +117,7 @@ class MeServiceTest {
     @Test
     void estudanteComPedidoPendenteTrazEstagioExterno() {
         conta(5, "ESTUDANTE");
-        when(externo.estado(5L)).thenReturn(Optional.of(com.insutec.gestao_estagios.externos.entity.EstadoPedidoExterno.PENDENTE));
+        when(externo.estado(5L)).thenReturn(Optional.of(EstadoPedidoExterno.PENDENTE));
 
         MeResponse me = meService.obter(autenticacao(5, "ESTUDANTE"));
 

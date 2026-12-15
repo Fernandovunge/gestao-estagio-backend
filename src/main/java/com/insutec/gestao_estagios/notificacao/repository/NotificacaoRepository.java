@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.notificacao.repository;
 
 import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
 import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
+import com.insutec.gestao_estagios.notificacao.entity.EstadoEmail;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -50,7 +51,7 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             set n.emailEstado = :estado, n.emailTentativas = :tentativas, n.emailProximaTentativa = :proxima
             where n.id = :id
             """)
-    int registarEmail(@Param("id") Long id, @Param("estado") com.insutec.gestao_estagios.notificacao.entity.EstadoEmail estado,
+    int registarEmail(@Param("id") Long id, @Param("estado") EstadoEmail estado,
                       @Param("tentativas") short tentativas, @Param("proxima") Instant proxima);
 
     @Transactional
@@ -71,7 +72,7 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
             where n.tipo = :tipo and n.referencia like :prefixo
               and n.emailEstado = com.insutec.gestao_estagios.notificacao.entity.EstadoEmail.PENDENTE
             """)
-    int apagarEmailsPorEnviar(@Param("tipo") com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao tipo,
+    int apagarEmailsPorEnviar(@Param("tipo") TipoNotificacao tipo,
                               @Param("prefixo") String prefixo);
 
     @Transactional

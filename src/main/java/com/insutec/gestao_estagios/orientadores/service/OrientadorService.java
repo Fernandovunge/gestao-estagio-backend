@@ -13,6 +13,10 @@ import com.insutec.gestao_estagios.orientadores.dto.OrientadorResponse;
 import com.insutec.gestao_estagios.orientadores.entity.Orientador;
 import com.insutec.gestao_estagios.orientadores.repository.OrientadorRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
+import com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest;
+import com.insutec.gestao_estagios.shared.validacao.Telefone;
+import com.insutec.gestao_estagios.shared.validacao.Texto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -29,13 +33,13 @@ public class OrientadorService {
     private final ContaService contaService;
     private final EstagioRepository estagioRepository;
 
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    private final AlteracaoEmailConsulta emailPendente;
 
     public OrientadorService(OrientadorRepository orientadorRepository,
                              UsuarioRepository usuarioRepository,
                              ContaService contaService,
                              EstagioRepository estagioRepository,
-                             com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
+                             AlteracaoEmailConsulta emailPendente) {
         this.emailPendente = emailPendente;
         this.orientadorRepository = orientadorRepository;
         this.usuarioRepository = usuarioRepository;
@@ -85,15 +89,15 @@ public class OrientadorService {
     }
 
     @Transactional
-    public OrientadorResponse editar(Long id, com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest r,
+    public OrientadorResponse editar(Long id, EditarOrientadorRequest r,
                                      Authentication autor) {
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
         Orientador orientador = orientadorRepository
                 .findByIdAndUsuario_Instituicao_Id(id, instituicaoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Orientador não encontrado."));
         orientador.getUsuario().setNomeCompleto(r.nomeCompleto().trim());
-        orientador.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
-        orientador.setAreaEspecialidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.areaEspecialidade()));
+        orientador.getUsuario().setTelefone(Telefone.normalizar(r.telefone()));
+        orientador.setAreaEspecialidade(Texto.opcional(r.areaEspecialidade()));
         return OrientadorResponse.de(orientador).comEmailPendente(emailPendente.pendente(orientador.getId()).orElse(null));
     }
 

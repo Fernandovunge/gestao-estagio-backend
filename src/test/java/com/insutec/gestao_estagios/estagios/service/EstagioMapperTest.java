@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno;
+import com.insutec.gestao_estagios.cursos.entity.Curso;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EstagioMapperTest {
@@ -26,7 +27,7 @@ class EstagioMapperTest {
     @Test
     void trazONomeDoCursoDoEstudante() {
         var e = estagioExterno(2);
-        var curso = new com.insutec.gestao_estagios.cursos.entity.Curso();
+        var curso = new Curso();
         curso.setNome("Engenharia Informática");
         e.getEstudante().setCurso(curso);
         assertThat(EstagioMapper.paraResponse(e, List.of(), false, false, true).cursoNome()).isEqualTo("Engenharia Informática");
