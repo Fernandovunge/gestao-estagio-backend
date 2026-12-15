@@ -20,6 +20,8 @@ import com.insutec.gestao_estagios.vagas.entity.VagaAlteracao;
 import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
 import com.insutec.gestao_estagios.vagas.repository.VagaAlteracaoRepository;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.competencias.entity.Competencia;
+import com.insutec.gestao_estagios.cursos.entity.Curso;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -227,8 +229,8 @@ public class EdicaoVagaService {
         }
     }
 
-    private void aplicarListas(Vaga v, EditarVagaRequest p, java.util.Map<Long, com.insutec.gestao_estagios.competencias.entity.Competencia> catalogo,
-                               java.util.Map<Long, com.insutec.gestao_estagios.cursos.entity.Curso> cursosPedidos) {
+    private void aplicarListas(Vaga v, EditarVagaRequest p, java.util.Map<Long, Competencia> catalogo,
+                               java.util.Map<Long, Curso> cursosPedidos) {
         if (catalogo != null) {
             requisitos.aplicarCompetencias(v, p.competencias(), catalogo);
         }

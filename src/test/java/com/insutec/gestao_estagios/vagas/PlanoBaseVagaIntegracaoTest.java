@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.vagas.service.EdicaoVagaService;
+import com.insutec.gestao_estagios.vagas.service.VagaService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -52,8 +54,8 @@ class PlanoBaseVagaIntegracaoTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ApplicationEvents eventos;
     @Autowired private jakarta.persistence.EntityManager em;
-    @Autowired private com.insutec.gestao_estagios.vagas.service.VagaService vagas;
-    @Autowired private com.insutec.gestao_estagios.vagas.service.EdicaoVagaService edicao;
+    @Autowired private VagaService vagas;
+    @Autowired private EdicaoVagaService edicao;
     @Autowired private tools.jackson.databind.ObjectMapper json;
 
     private Authentication empresa;

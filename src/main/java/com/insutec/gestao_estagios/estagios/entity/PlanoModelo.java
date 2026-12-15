@@ -1,6 +1,8 @@
 package com.insutec.gestao_estagios.estagios.entity;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
+import com.insutec.gestao_estagios.competencias.entity.Competencia;
+import com.insutec.gestao_estagios.cursos.entity.Curso;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -50,13 +52,13 @@ public class PlanoModelo {
     @ManyToMany
     @JoinTable(name = "plano_modelo_curso", joinColumns = @JoinColumn(name = "modelo_id"),
             inverseJoinColumns = @JoinColumn(name = "curso_id"))
-    private java.util.Set<com.insutec.gestao_estagios.cursos.entity.Curso> cursos = new java.util.LinkedHashSet<>();
+    private java.util.Set<Curso> cursos = new java.util.LinkedHashSet<>();
 
     @ManyToMany
     @JoinTable(name = "plano_modelo_competencia", joinColumns = @JoinColumn(name = "modelo_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
     @OrderBy("nome")
-    private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
+    private java.util.Set<Competencia> competencias = new java.util.LinkedHashSet<>();
 
     @OneToMany(mappedBy = "modelo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem")

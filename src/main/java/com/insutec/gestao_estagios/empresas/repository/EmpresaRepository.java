@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.empresas.repository;
 
 import com.insutec.gestao_estagios.empresas.entity.Empresa;
+import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,12 +31,12 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     Optional<Empresa> findByUsuarioResponsavel_Id(Long usuarioId);
 
     Page<Empresa> findByEstadoAprovacao(
-            com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa estado,
+            EstadoAprovacaoEmpresa estado,
             Pageable pageable
     );
 
     Page<Empresa> findByEstadoAprovacaoNotIn(
-            Collection<com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa> estados,
+            Collection<EstadoAprovacaoEmpresa> estados,
             Pageable pageable
     );
 

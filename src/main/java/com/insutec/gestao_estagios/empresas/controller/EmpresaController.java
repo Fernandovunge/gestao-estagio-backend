@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.empresas.dto.*;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.empresas.service.EmpresaService;
 import com.insutec.gestao_estagios.identity.dto.AtivarContaRequest;
+import com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -93,7 +94,7 @@ public class EmpresaController {
 
     @PutMapping("/me")
     @PreAuthorize("hasRole('EMPRESA')")
-    public EmpresaResponse editarMinha(@Valid @RequestBody com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
+    public EmpresaResponse editarMinha(@Valid @RequestBody MinhaEmpresaRequest r,
                                        org.springframework.security.core.Authentication autor) {
         return empresaService.editarMinha(r, autor);
     }

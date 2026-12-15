@@ -14,6 +14,7 @@ import com.insutec.gestao_estagios.perfil.dto.MeResponse;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.supervisores.dto.SupervisorResponse;
 import com.insutec.gestao_estagios.supervisores.service.SupervisorService;
+import com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,14 +30,14 @@ public class MeService {
     private final OrientadorService orientadorService;
     private final SupervisorService supervisorService;
     private final EmpresaRepository empresaRepository;
-    private final com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo;
+    private final EstagioExternoAtivo externo;
 
     public MeService(UsuarioAtual usuarioAtual,
                      PerfilEstudanteService perfilService,
                      OrientadorService orientadorService,
                      SupervisorService supervisorService,
                      EmpresaRepository empresaRepository,
-                     com.insutec.gestao_estagios.externos.service.EstagioExternoAtivo externo) {
+                     EstagioExternoAtivo externo) {
         this.usuarioAtual = usuarioAtual;
         this.perfilService = perfilService;
         this.orientadorService = orientadorService;

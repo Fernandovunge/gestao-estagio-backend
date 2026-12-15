@@ -1,5 +1,7 @@
 package com.insutec.gestao_estagios.estagios.entity;
 
+import com.insutec.gestao_estagios.competencias.entity.Competencia;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -44,7 +46,7 @@ public class PlanoModeloAtividade {
     @JoinTable(name = "plano_modelo_atividade_competencia", joinColumns = @JoinColumn(name = "atividade_id"),
             inverseJoinColumns = @JoinColumn(name = "competencia_id"))
     @OrderBy("nome")
-    private java.util.Set<com.insutec.gestao_estagios.competencias.entity.Competencia> competencias = new java.util.LinkedHashSet<>();
+    private java.util.Set<Competencia> competencias = new java.util.LinkedHashSet<>();
 
     @Column(length = 2000)
     private String orientacoes;

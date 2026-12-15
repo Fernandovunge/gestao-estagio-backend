@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import org.junit.jupiter.api.Test;
 
 import static com.insutec.gestao_estagios.documentos.service.FaseEstudante.Fase.*;
+import com.insutec.gestao_estagios.documentos.service.FaseEstudante;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** A tabela da spec: a quem se aplica cada opção, por fase do estudante. */
@@ -11,7 +12,7 @@ class AplicaATest {
 
     @Test
     void todosAplicaSempre() {
-        for (var f : com.insutec.gestao_estagios.documentos.service.FaseEstudante.Fase.values()) {
+        for (var f : FaseEstudante.Fase.values()) {
             assertThat(AplicaA.TODOS.aplica(f)).isTrue();
         }
     }

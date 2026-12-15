@@ -38,6 +38,7 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -270,7 +271,7 @@ class RegistoServiceTest {
     @Test
     void registoTardioTemSemMarcacao() {
         RegistoResponse r = em("2026-11-11T10:00:00Z").criar(1L, pedido(DIA_10, "8", List.of()), aluno);
-        assertThat(r.avisos()).containsExactly(com.insutec.gestao_estagios.estagios.entity.Aviso.SEM_MARCACAO);
+        assertThat(r.avisos()).containsExactly(Aviso.SEM_MARCACAO);
     }
 
     @Test

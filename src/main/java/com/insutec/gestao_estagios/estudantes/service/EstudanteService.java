@@ -15,6 +15,10 @@ import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
+import com.insutec.gestao_estagios.shared.validacao.Bi;
+import com.insutec.gestao_estagios.shared.validacao.Telefone;
+import com.insutec.gestao_estagios.shared.validacao.Texto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -35,7 +39,7 @@ public class EstudanteService {
     private final CursoService cursoService;
     private final MarcadorVetores marcador;
 
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    private final AlteracaoEmailConsulta emailPendente;
 
     public EstudanteService(
             UsuarioRepository usuarioRepository,
@@ -43,7 +47,7 @@ public class EstudanteService {
             ContaService contaService,
             CursoService cursoService,
             MarcadorVetores marcador,
-            com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
+            AlteracaoEmailConsulta emailPendente) {
 
         this.emailPendente = emailPendente;
         this.usuarioRepository = usuarioRepository;
@@ -110,7 +114,7 @@ public class EstudanteService {
                 ));
 
         Usuario usuario = estudante.getUsuario();
-        String bi = com.insutec.gestao_estagios.shared.validacao.Bi.normalizar(request.numeroBi());
+        String bi = Bi.normalizar(request.numeroBi());
         if (bi != null && estudanteRepository.existsByNumeroBiAndIdNot(bi, estudante.getId())) {
             throw new RecursoDuplicadoException("Já existe um estudante com este n.º do BI.");
         }
@@ -125,13 +129,13 @@ public class EstudanteService {
         }
 
         usuario.setNomeCompleto(request.nomeCompleto().trim());
-        usuario.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        usuario.setTelefone(Telefone.normalizar(request.telefone()));
         estudante.setNumeroBi(bi);
-        estudante.setTurma(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.turma()));
+        estudante.setTurma(Texto.opcional(request.turma()));
         estudante.setTurno(request.turno());
-        estudante.setEmergenciaNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.emergenciaNome()));
-        estudante.setEmergenciaParentesco(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.emergenciaParentesco()));
-        estudante.setEmergenciaTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.emergenciaTelefone()));
+        estudante.setEmergenciaNome(Texto.opcional(request.emergenciaNome()));
+        estudante.setEmergenciaParentesco(Texto.opcional(request.emergenciaParentesco()));
+        estudante.setEmergenciaTelefone(Telefone.normalizar(request.emergenciaTelefone()));
         usuarioRepository.save(usuario);
         marcador.estudante(estudante.getId());
 

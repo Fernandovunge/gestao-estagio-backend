@@ -30,6 +30,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.candidaturas.service.Cenario.*;
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -102,13 +103,13 @@ class DocumentosCandidatoServiceTest {
     @Test
     void indicaQueODocumentoFoiEmitidoPeloInsutec() {
         DocumentoEstudante declaracao = doc(6, estudante, "Declaração com notas", true, true, EstadoDocumento.VALIDADO);
-        declaracao.getTipoDocumento().setOrigem(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        declaracao.getTipoDocumento().setOrigem(OrigemDocumento.INSTITUICAO);
         when(documentoRepository.findByEstudante_Id(10L)).thenReturn(List.of(declaracao));
 
         List<DocumentoVisivelResponse> lista = servico.listar(1L, rh);
 
         assertThat(lista).extracting(DocumentoVisivelResponse::tipoNome).containsExactly("Declaração com notas");
-        assertThat(lista.get(0).origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        assertThat(lista.get(0).origem()).isEqualTo(OrigemDocumento.INSTITUICAO);
     }
 
     @Test

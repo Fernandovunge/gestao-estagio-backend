@@ -2,6 +2,8 @@ package com.insutec.gestao_estagios.painel.repository;
 
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
+import com.insutec.gestao_estagios.documentos.service.FaseEstudante;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
@@ -122,8 +124,8 @@ public class ConsultasPainel {
                                         where d.estudante_id = e.usuario_id and d.tipo_documento_id = t.id
                                           and d.estado in ('PENDENTE', 'VALIDADO')))
                 group by e.curso_id
-                """.formatted(com.insutec.gestao_estagios.documentos.entity.AplicaA.sqlAplica("t.aplica_a",
-                com.insutec.gestao_estagios.documentos.service.FaseEstudante.SQL_FASE));
+                """.formatted(AplicaA.sqlAplica("t.aplica_a",
+                FaseEstudante.SQL_FASE));
         Map<Long, Long> r = new HashMap<>();
         for (Object linha : em.createNativeQuery(sql).setParameter("i", instituicaoId).getResultList()) {
             Object[] l = (Object[]) linha;

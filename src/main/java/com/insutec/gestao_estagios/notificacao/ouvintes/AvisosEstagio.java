@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Objects;
 
 import static com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao.*;
+import com.insutec.gestao_estagios.orientadores.entity.Orientador;
+import com.insutec.gestao_estagios.supervisores.entity.Supervisor;
 
 /** Avisos do estágio e dos registos diários (spec da Fase 6, Parte 2). */
 @Component
@@ -173,11 +175,11 @@ public class AvisosEstagio extends OuvinteAvisos {
                 "INSTITUICAO");
     }
 
-    private static String nomeDe(com.insutec.gestao_estagios.supervisores.entity.Supervisor s) {
+    private static String nomeDe(Supervisor s) {
         return s == null ? "—" : s.getUsuario().getNomeCompleto();
     }
 
-    private static String nomeDe(com.insutec.gestao_estagios.orientadores.entity.Orientador o) {
+    private static String nomeDe(Orientador o) {
         return o == null ? "—" : o.getUsuario().getNomeCompleto();
     }
 

@@ -26,6 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.estudantes.entity.Turno;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -130,7 +131,7 @@ class EdicaoPorQuemGereIntegracaoTest {
 
     private static AtualizarEstudanteRequest estudante(String bi, String turno) {
         return new AtualizarEstudanteRequest("Ana Silva", null, null, "923000111", bi, "EISI 4.º A",
-                turno == null ? null : com.insutec.gestao_estagios.estudantes.entity.Turno.valueOf(turno),
+                turno == null ? null : Turno.valueOf(turno),
                 "Rosa Silva", "Mãe", "923000222");
     }
 

@@ -38,6 +38,9 @@ import java.util.Optional;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estudante;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,12 +59,12 @@ class PedidoExternoServiceTest {
     @Mock private EstudanteAtual estudanteAtual;
     @Mock private EstagioRepository estagioRepository;
     @Mock private ArmazenamentoFicheiros armazenamento;
-    @Mock private com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anosLetivos;
+    @Mock private AnoLetivoRepository anosLetivos;
 
     private PedidoExternoService servico;
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
     private final MockMultipartFile comprovativo =
-            new MockMultipartFile("comprovativo", "declaracao.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            new MockMultipartFile("comprovativo", "declaracao.pdf", "application/pdf", PdfDeTeste.VALIDO);
     private Estudante estudante;
 
     @BeforeEach
@@ -93,10 +96,10 @@ class PedidoExternoServiceTest {
     }
 
     private final MockMultipartFile relatorio =
-            new MockMultipartFile("relatorio", "relatorio.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            new MockMultipartFile("relatorio", "relatorio.pdf", "application/pdf", PdfDeTeste.VALIDO);
 
-    private static com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo ano(Long id, String inicio, String fim, boolean ativo) {
-        var a = new com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo();
+    private static AnoLetivo ano(Long id, String inicio, String fim, boolean ativo) {
+        var a = new AnoLetivo();
         a.setId(id);
         a.setInicio(LocalDate.parse(inicio));
         a.setFim(LocalDate.parse(fim));

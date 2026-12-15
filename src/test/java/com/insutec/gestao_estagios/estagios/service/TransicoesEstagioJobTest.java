@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.falhas.TipoFalha;
 
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 import com.insutec.gestao_estagios.estagios.repository.EstagioRepository;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -26,7 +27,7 @@ class TransicoesEstagioJobTest {
     /** 16:54 em Luanda, 7 de dezembro. */
     private TransicoesEstagioJob job() {
         return new TransicoesEstagioJob(estagioRepository, transicoes, prazos, falhas,
-                com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio("2026-12-07T15:54:00Z"));
+                CenarioEstagio.relogio("2026-12-07T15:54:00Z"));
     }
 
     /** A volta de cada minuto só toca nos estágios que começam hoje: sem conclusões nem prazos. */

@@ -10,6 +10,7 @@ import com.insutec.gestao_estagios.estagios.service.ResumoService;
 import com.insutec.gestao_estagios.estagios.service.SubmissaoAtividadeService;
 import com.insutec.gestao_estagios.estagios.service.TarefaAtividadeService;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,7 +93,7 @@ class SemAcompanhamentoIntegracaoTest {
         assertThatThrownBy(() -> tarefas.criar(atividade, new TarefaRequest("Rever o texto", null),
                 dados.comoEstudanteExterno()))
                 .isInstanceOfAny(RegraNegocioException.class,
-                        com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+                        RecursoNaoEncontradoException.class);
     }
 
     @Test

@@ -21,6 +21,8 @@ import java.util.EnumSet;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.estagios.entity.LocalEstagio;
+import com.insutec.gestao_estagios.estagios.entity.Modalidade;
 
 /** Objetos de domínio para os testes do estágio. */
 public final class CenarioEstagio {
@@ -109,8 +111,8 @@ public final class CenarioEstagio {
         e.setHoraEntrada(java.time.LocalTime.of(8, 0));
         e.setHoraSaida(java.time.LocalTime.of(17, 0));
         e.setPausaMinutos(60);
-        e.setModalidade(com.insutec.gestao_estagios.estagios.entity.Modalidade.PRESENCIAL);
-        e.setLocal(new com.insutec.gestao_estagios.estagios.entity.LocalEstagio(-8.8147, 13.2302, 300));
+        e.setModalidade(Modalidade.PRESENCIAL);
+        e.setLocal(new LocalEstagio(-8.8147, 13.2302, 300));
         e.setDiasTrabalho(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
         return e;
     }

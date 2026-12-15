@@ -11,6 +11,10 @@ import com.insutec.gestao_estagios.supervisores.dto.CriarSupervisorRequest;
 import com.insutec.gestao_estagios.supervisores.dto.SupervisorResponse;
 import com.insutec.gestao_estagios.supervisores.entity.Supervisor;
 import com.insutec.gestao_estagios.supervisores.repository.SupervisorRepository;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
+import com.insutec.gestao_estagios.shared.validacao.Telefone;
+import com.insutec.gestao_estagios.shared.validacao.Texto;
+import com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -31,13 +35,13 @@ public class SupervisorService {
     private final ContaService contaService;
     private final EmpresaAtual empresaAtual;
 
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    private final AlteracaoEmailConsulta emailPendente;
 
     public SupervisorService(SupervisorRepository supervisorRepository,
                              UsuarioRepository usuarioRepository,
                              ContaService contaService,
                              EmpresaAtual empresaAtual,
-                             com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente) {
+                             AlteracaoEmailConsulta emailPendente) {
         this.emailPendente = emailPendente;
         this.supervisorRepository = supervisorRepository;
         this.usuarioRepository = usuarioRepository;
@@ -56,7 +60,7 @@ public class SupervisorService {
         supervisor.setUsuario(conta.usuario());
         supervisor.setEmpresa(empresa);
         supervisor.setCargo(opcional(request.cargo()));
-        supervisor.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        supervisor.getUsuario().setTelefone(Telefone.normalizar(request.telefone()));
         supervisorRepository.save(supervisor);
 
         return ContaCriadaResponse.de(conta, PAPEL);
@@ -91,14 +95,14 @@ public class SupervisorService {
     }
 
     @Transactional
-    public SupervisorResponse editar(Long id, com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest r,
+    public SupervisorResponse editar(Long id, EditarSupervisorRequest r,
                                      Authentication autor) {
         Supervisor supervisor = obterDaEmpresa(id, autor);
         supervisor.getUsuario().setNomeCompleto(r.nomeCompleto().trim());
-        supervisor.getUsuario().setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
-        supervisor.setCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.cargo()));
-        supervisor.setDepartamento(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.departamento()));
-        supervisor.setFormacao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.formacao()));
+        supervisor.getUsuario().setTelefone(Telefone.normalizar(r.telefone()));
+        supervisor.setCargo(Texto.opcional(r.cargo()));
+        supervisor.setDepartamento(Texto.opcional(r.departamento()));
+        supervisor.setFormacao(Texto.opcional(r.formacao()));
         return resposta(supervisor);
     }
 

@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.documentos.dto.DocumentoSituacaoResponse;
 import com.insutec.gestao_estagios.documentos.dto.SituacaoDocumental;
 import com.insutec.gestao_estagios.documentos.service.DocumentacaoService;
 import com.insutec.gestao_estagios.documentos.service.DocumentoEstudanteService;
+import com.insutec.gestao_estagios.painel.repository.ConsultasPainel;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class AplicaAIntegracaoTest {
     @Autowired private DocumentacaoService documentacao;
     @Autowired private DocumentoEstudanteService documentos;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private com.insutec.gestao_estagios.painel.repository.ConsultasPainel consultas;
+    @Autowired private ConsultasPainel consultas;
 
     private long inst;
     private long bi;

@@ -18,6 +18,9 @@ import java.util.List;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.instituicao;
+import com.insutec.gestao_estagios.documentos.entity.AplicaA;
+import com.insutec.gestao_estagios.documentos.entity.OrigemDocumento;
+import com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
@@ -131,7 +134,7 @@ class TipoDocumentoServiceTest {
         TipoDocumentoResponse r = tipoService.criar(
                 new TipoDocumentoRequest("Carta", null, false, null, null, null), coordenacao);
 
-        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.ESTUDANTE);
+        assertThat(r.origem()).isEqualTo(OrigemDocumento.ESTUDANTE);
         assertThat(r.exigeValidacao()).isTrue();
     }
 
@@ -143,9 +146,9 @@ class TipoDocumentoServiceTest {
                 .thenAnswer(inv -> inv.getArgument(0));
 
         TipoDocumentoResponse r = tipoService.criar(new TipoDocumentoRequest("Declaração com notas", null, true, true,
-                com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, true), coordenacao);
+                OrigemDocumento.INSTITUICAO, true), coordenacao);
 
-        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        assertThat(r.origem()).isEqualTo(OrigemDocumento.INSTITUICAO);
         assertThat(r.exigeValidacao()).isFalse();
     }
 
@@ -158,17 +161,17 @@ class TipoDocumentoServiceTest {
         when(tipoRepository.save(notas)).thenReturn(notas);
 
         TipoDocumentoResponse r = tipoService.atualizar(2L, new TipoDocumentoRequest("Declaração com notas", null, true, null,
-                com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO, null), coordenacao);
+                OrigemDocumento.INSTITUICAO, null), coordenacao);
 
-        assertThat(r.origem()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.OrigemDocumento.INSTITUICAO);
+        assertThat(r.origem()).isEqualTo(OrigemDocumento.INSTITUICAO);
     }
 
     // ── Aviso aos estudantes quando um documento passa a ser pedido ──
 
     private final Authentication coordenacao = autenticacao(3, "INSTITUICAO");
 
-    private com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest pedido(String nome, boolean obrigatorio) {
-        return new com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest(nome, null, obrigatorio, null, null, null);
+    private TipoDocumentoRequest pedido(String nome, boolean obrigatorio) {
+        return new TipoDocumentoRequest(nome, null, obrigatorio, null, null, null);
     }
 
     private void comoCoordenacao() {
@@ -184,7 +187,7 @@ class TipoDocumentoServiceTest {
     void criarObrigatorioAvisaOsEstudantes() {
         comoCoordenacao();
         tipoService.criar(pedido("Seguro escolar", true), coordenacao);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(40L, 3L));
+        verify(eventos).publishEvent(new DocumentoObrigatorioPedido(40L, 3L));
     }
 
     @Test
@@ -199,7 +202,7 @@ class TipoDocumentoServiceTest {
         comoCoordenacao();
         when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "Carta", false, true, insutec)));
         tipoService.atualizar(7L, pedido("Carta", true), coordenacao);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+        verify(eventos).publishEvent(new DocumentoObrigatorioPedido(7L, 3L));
     }
 
     @Test
@@ -217,7 +220,7 @@ class TipoDocumentoServiceTest {
         tipoService.atualizar(7L, pedido("Carta", true), coordenacao);
         verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
         tipoService.definirAtivo(7L, true, coordenacao);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+        verify(eventos).publishEvent(new DocumentoObrigatorioPedido(7L, 3L));
     }
 
     @Test
@@ -226,45 +229,45 @@ class TipoDocumentoServiceTest {
         when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(tipo(7, "BI", true, true, insutec)));
         tipoService.definirAtivo(7L, false, coordenacao);
         tipoService.definirAtivo(7L, true, coordenacao);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
+        verify(eventos).publishEvent(new DocumentoObrigatorioPedido(7L, 3L));
     }
 
     // ── A quem se aplica ──
 
-    private com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest comAplicaA(String nome, com.insutec.gestao_estagios.documentos.entity.AplicaA aplicaA) {
-        return new com.insutec.gestao_estagios.documentos.dto.TipoDocumentoRequest(nome, null, true, null, null, null, aplicaA);
+    private TipoDocumentoRequest comAplicaA(String nome, AplicaA aplicaA) {
+        return new TipoDocumentoRequest(nome, null, true, null, null, null, aplicaA);
     }
 
     @Test
     void guardaAQuemSeAplica() {
         comoCoordenacao();
-        var r = tipoService.criar(comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO), coordenacao);
-        assertThat(r.aplicaA()).isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO);
+        var r = tipoService.criar(comAplicaA("Seguro", AplicaA.SEM_ESTAGIO), coordenacao);
+        assertThat(r.aplicaA()).isEqualTo(AplicaA.SEM_ESTAGIO);
     }
 
     @Test
     void omitidoAoCriarFicaTodosEAoEditarMantem() {
         comoCoordenacao();
         assertThat(tipoService.criar(pedido("Seguro", true), coordenacao).aplicaA())
-                .isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.TODOS);
+                .isEqualTo(AplicaA.TODOS);
         TipoDocumento t = tipo(7, "Carta", true, true, insutec);
-        t.setAplicaA(com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO);
+        t.setAplicaA(AplicaA.ATE_INICIO);
         when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(t));
         assertThat(tipoService.atualizar(7L, pedido("Carta", true), coordenacao).aplicaA())
-                .isEqualTo(com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO);
+                .isEqualTo(AplicaA.ATE_INICIO);
     }
 
     @Test
     void alargarAQuemSeAplicaAvisa_estreitarNao() {
         comoCoordenacao();
         TipoDocumento t = tipo(7, "Seguro", true, true, insutec);
-        t.setAplicaA(com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO);
+        t.setAplicaA(AplicaA.SEM_ESTAGIO);
         when(tipoRepository.findByIdAndInstituicao_Id(7L, 1L)).thenReturn(java.util.Optional.of(t));
-        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.SEM_ESTAGIO), coordenacao);
+        tipoService.atualizar(7L, comAplicaA("Seguro", AplicaA.SEM_ESTAGIO), coordenacao);
         verify(eventos, never()).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
-        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.TODOS), coordenacao);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.documentos.eventos.DocumentoObrigatorioPedido(7L, 3L));
-        tipoService.atualizar(7L, comAplicaA("Seguro", com.insutec.gestao_estagios.documentos.entity.AplicaA.ATE_INICIO), coordenacao);
+        tipoService.atualizar(7L, comAplicaA("Seguro", AplicaA.TODOS), coordenacao);
+        verify(eventos).publishEvent(new DocumentoObrigatorioPedido(7L, 3L));
+        tipoService.atualizar(7L, comAplicaA("Seguro", AplicaA.ATE_INICIO), coordenacao);
         verify(eventos, org.mockito.Mockito.times(1)).publishEvent(org.mockito.ArgumentMatchers.any(Object.class));
     }
 }

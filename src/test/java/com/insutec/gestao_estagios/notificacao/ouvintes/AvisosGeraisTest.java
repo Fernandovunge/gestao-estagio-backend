@@ -25,6 +25,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estudante;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
@@ -142,9 +143,9 @@ class AvisosGeraisTest {
     void aprovarConcluidoAvisaOOrientador() {
         PedidoEstagioExterno p = pedido(EstadoPedidoExterno.APROVADO, null);
         p.setConcluido(true);
-        var estagio = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(50);
-        estagio.setOrientador(com.insutec.gestao_estagios.estagios.CenarioEstagio.orientador(30,
-                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC));
+        var estagio = CenarioEstagio.estagioExterno(50);
+        estagio.setOrientador(CenarioEstagio.orientador(30,
+                CenarioEstagio.INSUTEC));
         p.setEstagio(estagio);
 
         ouvinte.aoMudarPedidoExterno(new PedidoExternoMudou(4L, 60L));

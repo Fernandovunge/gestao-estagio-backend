@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -30,7 +33,7 @@ class TransicoesEstagioTest {
     @Mock private EstagioRepository estagioRepository;
     @Mock private DocumentacaoService documentacaoService;
     @Mock private HistoricoEstagios historico;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacaoRepository;
+    @Mock private AvaliacaoRepository avaliacaoRepository;
     @Mock private ProntidaoPlano prontidaoPlano;
     @Mock private PlanoEstagioService planoEstagio;
     @Mock private RecalculoPrazos recalculo;
@@ -176,14 +179,14 @@ class TransicoesEstagioTest {
     @Test
     void iniciaECriaAvaliacao() {
         Estagio e = pronto(LocalDate.of(2026, 11, 2), LocalDate.of(2027, 1, 29));
-        org.mockito.ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.Avaliacao> captor =
-                org.mockito.ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class);
+        org.mockito.ArgumentCaptor<Avaliacao> captor =
+                org.mockito.ArgumentCaptor.forClass(Avaliacao.class);
 
         em("2026-11-02").iniciarSePronto(1L);
 
         verify(avaliacaoRepository).save(captor.capture());
         assertThat(captor.getValue().getEstagio()).isSameAs(e);
         assertThat(captor.getValue().getEstado())
-                .isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
+                .isEqualTo(EstadoAvaliacao.EM_CURSO);
     }
 }

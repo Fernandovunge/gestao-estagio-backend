@@ -31,6 +31,7 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -119,13 +120,13 @@ class ConsultaEstagioServiceTest {
     @Test
     void coordenacaoPassaOsFiltrosNovos() {
         Authentication coord = autenticacao(50, "INSTITUICAO");
-        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(CenarioEstagio.INSUTEC);
         when(estagioRepository.pesquisar(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), anyBoolean(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         consulta.listar(coord, new FiltroEstagios(null, false, true, true, "  ANA ", 7L, 5L), PageRequest.of(0, 20));
 
-        verify(estagioRepository).pesquisar(isNull(), isNull(), isNull(), eq(5L), eq(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId()),
+        verify(estagioRepository).pesquisar(isNull(), isNull(), isNull(), eq(5L), eq(CenarioEstagio.INSUTEC.getId()),
                 isNull(), eq(false), any(), eq(true), eq(true), eq("%ana%"), eq(7L), any());
     }
 
@@ -144,7 +145,7 @@ class ConsultaEstagioServiceTest {
 
     @Test
     void orientadorDoExternoVeOLocal() {
-        Estagio e = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        Estagio e = CenarioEstagio.estagioExterno(2);
         when(estagioRepository.findById(2L)).thenReturn(Optional.of(e));
         assertThat(consulta.detalhe(2L, autenticacao(30, "ORIENTADOR")).local()).isNotNull();
     }

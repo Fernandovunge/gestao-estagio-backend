@@ -52,6 +52,12 @@ import static com.insutec.gestao_estagios.estagios.CenarioEstagio.OUTRA;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estudante;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.orientador;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.avaliacao.entity.Avaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,8 +80,8 @@ class AprovacaoExternoServiceTest {
     @Mock private ContaService contaService;
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private ArmazenamentoFicheiros armazenamento;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorios;
+    @Mock private AvaliacaoRepository avaliacoes;
+    @Mock private RelatorioEstagioRepository relatorios;
 
     private AprovacaoExternoService servico;
     private final Authentication coordenacao = autenticacao(3, "INSTITUICAO");
@@ -85,7 +91,7 @@ class AprovacaoExternoServiceTest {
         servico = new AprovacaoExternoService(pedidos, empresas, estagios, orientadores, encerramento, historico,
                 new PreparacaoEstagio(new EstagiosProperties(), new AvaliacaoProperties()), contaService, usuarioAtual,
                 armazenamento, avaliacoes, relatorios, relogio("2026-11-01T10:00:00Z"), eventos);
-        lenient().when(avaliacoes.save(any(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class)))
+        lenient().when(avaliacoes.save(any(Avaliacao.class)))
                 .thenAnswer(inv -> inv.getArgument(0));
         lenient().when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(INSUTEC);
         lenient().when(usuarioAtual.usuario(coordenacao)).thenReturn(usuario(3, "coord@x.ao", "INSTITUICAO"));
@@ -171,16 +177,16 @@ class AprovacaoExternoServiceTest {
                 eq("Estágio externo concluído: Família & Filhos, Lda"));
         verify(historico).registar(eq(e), eq(EventoEstagio.CONCLUIDO), eq(OrigemEstagio.COORDENACAO), any(), any());
 
-        ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.Avaliacao> av =
-                ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.Avaliacao.class);
+        ArgumentCaptor<Avaliacao> av =
+                ArgumentCaptor.forClass(Avaliacao.class);
         verify(avaliacoes).save(av.capture());
-        assertThat(av.getValue().getEstado()).isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.EM_CURSO);
+        assertThat(av.getValue().getEstado()).isEqualTo(EstadoAvaliacao.EM_CURSO);
         assertThat(av.getValue().getEstagio()).isSameAs(e);
 
-        ArgumentCaptor<com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio> rel =
-                ArgumentCaptor.forClass(com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio.class);
+        ArgumentCaptor<RelatorioEstagio> rel =
+                ArgumentCaptor.forClass(RelatorioEstagio.class);
         verify(relatorios).save(rel.capture());
-        assertThat(rel.getValue().getTipo()).isEqualTo(com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL);
+        assertThat(rel.getValue().getTipo()).isEqualTo(TipoRelatorio.FINAL);
         assertThat(rel.getValue().getFicheiro().getId()).isEqualTo(8L);
         assertThat(rel.getValue().isNoPrazo()).isTrue();
         assertThat(rel.getValue().getEntregueEm()).isEqualTo(java.time.Instant.parse("2026-11-01T08:00:00Z"));

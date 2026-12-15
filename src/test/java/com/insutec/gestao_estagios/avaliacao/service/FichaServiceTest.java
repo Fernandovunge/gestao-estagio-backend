@@ -38,6 +38,12 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.apoio.PdfDeTeste;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
+import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,8 +62,8 @@ class FichaServiceTest {
     @Mock private ResumoService resumoService;
     @Mock private RegistoDiarioRepository registoRepository;
     @Mock private UsuarioAtual usuarioAtual;
-    @Mock private com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros armazenamento;
-    @Mock private com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository relatorioRepository;
+    @Mock private ArmazenamentoFicheiros armazenamento;
+    @Mock private RelatorioEstagioRepository relatorioRepository;
 
     private final Authentication sup = autenticacao(20, "SUPERVISOR");
     private final Authentication aluno = autenticacao(10, "ESTUDANTE");
@@ -209,10 +215,10 @@ class FichaServiceTest {
 
     private final org.springframework.security.core.Authentication aluno10 = autenticacao(10, "ESTUDANTE");
     private final org.springframework.mock.web.MockMultipartFile assinada = new org.springframework.mock.web.MockMultipartFile(
-            "ficheiro", "ficha.pdf", "application/pdf", com.insutec.gestao_estagios.apoio.PdfDeTeste.VALIDO);
+            "ficheiro", "ficha.pdf", "application/pdf", PdfDeTeste.VALIDO);
 
-    private com.insutec.gestao_estagios.shared.armazenamento.Ficheiro ficheiroPdf(long id) {
-        var f = new com.insutec.gestao_estagios.shared.armazenamento.Ficheiro();
+    private Ficheiro ficheiroPdf(long id) {
+        var f = new Ficheiro();
         f.setId(id);
         f.setNomeOriginal("ficha.pdf");
         f.setTamanhoBytes(8L);
@@ -250,7 +256,7 @@ class FichaServiceTest {
     void estudanteDeEstagioNormalNaoEnviaDa404() {
         when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
         assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+                .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     @Test
@@ -323,16 +329,16 @@ class FichaServiceTest {
         semAcompanhamento();
         when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
         assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class)
+                .isInstanceOf(RecursoNaoEncontradoException.class)
                 .hasMessage("Ficha não encontrada.");
     }
 
     @Test
     void relatorioDevolvidoBloqueiaAFicha() {
         semAcompanhamento();
-        var devolvido = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        var devolvido = new RelatorioEstagio();
         devolvido.setDevolvidoEm(java.time.Instant.parse("2027-01-04T10:00:00Z"));
-        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, TipoRelatorio.FINAL))
                 .thenReturn(Optional.of(devolvido));
         falha(() -> em("2027-03-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, DADOS), sup),
                 "O relatório foi devolvido; aguarde a nova versão.");

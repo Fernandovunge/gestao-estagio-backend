@@ -27,6 +27,8 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno;
+import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
+import com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -88,7 +90,7 @@ class AvisosAtividadesTest {
 
     @Test
     void planoAlteradoNaPreparacaoNaoAvisaOEstagiario() {
-        e.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO);
+        e.setEstado(EstadoEstagio.EM_PREPARACAO);
 
         ouvinte.aoAlterarPlano(new PlanoAlterado(1L, 5L));
 
@@ -142,7 +144,7 @@ class AvisosAtividadesTest {
         a.setPrazo(LocalDate.of(2027, 2, 20));
 
         List<Aviso> r = avisos(() -> ouvinte.aoPedirCorrecoes(
-                new com.insutec.gestao_estagios.estagios.eventos.AtividadeCorrecaoPedida(7L, 20L)), 20L);
+                new AtividadeCorrecaoPedida(7L, 20L)), 20L);
 
         assertThat(r).singleElement().satisfies(x -> {
             assertThat(x.destinatarioId()).isEqualTo(10L);

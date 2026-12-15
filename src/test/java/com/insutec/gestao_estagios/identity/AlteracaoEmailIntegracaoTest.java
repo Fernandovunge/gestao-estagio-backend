@@ -27,6 +27,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.empresas.service.EmpresaService;
+import com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest;
+import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
+import com.insutec.gestao_estagios.orientadores.service.OrientadorService;
+import com.insutec.gestao_estagios.supervisores.service.SupervisorService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,10 +63,10 @@ class AlteracaoEmailIntegracaoTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private jakarta.persistence.EntityManager em;
     @Autowired private AlteracaoEmailService alteracoes;
-    @Autowired private com.insutec.gestao_estagios.supervisores.service.SupervisorService supervisores;
-    @Autowired private com.insutec.gestao_estagios.orientadores.service.OrientadorService orientadores;
-    @Autowired private com.insutec.gestao_estagios.estudantes.service.EstudanteService estudantes;
-    @Autowired private com.insutec.gestao_estagios.empresas.service.EmpresaService empresasServico;
+    @Autowired private SupervisorService supervisores;
+    @Autowired private OrientadorService orientadores;
+    @Autowired private EstudanteService estudantes;
+    @Autowired private EmpresaService empresasServico;
     @MockitoBean private EnvioEmail envio;
 
     private DadosPlano dados;
@@ -229,7 +234,7 @@ class AlteracaoEmailIntegracaoTest {
         assertThat(orientadores.listar(null, org.springframework.data.domain.PageRequest.of(0, 50), coordenacao).getContent())
                 .filteredOn(x -> x.id() == dados.orientador).singleElement()
                 .satisfies(x -> assertThat(x.emailPendente()).isEqualTo("p.ori@x.ao"));
-        assertThat(estudantes.atualizarEstudante(dados.estudante, new com.insutec.gestao_estagios.estudantes.dto.AtualizarEstudanteRequest(
+        assertThat(estudantes.atualizarEstudante(dados.estudante, new AtualizarEstudanteRequest(
                 "Ana Silva", null, null, null, null, null, null, null, null, null)).emailPendente()).isEqualTo("p.est@x.ao");
         assertThat(empresasServico.obterPorId(dados.empresaId).emailPendente()).isEqualTo("p.emp@x.ao");
     }

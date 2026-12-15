@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.supervisores.dto;
 
 import jakarta.validation.constraints.Pattern;
 import com.insutec.gestao_estagios.shared.validacao.Regras;
+import com.insutec.gestao_estagios.shared.validacao.TelefoneValido;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -23,7 +24,7 @@ public record CriarSupervisorRequest(
         @Pattern(regexp = Regras.TEXTO_LETRAS, message = Regras.MSG_CARGO)
         String cargo,
 
-        @com.insutec.gestao_estagios.shared.validacao.TelefoneValido
+        @TelefoneValido
         String telefone
 ) {
 }

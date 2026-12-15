@@ -16,6 +16,13 @@ import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.entity.VagaAlteracao;
 import com.insutec.gestao_estagios.vagas.repository.VagaAlteracaoRepository;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.competencias.entity.Competencia;
+import com.insutec.gestao_estagios.competencias.repository.CompetenciaRepository;
+import com.insutec.gestao_estagios.cursos.entity.Curso;
+import com.insutec.gestao_estagios.cursos.repository.CursoRepository;
+import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
+import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest;
+import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -53,8 +60,8 @@ class EdicaoVagaServiceTest {
     @Mock private UsuarioAtual usuarioAtual;
     @Mock private MarcadorVetores marcador;
     @Mock private ApplicationEventPublisher eventos;
-    @Mock private com.insutec.gestao_estagios.competencias.repository.CompetenciaRepository catalogo;
-    @Mock private com.insutec.gestao_estagios.cursos.repository.CursoRepository cursosRepo;
+    @Mock private CompetenciaRepository catalogo;
+    @Mock private CursoRepository cursosRepo;
 
     private EdicaoVagaService servico;
     private final Authentication rh = new TestingAuthenticationToken("5", null, "ROLE_EMPRESA");
@@ -65,7 +72,7 @@ class EdicaoVagaServiceTest {
     void preparar() {
         servico = new EdicaoVagaService(vagas, empresaAtual, candidaturas, alteracoes, usuarios, usuarioAtual,
                 new VagaService(null, null, null, null, null), new RequisitosVaga(catalogo, cursosRepo), marcador,
-                org.mockito.Mockito.mock(com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade.class), eventos);
+                org.mockito.Mockito.mock(ServicoCompatibilidade.class), eventos);
         empresa = new Empresa();
         empresa.setId(10L);
         empresa.setNome("Tech Angola");
@@ -214,7 +221,7 @@ class EdicaoVagaServiceTest {
         ativas(2);
         ocupados(0);
         servico.editar(3L, pedido("Backend Sénior", "APIs REST.", "PRESENCIAL", 2, vaga.getDataLimiteCandidatura(), true), rh);
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L,
+        verify(eventos).publishEvent(new VagaAlterada(3L,
                 List.of("título", "modalidade (Remoto → Presencial)"), 5L));
     }
 
@@ -238,16 +245,16 @@ class EdicaoVagaServiceTest {
 
     private EditarVagaRequest comListas(String titulo, String descricao, Boolean confirmar) {
         return new EditarVagaRequest(titulo, descricao, "Java", "Informática", "REMOTO", "Luanda", 2, vaga.getDataLimiteCandidatura(), confirmar,
-                List.of(new com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaRequest(7L, true, 3)), List.of(1L),
+                List.of(new VagaCompetenciaRequest(7L, true, 3)), List.of(1L),
                 null, null, null);
     }
 
     private void catalogos() {
-        var java = new com.insutec.gestao_estagios.competencias.entity.Competencia();
+        var java = new Competencia();
         java.setId(7L);
         java.setNome("Java");
         lenient().when(catalogo.findAllById(anyIterable())).thenReturn(List.of(java));
-        var inf = new com.insutec.gestao_estagios.cursos.entity.Curso();
+        var inf = new Curso();
         inf.setId(1L);
         inf.setNome("Informática");
         inf.setAtivo(true);
@@ -278,7 +285,7 @@ class EdicaoVagaServiceTest {
         assertThat(gravadas()).extracting(VagaAlteracao::getCampo).containsExactly("titulo", "descricao", "competencias", "cursosAlvo");
         assertThat(gravadas().get(2).getDepois()).isEqualTo("Java (obrigatória, 3)");
         assertThat(vaga.getCursosAlvo()).extracting(c -> c.getNome()).containsExactly("Informática");
-        verify(eventos, org.mockito.Mockito.times(1)).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L,
+        verify(eventos, org.mockito.Mockito.times(1)).publishEvent(new VagaAlterada(3L,
                 List.of("título", "competências obrigatórias", "cursos-alvo"), 5L));
     }
 

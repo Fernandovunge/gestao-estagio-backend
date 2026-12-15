@@ -4,6 +4,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.junit.jupiter.api.AfterAll;
 import com.insutec.gestao_estagios.apoio.BaseTemporaria;
+import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -120,9 +121,9 @@ class ConsultasCoordenacaoTest {
         assertThat(carga).hasSize(1);
         assertThat(((Number) carga.get(0)[1]).longValue()).isEqualTo(2L);
         assertThat(pedidos.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(1L,
-                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
+                EstadoPedido.ABERTO))
                 .extracting(p -> p.getEstagio().getId()).contains(interrompido);
         assertThat(pedidos.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(999L,
-                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO)).isEmpty();
+                EstadoPedido.ABERTO)).isEmpty();
     }
 }

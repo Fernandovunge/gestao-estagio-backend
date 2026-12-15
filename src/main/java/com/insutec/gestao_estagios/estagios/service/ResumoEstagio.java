@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
+import com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -142,7 +143,7 @@ public final class ResumoEstagio {
                 contar(ativas, a -> a.getEstado() == EstadoAtividade.EM_CORRECAO),
                 new ResumoResponse.Progresso(
                         (int) ativas.stream().flatMap(a -> a.getTarefas().stream())
-                                .filter(com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa::isFeita).count(),
+                                .filter(AtividadeTarefa::isFeita).count(),
                         (int) ativas.stream().mapToLong(a -> a.getTarefas().size()).sum()));
     }
 

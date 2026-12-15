@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 import com.insutec.gestao_estagios.estudantes.service.EstudanteService;
 import com.insutec.gestao_estagios.estudantes.service.PerfilEstudanteService;
+import com.insutec.gestao_estagios.estudantes.dto.CvEnviadoResponse;
 
 import jakarta.validation.Valid;
 
@@ -89,7 +90,7 @@ public class EstudanteController {
     @PreAuthorize("hasRole('ESTUDANTE')")
     @PostMapping(value = "/me/cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public com.insutec.gestao_estagios.estudantes.dto.CvEnviadoResponse enviarCv(@RequestParam("ficheiro") MultipartFile ficheiro,
+    public CvEnviadoResponse enviarCv(@RequestParam("ficheiro") MultipartFile ficheiro,
                                      Authentication autenticacao) {
         return cvService.enviar(autenticacao, ficheiro);
     }

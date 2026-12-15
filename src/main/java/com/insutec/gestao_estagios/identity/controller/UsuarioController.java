@@ -8,6 +8,9 @@ import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.identity.service.GestaoContasService;
 import com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService;
+import com.insutec.gestao_estagios.identity.dto.EmailPendenteResponse;
+import com.insutec.gestao_estagios.identity.dto.PedidoEmailRequest;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,10 +29,10 @@ public class UsuarioController {
     private final ContaService contaService;
     private final GestaoContasService gestaoContas;
     private final RedefinicaoSenhaService redefinicao;
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail;
+    private final AlteracaoEmailService alteracaoEmail;
 
     public UsuarioController(EntregaCredenciais entrega, ContaService contaService, GestaoContasService gestaoContas,
-                             RedefinicaoSenhaService redefinicao, com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail) {
+                             RedefinicaoSenhaService redefinicao, AlteracaoEmailService alteracaoEmail) {
         this.redefinicao = redefinicao;
         this.alteracaoEmail = alteracaoEmail;
         this.entrega = entrega;
@@ -103,8 +106,8 @@ public class UsuarioController {
     /** Quem gere a conta pede a mudança do email de entrada (confirmada por link; spec 2026-11-21). */
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'EMPRESA')")
     @PostMapping("/{id}/email")
-    public com.insutec.gestao_estagios.identity.dto.EmailPendenteResponse pedirEmail(
-            @PathVariable Long id, @jakarta.validation.Valid @RequestBody com.insutec.gestao_estagios.identity.dto.PedidoEmailRequest r,
+    public EmailPendenteResponse pedirEmail(
+            @PathVariable Long id, @jakarta.validation.Valid @RequestBody PedidoEmailRequest r,
             org.springframework.security.core.Authentication autor) {
         return alteracaoEmail.pedir(id, r.emailNovo(), autor);
     }

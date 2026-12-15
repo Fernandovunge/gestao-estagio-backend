@@ -26,6 +26,7 @@ import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import com.insutec.gestao_estagios.competencias.NormalizadorCompetencia;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -561,7 +562,7 @@ public class PlanoEstagioService {
      * "java" e "Java" são a mesma (revisão final I1/I3).
      */
     static Set<String> chaves(java.util.Collection<String> nomes) {
-        return nomes.stream().map(com.insutec.gestao_estagios.competencias.NormalizadorCompetencia::chave)
+        return nomes.stream().map(NormalizadorCompetencia::chave)
                 .collect(Collectors.toSet());
     }
 

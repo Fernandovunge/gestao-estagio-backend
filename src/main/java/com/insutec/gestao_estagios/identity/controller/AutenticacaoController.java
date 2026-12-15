@@ -6,6 +6,8 @@ import com.insutec.gestao_estagios.identity.dto.LoginResponse;
 import com.insutec.gestao_estagios.identity.dto.RedefinirSenhaRequest;
 import com.insutec.gestao_estagios.identity.service.AutenticacaoService;
 import com.insutec.gestao_estagios.identity.service.RedefinicaoSenhaService;
+import com.insutec.gestao_estagios.identity.dto.ConfirmarEmailRequest;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,11 +20,11 @@ public class AutenticacaoController {
 
     private final AutenticacaoService autenticacaoService;
     private final RedefinicaoSenhaService redefinicaoSenha;
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail;
+    private final AlteracaoEmailService alteracaoEmail;
 
     public AutenticacaoController(
             AutenticacaoService autenticacaoService, RedefinicaoSenhaService redefinicaoSenha,
-            com.insutec.gestao_estagios.identity.service.AlteracaoEmailService alteracaoEmail) {
+            AlteracaoEmailService alteracaoEmail) {
         this.autenticacaoService = autenticacaoService;
         this.alteracaoEmail = alteracaoEmail;
         this.redefinicaoSenha = redefinicaoSenha;
@@ -51,7 +53,7 @@ public class AutenticacaoController {
     /** Página pública do link de confirmação do email novo (spec 2026-11-21). */
     @PostMapping("/confirmar-email")
     public org.springframework.http.ResponseEntity<Void> confirmarEmail(
-            @jakarta.validation.Valid @RequestBody com.insutec.gestao_estagios.identity.dto.ConfirmarEmailRequest r) {
+            @jakarta.validation.Valid @RequestBody ConfirmarEmailRequest r) {
         alteracaoEmail.confirmar(r.token());
         return org.springframework.http.ResponseEntity.noContent().build();
     }

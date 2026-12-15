@@ -27,6 +27,9 @@ import java.util.Optional;
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -150,7 +153,7 @@ class ConsultaAvaliacaoServiceTest {
     }
 
     private void fichaSubmetida(String resultado) {
-        com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa f = new com.insutec.gestao_estagios.avaliacao.entity.FichaEmpresa();
+        FichaEmpresa f = new FichaEmpresa();
         f.setSubmetidaEm(Instant.parse("2027-01-03T10:00:00Z"));
         f.setResultado(new BigDecimal(resultado));
         when(fichaRepository.findByAvaliacao_Id(9L)).thenReturn(Optional.of(f));
@@ -224,8 +227,8 @@ class ConsultaAvaliacaoServiceTest {
         Authentication ori = autenticacao(30, "ORIENTADOR");
         when(usuarioAtual.id(ori)).thenReturn(30L);
         when(avaliacaoRepository.pesquisar(eq(30L), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of(avaliacao)));
-        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
-                .thenReturn(Optional.of(new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio()));
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, TipoRelatorio.FINAL))
+                .thenReturn(Optional.of(new RelatorioEstagio()));
 
         var pagina = servico().listar(ori, null, true, PageRequest.of(0, 20));
 
@@ -239,9 +242,9 @@ class ConsultaAvaliacaoServiceTest {
         Authentication ori = autenticacao(30, "ORIENTADOR");
         when(usuarioAtual.id(ori)).thenReturn(30L);
         when(avaliacaoRepository.pesquisar(eq(30L), isNull(), isNull(), any())).thenReturn(new PageImpl<>(List.of(avaliacao)));
-        var devolvido = new com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio();
+        var devolvido = new RelatorioEstagio();
         devolvido.setDevolvidoEm(Instant.parse("2027-01-04T10:00:00Z"));
-        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio.FINAL))
+        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, TipoRelatorio.FINAL))
                 .thenReturn(Optional.of(devolvido));
 
         assertThat(servico().listar(ori, null, true, PageRequest.of(0, 20)).getTotalElements()).isZero();

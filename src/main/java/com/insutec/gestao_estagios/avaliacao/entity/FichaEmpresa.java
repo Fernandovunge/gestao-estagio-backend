@@ -1,6 +1,7 @@
 package com.insutec.gestao_estagios.avaliacao.entity;
 
 import com.insutec.gestao_estagios.identity.entity.Usuario;
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -68,7 +69,7 @@ public class FichaEmpresa {
     /** Só no estágio externo: a ficha assinada e carimbada pela empresa (PDF). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ficheiro_id")
-    private com.insutec.gestao_estagios.shared.armazenamento.Ficheiro ficheiro;
+    private Ficheiro ficheiro;
 
     @Column(name = "atualizada_em", nullable = false)
     private Instant atualizadaEm;

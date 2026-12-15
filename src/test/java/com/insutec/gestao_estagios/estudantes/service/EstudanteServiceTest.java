@@ -26,6 +26,7 @@ import org.springframework.security.core.Authentication;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.*;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +42,7 @@ class EstudanteServiceTest {
     @Mock private ContaService contaService;
     @Mock private CursoService cursoService;
     @Mock private MarcadorVetores marcador;
-    @Mock private com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    @Mock private AlteracaoEmailConsulta emailPendente;
     @InjectMocks private EstudanteService estudanteService;
 
     private final Instituicao insutec = instituicao(1, "INSUTEC");

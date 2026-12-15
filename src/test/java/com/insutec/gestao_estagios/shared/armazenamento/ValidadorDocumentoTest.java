@@ -81,7 +81,7 @@ class ValidadorDocumentoTest {
         var cortado = new org.springframework.mock.web.MockMultipartFile("ficheiro", "doc.pdf", "application/octet-stream",
                 "%PDF-1.4\n1 0 obj<</Ty".getBytes());
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> ValidadorDocumento.tipo(cortado))
-                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RegraNegocioException.class)
+                .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("O PDF está danificado ou incompleto.");
     }
 }

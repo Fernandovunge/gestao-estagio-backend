@@ -5,6 +5,7 @@ import com.insutec.gestao_estagios.identity.dto.ContaCriadaResponse;
 import com.insutec.gestao_estagios.orientadores.dto.CriarOrientadorRequest;
 import com.insutec.gestao_estagios.orientadores.dto.OrientadorResponse;
 import com.insutec.gestao_estagios.orientadores.service.OrientadorService;
+import com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -45,7 +46,7 @@ public class OrientadorController {
 
     @PutMapping("/{id}")
     public OrientadorResponse editar(@PathVariable Long id,
-                                     @Valid @RequestBody com.insutec.gestao_estagios.orientadores.dto.EditarOrientadorRequest r,
+                                     @Valid @RequestBody EditarOrientadorRequest r,
                                      Authentication autor) {
         return orientadorService.editar(id, r, autor);
     }

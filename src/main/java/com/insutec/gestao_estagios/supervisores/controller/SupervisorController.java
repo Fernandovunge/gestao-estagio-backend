@@ -6,6 +6,7 @@ import com.insutec.gestao_estagios.identity.dto.SenhaRepostaResponse;
 import com.insutec.gestao_estagios.supervisores.dto.CriarSupervisorRequest;
 import com.insutec.gestao_estagios.supervisores.dto.SupervisorResponse;
 import com.insutec.gestao_estagios.supervisores.service.SupervisorService;
+import com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -45,7 +46,7 @@ public class SupervisorController {
 
     @PutMapping("/{id}")
     public SupervisorResponse editar(@PathVariable Long id,
-                                     @Valid @RequestBody com.insutec.gestao_estagios.supervisores.dto.EditarSupervisorRequest r,
+                                     @Valid @RequestBody EditarSupervisorRequest r,
                                      Authentication autor) {
         return supervisorService.editar(id, r, autor);
     }

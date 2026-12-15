@@ -7,6 +7,9 @@ import com.insutec.gestao_estagios.apoio.BaseTemporaria;
 import com.insutec.gestao_estagios.avaliacao.entity.TipoRelatorio;
 import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
+import com.insutec.gestao_estagios.estagios.entity.EstadoPedido;
+import com.insutec.gestao_estagios.estagios.entity.EstadoRegisto;
 import jakarta.persistence.EntityManager;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
@@ -48,7 +51,7 @@ class ConsultasAcompanhamentoTest {
     @Autowired private AvaliacaoRepository avaliacoes;
     @Autowired private RelatorioEstagioRepository relatorios;
     @Autowired private PedidoInterrupcaoRepository pedidosRepo;
-    @Autowired private com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository fichas;
+    @Autowired private FichaEmpresaRepository fichas;
 
     private long id(String sql) {
         return ((Number) em.createNativeQuery(sql).getSingleResult()).longValue();
@@ -128,13 +131,13 @@ class ConsultasAcompanhamentoTest {
         assertThat(Hibernate.isInitialized(lista.get(0).getEmpresa())).isTrue();
         assertThat(fichas.findByAvaliacao_IdIn(List.of(av))).hasSize(1);
         var fila = registos.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(
-                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, sup);
+                EstadoRegisto.SUBMETIDO, sup);
         assertThat(fila).extracting(r -> r.getData()).containsExactly(java.time.LocalDate.of(2027, 2, 2));
         assertThat(registos.findByEstadoAndEstagio_Supervisor_IdOrderByDataAscIdAsc(
-                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).isEmpty();
+                EstadoRegisto.SUBMETIDO, ori)).isEmpty();
         // O estágio é externo: o orientador também o vê na sua fila.
         assertThat(registos.porValidarDoOrientador(
-                com.insutec.gestao_estagios.estagios.entity.EstadoRegisto.SUBMETIDO, ori)).hasSize(1);
+                EstadoRegisto.SUBMETIDO, ori)).hasSize(1);
     }
 
     @Test
@@ -157,6 +160,6 @@ class ConsultasAcompanhamentoTest {
 
         assertThat(estagios.findByEmpresa_IdAndExternoFalseOrderByDataInicio(empresa)).extracting(e -> e.getId()).containsExactly(normal);
         assertThat(pedidosRepo.findByEstagio_IdInAndEstado(List.of(normal, externo),
-                com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO)).hasSize(1);
+                EstadoPedido.ABERTO)).hasSize(1);
     }
 }

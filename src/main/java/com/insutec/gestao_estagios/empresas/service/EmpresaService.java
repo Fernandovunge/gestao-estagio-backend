@@ -26,6 +26,10 @@ import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.shared.exception.RegraNegocioException;
+import com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest;
+import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
+import com.insutec.gestao_estagios.shared.validacao.Telefone;
+import com.insutec.gestao_estagios.shared.validacao.Texto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -76,7 +80,7 @@ public class EmpresaService {
     private final String urlFrontend;
 
     private final EmpresaAtual empresaAtual;
-    private final com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente;
+    private final AlteracaoEmailConsulta emailPendente;
 
     public EmpresaService(
             EmpresaRepository empresaRepository,
@@ -88,7 +92,7 @@ public class EmpresaService {
             @Value("${app.frontend.url}") String urlFrontend,
             ApplicationEventPublisher eventos,
             EmpresaAtual empresaAtual,
-            com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta emailPendente)  {
+            AlteracaoEmailConsulta emailPendente)  {
         this.emailPendente = emailPendente;
         this.eventos = eventos;
         this.empresaAtual = empresaAtual;
@@ -144,7 +148,7 @@ public class EmpresaService {
         empresa.setNome(request.nome().trim());
         empresa.setNif(nif);
         empresa.setEmailContacto(email);
-        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
+        empresa.setTelefone(Telefone.normalizar(request.telefone()));
         empresa.setEndereco(normalizarOpcional(request.endereco()));
 
         empresa.setSetorAtividade(
@@ -604,11 +608,11 @@ public class EmpresaService {
         empresa.setNome(request.nome().trim());
         empresa.setEmailContacto(novoEmail);
 
-        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(request.telefone()));
-        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.localidade()));
-        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteNome()));
-        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.representanteCargo()));
-        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(request.website()));
+        empresa.setTelefone(Telefone.normalizar(request.telefone()));
+        empresa.setLocalidade(Texto.opcional(request.localidade()));
+        empresa.setRepresentanteNome(Texto.opcional(request.representanteNome()));
+        empresa.setRepresentanteCargo(Texto.opcional(request.representanteCargo()));
+        empresa.setWebsite(Texto.opcional(request.website()));
 
         empresa.setEndereco(
                 normalizarOpcional(request.endereco())
@@ -681,17 +685,17 @@ public class EmpresaService {
 
     /** A empresa edita a sua ficha; nome, NIF e email ficam com quem a gere. */
     @Transactional
-    public EmpresaResponse editarMinha(com.insutec.gestao_estagios.empresas.dto.MinhaEmpresaRequest r,
+    public EmpresaResponse editarMinha(MinhaEmpresaRequest r,
                                        org.springframework.security.core.Authentication autor) {
         Empresa empresa = empresaAtual.obter(autor);
-        empresa.setTelefone(com.insutec.gestao_estagios.shared.validacao.Telefone.normalizar(r.telefone()));
-        empresa.setEndereco(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.endereco()));
-        empresa.setLocalidade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.localidade()));
-        empresa.setWebsite(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.website()));
-        empresa.setRepresentanteNome(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteNome()));
-        empresa.setRepresentanteCargo(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.representanteCargo()));
-        empresa.setSetorAtividade(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.setorAtividade()));
-        empresa.setDescricao(com.insutec.gestao_estagios.shared.validacao.Texto.opcional(r.descricao()));
+        empresa.setTelefone(Telefone.normalizar(r.telefone()));
+        empresa.setEndereco(Texto.opcional(r.endereco()));
+        empresa.setLocalidade(Texto.opcional(r.localidade()));
+        empresa.setWebsite(Texto.opcional(r.website()));
+        empresa.setRepresentanteNome(Texto.opcional(r.representanteNome()));
+        empresa.setRepresentanteCargo(Texto.opcional(r.representanteCargo()));
+        empresa.setSetorAtividade(Texto.opcional(r.setorAtividade()));
+        empresa.setDescricao(Texto.opcional(r.descricao()));
         return converterParaResponse(empresaRepository.save(empresa),
                 conviteEmpresaRepository.findByEmpresa_Id(empresa.getId()).orElse(null));
     }

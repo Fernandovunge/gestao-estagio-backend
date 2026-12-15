@@ -15,6 +15,8 @@ import com.insutec.gestao_estagios.vagas.dto.VagaCompetenciaResponse;
 import com.insutec.gestao_estagios.vagas.entity.EstadoVaga;
 import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,13 +40,13 @@ public class VagaRequisitosService {
     private final MarcadorVetores marcador;
     private final EdicaoVagaService edicao;
     private final RequisitosVaga regras;
-    private final com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual;
+    private final UsuarioAtual usuarioAtual;
     private final org.springframework.context.ApplicationEventPublisher eventos;
 
     public VagaRequisitosService(VagaRepository vagaRepository, EmpresaAtual empresaAtual,
                                  CompetenciaRepository competenciaRepository, CursoRepository cursoRepository,
                                  MarcadorVetores marcador, EdicaoVagaService edicao,
-                                 com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual,
+                                 UsuarioAtual usuarioAtual,
                                  org.springframework.context.ApplicationEventPublisher eventos) {
         this.edicao = edicao;
         this.regras = new RequisitosVaga(competenciaRepository, cursoRepository);
@@ -98,7 +100,7 @@ public class VagaRequisitosService {
         Long autorId = usuarioAtual.id(autor);
         edicao.registarAlteracoes(vaga, autorId, List.of(new Mudanca(campo, antes, depois)));
         if (ativos > 0) {
-            eventos.publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(vaga.getId(), List.of(resumo), autorId));
+            eventos.publishEvent(new VagaAlterada(vaga.getId(), List.of(resumo), autorId));
         }
     }
 

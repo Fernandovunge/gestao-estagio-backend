@@ -283,8 +283,8 @@ class EmpresaServiceTest {
     @Test
     void listarEmpresasNaoMostraAsExternasNemAInterna() {
         org.springframework.data.domain.Pageable pagina = org.springframework.data.domain.PageRequest.of(0, 20);
-        var fora = java.util.List.of(com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA,
-                com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.INTERNA);
+        var fora = java.util.List.of(EstadoAprovacaoEmpresa.EXTERNA,
+                EstadoAprovacaoEmpresa.INTERNA);
         when(empresaRepository.findByEstadoAprovacaoNotIn(fora, pagina)).thenReturn(org.springframework.data.domain.Page.empty());
 
         empresaService.listarEmpresas(pagina);

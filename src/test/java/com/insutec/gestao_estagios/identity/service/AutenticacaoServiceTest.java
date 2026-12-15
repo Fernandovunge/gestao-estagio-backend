@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
+import com.insutec.gestao_estagios.identity.repository.RedefinicaoSenhaRepository;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,7 +50,7 @@ class AutenticacaoServiceTest {
     @Mock private ProtecaoLogin protecaoLogin;
     @Mock private RegistoAcessosService registoAcessos;
     @Mock private PlatformTransactionManager transacoes;
-    @Mock private com.insutec.gestao_estagios.identity.repository.RedefinicaoSenhaRepository redefinicoes;
+    @Mock private RedefinicaoSenhaRepository redefinicoes;
 
     private AutenticacaoService autenticacaoService;
 

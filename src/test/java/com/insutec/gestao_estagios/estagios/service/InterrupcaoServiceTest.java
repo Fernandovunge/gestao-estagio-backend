@@ -31,6 +31,8 @@ import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.apoio.Fabrica.usuario;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioEmCurso;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.relogio;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
+import com.insutec.gestao_estagios.identity.service.ContaService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,7 +50,7 @@ class InterrupcaoServiceTest {
     @Mock private HistoricoEstagios historico;
     @Mock private ConsultaEstagioService consulta;
     @Mock private UsuarioAtual usuarioAtual;
-    @Mock private com.insutec.gestao_estagios.identity.service.ContaService contaService;
+    @Mock private ContaService contaService;
 
     private InterrupcaoService servico;
     private Estagio estagio;
@@ -189,14 +191,14 @@ class InterrupcaoServiceTest {
 
     // ---------- fila da coordenação ----------
 
-    private com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao pedidoDe(Estagio e, long id, String quando) {
-        var p = new com.insutec.gestao_estagios.estagios.entity.PedidoInterrupcao();
+    private PedidoInterrupcao pedidoDe(Estagio e, long id, String quando) {
+        var p = new PedidoInterrupcao();
         p.setId(id);
         p.setEstagio(e);
-        p.setOrigem(com.insutec.gestao_estagios.estagios.entity.OrigemEstagio.EMPRESA);
+        p.setOrigem(OrigemEstagio.EMPRESA);
         p.setPedidoPor(e.getEstudante().getUsuario());
         p.setMotivo("O estagiário deixou de comparecer.");
-        p.setEstado(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO);
+        p.setEstado(EstadoPedido.ABERTO);
         p.setCriadoEm(java.time.Instant.parse(quando));
         return p;
     }
@@ -204,27 +206,27 @@ class InterrupcaoServiceTest {
     @Test
     void filaSoDaInstituicaoEPorOrdem() {
         org.springframework.security.core.Authentication coord = autenticacao(50, "INSTITUICAO");
-        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(CenarioEstagio.INSUTEC);
         Estagio e = estagioEmCurso(7, java.time.LocalDate.of(2027, 1, 4), java.time.LocalDate.of(2027, 4, 30));
         when(pedidoRepository.findByEstagio_Estudante_Instituicao_IdAndEstadoOrderByCriadoEm(
-                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId(), com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
+                CenarioEstagio.INSUTEC.getId(), EstadoPedido.ABERTO))
                 .thenReturn(List.of(pedidoDe(e, 1, "2027-02-01T10:00:00Z"), pedidoDe(e, 2, "2027-02-02T10:00:00Z")));
 
-        var fila = servico.fila(com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO, coord);
+        var fila = servico.fila(EstadoPedido.ABERTO, coord);
 
         assertThat(fila).extracting(x -> x.id()).containsExactly(1L, 2L);
         assertThat(fila.get(0).estagioId()).isEqualTo(7L);
         assertThat(fila.get(0).numeroEstudante()).isEqualTo(e.getEstudante().getNumeroEstudante());
         assertThat(fila.get(0).empresa().nome()).isEqualTo(e.getEmpresa().getNome());
-        assertThat(fila.get(0).origem()).isEqualTo(com.insutec.gestao_estagios.estagios.entity.OrigemEstagio.EMPRESA);
+        assertThat(fila.get(0).origem()).isEqualTo(OrigemEstagio.EMPRESA);
     }
 
     @Test
     void filaSemEstadoTrazTodos() {
         org.springframework.security.core.Authentication coord = autenticacao(50, "INSTITUICAO");
-        when(contaService.instituicaoDoAutor(coord)).thenReturn(com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC);
+        when(contaService.instituicaoDoAutor(coord)).thenReturn(CenarioEstagio.INSUTEC);
         when(pedidoRepository.findByEstagio_Estudante_Instituicao_IdOrderByCriadoEm(
-                com.insutec.gestao_estagios.estagios.CenarioEstagio.INSUTEC.getId())).thenReturn(List.of());
+                CenarioEstagio.INSUTEC.getId())).thenReturn(List.of());
         assertThat(servico.fila(null, coord)).isEmpty();
     }
 }

@@ -28,6 +28,8 @@ import com.insutec.gestao_estagios.estagios.repository.RegistoDiarioRepository;
 import com.insutec.gestao_estagios.estagios.repository.AtividadeRepository;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
 import com.insutec.gestao_estagios.vagas.service.RegrasVaga;
+import com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio;
+import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,7 +135,7 @@ public class AcompanhamentoService {
         Map<Long, List<Atividade>> atividadesPor = agrupar(atividades.findByEstagio_IdIn(ids), t -> t.getEstagio().getId());
         Map<Long, Avaliacao> avaliacaoPor = avaliacoes.findByEstagio_IdIn(ids).stream()
                 .collect(Collectors.toMap(a -> a.getEstagio().getId(), a -> a, (a, b) -> a));
-        List<com.insutec.gestao_estagios.avaliacao.entity.RelatorioEstagio> finais = avaliacaoPor.isEmpty() ? List.of()
+        List<RelatorioEstagio> finais = avaliacaoPor.isEmpty() ? List.of()
                 : relatorios.findByAvaliacao_IdInAndTipo(avaliacaoPor.values().stream().map(Avaliacao::getId).toList(),
                         TipoRelatorio.FINAL);
         Set<Long> avaliacoesComRelatorio = finais.stream().map(r -> r.getAvaliacao().getId()).collect(Collectors.toSet());
@@ -202,7 +204,7 @@ public class AcompanhamentoService {
         int porValidar = daEmpresa || e.isOrientadorAcompanha()
                 ? (int) regs.stream().filter(r -> r.getEstado() == EstadoRegisto.SUBMETIDO).count() : 0;
         int atividadesPorValidar = daEmpresa || e.isOrientadorAcompanha()
-                ? (int) ativs.stream().filter(x -> x.getEstado() == com.insutec.gestao_estagios.estagios.entity.EstadoAtividade.SUBMETIDA).count() : 0;
+                ? (int) ativs.stream().filter(x -> x.getEstado() == EstadoAtividade.SUBMETIDA).count() : 0;
         var u = e.getEstudante().getUsuario();
         return new AcompanhamentoResponse(
                 e.getId(),

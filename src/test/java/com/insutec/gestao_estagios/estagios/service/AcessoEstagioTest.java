@@ -19,6 +19,8 @@ import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
 import static com.insutec.gestao_estagios.estagios.CenarioEstagio.*;
+import com.insutec.gestao_estagios.apoio.Fabrica;
+import com.insutec.gestao_estagios.estagios.CenarioEstagio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
@@ -53,7 +55,7 @@ class AcessoEstagioTest {
     void orientadorDoInternoEDaParceira() {
         Authentication prof = autenticacao(30, "ORIENTADOR");
         lenient().when(usuarioRepository.findById(30L)).thenReturn(Optional.of(
-                com.insutec.gestao_estagios.apoio.Fabrica.usuario(30, "prof@x.ao", "ORIENTADOR")));
+                Fabrica.usuario(30, "prof@x.ao", "ORIENTADOR")));
         // Numa empresa parceira o orientador só acompanha: não é acompanhante nem escreve o plano.
         assertThat(acesso.ehAcompanhante(estagio, prof)).isFalse();
         assertThatThrownBy(() -> acesso.doAutorDoPlano(1L, prof)).isInstanceOf(RecursoNaoEncontradoException.class);
@@ -125,7 +127,7 @@ class AcessoEstagioTest {
 
     @Test
     void orientadorDoExternoEAcompanhante() {
-        Estagio externo = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        Estagio externo = CenarioEstagio.estagioExterno(2);
         when(estagioRepository.findByIdParaAtualizar(2L)).thenReturn(Optional.of(externo));
         assertThat(acesso.doAcompanhante(2L, autenticacao(30, "ORIENTADOR"))).isSameAs(externo);
         assertThat(acesso.ehAcompanhante(externo, autenticacao(30, "ORIENTADOR"))).isTrue();
@@ -145,7 +147,7 @@ class AcessoEstagioTest {
 
     @Test
     void empresaComOMesmoNifNaoMexeNoEstagioExterno() {
-        Estagio externo = com.insutec.gestao_estagios.estagios.CenarioEstagio.estagioExterno(2);
+        Estagio externo = CenarioEstagio.estagioExterno(2);
         when(estagioRepository.findById(2L)).thenReturn(Optional.of(externo));
         when(estagioRepository.findByIdParaAtualizar(2L)).thenReturn(Optional.of(externo));
         Authentication rh = autenticacao(40, "EMPRESA");

@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.insutec.gestao_estagios.apoio.Fabrica.autenticacao;
+import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
+import com.insutec.gestao_estagios.vagas.eventos.VagaAlterada;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyIterable;
@@ -50,7 +52,7 @@ class VagaRequisitosServiceTest {
     @Mock private CursoRepository cursoRepository;
     @Mock private MarcadorVetores marcador;
     @Mock private EdicaoVagaService edicao;
-    @Mock private com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual usuarioAtual;
+    @Mock private UsuarioAtual usuarioAtual;
     @Mock private org.springframework.context.ApplicationEventPublisher eventos;
     @InjectMocks private VagaRequisitosService servico;
 
@@ -235,7 +237,7 @@ class VagaRequisitosServiceTest {
         when(edicao.exigirConfirmacao(3L, List.of("competencias"), true)).thenReturn(2L);
         servico.substituirCompetencias(3L, pedido(new VagaCompetenciaRequest(7L, false, 3)), true, empresaAuth);
         verify(edicao).registarAlteracoes(vaga, 5L, List.of(new Mudanca("competencias", "Java (obrigatória, 3)", "Java (3)")));
-        verify(eventos).publishEvent(new com.insutec.gestao_estagios.vagas.eventos.VagaAlterada(3L, List.of("competências obrigatórias"), 5L));
+        verify(eventos).publishEvent(new VagaAlterada(3L, List.of("competências obrigatórias"), 5L));
     }
 
     @Test

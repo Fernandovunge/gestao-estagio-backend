@@ -8,6 +8,8 @@ import com.insutec.gestao_estagios.estagios.entity.EstadoAtividade;
 import com.insutec.gestao_estagios.estagios.entity.Atividade;
 import com.insutec.gestao_estagios.estagios.entity.RegistoDiario;
 import com.insutec.gestao_estagios.estagios.entity.TipoDiaEspecial;
+import com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa;
+import com.insutec.gestao_estagios.estagios.entity.Aviso;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -235,8 +237,8 @@ class ResumoEstagioTest {
         assertThat(r.atividades().percentagemCumprida()).isEqualTo(50.0);
     }
 
-    private static com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa tarefa(boolean feita) {
-        var t = new com.insutec.gestao_estagios.estagios.entity.AtividadeTarefa();
+    private static AtividadeTarefa tarefa(boolean feita) {
+        var t = new AtividadeTarefa();
         t.setFeita(feita);
         return t;
     }
@@ -258,18 +260,18 @@ class ResumoEstagioTest {
 
     // ---- Fase 5A ----
 
-    private static RegistoDiario marcado(LocalDate dia, com.insutec.gestao_estagios.estagios.entity.Aviso... avisos) {
+    private static RegistoDiario marcado(LocalDate dia, Aviso... avisos) {
         RegistoDiario r = registo(dia, EstadoRegisto.SUBMETIDO, "8");
         r.setEntradaEm(dia.atTime(8, 0).toInstant(java.time.ZoneOffset.ofHours(1)));
         r.setAvisos(avisos.length == 0
-                ? java.util.EnumSet.noneOf(com.insutec.gestao_estagios.estagios.entity.Aviso.class)
+                ? java.util.EnumSet.noneOf(Aviso.class)
                 : java.util.EnumSet.copyOf(java.util.List.of(avisos)));
         return r;
     }
 
     @Test
     void pontualidadeChegadaContaSoDiasComEntrada() {
-        var atraso = com.insutec.gestao_estagios.estagios.entity.Aviso.ATRASO;
+        var atraso = Aviso.ATRASO;
         ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
                 List.of(marcado(nov(2)), marcado(nov(3), atraso), marcado(nov(4)),
                         registo(nov(5), EstadoRegisto.SUBMETIDO, "8")), // registo tardio, sem entrada
@@ -287,14 +289,14 @@ class ResumoEstagioTest {
 
     @Test
     void avisosContados() {
-        var fora = com.insutec.gestao_estagios.estagios.entity.Aviso.FORA_DO_LOCAL;
-        var atraso = com.insutec.gestao_estagios.estagios.entity.Aviso.ATRASO;
+        var fora = Aviso.FORA_DO_LOCAL;
+        var atraso = Aviso.ATRASO;
         ResumoResponse r = calcular(INICIO, LocalDate.of(2027, 1, 29),
                 List.of(marcado(nov(2), fora, atraso), marcado(nov(3), fora)), List.of(), List.of());
 
         assertThat(r.avisos()).containsEntry(fora, 2).containsEntry(atraso, 1)
-                .containsEntry(com.insutec.gestao_estagios.estagios.entity.Aviso.SEM_MARCACAO, 0)
-                .hasSize(com.insutec.gestao_estagios.estagios.entity.Aviso.values().length);
+                .containsEntry(Aviso.SEM_MARCACAO, 0)
+                .hasSize(Aviso.values().length);
     }
 
     @Test
