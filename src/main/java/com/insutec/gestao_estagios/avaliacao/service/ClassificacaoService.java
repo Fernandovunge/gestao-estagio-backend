@@ -141,10 +141,12 @@ public class ClassificacaoService {
             throw new RegraNegocioException("Há " + porDecidir + " registos por decidir.");
         }
 
-        FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId())
+        // Externo: não há ficha da empresa; a nota sai só de a)–g).
+        boolean dispensada = FichaDaEmpresa.dispensada(e);
+        FichaEmpresa ficha = dispensada ? null : fichaRepository.findByAvaliacao_Id(a.getId())
                 .filter(x -> x.getSubmetidaEm() != null).orElse(null);
-        boolean semFicha = false;
-        if (ficha == null) {
+        boolean semFicha = dispensada;
+        if (ficha == null && !dispensada) {
             if (!semFichaPedido || !Prazos.passou(Prazos.ficha(e.getDataFim(), propriedades), agora)) {
                 throw new RegraNegocioException("A ficha da empresa ainda não foi submetida.");
             }

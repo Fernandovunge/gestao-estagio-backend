@@ -92,6 +92,7 @@ public class FichaService {
     @Transactional
     public FichaResponse guardar(Long estagioId, FichaRequest r, Authentication autor) {
         Avaliacao a = acesso.doAcompanhante(estagioId, autor);
+        exigirFicha(a);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         DevolucaoRelatorio.exigirNaoDevolvido(a, relatorioRepository);
@@ -121,15 +122,12 @@ public class FichaService {
     @Transactional
     public FichaResponse submeter(Long estagioId, Authentication autor) {
         Avaliacao a = acesso.doAcompanhante(estagioId, autor);
+        exigirFicha(a);
         acesso.exigirConcluido(a);
         acesso.exigirAberta(a);
         DevolucaoRelatorio.exigirNaoDevolvido(a, relatorioRepository);
         FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
         boolean semAcompanhamento = a.getEstagio().isSemAcompanhamento();
-        // Sem acompanhamento, a ficha vem anexada ao relatório final (não há PDF à parte).
-        if (a.getEstagio().isExterno() && !semAcompanhamento && ficha.getFicheiro() == null) {
-            throw new RegraNegocioException("Envie primeiro a ficha assinada pela empresa.");
-        }
         String emFalta = Arrays.stream(CriterioFicha.values())
                 .filter(c -> !ficha.criterios().containsKey(c))
                 .map(Enum::name)
@@ -155,33 +153,17 @@ public class FichaService {
     }
 
     /**
-     * Estágio externo: o estudante envia a ficha oficial assinada e carimbada pela empresa (PDF, 5 MB);
-     * o orientador transcreve as notas. Enviar de novo substitui o PDF.
+     * Antigo envio da ficha assinada pelo estudante de um estágio externo. Desde 2026-12-16 os externos não têm
+     * ficha da empresa, e os outros estágios nunca tiveram PDF: responde sempre 404.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public FichaResponse enviarFicheiro(Long estagioId, org.springframework.web.multipart.MultipartFile ficheiro,
                                         Authentication autor) {
-        Avaliacao a = acesso.doEstudante(estagioId, autor);
-        if (!a.getEstagio().isExterno() || a.getEstagio().isSemAcompanhamento()) {
-            throw new RecursoNaoEncontradoException("Ficha não encontrada.");
-        }
-        acesso.exigirConcluido(a);
-        acesso.exigirAberta(a);
-        FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElseGet(() -> nova(a));
-        if (ficha.getSubmetidaEm() != null) {
-            throw new RegraNegocioException("A ficha já foi submetida; já não se troca o PDF.");
-        }
-        var anterior = ficha.getFicheiro();
-        ficha.setFicheiro(armazenamento.guardarPdf(ficheiro, "fichas", usuarioAtual.usuario(autor)));
-        ficha.setAtualizadaEm(Instant.now(relogio));
-        FichaEmpresa guardada = fichaRepository.save(ficha);
-        if (anterior != null) {
-            armazenamento.apagar(anterior);
-        }
-        return paraResponse(a, guardada);
+        acesso.doEstudante(estagioId, autor);
+        throw new RecursoNaoEncontradoException("Ficha não encontrada.");
     }
 
-    /** O PDF da ficha assinada (estágio externo), para quem pode ver a ficha. */
+    /** O PDF da ficha assinada de um estágio externo antigo (enviado antes de 2026-12-16), para quem pode ver a ficha. */
     @Transactional(readOnly = true)
     public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> ficheiro(Long estagioId,
                                                                                                  Authentication autor) {
@@ -222,10 +204,17 @@ public class FichaService {
                 ficha == null ? null : ficha.getResultado(),
                 ficha == null ? null : ficha.getSubmetidaEm(),
                 ficha != null && ficha.isForaDoPrazo(),
-                e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() || FichaDaEmpresa.dispensada(e) ? null : Prazos.ficha(e.getDataFim(), propriedades),
                 e.isExterno(),
                 ficha == null ? null : FicheiroResponse.de(ficha.getFicheiro()),
                 e.isInterno());
+    }
+
+    /** Nos externos não se preenche nem se submete a ficha da empresa. */
+    private static void exigirFicha(Avaliacao a) {
+        if (FichaDaEmpresa.dispensada(a.getEstagio())) {
+            throw new RegraNegocioException(FichaDaEmpresa.NAO_HA);
+        }
     }
 
     private FichaEmpresa nova(Avaliacao a) {

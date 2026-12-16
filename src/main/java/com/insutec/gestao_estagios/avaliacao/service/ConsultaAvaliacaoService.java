@@ -100,10 +100,11 @@ public class ConsultaAvaliacaoService {
                 .pesquisar(orientador, instituicao, estado, Pageable.unpaged()).stream()
                 .filter(a -> a.getEstado() != EstadoAvaliacao.FECHADA)
                 .filter(a -> !a.getEstagio().isSemAcompanhamento() || relatorioPorAvaliar(a))
-                .map(this::resumo)
-                .filter(r -> r.prazoRelatorio() == null
-                        || (r.fichaSubmetida() && r.relatorioEntregue())
-                        || Prazos.passou(r.prazoRelatorio(), Instant.now(relogio)))
+                .map(a -> Map.entry(FichaDaEmpresa.dispensada(a.getEstagio()), resumo(a)))
+                .filter(x -> x.getValue().prazoRelatorio() == null
+                        || ((x.getKey() || x.getValue().fichaSubmetida()) && x.getValue().relatorioEntregue())
+                        || Prazos.passou(x.getValue().prazoRelatorio(), Instant.now(relogio)))
+                .map(Map.Entry::getValue)
                 .toList();
         int inicio = (int) Math.min(pageable.isPaged() ? pageable.getOffset() : 0, todas.size());
         int fim = pageable.isPaged() ? Math.min(inicio + pageable.getPageSize(), todas.size()) : todas.size();
@@ -124,7 +125,8 @@ public class ConsultaAvaliacaoService {
         boolean verNotas = gestor || (estudante && a.getEstado() == EstadoAvaliacao.FECHADA);
         boolean verRelatorios = gestor || estudante;
 
-        FichaEmpresa ficha = fichaRepository.findByAvaliacao_Id(a.getId()).orElse(null);
+        boolean dispensada = FichaDaEmpresa.dispensada(e);
+        FichaEmpresa ficha = dispensada ? null : fichaRepository.findByAvaliacao_Id(a.getId()).orElse(null);
         boolean fichaSubmetida = ficha != null && ficha.getSubmetidaEm() != null;
         var relFinal = verRelatorios ? relatorioRepository.findByAvaliacao_IdAndTipo(a.getId(), TipoRelatorio.FINAL)
                 .map(r -> relatorioService.paraResponse(r, relatorioService.prazo(a, TipoRelatorio.FINAL)))
@@ -137,7 +139,7 @@ public class ConsultaAvaliacaoService {
         return new AvaliacaoResponse(
                 e.getId(),
                 a.getEstado(),
-                e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedades),
+                e.isSemAcompanhamento() || dispensada ? null : Prazos.ficha(e.getDataFim(), propriedades),
                 e.isSemAcompanhamento() ? null : Prazos.relatorio(e.getDataFim(), propriedades),
                 e.isSemAcompanhamento() ? null : Prazos.intercalar(e.getDataInicio(), e.getDataFim(), propriedades),
                 fichaSubmetida,
@@ -150,7 +152,7 @@ public class ConsultaAvaliacaoService {
                 gestor ? notaPrevista(a, e, fichaSubmetida ? ficha.getResultado().multiply(QUATRO) : null) : null,
                 verNotas ? a.getResultado() : null,
                 verNotas ? a.getMotivoResultado() : null,
-                a.isSemFicha(),
+                a.isSemFicha() || (dispensada && a.getEstado() != EstadoAvaliacao.FECHADA),
                 verNotas ? a.getParecer() : null,
                 a.getHorasValidadas(),
                 a.getFechadaEm(),
@@ -161,7 +163,7 @@ public class ConsultaAvaliacaoService {
     }
 
     /**
-     * A nota que o fecho daria agora: os 7 critérios a)–g) e h) (ou, depois do prazo da ficha, sem h),
+     * A nota que o fecho daria agora: os 7 critérios a)–g) e h) (ou, depois do prazo da ficha ou num externo, sem h),
      * com os pesos configurados. null com a avaliação fechada ou com algo em falta.
      */
     private BigDecimal notaPrevista(Avaliacao a, Estagio e, BigDecimal h) {
@@ -177,7 +179,7 @@ public class ConsultaAvaliacaoService {
         if (notas.size() < CriterioRelatorio.values().length) {
             return null;
         }
-        if (h == null && (e.isSemAcompanhamento()
+        if (h == null && !FichaDaEmpresa.dispensada(e) && (e.isSemAcompanhamento()
                 || !Prazos.passou(Prazos.ficha(e.getDataFim(), propriedades), Instant.now(relogio)))) {
             return null;
         }

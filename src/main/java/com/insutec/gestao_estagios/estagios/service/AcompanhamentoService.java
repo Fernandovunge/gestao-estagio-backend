@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
 import com.insutec.gestao_estagios.avaliacao.AvaliacaoProperties;
 import com.insutec.gestao_estagios.avaliacao.repository.FichaEmpresaRepository;
 import com.insutec.gestao_estagios.avaliacao.repository.RelatorioEstagioRepository;
+import com.insutec.gestao_estagios.avaliacao.service.FichaDaEmpresa;
 import com.insutec.gestao_estagios.avaliacao.service.Prazos;
 import com.insutec.gestao_estagios.estagios.EstagiosProperties;
 import com.insutec.gestao_estagios.estagios.dto.AcompanhamentoResponse;
@@ -228,7 +229,8 @@ public class AcompanhamentoService {
                 motivo != null,
                 motivo,
                 fichaSubmetida,
-                e.getDataFim() == null || e.isSemAcompanhamento() ? null : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
+                e.getDataFim() == null || e.isSemAcompanhamento() || FichaDaEmpresa.dispensada(e) ? null
+                        : Prazos.ficha(e.getDataFim(), propriedadesAvaliacao),
                 e.getSupervisor() == null ? null : new Ref(e.getSupervisor().getId(),
                         e.getSupervisor().getUsuario() == null ? null : e.getSupervisor().getUsuario().getNomeCompleto()),
                 e.getEstado() == EstadoEstagio.EM_PREPARACAO ? Pendencias.daPreparacao(e, ProntidaoPlano.pronto(e, hoje, ativs)) : List.of(),

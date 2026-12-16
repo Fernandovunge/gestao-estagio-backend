@@ -226,30 +226,16 @@ class FichaServiceTest {
     }
 
     @Test
-    void estudanteDoExternoEnviaFichaAssinada() {
+    void externoNaoTemFichaDaEmpresa() {
+        // Decisão de 2026-12-16: nem PDF do estudante, nem transcrição do orientador.
         estagio.setExterno(true);
         when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
-        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70));
-
-        FichaResponse f = em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
-
-        assertThat(guardada.getFicheiro().getId()).isEqualTo(70L);
-        assertThat(f.ficheiro().id()).isEqualTo(70L);
-        assertThat(f.externo()).isTrue();
-    }
-
-    @Test
-    void reenviarSubstituiOAnterior() {
-        estagio.setExterno(true);
-        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
-        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70), ficheiroPdf(71));
-        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
-        var primeiro = guardada.getFicheiro();
-
-        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
-
-        assertThat(guardada.getFicheiro().getId()).isEqualTo(71L);
-        verify(armazenamento).apagar(primeiro);
+        assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        falha(() -> em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup),
+                "Nos estágios externos não há ficha da empresa.");
+        falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Nos estágios externos não há ficha da empresa.");
+        assertThat(em("2027-01-03T10:00:00Z").obter(1L, sup).prazo()).isNull();
     }
 
     @Test
@@ -257,26 +243,6 @@ class FichaServiceTest {
         when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
         assertThatThrownBy(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
-    }
-
-    @Test
-    void submeterFichaNoExternoExigeOPdf() {
-        estagio.setExterno(true);
-        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
-        falha(() -> em("2027-01-03T10:00:00Z").submeter(1L, sup), "Envie primeiro a ficha assinada pela empresa.");
-    }
-
-    @Test
-    void trocarOPdfDepoisDeSubmetidaDa422() {
-        estagio.setExterno(true);
-        when(acessoEstagio.doEstudante(1L, aluno10)).thenReturn(estagio);
-        when(armazenamento.guardarPdf(any(), eq("fichas"), any())).thenReturn(ficheiroPdf(70));
-        em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10);
-        em("2027-01-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
-        em("2027-01-03T10:00:00Z").submeter(1L, sup);
-
-        falha(() -> em("2027-01-03T10:00:00Z").enviarFicheiro(1L, assinada, aluno10),
-                "A ficha já foi submetida; já não se troca o PDF.");
     }
 
     // ---- estágio interno (spec 2026-11-23, secção 5) ----
@@ -314,12 +280,11 @@ class FichaServiceTest {
     }
 
     @Test
-    void submeterFichaSemAcompanhamentoNaoPedePdfEUsaHorasDeclaradas() {
+    void semAcompanhamentoTambemNaoTemFicha() {
         semAcompanhamento();
-        em("2027-03-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup);
-        FichaResponse f = em("2027-03-03T10:00:00Z").submeter(1L, sup);
-        assertThat(guardada.getHorasTotal()).isEqualByComparingTo("120.0");
-        assertThat(guardada.isForaDoPrazo()).isFalse();
+        falha(() -> em("2027-03-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4, 4, 4, 5, 5, 4, 3, 4), null, DADOS), sup),
+                "Nos estágios externos não há ficha da empresa.");
+        FichaResponse f = em("2027-03-03T10:00:00Z").obter(1L, sup);
         assertThat(f.horasTotal()).isEqualByComparingTo("120.0");
         assertThat(f.prazo()).isNull();
     }
@@ -333,15 +298,4 @@ class FichaServiceTest {
                 .hasMessage("Ficha não encontrada.");
     }
 
-    @Test
-    void relatorioDevolvidoBloqueiaAFicha() {
-        semAcompanhamento();
-        var devolvido = new RelatorioEstagio();
-        devolvido.setDevolvidoEm(java.time.Instant.parse("2027-01-04T10:00:00Z"));
-        when(relatorioRepository.findByAvaliacao_IdAndTipo(9L, TipoRelatorio.FINAL))
-                .thenReturn(Optional.of(devolvido));
-        falha(() -> em("2027-03-03T10:00:00Z").guardar(1L, new FichaRequest(notas(4), null, DADOS), sup),
-                "O relatório foi devolvido; aguarde a nova versão.");
-        falha(() -> em("2027-03-03T10:00:00Z").submeter(1L, sup), "O relatório foi devolvido; aguarde a nova versão.");
-    }
 }
