@@ -30,6 +30,9 @@ detalhe de cada um. Desenho em
 3. Os vetores ficam no PostgreSQL (pgvector). O PostgreSQL calcula a semelhança; o Spring compõe a pontuação.
 4. **Nenhum pedido de um utilizador espera pelo Python.** Se o Python estiver desligado, nada falha: a
    compatibilidade fica `A_CALCULAR` até o vetor ser calculado.
+5. **Perfil do estudante (2026-12-16):** o vetor `ESTUDANTE`/`INTERESSES` é calculado logo depois de gravado (fora do
+   pedido) e vai à frente na fila. Até ficar pronto, o vetor anterior do mesmo modelo continua a contar. Quando fica
+   pronto, o estudante recebe o evento SSE `compatibilidade` ([notificações](notificacoes.md)).
 
 Fluxo detalhado em [4. Fluxos](../04-fluxos.md#462-compatibilidade-e-recomendações-fase-3).
 
@@ -131,14 +134,19 @@ Só entram vagas abertas a candidaturas, como em `GET /api/vagas`: publicadas, d
 {
   "estado": "PRONTO",
   "itens": [ { "vaga": { "…": "VagaResponse" }, "compatibilidade": { "…": "CompatibilidadeResponse" } } ],
-  "pagina": 0, "tamanho": 10, "total": 37
+  "pagina": 0, "tamanho": 10, "total": 37,
+  "aAtualizar": false
 }
 ```
 
+`aAtualizar` é `true` quando o perfil mudou há menos de 2 minutos e o vetor novo ainda não está pronto (só com a IA
+ligada): a lista usa o vetor anterior e o frontend mostra «A atualizar a compatibilidade com o seu perfil…» até chegar
+o evento `compatibilidade`.
+
 | `estado` | Quando | `itens` |
 |---|---|---|
-| `PRONTO` | O perfil já foi processado | Vagas **abertas** a que ainda não se candidatou **e cujos requisitos obrigatórios cumpre**, da mais para a menos compatível (empate: publicada mais recentemente primeiro). Considera as 100 mais próximas no texto |
-| `A_CALCULAR` | O perfil ainda não foi processado (ou o Python está desligado e o perfil mudou) | `[]` |
+| `PRONTO` | O perfil já foi processado (ou está a ser recalculado e há o vetor anterior) | Vagas **abertas** a que ainda não se candidatou **e cujos requisitos obrigatórios cumpre**, da mais para a menos compatível (empate: publicada mais recentemente primeiro). Considera as 100 mais próximas no texto |
+| `A_CALCULAR` | O perfil ainda não tem nenhum vetor do modelo atual (primeira vez, ou outro modelo) | `[]` |
 | `JA_CONFIRMOU` | O estudante já confirmou um estágio | `[]` |
 
 **Erros:** 400 `O tamanho da página deve estar entre 1 e 50.` · 400 `A página não pode ser negativa.`

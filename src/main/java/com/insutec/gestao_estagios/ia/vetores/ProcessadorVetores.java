@@ -15,6 +15,7 @@ import com.insutec.gestao_estagios.ia.compatibilidade.ServicoCompatibilidade;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,12 +54,14 @@ public class ProcessadorVetores {
     private final FalhasService falhas;
     private final ArmazenamentoFicheiros armazenamento;
     private final ServicoCompatibilidade compatibilidade;
+    private final ApplicationEventPublisher publicador;
     private final Clock relogio;
 
     public ProcessadorVetores(IaProperties propriedades, RepositorioVetores repositorio, ComposicaoTextos composicao,
                               ClienteIa cliente, EstudanteRepository estudantes, VagaRepository vagas,
                               CursoRepository cursos, ArmazenamentoFicheiros armazenamento,
-                              ServicoCompatibilidade compatibilidade, FalhasService falhas, Clock relogio) {
+                              ServicoCompatibilidade compatibilidade, FalhasService falhas,
+                              ApplicationEventPublisher publicador, Clock relogio) {
         this.falhas = falhas;
         this.propriedades = propriedades;
         this.repositorio = repositorio;
@@ -69,6 +72,7 @@ public class ProcessadorVetores {
         this.cursos = cursos;
         this.armazenamento = armazenamento;
         this.compatibilidade = compatibilidade;
+        this.publicador = publicador;
         this.relogio = relogio;
     }
 
@@ -193,6 +197,10 @@ public class ProcessadorVetores {
             }
         }
         estudantesTratados.forEach(compatibilidade::atualizarCandidaturasDoEstudante);
+        if (!estudantesTratados.isEmpty()) {
+            // As páginas abertas destes estudantes atualizam-se (SinalCompatibilidade, depois de gravado).
+            publicador.publishEvent(new CompatibilidadeRecalculada(Set.copyOf(estudantesTratados)));
+        }
         vagasTratadas.forEach(compatibilidade::atualizarCandidaturasDaVaga);
     }
 

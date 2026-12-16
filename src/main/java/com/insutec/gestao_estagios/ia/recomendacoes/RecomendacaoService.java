@@ -81,7 +81,9 @@ public class RecomendacaoService {
         LocalDate hoje = RegrasVaga.hoje();
         int limite = propriedades.getCandidatosRecomendacao();
         List<Long> ids;
-        if (estado == EstadoVetor.ATUALIZADO) {
+        // Enquanto o perfil é recalculado, o vetor anterior continua a servir (as recomendações não desaparecem).
+        if (estado == EstadoVetor.ATUALIZADO
+                || estado == EstadoVetor.PENDENTE && vetores.temVetorDoModelo(TipoVetor.ESTUDANTE, estudante.getId())) {
             ids = vetores.vagasAbertasMaisProximas(estudante.getId(), hoje, limite);
         } else if (estado == EstadoVetor.SEM_TEXTO) {
             ids = vetores.vagasAbertasRecentes(estudante.getId(), hoje, limite);
@@ -107,7 +109,8 @@ public class RecomendacaoService {
                 .limit(tamanho)
                 .map(v -> new VagaRecomendada(vagaService.paraRespostaPublica(v), pontuacoes.get(v.getId())))
                 .toList();
-        return new RecomendacoesResponse(EstadoRecomendacoes.PRONTO, itens, pagina, tamanho, ordenadas.size());
+        boolean aAtualizar = propriedades.ligada() && vetores.perfilPorAtualizar(estudante.getId());
+        return new RecomendacoesResponse(EstadoRecomendacoes.PRONTO, itens, pagina, tamanho, ordenadas.size(), aAtualizar);
     }
 
     /** O estudante vê a compatibilidade de uma vaga aberta ou de uma a que se candidatou. */
@@ -147,6 +150,6 @@ public class RecomendacaoService {
     }
 
     private static RecomendacoesResponse vazio(EstadoRecomendacoes estado, int pagina, int tamanho) {
-        return new RecomendacoesResponse(estado, List.of(), pagina, tamanho, 0);
+        return new RecomendacoesResponse(estado, List.of(), pagina, tamanho, 0, false);
     }
 }
