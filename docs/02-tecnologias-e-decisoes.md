@@ -47,7 +47,7 @@ Quando se acrescentar uma biblioteca ou se tomar uma decisão de desenho, deve e
 |---|---|
 | **Autenticação por token JWT, sem sessão no servidor** (`STATELESS`) | O frontend Angular é uma aplicação separada; um token no cabeçalho `Authorization` é a forma mais simples de autenticar cada pedido. Sem sessões, o servidor não guarda estado e pode ser replicado. |
 | **Token assinado com HS256 e chave secreta em Base64 (mín. 32 bytes)** | Há um só serviço a emitir e a validar tokens, por isso uma chave simétrica basta. A aplicação recusa arrancar se a chave for curta ou inválida. |
-| **Token válido 1 hora** | Equilíbrio entre comodidade e risco: um token roubado deixa de servir em pouco tempo. |
+| **Token válido 1 hora e meia** | Equilíbrio entre comodidade e risco: um token roubado deixa de servir em pouco tempo. |
 | **O token leva o ID do utilizador, os papéis e a marca `alteracaoSenhaObrigatoria`** | O servidor sabe quem é e o que pode fazer sem ir à base de dados para cada verificação de papel. |
 | **Mesmo com token válido, cada pedido confirma na base de dados que a conta está ativa** | Desativar uma conta tem efeito imediato. Sem esta verificação, a pessoa continuaria a usar o sistema até o token expirar. |
 | **Senha temporária aleatória (12 caracteres, sem `0 O o 1 l I`) em vez do nº de estudante** | O nº de estudante é conhecido por colegas, por isso não serve de senha. Os caracteres ambíguos foram retirados porque a senha pode ser ditada ou copiada à mão. |

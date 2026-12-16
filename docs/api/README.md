@@ -134,7 +134,7 @@ curl -s $API/estudantes/me/cv -H "Authorization: Bearer $TOKEN" -o cv.pdf
 
 ## 4. Autenticação
 
-1. `POST /api/auth/login` devolve um `token` (válido **1 hora**).
+1. `POST /api/auth/login` devolve um `token` (válido **1 hora e meia**).
 2. Todas as rotas que não são públicas exigem o cabeçalho:
    ```
    Authorization: Bearer <token>

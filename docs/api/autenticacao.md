@@ -45,7 +45,7 @@
 {
   "token": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOi...",
   "tipoToken": "Bearer",
-  "expiracaoEmSegundos": 3600,
+  "expiracaoEmSegundos": 5400,
   "alteracaoSenhaObrigatoria": true,
   "papeis": ["ESTUDANTE"]
 }
@@ -55,7 +55,7 @@
 |---|---|
 | `token` | O token a enviar em `Authorization: Bearer <token>` |
 | `tipoToken` | Sempre `Bearer` |
-| `expiracaoEmSegundos` | Validade do token (3600 = 1 hora) |
+| `expiracaoEmSegundos` | Validade do token (5400 = 1 hora e meia) |
 | `alteracaoSenhaObrigatoria` | Se `true`, a única rota disponível é `alterar-senha` |
 | `papeis` | Papéis da conta |
 
@@ -103,7 +103,7 @@
 {
   "token": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOi...",
   "tipoToken": "Bearer",
-  "expiracaoEmSegundos": 3600,
+  "expiracaoEmSegundos": 5400,
   "alteracaoSenhaObrigatoria": false,
   "papeis": ["ESTUDANTE"]
 }

@@ -13,6 +13,6 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public class JwtProperties {
     private String issuer;
-    private long expiracao = 3600;
+    private long expiracao = 5400;
     private String secret;
 }
