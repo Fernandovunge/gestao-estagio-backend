@@ -66,7 +66,7 @@ logging:
 app:
   jwt:
     issuer: gestao-estagios-insutec
-    expiracao: 3600   # segundos
+    expiracao: 5400   # segundos (1 h 30)
     secret: ${JWT_SECRET}
 
   frontend:

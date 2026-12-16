@@ -16,7 +16,7 @@
 | **multipart/form-data** | Formato usado para enviar ficheiros (como um formulário com anexo). |
 | **Cabeçalho (header)** | Informação extra enviada com o pedido, ex.: `Authorization` e `Content-Type`. |
 | **Content-Type** | Cabeçalho que diz o formato do corpo: `application/json` para JSON, `multipart/form-data` para ficheiros. |
-| **Token / JWT** | "Cartão de acesso" digital que se recebe no login e se envia em cada pedido. Expira ao fim de 1 hora. |
+| **Token / JWT** | "Cartão de acesso" digital que se recebe no login e se envia em cada pedido. Expira ao fim de 1 hora e meia. |
 | **Bearer** | Palavra que antecede o token no cabeçalho: `Authorization: Bearer eyJ...`. |
 | **Código de estado (status)** | Número na resposta que diz como correu: **2xx** correu bem, **4xx** o pedido tem um problema, **5xx** erro no servidor. |
 | **200 OK** | Correu bem e há dados na resposta. |
