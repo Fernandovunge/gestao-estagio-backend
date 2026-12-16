@@ -42,6 +42,7 @@ O frontend abre a ligação com `fetch` e o cabeçalho `Authorization: Bearer �
 | `notificacao` | A cada aviso novo | O JSON de um aviso (acima) |
 | `ping` | A cada 25 s | vazio. Serve para os proxies não fecharem a ligação |
 | `estagio` | Ao estudante, a cada mudança do seu estágio (supervisor ou orientador atribuído, preparado, horário, iniciado, concluído…) | `{ "id": 12 }`. Não é um aviso do sino: a página «O meu estágio» aberta volta a pedir o estágio |
+| `compatibilidade` | Ao estudante, quando o vetor do seu perfil fica calculado (2026-12-16) | `{}`. Não é um aviso do sino: a página «Vagas» aberta volta a pedir as recomendações |
 
 - A ligação dura no máximo **30 min**; depois o frontend volta a ligar com o token atual.
 - Cada utilizador pode ter até **5 ligações** (abas). A sexta fecha a mais antiga.

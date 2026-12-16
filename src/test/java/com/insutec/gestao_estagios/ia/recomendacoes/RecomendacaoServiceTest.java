@@ -161,6 +161,29 @@ class RecomendacaoServiceTest {
     }
 
     @Test
+    void vetorPendenteComOAnteriorMostraAsRecomendacoes() {
+        when(vetores.estado(TipoVetor.ESTUDANTE, 5L)).thenReturn(Optional.of(EstadoVetor.PENDENTE));
+        when(vetores.temVetorDoModelo(TipoVetor.ESTUDANTE, 5L)).thenReturn(true);
+        tresVagas();
+        RecomendacoesResponse r = servico.recomendadas(aluno, 0, 10);
+        assertThat(r.estado()).isEqualTo(EstadoRecomendacoes.PRONTO);
+        assertThat(r.itens()).extracting(i -> i.vaga().id()).containsExactly(3L, 2L, 1L);
+    }
+
+    @Test
+    void avisaQueOPerfilEstaAAtualizarSoComAIaLigada() {
+        tresVagas();
+        when(vetores.perfilPorAtualizar(5L)).thenReturn(true);
+        assertThat(servico.recomendadas(aluno, 0, 10).aAtualizar()).isFalse();
+
+        IaProperties ligada = new IaProperties();
+        ligada.setChave("x");
+        RecomendacaoService comIa = new RecomendacaoService(estudanteAtual, candidaturas, vagaRepository, vetores,
+                compatibilidade, vagaService, acesso, ligada, estagios);
+        assertThat(comIa.recomendadas(aluno, 0, 10).aAtualizar()).isTrue();
+    }
+
+    @Test
     void semTextoUsaRecentes() {
         when(vetores.estado(TipoVetor.ESTUDANTE, 5L)).thenReturn(Optional.of(EstadoVetor.SEM_TEXTO));
         when(vetores.vagasAbertasRecentes(eq(5L), any(LocalDate.class), eq(100))).thenReturn(List.of());

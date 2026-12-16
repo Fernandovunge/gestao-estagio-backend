@@ -19,6 +19,7 @@ import com.insutec.gestao_estagios.vagas.entity.Vaga;
 import com.insutec.gestao_estagios.vagas.repository.VagaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 
 import java.time.Clock;
@@ -55,6 +56,7 @@ class ProcessadorVetoresTest {
     private final ArmazenamentoFicheiros armazenamento = mock(ArmazenamentoFicheiros.class);
     private final ServicoCompatibilidade compatibilidade = mock(ServicoCompatibilidade.class);
     private final FalhasService falhas = mock(FalhasService.class);
+    private final ApplicationEventPublisher publicador = mock(ApplicationEventPublisher.class);
     private ProcessadorVetores processador;
 
     private Estudante estudante;
@@ -64,7 +66,7 @@ class ProcessadorVetoresTest {
     void preparar() {
         propriedades.setChave("x");
         processador = new ProcessadorVetores(propriedades, repositorio, composicao, cliente, estudantes, vagas,
-                cursos, armazenamento, compatibilidade, falhas, Clock.fixed(AGORA, ZoneOffset.UTC));
+                cursos, armazenamento, compatibilidade, falhas, publicador, Clock.fixed(AGORA, ZoneOffset.UTC));
         estudante = new Estudante(usuario(5, "a@x.ao", "ESTUDANTE"), "INF5");
         estudante.setId(5L);
         estudante.setResumo("Programador Java.");
@@ -97,6 +99,27 @@ class ProcessadorVetoresTest {
         verify(repositorio).marcarAtualizado(TipoVetor.ESTUDANTE, 5L);
         verifyNoInteractions(cliente);
         verify(compatibilidade).atualizarCandidaturasDoEstudante(5L);
+    }
+
+    @Test
+    void avisaQueACompatibilidadeDoEstudanteMudou() {
+        String hash = ComposicaoTextos.hash(composicao.estudante(estudante));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(
+                linha(TipoVetor.ESTUDANTE, 5L, hash, MODELO, 0, true)));
+
+        processador.processarLote();
+
+        verify(publicador).publishEvent(new CompatibilidadeRecalculada(java.util.Set.of(5L)));
+    }
+
+    @Test
+    void soVagasNaoAvisamNenhumEstudante() {
+        String hash = ComposicaoTextos.hash(composicao.vaga(vaga));
+        when(repositorio.reservarPendentes(20)).thenReturn(List.of(linha(TipoVetor.VAGA, 3L, hash, MODELO, 0, true)));
+
+        processador.processarLote();
+
+        verifyNoInteractions(publicador);
     }
 
     @Test

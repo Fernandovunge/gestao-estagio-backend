@@ -280,11 +280,13 @@ sequenceDiagram
 
     E->>API: grava perfil / CV / vaga / competências
     API->>DB: dados + vetor_ia = PENDENTE (mesma transação)
-    JOB->>DB: reserva até 20 PENDENTE (FOR UPDATE SKIP LOCKED)
+    Note over API,JOB: perfil do estudante: depois de gravar, o cálculo arranca logo (CalculoImediato), sem esperar 10 s
+    JOB->>DB: reserva até 20 PENDENTE, perfis de estudante primeiro (FOR UPDATE SKIP LOCKED)
     JOB->>PY: POST /v1/cv/texto (só se o CV mudou) → texto + pareceCv (não parece CV → o texto não conta)
     JOB->>JOB: compõe os textos; hash igual ao anterior? → não chama o Python
     JOB->>PY: POST /v1/vetores (um pedido para o lote)
     JOB->>DB: grava vetores (ATUALIZADO) e recalcula candidatura.compatibilidade de todas as candidaturas
+    JOB-->>E: evento SSE "compatibilidade" (só ao estudante cujo perfil foi calculado)
     E->>API: GET /vagas/recomendadas
     API->>DB: 100 vagas abertas mais próximas (ordem pelo vetor)
     API->>API: elegibilidade, P, S e Score; tira as não elegíveis, ordena e pagina
@@ -297,6 +299,11 @@ vaga recalcula logo a elegibilidade das candidaturas; mudar as áreas de interes
 `INTERESSES`, que, ao ficar pronto, recalcula as candidaturas dele. Desde 2026-12-12 o recálculo abrange **todas** as
 candidaturas, também as fechadas: a lista da empresa (valor gravado) bate sempre com o painel (calculado na hora).
 No arranque, as candidaturas com `elegivel` por preencher são calculadas uma vez. Regras em [api/ia.md](api/ia.md#as-três-fases).
+
+**Perfil alterado (2026-12-16):** o estudante não espera pela volta de 10 s nem pelas vagas na fila. Depois de gravar,
+o vetor dele é calculado logo (fora do pedido) e vai à frente na fila; até lá, o vetor anterior continua a servir
+(as recomendações não desaparecem e `aAtualizar` vem `true`). Quando o novo fica pronto, o evento `compatibilidade`
+faz a página das vagas voltar a pedir as recomendações, sem recarregar.
 
 - **Python desligado:** o lote é desfeito e fica tudo `PENDENTE`, sem contar tentativas; o aviso no registo
   aparece no máximo de 5 em 5 minutos. As rotas respondem `A_CALCULAR` para o que ainda não tem vetor.

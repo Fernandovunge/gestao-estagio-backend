@@ -32,6 +32,14 @@ public class RepositorioVetores {
             AND NOT EXISTS (SELECT 1 FROM candidatura c WHERE c.vaga_id = v.id AND c.estudante_id = :estudante)
             """;
 
+    /**
+     * Vetor que serve para comparar (%1$s = alias): do modelo atual, calculado ou à espera do novo. Enquanto o perfil
+     * é recalculado, o vetor anterior continua a servir, em vez de a compatibilidade e as recomendações desaparecerem.
+     */
+    private static final String UTIL = "%1$s.vetor IS NOT NULL AND %1$s.estado IN ('ATUALIZADO', 'PENDENTE') AND %1$s.modelo = ?";
+    private static final String UTIL_NOMEADO =
+            "%1$s.vetor IS NOT NULL AND %1$s.estado IN ('ATUALIZADO', 'PENDENTE') AND %1$s.modelo = :modelo";
+
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate nomeado;
     private final IaProperties propriedades;
@@ -75,13 +83,16 @@ public class RepositorioVetores {
                 """);
     }
 
-    /** Reserva (bloqueia) pendentes prontos a tratar. Tem de correr dentro de uma transação. */
+    /**
+     * Reserva (bloqueia) pendentes prontos a tratar. Tem de correr dentro de uma transação. O perfil do estudante passa
+     * à frente: quem o alterou está à espera do resultado; vagas e cursos podem esperar pela volta seguinte.
+     */
     public List<LinhaVetor> reservarPendentes(int limite) {
         return jdbc.query("""
                 SELECT tipo, entidade_id, estado, modelo, hash_texto, tentativas, vetor IS NOT NULL AS tem_vetor
                 FROM vetor_ia
                 WHERE estado = 'PENDENTE' AND (proxima_tentativa_em IS NULL OR proxima_tentativa_em <= now())
-                ORDER BY atualizado_em
+                ORDER BY CASE WHEN tipo IN ('ESTUDANTE', 'INTERESSES') THEN 0 ELSE 1 END, atualizado_em
                 LIMIT ?
                 FOR UPDATE SKIP LOCKED
                 """, (rs, i) -> new LinhaVetor(
@@ -143,6 +154,21 @@ public class RepositorioVetores {
                 .stream().findFirst();
     }
 
+    /** Há um vetor do modelo atual que serve para comparar, mesmo que o novo esteja a ser calculado. */
+    public boolean temVetorDoModelo(TipoVetor tipo, long id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM vetor_ia t WHERE t.tipo = ? AND t.entidade_id = ? AND " + UTIL.formatted("t") + ")",
+                Boolean.class, tipo.name(), id, propriedades.getModelo()));
+    }
+
+    /** O perfil do estudante (resumo, CV ou interesses) mudou há pouco e o vetor novo ainda não está pronto. */
+    public boolean perfilPorAtualizar(long estudanteId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM vetor_ia WHERE tipo IN ('ESTUDANTE', 'INTERESSES') AND entidade_id = ?
+                               AND estado = 'PENDENTE' AND atualizado_em > now() - interval '2 minutes')
+                """, Boolean.class, estudanteId));
+    }
+
     public Map<EstadoVetor, Long> contagens() {
         Map<EstadoVetor, Long> resultado = new EnumMap<>(EstadoVetor.class);
         jdbc.query("SELECT estado, count(*) FROM vetor_ia GROUP BY estado",
@@ -152,19 +178,20 @@ public class RepositorioVetores {
         return resultado;
     }
 
-    /** Cosseno entre dois vetores, se ambos estiverem ATUALIZADO. */
+    /** Cosseno entre dois vetores do modelo atual (ver UTIL: o anterior conta enquanto o novo é calculado). */
     public OptionalDouble semelhanca(TipoVetor tipoA, long idA, TipoVetor tipoB, long idB) {
         List<Double> r = jdbc.query("""
                 SELECT 1 - (a.vetor <=> b.vetor)
                 FROM vetor_ia a, vetor_ia b
-                WHERE a.tipo = ? AND a.entidade_id = ? AND a.estado = 'ATUALIZADO' AND a.modelo = ?
-                  AND b.tipo = ? AND b.entidade_id = ? AND b.estado = 'ATUALIZADO' AND b.modelo = ?
-                """, (rs, i) -> rs.getDouble(1), tipoA.name(), idA, propriedades.getModelo(),
+                WHERE a.tipo = ? AND a.entidade_id = ? AND %s
+                  AND b.tipo = ? AND b.entidade_id = ? AND %s
+                """.formatted(UTIL.formatted("a"), UTIL.formatted("b")),
+                (rs, i) -> rs.getDouble(1), tipoA.name(), idA, propriedades.getModelo(),
                 tipoB.name(), idB, propriedades.getModelo());
         return r.isEmpty() ? OptionalDouble.empty() : OptionalDouble.of(r.getFirst());
     }
 
-    /** Cosseno estudante↔vaga para várias vagas de uma vez (só vetores ATUALIZADO). */
+    /** Cosseno estudante↔vaga para várias vagas de uma vez (os mesmos vetores que em semelhanca). */
     public Map<Long, Double> semelhancasEstudanteVagas(long estudanteId, Collection<Long> vagaIds) {
         Map<Long, Double> resultado = new HashMap<>();
         if (vagaIds.isEmpty()) {
@@ -173,10 +200,10 @@ public class RepositorioVetores {
         nomeado.query("""
                 SELECT v.entidade_id, 1 - (v.vetor <=> e.vetor)
                 FROM vetor_ia v, vetor_ia e
-                WHERE e.tipo = 'ESTUDANTE' AND e.entidade_id = :estudante AND e.estado = 'ATUALIZADO'
-                  AND e.modelo = :modelo
-                  AND v.tipo = 'VAGA' AND v.entidade_id IN (:vagas) AND v.estado = 'ATUALIZADO' AND v.modelo = :modelo
-                """, new MapSqlParameterSource("estudante", estudanteId).addValue("vagas", vagaIds)
+                WHERE e.tipo = 'ESTUDANTE' AND e.entidade_id = :estudante AND %s
+                  AND v.tipo = 'VAGA' AND v.entidade_id IN (:vagas) AND %s
+                """.formatted(UTIL_NOMEADO.formatted("e"), UTIL_NOMEADO.formatted("v")),
+                new MapSqlParameterSource("estudante", estudanteId).addValue("vagas", vagaIds)
                         .addValue("modelo", propriedades.getModelo()),
                 rs -> {
                     resultado.put(rs.getLong(1), rs.getDouble(2));
@@ -192,12 +219,11 @@ public class RepositorioVetores {
                 JOIN empresa e ON e.id = v.empresa_id
                 JOIN vetor_ia vv ON vv.tipo = 'VAGA' AND vv.entidade_id = v.id AND vv.estado = 'ATUALIZADO'
                     AND vv.modelo = :modelo
-                JOIN vetor_ia ve ON ve.tipo = 'ESTUDANTE' AND ve.entidade_id = :estudante AND ve.estado = 'ATUALIZADO'
-                    AND ve.modelo = :modelo
+                JOIN vetor_ia ve ON ve.tipo = 'ESTUDANTE' AND ve.entidade_id = :estudante AND %s
                 WHERE %s
                 ORDER BY vv.vetor <=> ve.vetor
                 LIMIT :limite
-                """.formatted(VAGA_ABERTA), parametros(estudanteId, hoje, limite), Long.class);
+                """.formatted(UTIL_NOMEADO.formatted("ve"), VAGA_ABERTA), parametros(estudanteId, hoje, limite), Long.class);
     }
 
     /** Vagas abertas, ainda sem candidatura do estudante, das mais recentes para as mais antigas. */
