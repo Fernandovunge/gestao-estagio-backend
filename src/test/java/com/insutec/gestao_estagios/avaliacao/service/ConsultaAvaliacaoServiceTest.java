@@ -215,10 +215,13 @@ class ConsultaAvaliacaoServiceTest {
     }
 
     @Test
-    void notaPrevistaSemAcompanhamentoPrecisaDaFicha() {
+    void notaPrevistaNoExternoSaiSemH() {
         semAcompanhamento();
         todosOsCriterios();
-        assertThat(servico("2027-06-10T10:00:00Z").detalhe(1L, orientador).notaPrevista()).isNull();
+        AvaliacaoResponse r = servico("2027-06-10T10:00:00Z").detalhe(1L, orientador);
+        assertThat(r.notaPrevista()).isNotNull();
+        assertThat(r.semFicha()).isTrue();
+        assertThat(r.prazoFicha()).isNull();
     }
 
     @Test

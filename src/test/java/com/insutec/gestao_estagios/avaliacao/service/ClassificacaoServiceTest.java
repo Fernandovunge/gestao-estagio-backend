@@ -263,23 +263,35 @@ class ClassificacaoServiceTest {
 
     @Test
     void fechoUsaHorasDeclaradas() {
+        estagio.setExterno(true);
         estagio.setSemAcompanhamento(true);
         estagio.setHorasDeclaradas(new BigDecimal("120.0"));
         classificar(todos("14"), PARECER);
         em(DEPOIS).fechar(1L, NADA, ori);
         assertThat(avaliacao.getResultado()).isEqualTo(ResultadoAvaliacao.APROVADO);
-        assertThat(avaliacao.getNotaFinal()).isEqualByComparingTo("14.3");
+        assertThat(avaliacao.getNotaFinal()).isEqualByComparingTo("14.0"); // externo: sem h)
         assertThat(avaliacao.getMotivoResultado()).isNull();
         assertThat(avaliacao.getHorasValidadas()).isEqualByComparingTo("120.0");
     }
 
     @Test
-    void fechoSemAcompanhamentoIgnoraSemFicha() {
-        estagio.setSemAcompanhamento(true);
-        estagio.setHorasDeclaradas(new BigDecimal("120.0"));
+    void externoFechaSemFichaLogoNoPrazo() {
+        estagio.setExterno(true);
         ficha = null;
         classificar(todos("14"), PARECER);
-        falha(() -> em(DEPOIS).fechar(1L, new FechoRequest(true, null), ori), "A ficha da empresa ainda não foi submetida.");
+        em(DENTRO).fechar(1L, NADA, ori);
+        assertThat(avaliacao.isSemFicha()).isTrue();
+        assertThat(avaliacao.getNotaFinal()).isEqualByComparingTo("14.0");
+    }
+
+    @Test
+    void externoIgnoraUmaFichaAntiga() {
+        // Uma ficha submetida antes de 2026-12-16 deixa de contar: a nota sai só de a)–g).
+        estagio.setExterno(true);
+        classificar(todos("14"), PARECER);
+        em(DENTRO).fechar(1L, NADA, ori);
+        assertThat(avaliacao.isSemFicha()).isTrue();
+        assertThat(avaliacao.getNotaFinal()).isEqualByComparingTo("14.0");
     }
 
     @Test

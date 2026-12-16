@@ -152,7 +152,7 @@ O corpo é opcional: `{ "semFicha": true, "semRelatorio": true }`, que só conta
 | # | Regra | Resposta |
 |---|---|---|
 | 1 | Há registos submetidos ou em aberto | 422 `Há N registos por decidir.` |
-| 2 | Ficha não submetida | 422 `A ficha da empresa ainda não foi submetida.` Depois do prazo, com `semFicha`, fecha **sem h)**, com os pesos reajustados (`semFicha: true`) |
+| 2 | Ficha não submetida | 422 `A ficha da empresa ainda não foi submetida.` Depois do prazo, com `semFicha`, fecha **sem h)**, com os pesos reajustados (`semFicha: true`). **No estágio externo esta regra não existe:** fecha sempre sem h) |
 | 3 | Relatório final não entregue | 422 `O relatório final ainda não foi entregue.` Depois do prazo, com `semRelatorio`, fecha como **`REPROVADO`**, `Relatório não entregue.`, sem nota |
 | 4 | Critérios de a) a g) em falta | 422 `Faltam critérios por classificar: B, D.` |
 | 5 | Parecer com menos de 20 caracteres | 422 `O parecer é obrigatório.` |
@@ -194,16 +194,22 @@ Depois de fechada, a avaliação **não se altera** (422 `A avaliação está fe
 
 O percurso completo está em `scripts/e2e-fase5b.sh`.
 
-## Estágio externo
+## Estágio externo — sem ficha da empresa (2026-12-16)
 
-Sem supervisor: o estudante envia a ficha oficial **assinada e carimbada pela empresa** (`POST /api/estagios/{id}/avaliacao/ficha/ficheiro`, multipart `ficheiro`, PDF até 5 MB; enviar de novo substitui) e o **orientador** transcreve as 8 notas (`PUT …/ficha`) e submete (`POST …/ficha/submeter`). Sem o PDF: **422** `Envie primeiro a ficha assinada pela empresa.` O PDF abre-se em `GET …/ficha/ficheiro` (estudante, orientador, coordenação). A resposta da ficha traz `externo` e `ficheiro`. Ver [estagios-externos.md](estagios-externos.md).
+Nos estágios externos (acompanhados ou registados já terminados) **não há ficha da empresa**: o estudante não envia o PDF assinado e o orientador não transcreve notas. A nota sai **só dos critérios a) a g)**, com os pesos deles — a mesma conta de "fechar sem a ficha".
+
+- `PUT …/ficha` e `POST …/ficha/submeter` → **422** `Nos estágios externos não há ficha da empresa.`; `POST …/ficha/ficheiro` → **404** `Ficha não encontrada.` (a rota já não serve nenhum estágio).
+- `POST …/fechar`: fecha sem h) sem precisar de `semFicha` nem de esperar pelo prazo; a avaliação fica com `semFicha: true`. Uma ficha submetida antes desta mudança **não conta**.
+- `GET …/avaliacao`: `prazoFicha` a `null`, `h` a `null`, `semFicha: true` enquanto aberta; `notaPrevista` sai sem h) logo que a) a g) estejam classificados.
+- Pendentes (`?pendentes=true`): basta o relatório entregue.
+- Os PDFs enviados antes continuam a abrir-se em `GET …/ficha/ficheiro`.
 
 ## Estágio sem acompanhamento
 
 Para o estágio externo **já concluído** (ver [estagios-externos.md](estagios-externos.md#estágio-já-concluído-2026-11-21)):
 
 - **Sem prazos:** `prazoFicha`, `prazoRelatorio` e `prazoIntercalar` vêm a `null`, nada fica fora do prazo e `semFicha`/`semRelatorio` no fecho não contam. A resposta traz `semAcompanhamento: true`.
-- **Ficha:** está **anexada ao relatório final**. O orientador transcreve as 8 notas (`PUT …/ficha`) e submete sem PDF à parte; `POST …/ficha/ficheiro` dá 404. `horasTotal` = horas declaradas.
+- **Ficha:** a ficha anexada ao relatório final serve de prova das horas declaradas (a coordenação confirma-a ao validar o pedido); **não entra na nota** (ver acima).
 - **Fecho:** as horas são as declaradas (`horasDeclaradas`), não as validadas no diário.
 - **Pendentes:** a avaliação aparece em `?pendentes=true` logo que o relatório esteja entregue e não devolvido.
 - **Relatório:** o estudante **não o troca** por iniciativa própria (422 `O relatório só se substitui quando o orientador o devolver.`). O relatório do pedido nunca se apaga; as versões intermédias (entre devoluções) apagam-se quando chega a seguinte. O relatório intercalar não existe aqui (404).
@@ -211,7 +217,7 @@ Para o estágio externo **já concluído** (ver [estagios-externos.md](estagios-
 
 ### `POST …/avaliacao/relatorio-final/devolver` (ORIENTADOR)
 
-`{ "motivo": "…10 a 500…" }` — quando a ficha falta ou está ilegível. Só num estágio sem acompanhamento (senão 404 `Relatório não encontrado.`), com a avaliação aberta, a ficha por submeter e o relatório ainda não devolvido; senão 422 `Já não é possível devolver o relatório.`
+`{ "motivo": "…10 a 500…" }` — quando o relatório está incompleto ou ilegível. Só num estágio sem acompanhamento (senão 404 `Relatório não encontrado.`), com a avaliação aberta e o relatório ainda não devolvido; senão 422 `Já não é possível devolver o relatório.`
 
 - O relatório traz `devolvidoEm` e `motivoDevolucao`; histórico `RELATORIO_DEVOLVIDO`; o estudante recebe `RELATORIO_DEVOLVIDO` (★) com o motivo.
 - Enquanto estiver devolvido, a ficha, a classificação e o fecho dão 422 `O relatório foi devolvido; aguarde a nova versão.`
