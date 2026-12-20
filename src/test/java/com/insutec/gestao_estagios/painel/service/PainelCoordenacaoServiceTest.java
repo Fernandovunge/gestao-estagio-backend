@@ -64,7 +64,7 @@ class PainelCoordenacaoServiceTest {
         lenient().when(consultas.estudantesAtivosPorCurso(1L)).thenReturn(Map.of(1L, 92L, 2L, 41L));
         lenient().when(consultas.aptosPorCurso(1L)).thenReturn(Map.of(1L, 70L));
         lenient().when(consultas.candidaturasPorCurso(eq(1L), any(), any())).thenReturn(Map.of(1L, 48L, 2L, 19L));
-        lenient().when(consultas.estagiosPorCurso(eq(1L), any(), any())).thenReturn(Map.of(1L, 12L));
+        lenient().when(consultas.estagiosPorCurso(eq(1L), any(), any())).thenReturn(Map.of(1L, new PainelCoordenacaoResponse.EstagiosPorTipo(9, 1, 2)));
     }
 
     @Test
@@ -108,7 +108,7 @@ class PainelCoordenacaoServiceTest {
         List<PainelCoordenacaoResponse.PorCurso> c = servico.resumo(coordenacao).porCurso();
 
         assertThat(c).containsExactly(
-                new PainelCoordenacaoResponse.PorCurso(1L, "Engenharia Informática", 92, 70, 48, 12),
-                new PainelCoordenacaoResponse.PorCurso(2L, "Gestão", 41, 0, 19, 0));
+                new PainelCoordenacaoResponse.PorCurso(1L, "Engenharia Informática", 92, 70, 48, 12, new PainelCoordenacaoResponse.EstagiosPorTipo(9, 1, 2)),
+                new PainelCoordenacaoResponse.PorCurso(2L, "Gestão", 41, 0, 19, 0, PainelCoordenacaoResponse.EstagiosPorTipo.NENHUM));
     }
 }

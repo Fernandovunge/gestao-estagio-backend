@@ -281,6 +281,7 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 - **Validação configurável por tipo:** o BI (do estudante) conta como entregue sem validação; só a carta de recomendação passa pela fila. Porquê: a fila fica com o que precisa mesmo de ser visto.
 - **Calendário do ano letivo informativo:** as etapas servem o painel; ainda não bloqueiam ações.
 - **Painel num só pedido com consultas agregadas:** nada de um pedido por estudante; um teste de integração corre cada consulta na base real.
+- **Cada número do painel abre a lista que contou (2026-12-20):** pedido do utilizador. Os filtros das listas usam as mesmas regras das contagens: os aptos saem da mesma condição SQL (`ConsultasPainel.APTO`, partilhada pela contagem e pela lista), e as candidaturas recebem as datas do ano letivo (`de`, `ate`), porque o painel só conta as submetidas no ano. Para as candidaturas criou-se uma página de consulta na coordenação (opção escolhida em vez de abrir a lista de estudantes ou deixar o número sem ligação). O número «Estágios» de cada curso passou a contar **todos** os estágios não interrompidos criados no ano letivo (antes só os que vinham de candidaturas, o que deixava de fora os internos e os externos e não batia com a lista), com a divisão por tipo por baixo (em empresas, internos, externos), cada parte também clicável — decisão do utilizador. A data que conta é a de criação do estágio, a única que os três tipos têm. Em ecrãs estreitos a divisão esconde-se, como as colunas Estudantes e Aptos.
 
 ### Estágio interno (2026-11-23)
 

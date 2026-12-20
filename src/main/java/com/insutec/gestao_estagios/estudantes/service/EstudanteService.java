@@ -13,6 +13,7 @@ import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
+import com.insutec.gestao_estagios.painel.repository.ConsultasPainel;
 import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
 import com.insutec.gestao_estagios.identity.service.AlteracaoEmailConsulta;
@@ -24,6 +25,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 
 /**
@@ -41,15 +44,19 @@ public class EstudanteService {
 
     private final AlteracaoEmailConsulta emailPendente;
 
+    private final ConsultasPainel consultas;
+
     public EstudanteService(
             UsuarioRepository usuarioRepository,
             EstudanteRepository estudanteRepository,
             ContaService contaService,
             CursoService cursoService,
             MarcadorVetores marcador,
-            AlteracaoEmailConsulta emailPendente) {
+            AlteracaoEmailConsulta emailPendente,
+            ConsultasPainel consultas) {
 
         this.emailPendente = emailPendente;
+        this.consultas = consultas;
         this.usuarioRepository = usuarioRepository;
         this.estudanteRepository = estudanteRepository;
         this.contaService = contaService;
@@ -147,6 +154,25 @@ public class EstudanteService {
             Pageable pageable) {
 
         return estudanteRepository.findAll(pageable)
+                .map(this::converterParaResponse);
+    }
+
+    /**
+     * A lista com os filtros que os números do painel da coordenação abrem (curso, só contas ativas,
+     * só aptos a candidatar-se, termo); sem filtros, é a lista de sempre.
+     */
+    @Transactional(readOnly = true)
+    public Page<EstudanteResponse> listarFiltrados(Long cursoId, boolean ativos, boolean aptos, String termo,
+                                                   Pageable pageable, Authentication autor) {
+        String t = termo == null ? "" : termo.trim().toLowerCase();
+        if (cursoId == null && !ativos && !aptos && t.isEmpty()) {
+            return listarEstudantes(pageable);
+        }
+        List<Long> ids = aptos ? consultas.aptos(contaService.instituicaoDoAutor(autor).getId(), cursoId) : List.of();
+        if (aptos && ids.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return estudanteRepository.filtrar(cursoId, ativos || aptos, aptos, aptos ? ids : List.of(-1L), t, pageable)
                 .map(this::converterParaResponse);
     }
 

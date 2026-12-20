@@ -43,7 +43,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
 
     /**
      * Cada filtro null não filtra. atrasado = em preparação com a data de
-     * início já passada (a regra completa, com pendências, fica no detalhe).
+     * início já passada (a regra completa, com pendências, fica no detalhe). tipo = EMPRESA, INTERNO ou
+     * EXTERNO; [de, ate[ limita a data de criação (sem limite: Instant.EPOCH e um ano muito distante).
      */
     @Query("""
             select e from Estagio e
@@ -64,6 +65,13 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
               and (:termo is null or lower(e.estudante.usuario.nomeCompleto) like :termo
                    or lower(e.estudante.numeroEstudante) like :termo)
               and (:cursoId is null or e.estudante.curso.id = :cursoId)
+              and (:tipo is null
+                   or (:tipo = 'EXTERNO' and e.externo = true)
+                   or (:tipo = 'INTERNO' and e.externo = false and e.interno = true)
+                   or (:tipo = 'EMPRESA' and e.externo = false and e.interno = false))
+              and (:semInterrompidos = false
+                   or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)
+              and e.criadoEm >= :de and e.criadoEm < :ate
             """)
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "orientador.usuario", "supervisor.usuario"})
     Page<Estagio> pesquisar(@Param("estudanteId") Long estudanteId,
@@ -78,6 +86,10 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("interrupcaoPedida") boolean interrupcaoPedida,
                             @Param("termo") String termo,
                             @Param("cursoId") Long cursoId,
+                            @Param("tipo") String tipo,
+                            @Param("semInterrompidos") boolean semInterrompidos,
+                            @Param("de") java.time.Instant de,
+                            @Param("ate") java.time.Instant ate,
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */

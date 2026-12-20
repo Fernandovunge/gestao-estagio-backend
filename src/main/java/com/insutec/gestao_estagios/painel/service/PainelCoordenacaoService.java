@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Candidaturas;
+import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EstagiosPorTipo;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Pendentes;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.PorCurso;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Totais;
@@ -50,7 +51,7 @@ public class PainelCoordenacaoService {
         Map<Long, Long> estudantes = consultas.estudantesAtivosPorCurso(i);
         Map<Long, Long> aptos = consultas.aptosPorCurso(i);
         Map<Long, Long> candidaturas = consultas.candidaturasPorCurso(i, de, ate);
-        Map<Long, Long> estagios = consultas.estagiosPorCurso(i, de, ate);
+        Map<Long, EstagiosPorTipo> estagios = consultas.estagiosPorCurso(i, de, ate);
 
         return new PainelCoordenacaoResponse(
                 ano.map(anoLetivo::resposta).orElse(null),
@@ -59,8 +60,11 @@ public class PainelCoordenacaoService {
                         n(porEstado, EstadoCandidatura.APROVADA), n(porEstado, EstadoCandidatura.CONFIRMADA)),
                 new Pendentes(consultas.documentosPorEstado(i, EstadoDocumento.PENDENTE),
                         consultas.estagiosSemOrientador(i), consultas.pedidosInterrupcao(i)),
-                cursos.stream().map(c -> new PorCurso(c.id(), c.nome(), n(estudantes, c.id()), n(aptos, c.id()),
-                        n(candidaturas, c.id()), n(estagios, c.id()))).toList());
+                cursos.stream().map(c -> {
+                    EstagiosPorTipo e = estagios.getOrDefault(c.id(), EstagiosPorTipo.NENHUM);
+                    return new PorCurso(c.id(), c.nome(), n(estudantes, c.id()), n(aptos, c.id()),
+                            n(candidaturas, c.id()), e.total(), e);
+                }).toList());
     }
 
     private static <K> long n(Map<K, Long> mapa, K chave) {

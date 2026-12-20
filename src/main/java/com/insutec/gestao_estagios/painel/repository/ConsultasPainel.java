@@ -4,6 +4,7 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
 import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.service.FaseEstudante;
+import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EstagiosPorTipo;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
@@ -111,21 +112,22 @@ public class ConsultasPainel {
     /**
      * "Apto a candidatar-se" (mesma regra de DocumentacaoService.situacao): tem, em PENDENTE ou VALIDADO,
      * um documento de cada tipo obrigatório e ativo <b>que se aplica à sua fase</b> — rejeitados não contam.
+     * Condição sobre o estudante {@code e} (e a sua conta {@code u}, que tem de estar ativa).
      */
+    private static final String APTO = """
+            u.conta_ativa and e.curso_id is not null
+              and not exists (
+                  select 1 from tipo_documento t
+                  where t.instituicao_id = e.instituicao_id and t.ativo and t.obrigatorio
+                    and %s
+                    and not exists (select 1 from documento_estudante d
+                                    where d.estudante_id = e.usuario_id and d.tipo_documento_id = t.id
+                                      and d.estado in ('PENDENTE', 'VALIDADO')))
+            """.formatted(AplicaA.sqlAplica("t.aplica_a", FaseEstudante.SQL_FASE));
+
     public Map<Long, Long> aptosPorCurso(Long instituicaoId) {
-        String sql = """
-                select e.curso_id, count(*) from estudante e join usuario u on u.id = e.usuario_id
-                where e.instituicao_id = :i and u.conta_ativa and e.curso_id is not null
-                  and not exists (
-                      select 1 from tipo_documento t
-                      where t.instituicao_id = e.instituicao_id and t.ativo and t.obrigatorio
-                        and %s
-                        and not exists (select 1 from documento_estudante d
-                                        where d.estudante_id = e.usuario_id and d.tipo_documento_id = t.id
-                                          and d.estado in ('PENDENTE', 'VALIDADO')))
-                group by e.curso_id
-                """.formatted(AplicaA.sqlAplica("t.aplica_a",
-                FaseEstudante.SQL_FASE));
+        String sql = "select e.curso_id, count(*) from estudante e join usuario u on u.id = e.usuario_id"
+                + " where e.instituicao_id = :i and " + APTO + " group by e.curso_id";
         Map<Long, Long> r = new HashMap<>();
         for (Object linha : em.createNativeQuery(sql).setParameter("i", instituicaoId).getResultList()) {
             Object[] l = (Object[]) linha;
@@ -134,14 +136,43 @@ public class ConsultasPainel {
         return r;
     }
 
-    /** Estágios não interrompidos cuja candidatura foi submetida no período. */
-    public Map<Long, Long> estagiosPorCurso(Long instituicaoId, Instant de, Instant ate) {
-        return porCurso(periodo(em.createQuery("""
-                        select s.estudante.curso.id, count(s) from Estagio s join s.candidatura c
-                        where s.estudante.instituicao.id = :i
-                          and s.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO
-                          and c.submetidaEm >= :de and c.submetidaEm < :ate
-                        group by s.estudante.curso.id""", Object[].class), instituicaoId, de, ate));
+    /** Os estudantes aptos da instituição ou, com {@code cursoId}, de um curso (a lista que o número "Aptos" abre). */
+    public List<Long> aptos(Long instituicaoId, Long cursoId) {
+        String sql = "select e.usuario_id from estudante e join usuario u on u.id = e.usuario_id"
+                + " where e.instituicao_id = :i and " + APTO + (cursoId == null ? "" : " and e.curso_id = :c");
+        var q = em.createNativeQuery(sql).setParameter("i", instituicaoId);
+        if (cursoId != null) {
+            q.setParameter("c", cursoId);
+        }
+        List<?> linhas = q.getResultList();
+        return linhas.stream().map(l -> ((Number) l).longValue()).toList();
+    }
+
+    /**
+     * Estágios não interrompidos criados no período, por curso e por tipo: numa empresa parceira, internos e
+     * externos (todos contam, venham ou não de uma candidatura).
+     */
+    public Map<Long, EstagiosPorTipo> estagiosPorCurso(Long instituicaoId, Instant de, Instant ate) {
+        TypedQuery<Object[]> q = em.createQuery("""
+                select s.estudante.curso.id, s.externo, s.interno, count(s) from Estagio s
+                where s.estudante.instituicao.id = :i
+                  and s.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO
+                  and s.criadoEm >= :de and s.criadoEm < :ate
+                group by s.estudante.curso.id, s.externo, s.interno""", Object[].class);
+        Map<Long, EstagiosPorTipo> r = new HashMap<>();
+        for (Object[] l : periodo(q, instituicaoId, de, ate).getResultList()) {
+            if (l[0] == null) {
+                continue;
+            }
+            long n = (Long) l[3];
+            boolean externo = (Boolean) l[1];
+            boolean interno = (Boolean) l[2];
+            EstagiosPorTipo a = r.getOrDefault((Long) l[0], EstagiosPorTipo.NENHUM);
+            r.put((Long) l[0], externo ? new EstagiosPorTipo(a.empresa(), a.interno(), a.externo() + n)
+                    : interno ? new EstagiosPorTipo(a.empresa(), a.interno() + n, a.externo())
+                    : new EstagiosPorTipo(a.empresa() + n, a.interno(), a.externo()));
+        }
+        return r;
     }
 
     private static TypedQuery<Object[]> periodo(TypedQuery<Object[]> q, Long instituicaoId, Instant de, Instant ate) {

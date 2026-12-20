@@ -140,16 +140,22 @@ public class EstudanteController {
     }
 
     /**
-     * Listar estudantes com paginação.
+     * Listar estudantes com paginação. Filtros opcionais (os que o painel da coordenação abre):
+     * curso, só contas ativas, só aptos a candidatar-se e termo (nome ou número).
      */
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
     @GetMapping
     public ResponseEntity<Page<EstudanteResponse>> listarEstudantes(
+            @RequestParam(required = false) Long cursoId,
+            @RequestParam(defaultValue = "false") boolean ativos,
+            @RequestParam(defaultValue = "false") boolean aptos,
+            @RequestParam(required = false) String termo,
             @PageableDefault(size = 10, sort = "numeroEstudante")
-            Pageable pageable) {
+            Pageable pageable,
+            Authentication autor) {
 
         Page<EstudanteResponse> resposta =
-                estudanteService.listarEstudantes(pageable);
+                estudanteService.listarFiltrados(cursoId, ativos, aptos, termo, pageable, autor);
 
         return ResponseEntity.ok(resposta);
     }

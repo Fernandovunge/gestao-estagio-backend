@@ -22,12 +22,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
 /** Leitura do estágio: lista por perfil, detalhe com pendências e histórico. */
 @Service
 public class ConsultaEstagioService {
+
+    /** Sem limite de datas: um parâmetro nulo não tem tipo para o PostgreSQL. */
+    private static final Instant SEMPRE = Instant.parse("9999-01-01T00:00:00Z");
 
     private final EstagioRepository estagioRepository;
     private final HistoricoEstagioRepository historicoRepository;
@@ -90,7 +94,10 @@ public class ConsultaEstagioService {
         return estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
                         f.estado(), f.atrasado(), hoje(),
                         gestao && f.semOrientador(), gestao && f.interrupcaoPedida(),
-                        gestao ? f.termoPesquisa() : null, gestao ? f.cursoId() : null, pageable)
+                        gestao ? f.termoPesquisa() : null, gestao ? f.cursoId() : null,
+                        gestao && f.tipo() != null ? f.tipo().name() : null, gestao && f.semInterrompidos(),
+                        gestao && f.de() != null ? f.de().atStartOfDay(RegrasVaga.LUANDA).toInstant() : Instant.EPOCH,
+                        gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE, pageable)
                 .map(e -> paraResponse(e, autor));
     }
 

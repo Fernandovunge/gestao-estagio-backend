@@ -18,7 +18,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 import com.insutec.gestao_estagios.candidaturas.service.SelecaoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -79,12 +81,16 @@ public class CandidaturaController {
 
     @GetMapping("/candidaturas")
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO', 'ORIENTADOR')")
-    public Page<CandidaturaResponse> daInstituicao(@RequestParam(required = false) EstadoCandidatura estado,
+    public Page<CandidaturaResponse> daInstituicao(@RequestParam(required = false) List<EstadoCandidatura> estado,
                                                    @RequestParam(required = false) Long vagaId,
                                                    @RequestParam(required = false) Long estudanteId,
+                                                   @RequestParam(required = false) Long cursoId,
+                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+                                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
                                                    @PageableDefault(size = 20) Pageable pageable,
                                                    Authentication autenticacao) {
-        return consulta.daInstituicao(estado, vagaId, estudanteId, pageable, autenticacao);
+        return consulta.daInstituicao(new ConsultaCandidaturaService.FiltroCandidaturas(estado, vagaId, estudanteId,
+                cursoId, de, ate), pageable, autenticacao);
     }
 
     @GetMapping("/candidaturas/{id}")
