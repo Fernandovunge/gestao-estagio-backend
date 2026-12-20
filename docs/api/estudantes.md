@@ -128,7 +128,13 @@ Dados geridos pela coordenação (ou o ADMIN). **Não** altera o nº de estudant
 
 | Parâmetro | Efeito |
 |---|---|
+| `cursoId` | Só os estudantes deste curso |
+| `ativos=true` | Só as contas ativas (o número «Estudantes» do painel da coordenação) |
+| `aptos=true` | Só os aptos a candidatar-se: conta ativa, com curso e com todos os documentos obrigatórios que se aplicam à sua fase entregues (pendentes ou validados) — a mesma regra do número «Aptos» do painel |
+| `termo` | Nome ou nº de estudante (contém, sem distinguir maiúsculas), junto com os outros filtros |
 | `page`, `size`, `sort` | [Paginação](README.md#6-paginação); 10 por página, ordenados por `numeroEstudante` por omissão |
+
+Sem filtros, devolve todos. Exemplo (os aptos do curso 3): `GET /api/estudantes?cursoId=3&aptos=true`
 
 **Resposta `200 OK`:** página de `EstudanteResponse`.
 

@@ -154,10 +154,14 @@ public class EstagioController {
                                         @RequestParam(required = false) String termo,
                                         @RequestParam(required = false) Long cursoId,
                                         @RequestParam(required = false) Long orientadorId,
+                                        @RequestParam(required = false) FiltroEstagios.TipoEstagio tipo,
+                                        @RequestParam(defaultValue = "false") boolean semInterrompidos,
+                                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate de,
+                                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate ate,
                                         @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                         Authentication autor) {
-        return consulta.listar(autor,
-                new FiltroEstagios(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId), pageable);
+        return consulta.listar(autor, new FiltroEstagios(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId,
+                orientadorId, tipo, semInterrompidos, de, ate), pageable);
     }
 
     /** Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel). */

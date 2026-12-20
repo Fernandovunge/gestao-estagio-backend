@@ -18,6 +18,25 @@ public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
             @org.springframework.data.repository.query.Param("cursos") java.util.Collection<Long> cursos,
             @org.springframework.data.repository.query.Param("termo") String termo, org.springframework.data.domain.Pageable pageable);
 
+    /**
+     * A lista da coordenação com os filtros que o painel abre: curso, só contas ativas e só alguns ids
+     * (os aptos); {@code soIds = false} ignora {@code ids}. Termo vazio = todos.
+     */
+    @org.springframework.data.jpa.repository.Query("""
+            select e from Estudante e
+            where (:cursoId is null or e.curso.id = :cursoId)
+              and (:soAtivos = false or e.usuario.contaAtiva = true)
+              and (:soIds = false or e.id in :ids)
+              and (:termo = '' or lower(e.usuario.nomeCompleto) like concat('%', :termo, '%')
+                   or lower(e.numeroEstudante) like concat('%', :termo, '%'))
+            """)
+    Page<Estudante> filtrar(@org.springframework.data.repository.query.Param("cursoId") Long cursoId,
+                            @org.springframework.data.repository.query.Param("soAtivos") boolean soAtivos,
+                            @org.springframework.data.repository.query.Param("soIds") boolean soIds,
+                            @org.springframework.data.repository.query.Param("ids") java.util.Collection<Long> ids,
+                            @org.springframework.data.repository.query.Param("termo") String termo,
+                            Pageable pageable);
+
     boolean existsByNumeroBiAndIdNot(String numeroBi, Long id);
 
     Optional<Estudante> findByNumeroEstudanteIgnoreCase(String numeroEstudante);

@@ -79,19 +79,27 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                                   @Param("estado") EstadoCandidatura estado,
                                                   Pageable pageable);
 
-    /** Candidaturas dos estudantes de uma instituição; filtros null = sem filtro. */
+    /**
+     * Candidaturas dos estudantes de uma instituição, nos estados dados e submetidas em [de, ate[;
+     * os outros filtros null = sem filtro.
+     */
     @Query("""
             select c from Candidatura c
             where c.estudante.instituicao.id = :instituicaoId
-              and (:estado is null or c.estado = :estado)
+              and c.estado in :estados
               and (:vagaId is null or c.vaga.id = :vagaId)
               and (:estudanteId is null or c.estudante.id = :estudanteId)
+              and (:cursoId is null or c.estudante.curso.id = :cursoId)
+              and c.submetidaEm >= :de and c.submetidaEm < :ate
             order by c.atualizadaEm desc, c.id desc
             """)
     Page<Candidatura> daInstituicao(@Param("instituicaoId") Long instituicaoId,
-                                    @Param("estado") EstadoCandidatura estado,
+                                    @Param("estados") Collection<EstadoCandidatura> estados,
                                     @Param("vagaId") Long vagaId,
                                     @Param("estudanteId") Long estudanteId,
+                                    @Param("cursoId") Long cursoId,
+                                    @Param("de") Instant de,
+                                    @Param("ate") Instant ate,
                                     Pageable pageable);
 
     /** Grava só a compatibilidade e a elegibilidade (atualização em massa: não mexe na versão da candidatura). */

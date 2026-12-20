@@ -21,6 +21,17 @@ public record PainelCoordenacaoResponse(
     public record Pendentes(long cartasPorValidar, long estagiosSemOrientador, long pedidosInterrupcao) {
     }
 
-    public record PorCurso(Long cursoId, String nome, long estudantes, long aptos, long candidaturas, long estagios) {
+    /** estagios = a soma dos três tipos de estagiosPorTipo. */
+    public record PorCurso(Long cursoId, String nome, long estudantes, long aptos, long candidaturas, long estagios,
+                           EstagiosPorTipo estagiosPorTipo) {
+    }
+
+    /** Estágios numa empresa parceira, internos (no próprio INSUTEC) e externos. */
+    public record EstagiosPorTipo(long empresa, long interno, long externo) {
+        public static final EstagiosPorTipo NENHUM = new EstagiosPorTipo(0, 0, 0);
+
+        public long total() {
+            return empresa + interno + externo;
+        }
     }
 }

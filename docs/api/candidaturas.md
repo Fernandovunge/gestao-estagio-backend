@@ -26,10 +26,23 @@ O estudante candidata-se a uma vaga e a empresa conduz a seleção: triagem → 
 | GET | `/api/candidaturas/{id}/candidato/cv` | EMPRESA | CV do candidato (PDF) |
 | GET | `/api/candidaturas/{id}/candidato/documentos` | EMPRESA | Documentos visíveis para a empresa |
 | GET | `/api/candidaturas/{id}/candidato/documentos/{documentoId}/ficheiro` | EMPRESA | PDF de um desses documentos |
-| GET | `/api/candidaturas?estado=&vagaId=&estudanteId=` | ADMIN, INSTITUICAO, ORIENTADOR | Todas as candidaturas da instituição |
+| GET | `/api/candidaturas?estado=&vagaId=&estudanteId=&cursoId=&de=&ate=` | ADMIN, INSTITUICAO, ORIENTADOR | Todas as candidaturas da instituição — filtros [abaixo](#lista-da-instituição--get-apicandidaturas) |
 | GET | `/api/candidaturas/{id}` | estudante dono, empresa da vaga, ADMIN, INSTITUICAO, ORIENTADOR | Detalhe |
 | GET | `/api/candidaturas/{id}/historico` | idem | Histórico de estados |
 | GET | `/api/candidaturas/{id}/compatibilidade` | idem | Detalhe da compatibilidade — ver [ia.md](ia.md) |
+
+### Lista da instituição — `GET /api/candidaturas`
+
+É a lista que os números das candidaturas do painel da coordenação abrem (página **Candidaturas** da coordenação). Todos os filtros são opcionais; 20 por página, as mais recentes primeiro.
+
+| Parâmetro | Efeito |
+|---|---|
+| `estado` | Um ou mais estados, repetindo o parâmetro (`?estado=SUBMETIDA&estado=EM_ENTREVISTA`). Sem `estado` = todos. |
+| `cursoId` | Só as dos estudantes deste curso. |
+| `de`, `ate` | Dias (`2026-09-15`), os dois incluídos, no fuso de Luanda: só as **submetidas** nesse período. O painel envia o início e o fim do ano letivo, para a lista mostrar exatamente as que contou. |
+| `vagaId`, `estudanteId` | Só as desta vaga / deste estudante. |
+
+Exemplo (o número «Em entrevista» do curso 3): `GET /api/candidaturas?estado=EM_ENTREVISTA&cursoId=3&de=2026-09-15&ate=2027-07-31`
 
 Quem não tem acesso a uma candidatura recebe **404** "Candidatura não encontrada.", para não revelar que ela existe.
 

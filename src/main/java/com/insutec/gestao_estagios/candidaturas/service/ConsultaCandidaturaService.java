@@ -22,6 +22,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -31,6 +35,9 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class ConsultaCandidaturaService {
+
+    private static final ZoneId LUANDA = ZoneId.of("Africa/Luanda");
+    private static final Instant SEMPRE = Instant.parse("9999-01-01T00:00:00Z");
 
     private final AcessoCandidatura acesso;
     private final CandidaturaRepository candidaturaRepository;
@@ -73,11 +80,24 @@ public class ConsultaCandidaturaService {
         return pagina.map(mapper::completa);
     }
 
-    public Page<CandidaturaResponse> daInstituicao(EstadoCandidatura estado, Long vagaId, Long estudanteId,
-                                                   Pageable pageable, Authentication autor) {
+    /**
+     * Candidaturas dos estudantes da instituição. Sem estados = todos; {@code de} e {@code ate} são dias de
+     * Luanda, os dois incluídos (o ano letivo do painel); null = sem limite.
+     */
+    public Page<CandidaturaResponse> daInstituicao(FiltroCandidaturas f, Pageable pageable, Authentication autor) {
         Long instituicaoId = contaService.instituicaoDoAutor(autor).getId();
-        return candidaturaRepository.daInstituicao(instituicaoId, estado, vagaId, estudanteId, pageable)
+        Collection<EstadoCandidatura> estados = f.estados() == null || f.estados().isEmpty()
+                ? List.of(EstadoCandidatura.values()) : f.estados();
+        Instant de = f.de() == null ? Instant.EPOCH : f.de().atStartOfDay(LUANDA).toInstant();
+        Instant ate = f.ate() == null ? SEMPRE : f.ate().plusDays(1).atStartOfDay(LUANDA).toInstant();
+        return candidaturaRepository.daInstituicao(instituicaoId, estados, f.vagaId(), f.estudanteId(), f.cursoId(),
+                        de, ate, pageable)
                 .map(mapper::completa);
+    }
+
+    /** Filtros da lista de candidaturas da coordenação; null = sem filtro. */
+    public record FiltroCandidaturas(List<EstadoCandidatura> estados, Long vagaId, Long estudanteId, Long cursoId,
+                                     LocalDate de, LocalDate ate) {
     }
 
     public CandidaturaResponse detalhe(Long id, Authentication autor) {

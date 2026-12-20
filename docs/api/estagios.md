@@ -53,7 +53,7 @@ Um estágio (ou registo, atividade, observação…) fora do alcance de quem ped
 
 | Verbo | Rota | Acesso |
 |---|---|---|
-| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
+| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&tipo=&semInterrompidos=&de=&ate=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
 | GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR, EMPRESA (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
@@ -97,6 +97,9 @@ Página de estágios, cada um no formato do detalhe. O âmbito vem do papel de q
 | `interrupcaoPedida=true` | Coordenação, ADMIN | Com um pedido de interrupção aberto |
 | `termo` | Coordenação, ADMIN | Nome ou número do estudante (contém, sem distinguir maiúsculas) |
 | `cursoId`, `orientadorId` | Coordenação, ADMIN | Do curso; acompanhados por esse orientador |
+| `tipo` | Coordenação, ADMIN | `EMPRESA` (numa empresa parceira), `INTERNO` ou `EXTERNO` |
+| `semInterrompidos=true` | Coordenação, ADMIN | Tira os `INTERROMPIDO` |
+| `de`, `ate` | Coordenação, ADMIN | Dias (`2026-09-15`), os dois incluídos, no fuso de Luanda: só os **criados** nesse período. Com `semInterrompidos`, é o que o número «Estágios» do painel conta |
 
 Nos outros papéis os filtros da coordenação são ignorados: não alargam o que cada um pode ver.
 
