@@ -26,6 +26,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 
@@ -164,15 +165,36 @@ public class EstudanteService {
     @Transactional(readOnly = true)
     public Page<EstudanteResponse> listarFiltrados(Long cursoId, boolean ativos, boolean aptos, String termo,
                                                    Pageable pageable, Authentication autor) {
+        return listarFiltrados(cursoId, ativos, aptos, false, false, termo, pageable, autor);
+    }
+
+    /** Também com/sem estágio no ano letivo ativo (os números do painel E4); sem ano ativo, a lista vem vazia. */
+    @Transactional(readOnly = true)
+    public Page<EstudanteResponse> listarFiltrados(Long cursoId, boolean ativos, boolean aptos, boolean comEstagio,
+                                                   boolean semEstagio, String termo, Pageable pageable, Authentication autor) {
         String t = termo == null ? "" : termo.trim().toLowerCase();
-        if (cursoId == null && !ativos && !aptos && t.isEmpty()) {
+        boolean porIds = aptos || comEstagio || semEstagio;
+        if (cursoId == null && !ativos && !porIds && t.isEmpty()) {
             return listarEstudantes(pageable);
         }
-        List<Long> ids = aptos ? consultas.aptos(contaService.instituicaoDoAutor(autor).getId(), cursoId) : List.of();
-        if (aptos && ids.isEmpty()) {
-            return Page.empty(pageable);
+        List<Long> ids = List.of();
+        if (porIds) {
+            Long i = contaService.instituicaoDoAutor(autor).getId();
+            if (aptos) {
+                ids = consultas.aptos(i, cursoId);
+            } else {
+                var periodo = consultas.periodoDoAnoAtivo(i);
+                if (periodo.isEmpty()) {
+                    return Page.empty(pageable);
+                }
+                Instant de = periodo.get()[0], ate = periodo.get()[1];
+                ids = comEstagio ? consultas.comEstagio(i, cursoId, de, ate) : consultas.semEstagio(i, cursoId, de, ate);
+            }
+            if (ids.isEmpty()) {
+                return Page.empty(pageable);
+            }
         }
-        return estudanteRepository.filtrar(cursoId, ativos || aptos, aptos, aptos ? ids : List.of(-1L), t, pageable)
+        return estudanteRepository.filtrar(cursoId, ativos || porIds, porIds, porIds ? ids : List.of(-1L), t, pageable)
                 .map(this::converterParaResponse);
     }
 

@@ -99,6 +99,8 @@ public class AnoLetivoService {
         ano.setDesignacao(designacao);
         ano.setInicio(pedido.inicio());
         ano.setFim(pedido.fim());
+        ano.setMetaColocacao(pedido.metaColocacao());
+        ano.setMetaColocacaoData(pedido.metaColocacaoData());
         Map<TipoEtapa, EtapaRequest> porTipo = new EnumMap<>(TipoEtapa.class);
         pedido.etapas().forEach(e -> porTipo.put(e.tipo(), e));
         for (EtapaAnoLetivo etapa : ano.getEtapas()) {
@@ -130,6 +132,8 @@ public class AnoLetivoService {
         ano.setDesignacao(pedido.designacao().trim());
         ano.setInicio(pedido.inicio());
         ano.setFim(pedido.fim());
+        ano.setMetaColocacao(pedido.metaColocacao());
+        ano.setMetaColocacaoData(pedido.metaColocacaoData());
         pedido.etapas().forEach(e -> ano.getEtapas().add(etapa(ano, e)));
         ano.getEtapas().sort(Comparator.comparing(EtapaAnoLetivo::getInicio));
         return ano;
@@ -148,6 +152,14 @@ public class AnoLetivoService {
     private static void validar(AnoLetivoRequest pedido) {
         if (pedido.inicio().isAfter(pedido.fim())) {
             throw new RegraNegocioException("O ano letivo começa depois de terminar.");
+        }
+        Integer meta = pedido.metaColocacao();
+        if (meta != null && (meta < 1 || meta > 100)) {
+            throw new RegraNegocioException("A meta de colocação tem de estar entre 1% e 100%.");
+        }
+        LocalDate dataMeta = pedido.metaColocacaoData();
+        if (dataMeta != null && (dataMeta.isBefore(pedido.inicio()) || dataMeta.isAfter(pedido.fim()))) {
+            throw new RegraNegocioException("A data da meta tem de ficar dentro do ano letivo.");
         }
         Map<TipoEtapa, EtapaRequest> porTipo = new EnumMap<>(TipoEtapa.class);
         for (EtapaRequest e : pedido.etapas()) {

@@ -14,6 +14,9 @@ public interface AnoLetivoRepository extends JpaRepository<AnoLetivo, Long> {
 
     List<AnoLetivo> findByInstituicao_IdOrderByInicioDesc(Long instituicaoId);
 
+    /** O ano anterior: o último que acabou antes de {@code antesDe}. */
+    Optional<AnoLetivo> findFirstByInstituicao_IdAndFimBeforeOrderByFimDesc(Long instituicaoId, java.time.LocalDate antesDe);
+
     boolean existsByInstituicao_IdAndDesignacao(Long instituicaoId, String designacao);
 
     boolean existsByInstituicao_IdAndDesignacaoAndIdNot(Long instituicaoId, String designacao, Long id);

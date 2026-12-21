@@ -283,6 +283,8 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 - **Painel num só pedido com consultas agregadas:** nada de um pedido por estudante; um teste de integração corre cada consulta na base real.
 - **Cada número do painel abre a lista que contou (2026-12-20):** pedido do utilizador. Os filtros das listas usam as mesmas regras das contagens: os aptos saem da mesma condição SQL (`ConsultasPainel.APTO`, partilhada pela contagem e pela lista), e as candidaturas recebem as datas do ano letivo (`de`, `ate`), porque o painel só conta as submetidas no ano. Para as candidaturas criou-se uma página de consulta na coordenação (opção escolhida em vez de abrir a lista de estudantes ou deixar o número sem ligação). O número «Estágios» de cada curso passou a contar **todos** os estágios não interrompidos criados no ano letivo (antes só os que vinham de candidaturas, o que deixava de fora os internos e os externos e não batia com a lista), com a divisão por tipo por baixo (em empresas, internos, externos), cada parte também clicável — decisão do utilizador. A data que conta é a de criação do estágio, a única que os três tipos têm. Em ecrãs estreitos a divisão esconde-se, como as colunas Estudantes e Aptos.
 
+- **Painel E4 (2026-12-21):** taxa de colocação = estudantes ativos com estágio no ano ÷ estudantes ativos (com curso); a frase de resumo sai de regras fixas (sem IA), no máximo 2; a meta é do ano letivo e o limite de estagiários é da instituição. Porquê: o utilizador escolheu a taxa sobre todos os estudantes, e as regras fixas dão sempre o mesmo texto para os mesmos números.
+
 ### Estágio interno (2026-11-23)
 
 | Decisão | Porquê |

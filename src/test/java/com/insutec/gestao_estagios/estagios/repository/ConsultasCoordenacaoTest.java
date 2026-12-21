@@ -76,7 +76,7 @@ class ConsultasCoordenacaoTest {
 
     private java.util.List<Long> pesquisar(Long orientadorId, boolean semOrientador, boolean interrupcao, String termo, Long cursoId) {
         return estagios.pesquisar(null, null, null, orientadorId, 1L, null, false, HOJE, semOrientador, interrupcao, termo, cursoId,
-                null, false, java.time.Instant.EPOCH, java.time.Instant.parse("9999-01-01T00:00:00Z"), PageRequest.of(0, 50)).map(e -> e.getId()).getContent();
+                null, false, java.time.Instant.EPOCH, java.time.Instant.parse("9999-01-01T00:00:00Z"), false, PageRequest.of(0, 50)).map(e -> e.getId()).getContent();
     }
 
     @Test

@@ -49,7 +49,7 @@ class PainelCoordenacaoServiceTest {
     @BeforeEach
     void preparar() {
         Clock relogio = Clock.fixed(Instant.parse("2026-10-30T09:00:00Z"), ZoneOffset.UTC);
-        servico = new PainelCoordenacaoService(consultas, new AnoLetivoService(anoRepositorio, contaService, relogio), contaService);
+        servico = new PainelCoordenacaoService(consultas, new AnoLetivoService(anoRepositorio, contaService, relogio), anoRepositorio, contaService);
         when(contaService.instituicaoDoAutor(coordenacao)).thenReturn(insutec);
         lenient().when(consultas.cursosAtivos(1L)).thenReturn(List.of(
                 new ConsultasPainel.Curso(1L, "Engenharia Informática"), new ConsultasPainel.Curso(2L, "Gestão")));
@@ -110,5 +110,22 @@ class PainelCoordenacaoServiceTest {
         assertThat(c).containsExactly(
                 new PainelCoordenacaoResponse.PorCurso(1L, "Engenharia Informática", 92, 70, 48, 12, new PainelCoordenacaoResponse.EstagiosPorTipo(9, 1, 2)),
                 new PainelCoordenacaoResponse.PorCurso(2L, "Gestão", 41, 0, 19, 0, PainelCoordenacaoResponse.EstagiosPorTipo.NENHUM));
+    }
+
+    @Test
+    void emCandidaturas_oPrazoMostraQuemAindaNaoTemEstagio() {
+        when(anoRepositorio.findByInstituicao_IdAndAtivoTrue(1L)).thenReturn(Optional.of(AnoLetivoServiceFabrica.ano2026(insutec)));
+        when(consultas.comEstagioPorCurso(eq(1L), any(), any())).thenReturn(Map.of(1L, 3L));
+        when(consultas.semEstagioPorCurso(eq(1L), any(), any())).thenReturn(Map.of(1L, 5L, 2L, 2L));
+
+        PainelCoordenacaoResponse r = servico.resumo(coordenacao);
+
+        assertThat(r.prazo().etapa()).isEqualTo(TipoEtapa.CANDIDATURAS);
+        assertThat(r.prazo().emCurso()).isTrue();
+        assertThat(r.prazo().numero()).isEqualTo(7L);
+        assertThat(r.resumo().taxa()).isEqualTo(30.0);
+        assertThat(r.resumo().estudantes()).isEqualTo(10);
+        assertThat(r.colocacaoPorCurso()).extracting(c -> c.taxa()).containsExactly(37.5, 0.0);
+        assertThat(r.resumo().diferencaAnoAnterior()).isNull();
     }
 }

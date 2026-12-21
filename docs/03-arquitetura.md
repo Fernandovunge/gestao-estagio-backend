@@ -247,6 +247,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V33__compatibilidade` | Compatibilidade em três fases: `vaga.so_cursos_indicados`, `ano_minimo` (1–5) e `modalidade_exigida`; `area_interesse` (10 áreas iniciais) e `estudante_area_interesse`; `candidatura.elegivel` (null = por recalcular); `ck_vetor_ia_tipo` com `INTERESSES` (2026-12-10) |
 | `V35__cv_verificado` | `estudante.cv_parece_cv` (o PDF enviado parece um CV; null = por verificar); os CVs já enviados voltam a ser lidos e verificados (`cv_texto_ficheiro_id` a null e vetor do estudante PENDENTE) (2026-12-12) |
 | `V36__recalcular_fechadas` | Põe `candidatura.elegivel` a null nas candidaturas fechadas, para o `RecalculoInicial` as recalcular (passam a acompanhar os dados atuais) (2026-12-12) |
+| `V37__metas_painel` | `ano_letivo.meta_colocacao` (1–100) e `meta_colocacao_data`; `instituicao.limite_estagiarios_orientador` (1–99), para o painel E4 (2026-12-21) |
 | `V34__recalcular_compatibilidade` | Põe `candidatura.elegivel` a null nas candidaturas ativas, para o `RecalculoInicial` as recalcular com a regra nova (o que falta conta 0) (2026-12-10) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |

@@ -88,6 +88,9 @@ public class ConsultaEstagioService {
         }
         // Os filtros da coordenação só valem para a INSTITUICAO e o ADMIN; não alargam o âmbito dos outros.
         boolean gestao = UsuarioAtual.temPapel(autor, "INSTITUICAO") || UsuarioAtual.temPapel(autor, "ADMIN");
+        if (gestao && f.empresaId() != null) {
+            empresa = f.empresaId();
+        }
         if (gestao && f.orientadorId() != null) {
             orientador = f.orientadorId();
         }
@@ -97,7 +100,8 @@ public class ConsultaEstagioService {
                         gestao ? f.termoPesquisa() : null, gestao ? f.cursoId() : null,
                         gestao && f.tipo() != null ? f.tipo().name() : null, gestao && f.semInterrompidos(),
                         gestao && f.de() != null ? f.de().atStartOfDay(RegrasVaga.LUANDA).toInstant() : Instant.EPOCH,
-                        gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE, pageable)
+                        gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE,
+                        gestao && f.aDecorrer(), pageable)
                 .map(e -> paraResponse(e, autor));
     }
 

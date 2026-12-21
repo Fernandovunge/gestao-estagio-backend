@@ -71,6 +71,9 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                    or (:tipo = 'EMPRESA' and e.externo = false and e.interno = false))
               and (:semInterrompidos = false
                    or e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO)
+              and (:aDecorrer = false
+                   or e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
+                                   com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO))
               and e.criadoEm >= :de and e.criadoEm < :ate
             """)
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "orientador.usuario", "supervisor.usuario"})
@@ -90,6 +93,7 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("semInterrompidos") boolean semInterrompidos,
                             @Param("de") java.time.Instant de,
                             @Param("ate") java.time.Instant ate,
+                            @Param("aDecorrer") boolean aDecorrer,
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */
