@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Os dados dos Estudantes sem Estágio: os do mapa em "Em busca" ou "A aguardar aprovação", só depois de começar a etapa
- * de Preparação dos estágios (sem essa etapa, desde o início do ano letivo), com o motivo, as candidaturas do ano e a
+ * Os dados dos Estudantes sem Estágio: os do mapa em "Em busca" ou "A aguardar aprovação", só depois do fim da etapa
+ * de Candidaturas (sem essa etapa, desde o início do ano letivo), com o motivo, as candidaturas do ano e a
  * última atividade.
  */
 @Component

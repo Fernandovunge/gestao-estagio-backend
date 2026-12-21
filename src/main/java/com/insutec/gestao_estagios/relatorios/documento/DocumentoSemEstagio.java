@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Estudantes sem Estágio (spec 2026-12-04, secção 4.2, A): quem ainda não tem estágio depois do início da Preparação. */
+/** Estudantes sem Estágio (spec 2026-12-04, secção 4.2, A): quem ainda não tem estágio depois do fim das Candidaturas. */
 @Component
 public class DocumentoSemEstagio implements DocumentoCoordenacao {
 
