@@ -54,18 +54,19 @@ class AnoLetivoServiceTest {
     static List<EtapaRequest> etapas() {
         return new ArrayList<>(List.of(
                 new EtapaRequest(TipoEtapa.REGISTO_DOCUMENTACAO, d("2026-09-15"), d("2026-10-31")),
-                new EtapaRequest(TipoEtapa.CANDIDATURAS, d("2026-10-01"), d("2026-11-30")),
-                new EtapaRequest(TipoEtapa.PREPARACAO, d("2026-12-01"), d("2027-01-15")),
-                new EtapaRequest(TipoEtapa.ESTAGIOS, d("2027-01-18"), d("2027-05-28")),
-                new EtapaRequest(TipoEtapa.RELATORIOS_AVALIACAO, d("2027-06-01"), d("2027-07-31"))));
+                new EtapaRequest(TipoEtapa.CANDIDATURAS, d("2026-10-01"), d("2026-11-30"))));
     }
 
     static AnoLetivoRequest pedido(List<EtapaRequest> etapas) {
-        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas, null, null);
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas, null, null, null);
     }
 
     static AnoLetivoRequest comMeta(Integer meta, LocalDate data) {
-        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas(), meta, data);
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas(), meta, data, null);
+    }
+
+    static AnoLetivoRequest comNotas(LocalDate notas) {
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas(), null, null, notas);
     }
 
     @Test
@@ -100,6 +101,26 @@ class AnoLetivoServiceTest {
     }
 
     @Test
+    void soDuasEtapas_aceites() {
+        AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(pedido(etapas()), coordenacao);
+        assertThat(r.etapas()).extracting(AnoLetivoResponse.Etapa::tipo)
+                .containsExactly(TipoEtapa.REGISTO_DOCUMENTACAO, TipoEtapa.CANDIDATURAS);
+    }
+
+    @Test
+    void notasFechadasAte_guardada() {
+        AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comNotas(d("2027-07-20")), coordenacao);
+        assertThat(r.notasFechadasAte()).isEqualTo(d("2027-07-20"));
+    }
+
+    @Test
+    void notasFechadasAteForaDoAno_recusada() {
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(comNotas(d("2027-08-01")), coordenacao))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("A data das notas fechadas tem de ficar dentro do ano letivo.");
+    }
+
+    @Test
     void dataDaMetaForaDoAno_recusada() {
         assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(comMeta(80, d("2027-08-01")), coordenacao))
                 .isInstanceOf(RegraNegocioException.class).hasMessage("A data da meta tem de ficar dentro do ano letivo.");
@@ -124,7 +145,7 @@ class AnoLetivoServiceTest {
     @Test
     void etapaAtualNoUltimoDia() {
         assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-11-30"))).map(e -> e.getTipo()).contains(TipoEtapa.CANDIDATURAS);
-        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-12-01"))).map(e -> e.getTipo()).contains(TipoEtapa.PREPARACAO);
+        assertThat(AnoLetivoService.etapaAtual(ano(), d("2026-12-01"))).isEmpty();
     }
 
     @Test
@@ -148,18 +169,18 @@ class AnoLetivoServiceTest {
     @Test
     void criarSemUmaEtapaDa422() {
         List<EtapaRequest> e = etapas();
-        e.removeIf(x -> x.tipo() == TipoEtapa.ESTAGIOS);
+        e.removeIf(x -> x.tipo() == TipoEtapa.CANDIDATURAS);
         assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(e), coordenacao))
-                .isInstanceOf(RegraNegocioException.class).hasMessage("Falta a etapa \"Estágios\".");
+                .isInstanceOf(RegraNegocioException.class).hasMessage("Falta a etapa \"Candidaturas\".");
     }
 
     @Test
     void etapaForaDoAnoDa422() {
         List<EtapaRequest> e = etapas();
-        e.set(4, new EtapaRequest(TipoEtapa.RELATORIOS_AVALIACAO, d("2027-06-01"), d("2027-08-15")));
+        e.set(1, new EtapaRequest(TipoEtapa.CANDIDATURAS, d("2026-10-01"), d("2027-08-15")));
         assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(pedido(e), coordenacao))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("As datas da etapa \"Relatórios e avaliação\" têm de estar dentro do ano letivo.");
+                .hasMessage("As datas da etapa \"Candidaturas\" têm de estar dentro do ano letivo.");
     }
 
     @Test

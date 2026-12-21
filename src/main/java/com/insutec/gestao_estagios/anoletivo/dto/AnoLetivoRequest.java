@@ -18,6 +18,8 @@ public record AnoLetivoRequest(
         /** Opcional: percentagem de estudantes com estágio a atingir (1–100). */
         Integer metaColocacao,
         /** Opcional: até quando; vazio = o fim da etapa de candidaturas. */
-        LocalDate metaColocacaoData
+        LocalDate metaColocacaoData,
+        /** Opcional: até quando as notas finais do ano têm de estar fechadas. */
+        LocalDate notasFechadasAte
 ) {
 }

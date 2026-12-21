@@ -21,7 +21,9 @@ public record AnoLetivoResponse(
         /** A data guardada da meta (null quando não se escolheu um dia): é a que o formulário mostra e volta a enviar. */
         LocalDate metaColocacaoData,
         /** A data que vale: a guardada ou, sem ela, o fim da etapa de candidaturas; null sem meta. */
-        LocalDate metaDataEfetiva
+        LocalDate metaDataEfetiva,
+        /** Até quando as notas finais do ano têm de estar fechadas; null sem essa data. */
+        LocalDate notasFechadasAte
 ) {
     public record Etapa(TipoEtapa tipo, String nome, LocalDate inicio, LocalDate fim) {
         static Etapa de(EtapaAnoLetivo e) {
@@ -35,7 +37,7 @@ public record AnoLetivoResponse(
                 a.getEtapas().stream().map(Etapa::de).toList(),
                 atual == null ? null : atual.getTipo(),
                 atual == null ? null : (int) java.time.temporal.ChronoUnit.DAYS.between(hoje, atual.getFim()),
-                a.getMetaColocacao(), a.getMetaColocacao() == null ? null : a.getMetaColocacaoData(), dataDaMeta(a));
+                a.getMetaColocacao(), a.getMetaColocacao() == null ? null : a.getMetaColocacaoData(), dataDaMeta(a), a.getNotasFechadasAte());
     }
 
     /** A data guardada ou, sem ela, o fim da etapa de candidaturas; null sem meta. */

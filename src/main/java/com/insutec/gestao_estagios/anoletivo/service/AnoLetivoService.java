@@ -101,6 +101,7 @@ public class AnoLetivoService {
         ano.setFim(pedido.fim());
         ano.setMetaColocacao(pedido.metaColocacao());
         ano.setMetaColocacaoData(pedido.metaColocacaoData());
+        ano.setNotasFechadasAte(pedido.notasFechadasAte());
         Map<TipoEtapa, EtapaRequest> porTipo = new EnumMap<>(TipoEtapa.class);
         pedido.etapas().forEach(e -> porTipo.put(e.tipo(), e));
         for (EtapaAnoLetivo etapa : ano.getEtapas()) {
@@ -134,6 +135,7 @@ public class AnoLetivoService {
         ano.setFim(pedido.fim());
         ano.setMetaColocacao(pedido.metaColocacao());
         ano.setMetaColocacaoData(pedido.metaColocacaoData());
+        ano.setNotasFechadasAte(pedido.notasFechadasAte());
         pedido.etapas().forEach(e -> ano.getEtapas().add(etapa(ano, e)));
         ano.getEtapas().sort(Comparator.comparing(EtapaAnoLetivo::getInicio));
         return ano;
@@ -160,6 +162,10 @@ public class AnoLetivoService {
         LocalDate dataMeta = pedido.metaColocacaoData();
         if (dataMeta != null && (dataMeta.isBefore(pedido.inicio()) || dataMeta.isAfter(pedido.fim()))) {
             throw new RegraNegocioException("A data da meta tem de ficar dentro do ano letivo.");
+        }
+        LocalDate notas = pedido.notasFechadasAte();
+        if (notas != null && (notas.isBefore(pedido.inicio()) || notas.isAfter(pedido.fim()))) {
+            throw new RegraNegocioException("A data das notas fechadas tem de ficar dentro do ano letivo.");
         }
         Map<TipoEtapa, EtapaRequest> porTipo = new EnumMap<>(TipoEtapa.class);
         for (EtapaRequest e : pedido.etapas()) {

@@ -48,8 +48,7 @@ class PrazoPainelTest {
     @Test
     void etapasSobrepostas_aQueComecouMaisTarde() {
         AnoLetivo a = ano();
-        a.getEtapas().add(etapa(TipoEtapa.PREPARACAO, "2026-12-15", "2027-01-20"));
-        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 12, 21)))
-                .contains(new PrazoPainel(TipoEtapa.PREPARACAO, LocalDate.of(2027, 1, 20), true, 30));
+        a.getEtapas().get(1).setInicio(LocalDate.of(2026, 10, 1));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 10, 10))).map(PrazoPainel::etapa).contains(TipoEtapa.CANDIDATURAS);
     }
 }

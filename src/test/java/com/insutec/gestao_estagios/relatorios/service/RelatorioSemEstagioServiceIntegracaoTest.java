@@ -53,13 +53,13 @@ class RelatorioSemEstagioServiceIntegracaoTest {
         tipo = dados.tipoDocumento(inst);
     }
 
-    /** Preparação a 15 nov. 2026; emitido a 4 dez. 2026. */
-    private List<LinhaAlerta> recolher(String preparacao) {
-        return semEstagio.recolher(DadosCoordenacao.ambito(inst, ano, "2026-10-01", "2027-07-31", preparacao, null, null));
+    /** Candidaturas até 14 nov. 2026 (alertas a partir de 15 nov.); emitido a 4 dez. 2026. */
+    private List<LinhaAlerta> recolher(String fimCandidaturas) {
+        return semEstagio.recolher(DadosCoordenacao.ambito(inst, ano, "2026-10-01", "2027-07-31", fimCandidaturas, null, null));
     }
 
     private Map<String, String> motivos() {
-        return recolher("2026-11-15").stream().collect(Collectors.toMap(LinhaAlerta::estudante, LinhaAlerta::motivo));
+        return recolher("2026-11-14").stream().collect(Collectors.toMap(LinhaAlerta::estudante, LinhaAlerta::motivo));
     }
 
     @Test
@@ -90,8 +90,8 @@ class RelatorioSemEstagioServiceIntegracaoTest {
     void antesDaPreparacao() {
         dados.estudante(inst, informatica, "Ana");
 
-        assertThat(recolher("2027-01-15")).isEmpty();
-        assertThat(recolher("2026-12-04")).hasSize(1);
+        assertThat(recolher("2027-01-14")).isEmpty();
+        assertThat(recolher("2026-12-03")).hasSize(1);
     }
 
     @Test
@@ -108,7 +108,7 @@ class RelatorioSemEstagioServiceIntegracaoTest {
         dados.candidatura(e, dados.vaga(empresa), "2026-11-03T10:00:00Z", "SUBMETIDA");
         dados.candidatura(e, dados.vaga(empresa), "2026-06-01T10:00:00Z", "NAO_SELECIONADA");
 
-        assertThat(recolher("2026-11-15")).extracting(LinhaAlerta::candidaturas).containsExactly(2);
+        assertThat(recolher("2026-11-14")).extracting(LinhaAlerta::candidaturas).containsExactly(2);
     }
 
     @Test
@@ -119,7 +119,7 @@ class RelatorioSemEstagioServiceIntegracaoTest {
         dados.pedidoExterno(e, "REJEITADO", "2026-10-25T10:00:00Z");
         dados.estudante(inst, informatica, "Bia");
 
-        List<LinhaAlerta> l = recolher("2026-11-15");
+        List<LinhaAlerta> l = recolher("2026-11-14");
         assertThat(l.get(0).ultimaAtividade()).isEqualTo(Instant.parse("2026-11-02T08:00:00Z"));
         assertThat(l.get(1).ultimaAtividade()).isNull();
     }
@@ -132,6 +132,6 @@ class RelatorioSemEstagioServiceIntegracaoTest {
         dados.estagio(d, empresa, null, "INTERROMPIDO", "2026-11-02", "2027-01-29", NO_ANO);
         dados.estudante(inst, informatica, "Sem nada");
 
-        assertThat(recolher("2026-11-15")).extracting(LinhaAlerta::estudante).containsExactly("Sem nada");
+        assertThat(recolher("2026-11-14")).extracting(LinhaAlerta::estudante).containsExactly("Sem nada");
     }
 }

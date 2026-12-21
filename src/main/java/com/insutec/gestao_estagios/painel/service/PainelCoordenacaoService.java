@@ -152,8 +152,6 @@ public class PainelCoordenacaoService {
         return switch (p.etapa()) {
             case REGISTO_DOCUMENTACAO -> cartas;
             case CANDIDATURAS -> semEstagio;
-            case PREPARACAO -> consultas.estagiosPorEstado(i, EstadoEstagio.EM_PREPARACAO);
-            case ESTAGIOS, RELATORIOS_AVALIACAO -> consultas.estagiosPorEstado(i, EstadoEstagio.EM_CURSO);
         };
     }
 

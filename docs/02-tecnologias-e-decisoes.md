@@ -336,7 +336,7 @@ Fontes: o *Regulamento para a Disciplina de Estágio Supervisionado nos cursos d
 | **Documentação: a mesma população do mapa** (passo 3b) | O D reutiliza o estágio que o mapa escolhe (`LinhaMapa.estagioId`), para o plano e o relatório final serem os do mesmo estágio. |
 | **Declaração de Orientação numa rota própria, só PDF** (passo 3b) | É sobre um professor, não sobre um curso; é um documento para assinar, não uma tabela de dados. |
 | **Pauta só com estágios terminados; ficha × 4** | Os em curso não têm nota; a ficha (1–5) passa a 0–20 como no critério h) da nota final. |
-| **Alerta de sem estágio só depois do início da Preparação** | Antes disso é normal não ter estágio; sem a etapa, conta desde o início do ano. |
+| **Alerta de sem estágio só depois do fim das Candidaturas** | Antes disso é normal não ter estágio; sem a etapa, conta desde o início do ano. Até 2026-12-21 contava desde o início da Preparação, etapa que a V38 retirou. |
 | **Mapa em A4 deitado** | Oito colunas não cabem ao alto sem cortar nomes. |
 | **Atividade sem objetivo; responsável só no estágio** (V32, 2026-12-09) | O objetivo de cada atividade repetia «o que deve ficar feito» e já ninguém o preenchia. O Plano Base é um modelo e não sabe quem vai acompanhar; esse nome só se conhece no estágio, onde o supervisor o define em «Ajustar». Apagar as colunas evita dados que ninguém vê nem corrige. |
 

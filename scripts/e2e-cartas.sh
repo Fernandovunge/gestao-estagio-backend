@@ -72,10 +72,7 @@ json POST /cursos "$COORD" '{"nome":"Engenharia Informática","sigla":"EI"}'; CU
 json POST /cursos "$COORD" '{"nome":"Gestão de Empresas","sigla":"GE"}'; GESTAO=$(campo "d['id']")
 json POST /anos-letivos "$COORD" "{\"designacao\":\"2026/2027\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA 260)\",\"etapas\":[
  {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA -50)\"},
- {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -49)\",\"fim\":\"$(DIA -30)\"},
- {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DIA -29)\",\"fim\":\"$(DIA 10)\"},
- {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA 11)\",\"fim\":\"$(DIA 200)\"},
- {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA 201)\",\"fim\":\"$(DIA 260)\"}]}"
+ {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -49)\",\"fim\":\"$(DIA -30)\"}]}"
 passo "ano letivo criado" 201
 json POST /orientadores "$COORD" '{"nomeCompleto":"Luís Almeida","email":"luis@insutec.ao","departamento":"Informática"}'; ORI=$(campo "d['id']")
 json POST /estudantes "$COORD" "{\"nomeCompleto\":\"Ana Lemos\",\"email\":\"ana@insutec.ao\",\"numeroEstudante\":\"INF001\",\"cursoId\":$CURSO,\"anoCurricular\":4}"

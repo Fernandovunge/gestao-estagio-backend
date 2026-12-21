@@ -42,9 +42,9 @@ public class RelatorioSemEstagioService {
         this.repositorio = repositorio;
     }
 
-    /** O dia a partir do qual há alertas: o início da Preparação ou, sem essa etapa, o início do ano letivo. */
+    /** O dia a partir do qual há alertas: o dia a seguir ao fim das Candidaturas ou, sem essa etapa, o início do ano letivo. */
     public static LocalDate inicioAlertas(Ambito a) {
-        return a.inicioPreparacao() != null ? a.inicioPreparacao() : a.inicio();
+        return a.fimCandidaturas() != null ? a.fimCandidaturas().plusDays(1) : a.inicio();
     }
 
     @Transactional(readOnly = true)
