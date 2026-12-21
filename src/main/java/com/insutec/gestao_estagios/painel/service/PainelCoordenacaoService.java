@@ -1,5 +1,8 @@
 package com.insutec.gestao_estagios.painel.service;
 
+import com.insutec.gestao_estagios.painel.dto.EmpresaPainelResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.insutec.gestao_estagios.anoletivo.dto.AnoLetivoResponse;
 import com.insutec.gestao_estagios.anoletivo.entity.AnoLetivo;
 import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
@@ -127,6 +130,18 @@ public class PainelCoordenacaoService {
                 List.copyOf(empresas.subList(0, Math.min(TOPO, empresas.size()))), resto.size(),
                 resto.stream().mapToLong(EmpresaEstudantes::estudantes).sum(), orientadores,
                 consultas.melhorDesempenho(i, de, ate, TOPO));
+    }
+
+    /** A tabela «Empresas» do ano letivo ativo; sem ano ativo, vazia. */
+    @Transactional(readOnly = true)
+    public Page<EmpresaPainelResponse> empresas(
+            String termo, Pageable pagina, Authentication autor) {
+        Long i = contaService.instituicaoDoAutor(autor).getId();
+        Optional<AnoLetivo> ano = anoLetivo.ativo(i);
+        if (ano.isEmpty()) {
+            return Page.empty(pagina);
+        }
+        return consultas.empresasDoPainel(i, inicio(ano.get().getInicio()), inicio(ano.get().getFim().plusDays(1)), termo, pagina);
     }
 
     /** O número que acompanha o prazo: o que ainda falta tratar na etapa em curso. */

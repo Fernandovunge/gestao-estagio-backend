@@ -1,5 +1,10 @@
 package com.insutec.gestao_estagios.painel.controller;
 
+import com.insutec.gestao_estagios.painel.dto.EmpresaPainelResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import com.insutec.gestao_estagios.painel.dto.HistoricoAdminResponse;
 import com.insutec.gestao_estagios.painel.historico.HistoricoAdminService;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,5 +57,16 @@ public class PainelController {
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
     public PainelCoordenacaoResponse coordenacao(Authentication autor) {
         return coordenacao.resumo(autor);
+    }
+
+    /** A tabela «Empresas» do painel da coordenação (6 por página). */
+    @GetMapping("/coordenacao/empresas")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public Page<EmpresaPainelResponse> empresas(
+            @RequestParam(required = false) String termo,
+            @PageableDefault(size = 6) Pageable pagina,
+            Authentication autor) {
+        return coordenacao.empresas(termo, PageRequest.of(pagina.getPageNumber(),
+                Math.min(pagina.getPageSize(), 50)), autor);
     }
 }

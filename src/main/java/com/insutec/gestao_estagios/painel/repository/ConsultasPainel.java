@@ -1,5 +1,10 @@
 package com.insutec.gestao_estagios.painel.repository;
 
+import com.insutec.gestao_estagios.painel.dto.EmpresaPainelResponse;
+import java.util.ArrayList;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
 import com.insutec.gestao_estagios.documentos.entity.AplicaA;
@@ -338,6 +343,68 @@ public class ConsultasPainel {
             return new EmpresaNota(((Number) l[0]).longValue(), (String) l[1], ((Number) l[2]).longValue(),
                     umaCasa(((Number) l[3]).doubleValue()));
         }).toList();
+    }
+
+    /**
+     * A tabela «Empresas»: todas as empresas com estágios criados no período, por estágios (desc) e nome.
+     * {@code termo} filtra o nome (contém, sem distinguir maiúsculas).
+     */
+    public Page<EmpresaPainelResponse> empresasDoPainel(
+            Long instituicaoId, Instant de, Instant ate, String termo, Pageable pagina) {
+        List<?> linhas = nativa("""
+                select em.id, em.nome, em.estado_aprovacao = 'INTERNA', em.estado_aprovacao = 'EXTERNA',
+                       count(*),
+                       count(*) filter (where s.estado in ('EM_PREPARACAO', 'EM_CURSO')),
+                       count(*) filter (where s.estado = 'CONCLUIDO'),
+                       count(*) filter (where s.estado = 'INTERROMPIDO'),
+                       avg(a.nota_final),
+                       count(a.id), count(a.id) filter (where a.resultado = 'APROVADO'),
+                       count(a.id) filter (where floor(a.nota_final) < 10),
+                       count(a.id) filter (where floor(a.nota_final) between 10 and 13),
+                       count(a.id) filter (where floor(a.nota_final) between 14 and 16),
+                       count(a.id) filter (where floor(a.nota_final) >= 17),
+                       count(*) over ()
+                from estagio s join estudante e on e.usuario_id = s.estudante_id join empresa em on em.id = s.empresa_id
+                left join avaliacao a on a.estagio_id = s.id and a.estado = 'FECHADA'
+                where e.instituicao_id = :i and s.criado_em >= :de and s.criado_em < :ate
+                  and (:termo = '' or lower(em.nome) like lower(concat('%', :termo, '%')))
+                group by em.id, em.nome, em.estado_aprovacao
+                order by count(*) desc, em.nome
+                limit :limite offset :inicio""", instituicaoId, de, ate)
+                .setParameter("termo", termo == null ? "" : termo.trim())
+                .setParameter("limite", pagina.getPageSize())
+                .setParameter("inicio", pagina.getOffset())
+                .getResultList();
+        long total = 0;
+        List<EmpresaPainelResponse> r = new ArrayList<>();
+        for (Object o : linhas) {
+            Object[] l = (Object[]) o;
+            long fechadas = numero(l[9]);
+            total = numero(l[15]);
+            r.add(new EmpresaPainelResponse(numero(l[0]), (String) l[1],
+                    (Boolean) l[2], (Boolean) l[3], numero(l[4]), numero(l[5]), numero(l[6]), numero(l[7]),
+                    l[8] == null ? null : umaCasa(((Number) l[8]).doubleValue()),
+                    fechadas == 0 ? null : umaCasa(numero(l[10]) * 100.0 / fechadas),
+                    List.of(numero(l[11]), numero(l[12]), numero(l[13]), numero(l[14]))));
+        }
+        if (r.isEmpty() && pagina.getOffset() > 0) {
+            total = contarEmpresasDoPainel(instituicaoId, de, ate, termo);
+        }
+        return new PageImpl<>(r, pagina, total);
+    }
+
+    private long contarEmpresasDoPainel(Long instituicaoId, Instant de, Instant ate, String termo) {
+        Object n = nativa("""
+                select count(distinct s.empresa_id) from estagio s join estudante e on e.usuario_id = s.estudante_id
+                join empresa em on em.id = s.empresa_id
+                where e.instituicao_id = :i and s.criado_em >= :de and s.criado_em < :ate
+                  and (:termo = '' or lower(em.nome) like lower(concat('%', :termo, '%')))""", instituicaoId, de, ate)
+                .setParameter("termo", termo == null ? "" : termo.trim()).getSingleResult();
+        return numero(n);
+    }
+
+    private static long numero(Object valor) {
+        return ((Number) valor).longValue();
     }
 
     private jakarta.persistence.Query nativa(String sql, Long instituicaoId, Instant de, Instant ate) {

@@ -459,4 +459,78 @@ class ListasDoPainelIntegracaoTest {
         assertThat(p.melhorDesempenho()).isEmpty();
         assertThat(p.orientadores()).isNotNull();
     }
+
+    // ── Tarefa 5 (painel E4): tabela de estágios por empresa ──
+
+    private List<com.insutec.gestao_estagios.painel.dto.EmpresaPainelResponse> tabela(String termo, int size) {
+        return painel.empresas(termo, PageRequest.of(0, size), coordenacao).getContent();
+    }
+
+    @Test
+    void empresasDoPainel_numerosIguaisAsListas() {
+        anoAtivo();
+        long x = empresa("Xis");
+        long y = empresa("Ypsilon");
+        estagioEm(x, estudante(curso, true, true), "EM_PREPARACAO", "2026-10-01T10:00:00Z");
+        estagioEm(x, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(x, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        estagioEm(x, estudante(curso, true, true), "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        estagioEm(x, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");
+        estagioEm(y, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var linhas = tabela("", 50);
+
+        assertThat(linhas).extracting(l -> l.nome()).containsExactly("Xis", "Ypsilon");
+        for (var l : linhas) {
+            assertThat(l.estagios()).isEqualTo(totalEstagios(l.empresaId(), null, null, false, false, true));
+            assertThat(l.aDecorrer()).isEqualTo(totalEstagios(l.empresaId(), null, null, false, true, true));
+            assertThat(l.concluidos()).isEqualTo(totalEstagios(l.empresaId(), null, "CONCLUIDO", false, false, true));
+            assertThat(l.interrompidos()).isEqualTo(totalEstagios(l.empresaId(), null, "INTERROMPIDO", false, false, true));
+        }
+        assertThat(linhas.get(0).estagios()).isEqualTo(4);
+        assertThat(linhas.get(0).aDecorrer()).isEqualTo(2);
+    }
+
+    @Test
+    void empresasDoPainel_faixasEAprovados() {
+        anoAtivo();
+        long x = empresa("Xis");
+        double[] notas = {8.5, 12, 15, 18};
+        for (double n : notas) {
+            long est = estagioEm(x, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+            avaliacao(est, "FECHADA", n, n >= 10 ? "APROVADO" : "REPROVADO");
+        }
+
+        var l = tabela("", 50).get(0);
+
+        assertThat(l.faixas()).containsExactly(1L, 1L, 1L, 1L);
+        assertThat(l.aprovados()).isEqualTo(75.0);
+        assertThat(l.notaMedia()).isEqualTo(13.4);
+    }
+
+    @Test
+    void empresasDoPainel_semAvaliacao_nulos() {
+        anoAtivo();
+        long x = empresa("Xis");
+        long est = estagioEm(x, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(est, "EM_CURSO", 14, null);
+
+        var l = tabela("", 50).get(0);
+
+        assertThat(l.notaMedia()).isNull();
+        assertThat(l.aprovados()).isNull();
+        assertThat(l.faixas()).containsExactly(0L, 0L, 0L, 0L);
+    }
+
+    @Test
+    void empresasDoPainel_termoEPaginas() {
+        anoAtivo();
+        estagioEm(empresa("Kianda"), estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(empresa("Unitel"), estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        assertThat(tabela("KIA", 50)).extracting(l -> l.nome()).containsExactly("Kianda");
+        var pagina = painel.empresas(null, PageRequest.of(0, 1), coordenacao);
+        assertThat(pagina.getContent()).hasSize(1);
+        assertThat(pagina.getTotalElements()).isEqualTo(2);
+    }
 }

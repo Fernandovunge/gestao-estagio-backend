@@ -61,3 +61,22 @@ O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao últim
 | `orientadores.semOrientador` | O mesmo que `pendentes.estagiosSemOrientador` | `/api/estagios?semOrientador=true` |
 | `orientadores.limite` | O limite da instituição ([instituicao](instituicao.md)); `null` sem limite | — |
 | `melhorDesempenho` | Até 5 empresas com avaliações `FECHADA` de estágios concluídos criados no ano, pela média (desc) e nome; `concluidos` são todos os concluídos do ano nessa empresa | `/api/estagios?empresaId&estado=CONCLUIDO&de&ate` |
+
+## `GET /api/painel/coordenacao/empresas?termo=&page=0&size=6` — tabela «Empresas»
+
+**Acesso:** ADMIN, INSTITUICAO. Página (`Page`) com as empresas que têm estágios **criados no ano letivo ativo** de estudantes da instituição, por número de estágios (desc) e nome. `termo` filtra o nome (contém, sem distinguir maiúsculas). 6 por página por omissão, no máximo 50. Sem ano letivo ativo, a página vem vazia.
+
+```json
+{ "content": [ { "empresaId": 4, "nome": "Kianda Tech", "interna": false, "externa": false, "estagios": 9, "aDecorrer": 5,
+                 "concluidos": 3, "interrompidos": 1, "notaMedia": 13.4, "aprovados": 75.0, "faixas": [1, 1, 1, 1] } ],
+  "totalElements": 15, "…": "…" }
+```
+
+| Campo | Cálculo | A lista que abre |
+|---|---|---|
+| `estagios` | Todos os estágios do ano nessa empresa | `/api/estagios?empresaId&de&ate` |
+| `aDecorrer` | Em preparação ou em curso | `…&aDecorrer=true` |
+| `concluidos`, `interrompidos` | Pelo estado | `…&estado=CONCLUIDO` / `INTERROMPIDO` |
+| `notaMedia` | Média das avaliações `FECHADA`, 1 casa; `null` sem nenhuma | — |
+| `aprovados` | % das avaliações fechadas com resultado `APROVADO`, 1 casa; `null` sem nenhuma | — |
+| `faixas` | Notas fechadas por `floor(nota_final)`: 0–9, 10–13, 14–16, 17–20 | — |
