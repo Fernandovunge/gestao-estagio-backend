@@ -103,7 +103,7 @@ Página de estágios, cada um no formato do detalhe. O âmbito vem do papel de q
 | `empresaId` | Coordenação, ADMIN | Só os estágios nesta empresa (a tabela «Empresas» do painel) |
 | `aDecorrer=true` | Coordenação, ADMIN | Só `EM_PREPARACAO` e `EM_CURSO` (os estagiários de cada orientador no painel) |
 | `avaliacao=fechada\|pendente` | Coordenação, ADMIN | Com a avaliação `FECHADA` / sem ela (outro valor não filtra): «Avaliados» e «Concluídos, à espera da nota» do percurso |
-| `ultimo=true` | Coordenação, ADMIN | Só o estágio que conta no percurso: não interrompido, de estudantes com a conta ativa e curso, o mais recente do estudante no período |
+| `ultimo=true` | Coordenação, ADMIN | Só o estágio que conta no percurso: não interrompido, de estudantes com a conta ativa e curso, criado entre `de` e `ate` ou, mesmo criado antes, ainda em preparação ou em curso |
 
 Nos outros papéis os filtros da coordenação são ignorados: não alargam o que cada um pode ver.
 

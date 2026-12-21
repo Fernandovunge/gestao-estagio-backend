@@ -28,8 +28,8 @@ public record FiltroEstagios(
         /** Percurso: "fechada" (com a avaliação fechada) ou "pendente" (sem ela); outro valor = todos. */
         String avaliacao,
         /**
-         * Percurso: só o estágio que conta no percurso dos estudantes — o mais recente (não interrompido) de cada
-         * estudante no período, de estudantes com a conta ativa e curso.
+         * Percurso: só o estágio que conta no percurso dos estudantes — não interrompido, de estudantes com a conta ativa
+         * e curso, criado no período ou (mesmo criado antes) ainda em preparação ou em curso.
          */
         boolean ultimo) {
 
