@@ -107,8 +107,11 @@ public class PainelCoordenacaoService {
 
         // O ano anterior: o último que acabou antes de o ativo começar.
         Optional<AnoLetivo> anterior = anos.findFirstByInstituicao_IdAndFimBeforeOrderByFimDesc(i, a.getInicio());
-        Long diferenca = anterior.map(x -> comEstagio - (long) consultas.comEstagio(i, null,
-                inicio(x.getInicio()), inicio(hoje.minusYears(1).plusDays(1))).size()).orElse(null);
+        // Conta-se dos dois lados da mesma maneira, com as contas desativadas: as de quem terminou o curso no ano passado
+        // já podem estar desativadas, e compará-las só com as ativas inventava um crescimento.
+        Long diferenca = anterior.map(x -> consultas.estudantesComEstagioEmQualquerConta(i, de, ate)
+                - consultas.estudantesComEstagioEmQualquerConta(i, inicio(x.getInicio()), inicio(hoje.minusYears(1).plusDays(1))))
+                .orElse(null);
 
         Optional<FraseResumo.CursoAtencao> atencao = taxa == null ? Optional.empty() : FraseResumo.cursoAtencao(
                 colocacao.stream().map(c -> new FraseResumo.CursoTaxa(c.nome(), c.comEstagio(), c.estudantes())).toList(), taxa);

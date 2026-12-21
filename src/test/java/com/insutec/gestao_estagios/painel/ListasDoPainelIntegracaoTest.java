@@ -447,6 +447,25 @@ class ListasDoPainelIntegracaoTest {
     }
 
     @Test
+    void comparacao_contaTambemQuemJaTemAContaDesativada() {
+        anoAtivo();
+        jdbc.update("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2025/2026', date '2025-09-01', date '2026-07-31', false)", inst);
+        String antes = LocalDate.now(LUANDA).minusYears(1).minusDays(3).atStartOfDay(LUANDA).toInstant().toString();
+        long e = empresa("Kianda");
+        // O ano passado: 3 com estágio na mesma data, 2 deles já sem conta ativa (terminaram o curso).
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", antes);
+        estagioEm(e, estudante(curso, false, true), "CONCLUIDO", antes);
+        estagioEm(e, estudante(curso, false, true), "CONCLUIDO", antes);
+        // Este ano: 1 ativo e 1 já desativado, contados da mesma maneira dos dois lados.
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, false, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var r = painelAgora().resumo();
+
+        assertThat(r.diferencaAnoAnterior()).isEqualTo((r.comEstagio() + 1) - 3);
+    }
+
+    @Test
     void semAnoAtivo_naoFalha() {
         jdbc.update("update ano_letivo set ativo = false");
 

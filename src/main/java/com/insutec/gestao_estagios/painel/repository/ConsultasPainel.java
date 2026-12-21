@@ -171,6 +171,17 @@ public class ConsultasPainel {
         return idsDeEstudantes(COM_ESTAGIO, instituicaoId, cursoId, de, ate);
     }
 
+    /**
+     * Quantos estudantes tiveram estágio (não interrompido) criado no período, mesmo os que já não têm a conta ativa
+     * nem curso: para comparar anos, porque as contas de quem já terminou o curso podem ter sido desativadas.
+     */
+    public long estudantesComEstagioEmQualquerConta(Long instituicaoId, Instant de, Instant ate) {
+        return ((Number) nativa("""
+                select count(distinct s.estudante_id) from estagio s join estudante e on e.usuario_id = s.estudante_id
+                where e.instituicao_id = :i and s.estado <> 'INTERROMPIDO' and s.criado_em >= :de and s.criado_em < :ate
+                """, instituicaoId, de, ate).getSingleResult()).longValue();
+    }
+
     /** Os estudantes ativos com curso que não estão em {@link #comEstagio}. */
     public List<Long> semEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
         return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")",
