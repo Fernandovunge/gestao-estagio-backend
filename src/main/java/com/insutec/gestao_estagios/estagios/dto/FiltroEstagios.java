@@ -20,7 +20,11 @@ public record FiltroEstagios(
         TipoEstagio tipo,
         boolean semInterrompidos,
         LocalDate de,
-        LocalDate ate) {
+        LocalDate ate,
+        /** Painel E4: os estágios de uma empresa (só para a gestão). */
+        Long empresaId,
+        /** Painel E4: só em preparação ou em curso. */
+        boolean aDecorrer) {
 
     public enum TipoEstagio { EMPRESA, INTERNO, EXTERNO }
 
@@ -28,6 +32,14 @@ public record FiltroEstagios(
     public FiltroEstagios(EstadoEstagio estado, boolean atrasado, boolean semOrientador, boolean interrupcaoPedida,
                           String termo, Long cursoId, Long orientadorId) {
         this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, null, false, null, null);
+    }
+
+    /** Os filtros do painel antigo, sem empresa nem "a decorrer". */
+    public FiltroEstagios(EstadoEstagio estado, boolean atrasado, boolean semOrientador, boolean interrupcaoPedida,
+                          String termo, Long cursoId, Long orientadorId, TipoEstagio tipo, boolean semInterrompidos,
+                          LocalDate de, LocalDate ate) {
+        this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, tipo, semInterrompidos,
+                de, ate, null, false);
     }
 
     /** "  Ana " → "%ana%"; vazio → null. */

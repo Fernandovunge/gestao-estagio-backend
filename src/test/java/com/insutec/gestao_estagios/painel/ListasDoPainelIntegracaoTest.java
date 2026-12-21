@@ -204,4 +204,85 @@ class ListasDoPainelIntegracaoTest {
     private List<Long> lista(FiltroCandidaturas f) {
         return candidaturas.daInstituicao(f, PAGINA, coordenacao).getContent().stream().map(CandidaturaResponse::id).toList();
     }
+    // ── Tarefa 2 (painel E4): com/sem estágio, por empresa e a decorrer ──
+
+    private static final java.time.ZoneId LUANDA = java.time.ZoneId.of("Africa/Luanda");
+
+    /** Ano letivo ativo 2026/2027 (o único ativo). */
+    private void anoAtivo() {
+        jdbc.update("update ano_letivo set ativo = false");
+        jdbc.update("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2026/2027', date '2026-09-01', date '2027-07-31', true)", inst);
+    }
+
+    private java.time.Instant inicioAno() {
+        return LocalDate.of(2026, 9, 1).atStartOfDay(LUANDA).toInstant();
+    }
+
+    private java.time.Instant fimAno() {
+        return LocalDate.of(2027, 8, 1).atStartOfDay(LUANDA).toInstant();
+    }
+
+    private long empresa(String nome) {
+        int n = ++seq;
+        return jdbc.queryForObject("""
+                insert into empresa (nome, nif, email_contacto, estado_aprovacao, conta_ativa, criado_em, atualizado_em)
+                values (?, ?, 'e@x.ao', 'APROVADA', true, now(), now()) returning id""", Long.class, nome, "NX" + n);
+    }
+
+    /** Estágio externo numa empresa dada (não precisa de candidatura). */
+    private long estagioEm(long empresa, long estudante, String estado, String criado) {
+        return jdbc.queryForObject("""
+                insert into estagio (estudante_id, empresa_id, estado, externo, interno, data_inicio, data_fim,
+                                     confirmado_em, criado_em, atualizado_em)
+                values (?, ?, ?, true, false, date '2026-10-01', date '2027-03-01', ?::timestamptz, ?::timestamptz, now()) returning id""",
+                Long.class, estudante, empresa, estado, criado, criado);
+    }
+
+    @Test
+    void comEstagio_contaUmaVezQuemTemDoisEstagios() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long ana = estudante(curso, true, true);
+        estagioEm(e, ana, "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        estagioEm(e, ana, "EM_CURSO", "2026-11-01T10:00:00Z");
+        long rui = estudante(curso, true, true);
+        estagioEm(e, rui, "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        long eva = estudante(outroCurso, true, true);
+        estagioEm(e, eva, "CONCLUIDO", "2025-10-01T10:00:00Z");
+        long inativo = estudante(curso, false, true);
+        estagioEm(e, inativo, "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        assertThat(consultas.comEstagio(inst, null, inicioAno(), fimAno())).containsExactly(ana);
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, true, false, null, PAGINA, coordenacao))).containsExactly(ana);
+        assertThat(ids(estudantes.listarFiltrados(outroCurso, false, false, true, false, null, PAGINA, coordenacao))).isEmpty();
+    }
+
+    @Test
+    void semEstagio_saoOsAtivosQueNaoTemEstagio() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long ana = estudante(curso, true, true);
+        estagioEm(e, ana, "EM_CURSO", "2026-11-01T10:00:00Z");
+        long rui = estudante(curso, true, false);
+        long eva = estudante(outroCurso, true, true);
+        estudante(curso, false, true);
+
+        assertThat(consultas.semEstagio(inst, null, inicioAno(), fimAno())).containsExactlyInAnyOrder(rui, eva);
+        assertThat(ids(estudantes.listarFiltrados(curso, false, false, false, true, null, PAGINA, coordenacao))).containsExactly(rui);
+    }
+
+    @Test
+    void estagiosPorEmpresaEADecorrer() {
+        long x = empresa("X");
+        long y = empresa("Y");
+        long prep = estagioEm(x, estudante(curso, true, true), "EM_PREPARACAO", "2026-10-01T10:00:00Z");
+        long curso1 = estagioEm(x, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(x, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        estagioEm(y, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var f = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, null, null, null, null, false, null, null, x, true);
+        assertThat(estagios.listar(coordenacao, f, PAGINA).getContent().stream().map(e -> e.id()).toList()).containsExactlyInAnyOrder(prep, curso1);
+        var soEmpresa = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, null, null, null, null, false, null, null, x, false);
+        assertThat(estagios.listar(coordenacao, soEmpresa, PAGINA).getTotalElements()).isEqualTo(3);
+    }
 }

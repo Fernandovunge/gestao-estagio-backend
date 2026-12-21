@@ -149,13 +149,15 @@ public class EstudanteController {
             @RequestParam(required = false) Long cursoId,
             @RequestParam(defaultValue = "false") boolean ativos,
             @RequestParam(defaultValue = "false") boolean aptos,
+            @RequestParam(defaultValue = "false") boolean comEstagio,
+            @RequestParam(defaultValue = "false") boolean semEstagio,
             @RequestParam(required = false) String termo,
             @PageableDefault(size = 10, sort = "numeroEstudante")
             Pageable pageable,
             Authentication autor) {
 
         Page<EstudanteResponse> resposta =
-                estudanteService.listarFiltrados(cursoId, ativos, aptos, termo, pageable, autor);
+                estudanteService.listarFiltrados(cursoId, ativos, aptos, comEstagio, semEstagio, termo, pageable, autor);
 
         return ResponseEntity.ok(resposta);
     }

@@ -149,6 +149,54 @@ public class ConsultasPainel {
     }
 
     /**
+     * "Com estágio" (painel E4): conta ativa, curso definido e um estágio não interrompido criado em [:de, :ate[.
+     * Condição sobre o estudante {@code e} e a sua conta {@code u}; a mesma na contagem e na lista.
+     */
+    public static final String COM_ESTAGIO = """
+            u.conta_ativa and e.curso_id is not null
+              and exists (select 1 from estagio s where s.estudante_id = e.usuario_id and s.estado <> 'INTERROMPIDO'
+                          and s.criado_em >= :de and s.criado_em < :ate)
+            """;
+
+    /** Os estudantes com estágio no período (a lista que o número "Com estágio" abre). */
+    public List<Long> comEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes(COM_ESTAGIO, instituicaoId, cursoId, de, ate);
+    }
+
+    /** Os estudantes ativos com curso que não estão em {@link #comEstagio}. */
+    public List<Long> semEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")",
+                instituicaoId, cursoId, de, ate);
+    }
+
+    /** [início, fim[ do ano letivo ativo da instituição, em Luanda; vazio sem ano ativo. */
+    public java.util.Optional<Instant[]> periodoDoAnoAtivo(Long instituicaoId) {
+        List<?> linhas = em.createNativeQuery("select inicio, fim from ano_letivo where instituicao_id = :i and ativo")
+                .setParameter("i", instituicaoId).getResultList();
+        if (linhas.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        Object[] l = (Object[]) linhas.get(0);
+        java.time.ZoneId luanda = java.time.ZoneId.of("Africa/Luanda");
+        return java.util.Optional.of(new Instant[] {
+                comoData(l[0]).atStartOfDay(luanda).toInstant(),
+                comoData(l[1]).plusDays(1).atStartOfDay(luanda).toInstant()});
+    }
+
+    private List<Long> idsDeEstudantes(String condicao, Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        String sql = "select e.usuario_id from estudante e join usuario u on u.id = e.usuario_id"
+                + " where e.instituicao_id = :i and " + condicao + (cursoId == null ? "" : " and e.curso_id = :c");
+        var q = em.createNativeQuery(sql).setParameter("i", instituicaoId)
+                .setParameter("de", java.sql.Timestamp.from(de == null ? SEMPRE_DE : de))
+                .setParameter("ate", java.sql.Timestamp.from(ate == null ? SEMPRE_ATE : ate));
+        if (cursoId != null) {
+            q.setParameter("c", cursoId);
+        }
+        List<?> linhas = q.getResultList();
+        return linhas.stream().map(l -> ((Number) l).longValue()).toList();
+    }
+
+    /**
      * Estágios não interrompidos criados no período, por curso e por tipo: numa empresa parceira, internos e
      * externos (todos contam, venham ou não de uma candidatura).
      */
@@ -189,5 +237,9 @@ public class ConsultasPainel {
             }
         });
         return r;
+    }
+
+    private static java.time.LocalDate comoData(Object valor) {
+        return valor instanceof java.sql.Date d ? d.toLocalDate() : (java.time.LocalDate) valor;
     }
 }

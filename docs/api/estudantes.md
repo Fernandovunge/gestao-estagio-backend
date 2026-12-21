@@ -131,6 +131,8 @@ Dados geridos pela coordenação (ou o ADMIN). **Não** altera o nº de estudant
 | `cursoId` | Só os estudantes deste curso |
 | `ativos=true` | Só as contas ativas (o número «Estudantes» do painel da coordenação) |
 | `aptos=true` | Só os aptos a candidatar-se: conta ativa, com curso e com todos os documentos obrigatórios que se aplicam à sua fase entregues (pendentes ou validados) — a mesma regra do número «Aptos» do painel |
+| `comEstagio=true` | Estudantes com conta ativa, com curso e com pelo menos um estágio (não interrompido) criado no ano letivo ativo — cada um conta uma vez (o anel «Colocação» do painel). Sem ano letivo ativo, a lista vem vazia |
+| `semEstagio=true` | Estudantes com conta ativa e curso que ainda não têm estágio no ano letivo ativo. Sem ano letivo ativo, a lista vem vazia |
 | `termo` | Nome ou nº de estudante (contém, sem distinguir maiúsculas), junto com os outros filtros |
 | `page`, `size`, `sort` | [Paginação](README.md#6-paginação); 10 por página, ordenados por `numeroEstudante` por omissão |
 
