@@ -44,7 +44,7 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
 }
 ```
 
-- **Meta de colocação** (opcional): `metaColocacao` = percentagem de estudantes com estágio a atingir (1–100); `metaColocacaoData` = até quando, dentro do ano letivo. Sem data, vale o fim da etapa de candidaturas. O painel da coordenação compara a taxa de colocação com ela.
+- **Meta de colocação** (opcional): `metaColocacao` = percentagem de estudantes com estágio a atingir (1–100); `metaColocacaoData` = até quando, dentro do ano letivo. Sem data, vale o fim da etapa de candidaturas. O painel da coordenação compara a taxa de colocação com ela. Na resposta, `metaColocacaoData` é a data guardada (null sem dia escolhido, para o formulário não a fixar) e `metaDataEfetiva` a que vale.
 
 ## Resposta
 
@@ -55,7 +55,8 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
   "etapaAtual": "CANDIDATURAS",
   "diasAteFimEtapa": 31,
   "metaColocacao": 80,
-  "metaColocacaoData": "2026-11-30"
+  "metaColocacaoData": null,
+  "metaDataEfetiva": "2026-11-30"
 }
 ```
 

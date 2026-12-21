@@ -72,13 +72,16 @@ class AnoLetivoServiceTest {
     void metaSemData_usaOFimDasCandidaturas() {
         AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comMeta(80, null), coordenacao);
         assertThat(r.metaColocacao()).isEqualTo(80);
-        assertThat(r.metaColocacaoData()).isEqualTo(d("2026-11-30"));
+        assertThat(r.metaDataEfetiva()).isEqualTo(d("2026-11-30"));
+        // O que se guardou continua vazio: o formulário não fixa a data, e ela acompanha o fim das candidaturas.
+        assertThat(r.metaColocacaoData()).isNull();
     }
 
     @Test
     void metaComData_mantemAData() {
         AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comMeta(75, d("2027-01-31")), coordenacao);
         assertThat(r.metaColocacaoData()).isEqualTo(d("2027-01-31"));
+        assertThat(r.metaDataEfetiva()).isEqualTo(d("2027-01-31"));
     }
 
     @Test
