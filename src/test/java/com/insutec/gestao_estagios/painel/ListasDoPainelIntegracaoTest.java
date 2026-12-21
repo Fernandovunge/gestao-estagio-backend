@@ -50,6 +50,7 @@ class ListasDoPainelIntegracaoTest {
     @Autowired private EstudanteService estudantes;
     @Autowired private ConsultaCandidaturaService candidaturas;
     @Autowired private com.insutec.gestao_estagios.estagios.service.ConsultaEstagioService estagios;
+    @Autowired private com.insutec.gestao_estagios.painel.service.PainelCoordenacaoService painel;
 
     private long inst;
     private long curso;
@@ -284,5 +285,178 @@ class ListasDoPainelIntegracaoTest {
         assertThat(estagios.listar(coordenacao, f, PAGINA).getContent().stream().map(e -> e.id()).toList()).containsExactlyInAnyOrder(prep, curso1);
         var soEmpresa = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, null, null, null, null, false, null, null, x, false);
         assertThat(estagios.listar(coordenacao, soEmpresa, PAGINA).getTotalElements()).isEqualTo(3);
+    }
+    // ── Tarefa 4 (painel E4): os números novos são iguais às listas que abrem ──
+
+    private static final LocalDate DE = LocalDate.of(2026, 9, 1);
+    private static final LocalDate ATE = LocalDate.of(2027, 7, 31);
+
+    private com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse painelAgora() {
+        return painel.resumo(coordenacao);
+    }
+
+    private long totalEstagios(Long empresaId, Long orientadorId, String estado, boolean semInterrompidos, boolean aDecorrer, boolean comDatas) {
+        var f = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(
+                estado == null ? null : com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.valueOf(estado),
+                false, false, false, null, null, orientadorId, null, semInterrompidos,
+                comDatas ? DE : null, comDatas ? ATE : null, empresaId, aDecorrer);
+        return estagios.listar(coordenacao, f, PAGINA).getTotalElements();
+    }
+
+    private long orientador(String nome, String departamento) {
+        long u = usuario(true);
+        jdbc.update("update usuario set nome_completo = ? where id = ?", nome, u);
+        jdbc.update("insert into orientador (usuario_id, departamento) values (?, ?)", u, departamento);
+        return u;
+    }
+
+    private void comOrientador(long estagio, long orientador) {
+        jdbc.update("update estagio set orientador_id = ? where id = ?", orientador, estagio);
+    }
+
+    private void avaliacao(long estagio, String estado, double nota, String resultado) {
+        jdbc.update("insert into avaliacao (estagio_id, estado, nota_final, resultado, criada_em) values (?, ?, ?, ?, now())",
+                estagio, estado, nota, resultado);
+    }
+
+    @Test
+    void resumo_comEstagioEConcluidos_igualAsListas() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-02T10:00:00Z");
+        estagioEm(e, estudante(outroCurso, true, true), "CONCLUIDO", "2025-10-02T10:00:00Z");
+        estudante(curso, true, false);
+
+        var r = painelAgora().resumo();
+
+        assertThat(r.comEstagio()).isEqualTo(estudantes.listarFiltrados(null, false, false, true, false, null, PAGINA, coordenacao).getTotalElements());
+        assertThat(r.estudantes()).isEqualTo(r.comEstagio()
+                + estudantes.listarFiltrados(null, false, false, false, true, null, PAGINA, coordenacao).getTotalElements());
+        assertThat(r.concluidos()).isEqualTo(totalEstagios(null, null, "CONCLUIDO", false, false, true)).isEqualTo(1);
+        assertThat(r.frase()).isNotBlank();
+    }
+
+    @Test
+    void colocacaoPorCurso_igualAListaDoCurso() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estudante(curso, true, true);
+        estudante(outroCurso, true, true);
+
+        var cursos = painelAgora().colocacaoPorCurso();
+
+        assertThat(cursos).extracting(c -> c.cursoId()).contains(curso, outroCurso);
+        for (var c : cursos) {
+            assertThat(c.comEstagio()).isEqualTo(estudantes.listarFiltrados(c.cursoId(), false, false, true, false, null, PAGINA, coordenacao).getTotalElements());
+            assertThat(c.estudantes()).isEqualTo(estudantes.listarFiltrados(c.cursoId(), true, false, null, PAGINA, coordenacao).getTotalElements());
+        }
+        var informatica = cursos.stream().filter(c -> c.cursoId().equals(curso)).findFirst().orElseThrow();
+        assertThat(informatica.taxa()).isEqualTo(50.0);
+    }
+
+    @Test
+    void estudantesPorEmpresa_top5EOutras() {
+        anoAtivo();
+        String[] nomes = {"Alfa", "Beta", "Gama", "Delta", "Épsilon", "Zeta", "Eta"};
+        int[] quantos = {4, 3, 3, 2, 2, 1, 1};
+        for (int k = 0; k < nomes.length; k++) {
+            long emp = empresa(nomes[k]);
+            for (int j = 0; j < quantos[k]; j++) {
+                estagioEm(emp, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+            }
+        }
+        long alfa = jdbc.queryForObject("select id from empresa where nome = 'Alfa'", Long.class);
+        estagioEm(alfa, estudante(curso, true, true), "INTERROMPIDO", "2026-10-01T10:00:00Z");
+
+        var p = painelAgora();
+
+        assertThat(p.estudantesPorEmpresa()).extracting(x -> x.nome()).containsExactly("Alfa", "Beta", "Gama", "Delta", "Épsilon");
+        assertThat(p.estudantesPorEmpresa()).extracting(x -> x.estudantes()).containsExactly(4L, 3L, 3L, 2L, 2L);
+        assertThat(p.outrasEmpresas()).isEqualTo(2);
+        assertThat(p.outrosEstudantes()).isEqualTo(2);
+        for (var x : p.estudantesPorEmpresa()) {
+            assertThat(x.estudantes()).isEqualTo(totalEstagios(x.empresaId(), null, null, true, false, true));
+            assertThat(x.externa()).isFalse();
+        }
+    }
+
+    @Test
+    void orientadores_top5ComDepartamentoELimite() {
+        anoAtivo();
+        jdbc.update("update instituicao set limite_estagiarios_orientador = 8 where id = ?", inst);
+        long e = empresa("Kianda");
+        long ori = orientador("Prof. Ana", null);
+        long outro = orientador("Prof. Rui", "Informática");
+        comOrientador(estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z"), ori);
+        comOrientador(estagioEm(e, estudante(curso, true, true), "EM_PREPARACAO", "2026-10-01T10:00:00Z"), ori);
+        comOrientador(estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z"), ori);
+        comOrientador(estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z"), outro);
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var p = painelAgora();
+        var o = p.orientadores();
+
+        assertThat(o.limite()).isEqualTo(8);
+        assertThat(o.semOrientador()).isEqualTo(p.pendentes().estagiosSemOrientador());
+        var ana = o.top().stream().filter(x -> x.orientadorId() == ori).findFirst().orElseThrow();
+        assertThat(ana.estagiarios()).isEqualTo(2).isEqualTo(totalEstagios(null, ori, null, false, true, false));
+        assertThat(ana.departamento()).isNull();
+        var rui = o.top().stream().filter(x -> x.orientadorId() == outro).findFirst().orElseThrow();
+        assertThat(rui.departamento()).isEqualTo("Informática");
+        assertThat(o.top().indexOf(ana)).isLessThan(o.top().indexOf(rui));
+        assertThat(o.top()).hasSizeLessThanOrEqualTo(5);
+        assertThat(p.cabecalho().orientadores()).isGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void melhorDesempenho_soComAvaliacaoFechada() {
+        anoAtivo();
+        long boa = empresa("Boa");
+        long semNota = empresa("Sem nota");
+        long est = estagioEm(boa, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(est, "FECHADA", 16, "APROVADO");
+        long aberta = estagioEm(semNota, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(aberta, "EM_CURSO", 12, null);
+
+        var melhor = painelAgora().melhorDesempenho();
+
+        assertThat(melhor).extracting(x -> x.nome()).containsExactly("Boa");
+        assertThat(melhor.get(0).notaMedia()).isEqualTo(16.0);
+        assertThat(melhor.get(0).concluidos()).isEqualTo(totalEstagios(boa, null, "CONCLUIDO", false, false, true));
+    }
+
+    @Test
+    void comparacao_anoAnterior() {
+        anoAtivo();
+        jdbc.update("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2025/2026', date '2025-09-01', date '2026-07-31', false)", inst);
+        LocalDate hoje = LocalDate.now(LUANDA);
+        String antes = hoje.minusYears(1).minusDays(3).atStartOfDay(LUANDA).toInstant().toString();
+        String depois = hoje.minusYears(1).plusDays(3).atStartOfDay(LUANDA).toInstant().toString();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", antes);
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", antes);
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", depois);
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var r = painelAgora().resumo();
+
+        assertThat(r.anoAnterior()).isEqualTo("2025/2026");
+        assertThat(r.diferencaAnoAnterior()).isEqualTo(r.comEstagio() - 2);
+    }
+
+    @Test
+    void semAnoAtivo_naoFalha() {
+        jdbc.update("update ano_letivo set ativo = false");
+
+        var p = painelAgora();
+
+        assertThat(p.resumo()).isNull();
+        assertThat(p.prazo()).isNull();
+        assertThat(p.colocacaoPorCurso()).isEmpty();
+        assertThat(p.estudantesPorEmpresa()).isEmpty();
+        assertThat(p.melhorDesempenho()).isEmpty();
+        assertThat(p.orientadores()).isNotNull();
     }
 }

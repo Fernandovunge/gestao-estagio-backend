@@ -657,6 +657,10 @@ sequenceDiagram
 
 - Ver [api/cartas.md](api/cartas.md).
 
+## 4.6.13 Painel da coordenação E4 (2026-12-21)
+
+- Um pedido (`GET /api/painel/coordenacao`) traz todos os números; cada um abre a lista que o contou, com o mesmo filtro e as mesmas datas do ano letivo. Ver [api/painel.md](api/painel.md#números-do-painel-e4-2026-12-21).
+
 ## 4.7 Gravação de ficheiros (CV e documentos)
 
 ```mermaid

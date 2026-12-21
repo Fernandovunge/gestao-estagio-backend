@@ -44,4 +44,12 @@ class PrazoPainelTest {
     void depoisDaUltima_vazio() {
         assertThat(PrazoPainel.de(ano(), LocalDate.of(2027, 1, 5))).isEmpty();
     }
+
+    @Test
+    void etapasSobrepostas_aQueComecouMaisTarde() {
+        AnoLetivo a = ano();
+        a.getEtapas().add(etapa(TipoEtapa.PREPARACAO, "2026-12-15", "2027-01-20"));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 12, 21)))
+                .contains(new PrazoPainel(TipoEtapa.PREPARACAO, LocalDate.of(2027, 1, 20), true, 30));
+    }
 }

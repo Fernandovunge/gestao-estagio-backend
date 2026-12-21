@@ -4,7 +4,10 @@ import com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura;
 import com.insutec.gestao_estagios.documentos.entity.EstadoDocumento;
 import com.insutec.gestao_estagios.documentos.entity.AplicaA;
 import com.insutec.gestao_estagios.documentos.service.FaseEstudante;
+import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EmpresaEstudantes;
+import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EmpresaNota;
 import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EstagiosPorTipo;
+import com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.OrientadorCarga;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
@@ -221,6 +224,130 @@ public class ConsultasPainel {
                     : new EstagiosPorTipo(a.empresa() + n, a.interno(), a.externo()));
         }
         return r;
+    }
+
+    // ── Painel E4 ──
+
+    /** Estudantes "com estágio" por curso (a mesma condição de {@link #comEstagio}). */
+    public Map<Long, Long> comEstagioPorCurso(Long instituicaoId, Instant de, Instant ate) {
+        return contarPorCurso(COM_ESTAGIO, instituicaoId, de, ate);
+    }
+
+    /** Estudantes ativos com curso sem estágio, por curso (a mesma condição de {@link #semEstagio}). */
+    public Map<Long, Long> semEstagioPorCurso(Long instituicaoId, Instant de, Instant ate) {
+        return contarPorCurso("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")", instituicaoId, de, ate);
+    }
+
+    private Map<Long, Long> contarPorCurso(String condicao, Long instituicaoId, Instant de, Instant ate) {
+        String sql = "select e.curso_id, count(*) from estudante e join usuario u on u.id = e.usuario_id"
+                + " where e.instituicao_id = :i and " + condicao + " group by e.curso_id";
+        Map<Long, Long> r = new HashMap<>();
+        for (Object linha : nativa(sql, instituicaoId, de, ate).getResultList()) {
+            Object[] l = (Object[]) linha;
+            r.put(((Number) l[0]).longValue(), ((Number) l[1]).longValue());
+        }
+        return r;
+    }
+
+    /** Contas de estudante ativas (o que a lista com ativos=true mostra). */
+    public long estudantesAtivos(Long instituicaoId) {
+        return em.createQuery("""
+                        select count(e) from Estudante e where e.instituicao.id = :i and e.usuario.contaAtiva = true""", Long.class)
+                .setParameter("i", instituicaoId).getSingleResult();
+    }
+
+    /** Orientadores da instituição (a mesma condição de OrientadorRepository.pesquisar com termo vazio). */
+    public long orientadores(Long instituicaoId) {
+        return em.createQuery("select count(o) from Orientador o where o.usuario.instituicao.id = :i", Long.class)
+                .setParameter("i", instituicaoId).getSingleResult();
+    }
+
+    /** Estágios concluídos criados no período (a lista com estado=CONCLUIDO e as datas do ano). */
+    public long concluidos(Long instituicaoId, Instant de, Instant ate) {
+        Object n = nativa("""
+                select count(*) from estagio s join estudante e on e.usuario_id = s.estudante_id
+                where e.instituicao_id = :i and s.estado = 'CONCLUIDO' and s.criado_em >= :de and s.criado_em < :ate""",
+                instituicaoId, de, ate).getSingleResult();
+        return ((Number) n).longValue();
+    }
+
+    /** Média das avaliações fechadas dos estágios confirmados no período (como nas Estatísticas do ano). */
+    public Double notaMedia(Long instituicaoId, Instant de, Instant ate) {
+        Object n = nativa("""
+                select avg(a.nota_final) from estagio s join estudante e on e.usuario_id = s.estudante_id
+                join avaliacao a on a.estagio_id = s.id
+                where e.instituicao_id = :i and a.estado = 'FECHADA' and s.confirmado_em >= :de and s.confirmado_em < :ate""",
+                instituicaoId, de, ate).getSingleResult();
+        return n == null ? null : umaCasa(((Number) n).doubleValue());
+    }
+
+    /** Estágios do estado, da instituição, sem limite de datas. */
+    public long estagiosPorEstado(Long instituicaoId, com.insutec.gestao_estagios.estagios.entity.EstadoEstagio estado) {
+        return em.createQuery("select count(s) from Estagio s where s.estudante.instituicao.id = :i and s.estado = :estado", Long.class)
+                .setParameter("i", instituicaoId).setParameter("estado", estado).getSingleResult();
+    }
+
+    /** Todas as empresas com estágios não interrompidos criados no período, por estágios (desc) e nome. */
+    public List<EmpresaEstudantes> estudantesPorEmpresa(Long instituicaoId, Instant de, Instant ate) {
+        List<?> linhas = nativa("""
+                select em.id, em.nome, em.estado_aprovacao = 'INTERNA', em.estado_aprovacao = 'EXTERNA', count(*)
+                from estagio s join estudante e on e.usuario_id = s.estudante_id join empresa em on em.id = s.empresa_id
+                where e.instituicao_id = :i and s.estado <> 'INTERROMPIDO' and s.criado_em >= :de and s.criado_em < :ate
+                group by em.id, em.nome, em.estado_aprovacao
+                order by count(*) desc, em.nome""", instituicaoId, de, ate).getResultList();
+        return linhas.stream().map(o -> {
+            Object[] l = (Object[]) o;
+            return new EmpresaEstudantes(((Number) l[0]).longValue(), (String) l[1], (Boolean) l[2], (Boolean) l[3],
+                    ((Number) l[4]).longValue());
+        }).toList();
+    }
+
+    /** Orientadores por estágios em preparação ou em curso (desc) e nome. */
+    public List<OrientadorCarga> cargaOrientadores(Long instituicaoId, int limite) {
+        List<?> linhas = em.createNativeQuery("""
+                select o.usuario_id, u.nome_completo, o.departamento,
+                       (select count(*) from estagio s where s.orientador_id = o.usuario_id
+                          and s.estado in ('EM_PREPARACAO', 'EM_CURSO')) as n
+                from orientador o join usuario u on u.id = o.usuario_id
+                where u.instituicao_id = :i
+                order by n desc, u.nome_completo
+                limit :limite""").setParameter("i", instituicaoId).setParameter("limite", limite).getResultList();
+        return linhas.stream().map(o -> {
+            Object[] l = (Object[]) o;
+            return new OrientadorCarga(((Number) l[0]).longValue(), (String) l[1], (String) l[2], ((Number) l[3]).longValue());
+        }).toList();
+    }
+
+    /**
+     * Empresas com avaliações fechadas de estágios concluídos criados no período, pela média (desc) e nome.
+     * concluidos = todos os estágios concluídos do período nessa empresa.
+     */
+    public List<EmpresaNota> melhorDesempenho(Long instituicaoId, Instant de, Instant ate, int limite) {
+        List<?> linhas = nativa("""
+                select em.id, em.nome, count(distinct s.id),
+                       avg(a.nota_final) filter (where a.estado = 'FECHADA') as media
+                from estagio s join estudante e on e.usuario_id = s.estudante_id join empresa em on em.id = s.empresa_id
+                left join avaliacao a on a.estagio_id = s.id
+                where e.instituicao_id = :i and s.estado = 'CONCLUIDO' and s.criado_em >= :de and s.criado_em < :ate
+                group by em.id, em.nome
+                having count(*) filter (where a.estado = 'FECHADA') > 0
+                order by media desc, em.nome
+                limit %d""".formatted(limite), instituicaoId, de, ate).getResultList();
+        return linhas.stream().map(o -> {
+            Object[] l = (Object[]) o;
+            return new EmpresaNota(((Number) l[0]).longValue(), (String) l[1], ((Number) l[2]).longValue(),
+                    umaCasa(((Number) l[3]).doubleValue()));
+        }).toList();
+    }
+
+    private jakarta.persistence.Query nativa(String sql, Long instituicaoId, Instant de, Instant ate) {
+        return em.createNativeQuery(sql).setParameter("i", instituicaoId)
+                .setParameter("de", java.sql.Timestamp.from(de == null ? SEMPRE_DE : de))
+                .setParameter("ate", java.sql.Timestamp.from(ate == null ? SEMPRE_ATE : ate));
+    }
+
+    public static double umaCasa(double valor) {
+        return Math.round(valor * 10) / 10.0;
     }
 
     private static TypedQuery<Object[]> periodo(TypedQuery<Object[]> q, Long instituicaoId, Instant de, Instant ate) {
