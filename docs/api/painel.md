@@ -15,7 +15,7 @@
   "resumo": { "comEstagio": 104, "estudantes": 178, "taxa": 58.4, "notaMedia": 14.6, "concluidos": 21, "meta": 80,
               "metaData": "2026-12-31", "diferencaAnoAnterior": 12, "anoAnterior": "2025/2026",
               "frase": "Mais 12 estudantes com estágio do que no ano passado, na mesma data. Faltam 39 estudantes para a meta de 80%." },
-  "prazo": { "etapa": "CANDIDATURAS", "data": "2026-12-31", "emCurso": true, "dias": 10, "numero": 74 },
+  "prazo": { "tipo": "CANDIDATURAS", "data": "2026-12-31", "emCurso": true, "dias": 10, "numero": 74 },
   "colocacaoPorCurso": [ { "cursoId": 1, "nome": "Engenharia Informática", "comEstagio": 60, "estudantes": 92, "taxa": 65.2 } ],
   "estudantesPorEmpresa": [ { "empresaId": 4, "nome": "Kianda Tech", "interna": false, "externa": false, "estudantes": 18 } ],
   "outrasEmpresas": 11, "outrosEstudantes": 23,
@@ -52,8 +52,8 @@ O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao últim
 | `resumo.meta`, `metaData` | A meta do ano letivo e a data efetiva ([anos-letivos](anos-letivos.md)) | — |
 | `resumo.diferencaAnoAnterior`, `anoAnterior` | `comEstagio` menos os estudantes com estágio no ano anterior (o último que acabou antes do ativo) até à mesma data de há um ano; `null` sem ano anterior | — |
 | `resumo.frase` | Regras fixas, por ordem: comparação com o ano anterior, quantos faltam para a meta, curso pelo menos 15 pontos abaixo da taxa geral, estágios sem orientador; no máximo 2. Sem nenhuma: «X de Y estudantes já têm estágio.» | — |
-| `prazo` | Etapa em curso (a que começou mais tarde, se houver sobreposição): o fim dela, `emCurso = true`. Entre etapas: o início da próxima, `emCurso = false`, `numero = null`. Depois da última: `null` | — |
-| `prazo.numero` | Registo: cartas por validar; Candidaturas: estudantes sem estágio; Preparação: estágios `EM_PREPARACAO`; Estágios e Relatórios: estágios `EM_CURSO` | a lista do número |
+| `prazo` | O próximo prazo comum. `tipo`: `REGISTO_DOCUMENTACAO`, `CANDIDATURAS` ou `NOTAS_FECHADAS`. Etapa em curso (a que começou mais tarde, se houver sobreposição): o fim dela, `emCurso = true`. Entre etapas: o início da próxima, `emCurso = false`, `numero = null`. Depois das etapas, com `notasFechadasAte` no ano letivo e ainda não passada: esse dia, `emCurso = true`. Sem nada disto: `null` | — |
+| `prazo.numero` | Registo: cartas por validar; Candidaturas: estudantes sem estágio; Notas fechadas: estudantes com o estágio concluído à espera da nota (`percurso.concluidosSemNota`) | a lista do número |
 | `colocacaoPorCurso` | Por curso ativo: `comEstagio`, `estudantes` e `taxa`, com as regras do resumo | `/api/estudantes?cursoId&comEstagio=true` e `?cursoId&ativos=true` |
 | `estudantesPorEmpresa` | As 5 empresas com mais estágios não interrompidos criados no ano (desempate pelo nome); `interna` e `externa` vêm do registo da empresa | `/api/estagios?empresaId&semInterrompidos=true&de&ate` |
 | `outrasEmpresas`, `outrosEstudantes` | Quantas empresas ficaram de fora e a soma dos seus estágios | — |

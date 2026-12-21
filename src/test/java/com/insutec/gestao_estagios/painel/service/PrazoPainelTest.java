@@ -31,24 +31,48 @@ class PrazoPainelTest {
     @Test
     void emEtapa_oFimDaEtapa() {
         assertThat(PrazoPainel.de(ano(), LocalDate.of(2026, 12, 21)))
-                .contains(new PrazoPainel(TipoEtapa.CANDIDATURAS, LocalDate.of(2026, 12, 31), true, 10));
+                .contains(new PrazoPainel("CANDIDATURAS", LocalDate.of(2026, 12, 31), true, 10));
     }
 
     @Test
     void entreEtapas_aProxima() {
         assertThat(PrazoPainel.de(ano(), LocalDate.of(2026, 10, 20)))
-                .contains(new PrazoPainel(TipoEtapa.CANDIDATURAS, LocalDate.of(2026, 11, 1), false, 12));
+                .contains(new PrazoPainel("CANDIDATURAS", LocalDate.of(2026, 11, 1), false, 12));
     }
 
     @Test
-    void depoisDaUltima_vazio() {
+    void depoisDaUltima_semNotas_vazio() {
         assertThat(PrazoPainel.de(ano(), LocalDate.of(2027, 1, 5))).isEmpty();
+    }
+
+    @Test
+    void depoisDasCandidaturas_comNotas_oPrazoDasNotas() {
+        AnoLetivo a = ano();
+        a.setNotasFechadasAte(LocalDate.of(2027, 7, 20));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2027, 7, 10)))
+                .contains(new PrazoPainel("NOTAS_FECHADAS", LocalDate.of(2027, 7, 20), true, 10));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2027, 7, 20))).map(PrazoPainel::dias).contains(0);
+    }
+
+    @Test
+    void depoisDasNotas_vazio() {
+        AnoLetivo a = ano();
+        a.setNotasFechadasAte(LocalDate.of(2027, 7, 20));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2027, 7, 21))).isEmpty();
+    }
+
+    @Test
+    void comNotas_noRegisto_continuaOFimDoRegisto() {
+        AnoLetivo a = ano();
+        a.setNotasFechadasAte(LocalDate.of(2027, 7, 20));
+        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 9, 10)))
+                .contains(new PrazoPainel("REGISTO_DOCUMENTACAO", LocalDate.of(2026, 10, 15), true, 35));
     }
 
     @Test
     void etapasSobrepostas_aQueComecouMaisTarde() {
         AnoLetivo a = ano();
         a.getEtapas().get(1).setInicio(LocalDate.of(2026, 10, 1));
-        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 10, 10))).map(PrazoPainel::etapa).contains(TipoEtapa.CANDIDATURAS);
+        assertThat(PrazoPainel.de(a, LocalDate.of(2026, 10, 10))).map(PrazoPainel::tipo).contains("CANDIDATURAS");
     }
 }

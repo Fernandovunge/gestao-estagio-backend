@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.painel.dto;
 
 import com.insutec.gestao_estagios.anoletivo.dto.AnoLetivoResponse;
-import com.insutec.gestao_estagios.anoletivo.entity.TipoEtapa;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,7 +39,7 @@ public record PainelCoordenacaoResponse(
     }
 
     /** emCurso: data é o fim da etapa; senão é o início da próxima. numero é null fora de uma etapa. */
-    public record Prazo(TipoEtapa etapa, LocalDate data, boolean emCurso, int dias, Long numero) {
+    public record Prazo(String tipo, LocalDate data, boolean emCurso, int dias, Long numero) {
     }
 
     public record CursoColocacao(Long cursoId, String nome, long comEstagio, long estudantes, Double taxa) {

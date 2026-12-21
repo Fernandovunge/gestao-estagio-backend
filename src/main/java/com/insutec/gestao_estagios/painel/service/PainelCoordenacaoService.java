@@ -122,7 +122,7 @@ public class PainelCoordenacaoService {
                 consultas.concluidos(i, de, ate), a.getMetaColocacao(), AnoLetivoResponse.dataDaMeta(a), diferenca,
                 anterior.map(AnoLetivo::getDesignacao).orElse(null), frase);
 
-        Prazo prazo = PrazoPainel.de(a, hoje).map(p -> new Prazo(p.etapa(), p.data(), p.emCurso(), p.dias(),
+        Prazo prazo = PrazoPainel.de(a, hoje).map(p -> new Prazo(p.tipo(), p.data(), p.emCurso(), p.dias(),
                 p.emCurso() ? numeroDoPrazo(p, i, cartas, totalEstudantes - comEstagio) : null)).orElse(null);
 
         List<EmpresaEstudantes> empresas = consultas.estudantesPorEmpresa(i, de, ate);
@@ -148,10 +148,11 @@ public class PainelCoordenacaoService {
     }
 
     /** O número que acompanha o prazo: o que ainda falta tratar na etapa em curso. */
-    private long numeroDoPrazo(PrazoPainel p, Long i, long cartas, long semEstagio) {
-        return switch (p.etapa()) {
-            case REGISTO_DOCUMENTACAO -> cartas;
-            case CANDIDATURAS -> semEstagio;
+    private Long numeroDoPrazo(PrazoPainel p, Long i, long cartas, long semEstagio) {
+        return switch (p.tipo()) {
+            case "REGISTO_DOCUMENTACAO" -> cartas;
+            case "CANDIDATURAS" -> semEstagio;
+            default -> null;
         };
     }
 
