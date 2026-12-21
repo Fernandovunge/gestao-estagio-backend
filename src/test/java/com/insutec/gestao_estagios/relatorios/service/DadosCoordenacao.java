@@ -266,9 +266,9 @@ public class DadosCoordenacao {
     }
 
     /** Âmbito do ano {@code ano} da instituição, emitido a 4 dez. 2026. */
-    public static Ambito ambito(long instituicao, long ano, String inicio, String fim, String preparacao, Long curso, String nomeCurso) {
+    public static Ambito ambito(long instituicao, long ano, String inicio, String fim, String fimCandidaturas, Long curso, String nomeCurso) {
         return new Ambito(instituicao, ano, "2026/2027", LocalDate.parse(inicio), LocalDate.parse(fim),
-                preparacao == null ? null : LocalDate.parse(preparacao), curso, nomeCurso, "Marta Coordenadora",
+                fimCandidaturas == null ? null : LocalDate.parse(fimCandidaturas), curso, nomeCurso, "Marta Coordenadora",
                 Formatos.inicio(LocalDate.parse("2026-12-04")).plusSeconds(3600 * 10));
     }
 }

@@ -686,3 +686,9 @@ flowchart TD
 4. **Hibernate** valida que as entidades batem com o esquema (`ddl-auto: validate`), senão não arranca.
 5. **InicializadorAdministrador**: se as 3 variáveis `BOOTSTRAP_ADMIN_*` estiverem preenchidas e ainda não existir nenhum ADMIN, cria-o com troca de senha obrigatória. Se só algumas estiverem preenchidas, a aplicação não arranca.
 6. Fica à escuta na porta `SERVER_PORT` (8080 por omissão).
+
+## 4.6.14 Percurso dos estudantes (2026-12-21)
+
+- O ano letivo só guarda os prazos comuns: Registo e documentação, Candidaturas e, opcionalmente, «Notas fechadas até» (V38). A preparação, os estágios e a avaliação acontecem nas datas de cada empresa.
+- O painel conta onde está cada estudante ativo com curso (`percurso`): sem candidatura, a candidatar-se, em preparação, a decorrer, concluído à espera da nota, avaliado. Cada parte abre a lista com as mesmas condições (ver [api/painel.md](api/painel.md)).
+- O próximo prazo do painel passa pelo Registo, pelas Candidaturas e pelas notas fechadas.

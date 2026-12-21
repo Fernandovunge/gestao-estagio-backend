@@ -120,7 +120,7 @@ class PainelCoordenacaoServiceTest {
 
         PainelCoordenacaoResponse r = servico.resumo(coordenacao);
 
-        assertThat(r.prazo().etapa()).isEqualTo(TipoEtapa.CANDIDATURAS);
+        assertThat(r.prazo().tipo()).isEqualTo("CANDIDATURAS");
         assertThat(r.prazo().emCurso()).isTrue();
         assertThat(r.prazo().numero()).isEqualTo(7L);
         assertThat(r.resumo().taxa()).isEqualTo(30.0);

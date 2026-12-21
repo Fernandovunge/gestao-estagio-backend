@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Estudantes sem Estágio (spec 2026-12-04, secção 4.2, A): quem ainda não tem estágio depois do início da Preparação. */
+/** Estudantes sem Estágio (spec 2026-12-04, secção 4.2, A): quem ainda não tem estágio depois do fim das Candidaturas. */
 @Component
 public class DocumentoSemEstagio implements DocumentoCoordenacao {
 
@@ -65,10 +65,10 @@ public class DocumentoSemEstagio implements DocumentoCoordenacao {
     static String sintese(Ambito a, List<LinhaAlerta> linhas) {
         String inicio = Formatos.data(RelatorioSemEstagioService.inicioAlertas(a));
         if (Formatos.dia(a.emitidoEm()).isBefore(RelatorioSemEstagioService.inicioAlertas(a))) {
-            return "A etapa de Preparação dos estágios começa a " + inicio + "; ainda não há estudantes em alerta.";
+            return "As Candidaturas terminam a " + Formatos.data(a.fimCandidaturas()) + "; ainda não há estudantes em alerta.";
         }
-        String desde = a.inicioPreparacao() != null
-                ? "desde o início da Preparação dos estágios (" + inicio + ")."
+        String desde = a.fimCandidaturas() != null
+                ? "desde o fim das Candidaturas (" + Formatos.data(a.fimCandidaturas()) + ")."
                 : "desde o início do ano letivo (" + inicio + ").";
         if (linhas.isEmpty()) {
             return "Não há estudantes sem estágio " + desde;

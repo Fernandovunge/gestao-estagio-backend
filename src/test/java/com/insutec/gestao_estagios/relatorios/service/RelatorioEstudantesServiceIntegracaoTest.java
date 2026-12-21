@@ -77,8 +77,8 @@ class RelatorioEstudantesServiceIntegracaoTest {
                 0, 0, false, false, null, false, null, null, null, null, List.of(), null, false, null, false, false, null);
     }
 
-    private Estudantes recolher(String preparacao, Long filtro) {
-        Ambito a = DadosCoordenacao.ambito(inst, ano, "2026-10-01", "2027-07-31", preparacao, filtro, filtro == null ? null : "Curso");
+    private Estudantes recolher(String fimCandidaturas, Long filtro) {
+        Ambito a = DadosCoordenacao.ambito(inst, ano, "2026-10-01", "2027-07-31", fimCandidaturas, filtro, filtro == null ? null : "Curso");
         return estudantes.recolher(a.comMes(YearMonth.of(2026, 11)));
     }
 
@@ -175,8 +175,8 @@ class RelatorioEstudantesServiceIntegracaoTest {
     @Test
     void semCandidatura60Dias() {
         estudante(curso, "Parado");
-        assertThat(situacoes(recolher("2026-10-06", null), "Parado")).isEmpty();   // 59 dias
-        assertThat(situacoes(recolher("2026-10-05", null), "Parado")).containsExactly("Sem candidatura há 60 dias");
+        assertThat(situacoes(recolher("2026-10-05", null), "Parado")).isEmpty();   // 59 dias
+        assertThat(situacoes(recolher("2026-10-04", null), "Parado")).containsExactly("Sem candidatura há 60 dias");
     }
 
     @Test

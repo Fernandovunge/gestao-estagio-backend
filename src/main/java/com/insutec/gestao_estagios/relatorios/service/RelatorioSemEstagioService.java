@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Os dados dos Estudantes sem Estágio: os do mapa em "Em busca" ou "A aguardar aprovação", só depois de começar a etapa
- * de Preparação dos estágios (sem essa etapa, desde o início do ano letivo), com o motivo, as candidaturas do ano e a
+ * Os dados dos Estudantes sem Estágio: os do mapa em "Em busca" ou "A aguardar aprovação", só depois do fim da etapa
+ * de Candidaturas (sem essa etapa, desde o início do ano letivo), com o motivo, as candidaturas do ano e a
  * última atividade.
  */
 @Component
@@ -42,9 +42,9 @@ public class RelatorioSemEstagioService {
         this.repositorio = repositorio;
     }
 
-    /** O dia a partir do qual há alertas: o início da Preparação ou, sem essa etapa, o início do ano letivo. */
+    /** O dia a partir do qual há alertas: o dia a seguir ao fim das Candidaturas ou, sem essa etapa, o início do ano letivo. */
     public static LocalDate inicioAlertas(Ambito a) {
-        return a.inicioPreparacao() != null ? a.inicioPreparacao() : a.inicio();
+        return a.fimCandidaturas() != null ? a.fimCandidaturas().plusDays(1) : a.inicio();
     }
 
     @Transactional(readOnly = true)

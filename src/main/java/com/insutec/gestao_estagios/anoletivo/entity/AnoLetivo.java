@@ -46,6 +46,10 @@ public class AnoLetivo {
     @Column(name = "meta_colocacao_data")
     private LocalDate metaColocacaoData;
 
+    /** Opcional: até quando as notas finais do ano têm de estar fechadas (dentro do ano letivo). */
+    @Column(name = "notas_fechadas_ate")
+    private LocalDate notasFechadasAte;
+
     @OneToMany(mappedBy = "anoLetivo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("inicio ASC")
     private List<EtapaAnoLetivo> etapas = new ArrayList<>();

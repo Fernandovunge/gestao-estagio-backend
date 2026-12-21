@@ -24,7 +24,14 @@ public record FiltroEstagios(
         /** Painel E4: os estágios de uma empresa (só para a gestão). */
         Long empresaId,
         /** Painel E4: só em preparação ou em curso. */
-        boolean aDecorrer) {
+        boolean aDecorrer,
+        /** Percurso: "fechada" (com a avaliação fechada) ou "pendente" (sem ela); outro valor = todos. */
+        String avaliacao,
+        /**
+         * Percurso: só o estágio que conta no percurso dos estudantes — não interrompido, de estudantes com a conta ativa
+         * e curso, criado no período ou (mesmo criado antes) ainda em preparação ou em curso.
+         */
+        boolean ultimo) {
 
     public enum TipoEstagio { EMPRESA, INTERNO, EXTERNO }
 
@@ -40,6 +47,19 @@ public record FiltroEstagios(
                           LocalDate de, LocalDate ate) {
         this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, tipo, semInterrompidos,
                 de, ate, null, false);
+    }
+
+    /** Os filtros do painel E4, sem os do percurso. */
+    public FiltroEstagios(EstadoEstagio estado, boolean atrasado, boolean semOrientador, boolean interrupcaoPedida,
+                          String termo, Long cursoId, Long orientadorId, TipoEstagio tipo, boolean semInterrompidos,
+                          LocalDate de, LocalDate ate, Long empresaId, boolean aDecorrer) {
+        this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, tipo, semInterrompidos,
+                de, ate, empresaId, aDecorrer, null, false);
+    }
+
+    /** "fechada", "pendente" ou null (os outros valores não filtram). */
+    public String avaliacaoValida() {
+        return "fechada".equals(avaliacao) || "pendente".equals(avaliacao) ? avaliacao : null;
     }
 
     /** "  Ana " → "%ana%"; vazio → null. */

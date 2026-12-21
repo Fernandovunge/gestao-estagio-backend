@@ -2,7 +2,7 @@
 
 [← Guia da API](README.md)
 
-Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coordenação](painel.md) para saber em que etapa estamos. Nesta fase **não bloqueia** nada (por exemplo, não impede candidaturas fora da etapa).
+Calendário do ano letivo: os prazos comuns a todos os estudantes (Registo e Candidaturas) e, opcionalmente, até quando as notas têm de estar fechadas. O [painel da coordenação](painel.md) mostra-os por baixo do percurso dos estudantes e no cartão do próximo prazo. Nesta fase **não bloqueia** nada (por exemplo, não impede candidaturas fora da etapa).
 
 | Verbo | Rota | Acesso | Para quê |
 |---|---|---|---|
@@ -18,11 +18,8 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
 |---|---|
 | `REGISTO_DOCUMENTACAO` | Registo e documentação |
 | `CANDIDATURAS` | Candidaturas |
-| `PREPARACAO` | Preparação dos estágios |
-| `ESTAGIOS` | Estágios |
-| `RELATORIOS_AVALIACAO` | Relatórios e avaliação |
-
-- Cada ano tem as cinco, uma de cada tipo, dentro das datas do ano e com início ≤ fim. Podem sobrepor-se.
+- Cada ano tem as duas, uma de cada tipo, dentro das datas do ano e com início ≤ fim. Podem sobrepor-se.
+- Desde a V38 (2026-12-21) já não há etapas de Preparação, Estágios e Relatórios e avaliação: cada empresa marca as datas do seu estágio, e o painel mostra onde está cada estudante no percurso. As datas dessas etapas foram apagadas.
 - **Etapa atual:** a que contém hoje (data de Luanda); havendo várias, a que começou mais tarde. `diasAteFimEtapa` = dias de hoje até ao fim (0 no último dia). Ambos `null` se hoje não cai em nenhuma.
 
 ## Pedido (POST e PUT)
@@ -34,17 +31,16 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
   "fim": "2027-07-31",
   "etapas": [
     { "tipo": "REGISTO_DOCUMENTACAO", "inicio": "2026-09-15", "fim": "2026-10-31" },
-    { "tipo": "CANDIDATURAS", "inicio": "2026-10-01", "fim": "2026-11-30" },
-    { "tipo": "PREPARACAO", "inicio": "2026-12-01", "fim": "2027-01-15" },
-    { "tipo": "ESTAGIOS", "inicio": "2027-01-18", "fim": "2027-05-28" },
-    { "tipo": "RELATORIOS_AVALIACAO", "inicio": "2027-06-01", "fim": "2027-07-31" }
+    { "tipo": "CANDIDATURAS", "inicio": "2026-10-01", "fim": "2026-11-30" }
   ],
   "metaColocacao": 80,
-  "metaColocacaoData": null
+  "metaColocacaoData": null,
+  "notasFechadasAte": "2027-07-20"
 }
 ```
 
 - **Meta de colocação** (opcional): `metaColocacao` = percentagem de estudantes com estágio a atingir (1–100); `metaColocacaoData` = até quando, dentro do ano letivo. Sem data, vale o fim da etapa de candidaturas. O painel da coordenação compara a taxa de colocação com ela. Na resposta, `metaColocacaoData` é a data guardada (null sem dia escolhido, para o formulário não a fixar) e `metaDataEfetiva` a que vale.
+- **Notas fechadas até** (opcional): `notasFechadasAte`, dentro do ano letivo. É o último prazo comum do painel.
 
 ## Resposta
 
@@ -56,7 +52,8 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
   "diasAteFimEtapa": 31,
   "metaColocacao": 80,
   "metaColocacaoData": null,
-  "metaDataEfetiva": "2026-11-30"
+  "metaDataEfetiva": "2026-11-30",
+  "notasFechadasAte": "2027-07-20"
 }
 ```
 
@@ -65,7 +62,7 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
 | Código | Mensagem |
 |---|---|
 | 400 | `Escreva o ano letivo como 2026/2027.` · `Indique a data de início …` |
-| 422 | `A meta de colocação tem de estar entre 1% e 100%.` · `A data da meta tem de ficar dentro do ano letivo.` |
+| 422 | `A meta de colocação tem de estar entre 1% e 100%.` · `A data da meta tem de ficar dentro do ano letivo.` · `A data das notas fechadas tem de ficar dentro do ano letivo.` |
 | 404 | `Ano letivo não encontrado.` · `Não há um ano letivo ativo.` |
 | 409 | `Já existe o ano letivo 2026/2027.` |
-| 422 | `O ano letivo começa depois de terminar.` · `Falta a etapa "Estágios".` · `A etapa "Candidaturas" está repetida.` · `A etapa "Candidaturas" começa depois de terminar.` · `As datas da etapa "Candidaturas" têm de estar dentro do ano letivo.` |
+| 422 | `O ano letivo começa depois de terminar.` · `Falta a etapa "Candidaturas".` · `A etapa "Candidaturas" está repetida.` · `A etapa "Candidaturas" começa depois de terminar.` · `As datas da etapa "Candidaturas" têm de estar dentro do ano letivo.` |

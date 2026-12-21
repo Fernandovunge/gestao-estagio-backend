@@ -36,11 +36,11 @@ class DocumentoSemEstagioTest {
     }
 
     @Test
-    void depoisDaPreparacao() {
+    void depoisDasCandidaturas() {
         String html = relatorio(LINHAS).html(DEPOIS);
 
         assertThat(html).contains("RC-A-2026-12").contains("Estudantes sem Estágio")
-                .contains("Há 3 estudantes sem estágio desde o início da Preparação dos estágios (15 nov. 2026).")
+                .contains("Há 3 estudantes sem estágio desde o fim das Candidaturas (15 nov. 2026).")
                 .contains("2. Estudantes em alerta").contains("3. Por motivo")
                 .contains("<td class=\"alerta\">Documentos rejeitados</td>").contains("2 nov. 2026");
         String porMotivo = html.substring(html.indexOf("3. Por motivo"));
@@ -55,14 +55,14 @@ class DocumentoSemEstagioTest {
     @Test
     void nenhum() {
         assertThat(relatorio(List.of()).html(DEPOIS))
-                .contains("Não há estudantes sem estágio desde o início da Preparação dos estágios (15 nov. 2026).")
+                .contains("Não há estudantes sem estágio desde o fim das Candidaturas (15 nov. 2026).")
                 .doesNotContain("2. Estudantes em alerta");
     }
 
     @Test
-    void antesDaPreparacao() {
+    void antesDoFimDasCandidaturas() {
         assertThat(relatorio(List.of()).html(ANTES))
-                .contains("A etapa de Preparação dos estágios começa a 15 jan. 2027; ainda não há estudantes em alerta.");
+                .contains("As Candidaturas terminam a 15 jan. 2027; ainda não há estudantes em alerta.");
     }
 
     @Test

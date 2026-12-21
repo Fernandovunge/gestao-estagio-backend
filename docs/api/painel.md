@@ -15,13 +15,14 @@
   "resumo": { "comEstagio": 104, "estudantes": 178, "taxa": 58.4, "notaMedia": 14.6, "concluidos": 21, "meta": 80,
               "metaData": "2026-12-31", "diferencaAnoAnterior": 12, "anoAnterior": "2025/2026",
               "frase": "Mais 12 estudantes com estágio do que no ano passado, na mesma data. Faltam 39 estudantes para a meta de 80%." },
-  "prazo": { "etapa": "CANDIDATURAS", "data": "2026-12-31", "emCurso": true, "dias": 10, "numero": 74 },
+  "prazo": { "tipo": "CANDIDATURAS", "data": "2026-12-31", "emCurso": true, "dias": 10, "numero": 74 },
   "colocacaoPorCurso": [ { "cursoId": 1, "nome": "Engenharia Informática", "comEstagio": 60, "estudantes": 92, "taxa": 65.2 } ],
   "estudantesPorEmpresa": [ { "empresaId": 4, "nome": "Kianda Tech", "interna": false, "externa": false, "estudantes": 18 } ],
   "outrasEmpresas": 11, "outrosEstudantes": 23,
   "orientadores": { "top": [ { "orientadorId": 7, "nome": "Prof. Ana Lopes", "departamento": "Informática", "estagiarios": 9 } ],
                     "semOrientador": 3, "limite": 8 },
-  "melhorDesempenho": [ { "empresaId": 4, "nome": "Kianda Tech", "concluidos": 6, "notaMedia": 16.2 } ]
+  "melhorDesempenho": [ { "empresaId": 4, "nome": "Kianda Tech", "concluidos": 6, "notaMedia": 16.2 } ],
+  "percurso": { "semCandidatura": 8, "aCandidatar": 0, "emPreparacao": 0, "aDecorrer": 9, "concluidosSemNota": 2, "avaliados": 4 }
 }
 ```
 
@@ -37,29 +38,30 @@
 
 ### Números do painel E4 (2026-12-21)
 
-O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao último, em Luanda. Sem ano ativo, `resumo` e `prazo` são `null` e `colocacaoPorCurso`, `estudantesPorEmpresa` e `melhorDesempenho` vêm vazios.
+O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao último, em Luanda. Sem ano ativo, `resumo`, `prazo` e `percurso` são `null` e `colocacaoPorCurso`, `estudantesPorEmpresa` e `melhorDesempenho` vêm vazios.
 
 | Campo | Cálculo | A lista que abre |
 |---|---|---|
 | `cabecalho.estudantes` | Contas de estudante ativas | [`/api/estudantes?ativos=true`](estudantes.md) |
 | `cabecalho.empresasParceiras` | Empresas `APROVADA` | lista de empresas |
 | `cabecalho.orientadores` | Orientadores da instituição | lista de orientadores |
-| `resumo.comEstagio` | Estudantes com conta ativa, curso e um estágio não interrompido criado no ano; cada um conta uma vez | `/api/estudantes?comEstagio=true` |
-| `resumo.estudantes` | `comEstagio` + os ativos com curso sem estágio | `comEstagio=true` + `semEstagio=true` |
+| `resumo.comEstagio` | Estudantes do ano (conta ativa, curso e sem um estágio já concluído num ano anterior) com o estágio do ano: não interrompido e criado no ano ou, mesmo criado antes, ainda em preparação ou em curso; cada um conta uma vez | `/api/estudantes?comEstagio=true` |
+| `resumo.estudantes` | Os estudantes do ano: `comEstagio` + os que não têm o estágio do ano | `comEstagio=true` + `semEstagio=true` |
 | `resumo.taxa` | `comEstagio ÷ estudantes`, em %, com 1 casa; `null` sem estudantes | — |
 | `resumo.notaMedia` | Média das avaliações `FECHADA` dos estágios confirmados no ano (como nas Estatísticas do ano) | — |
 | `resumo.concluidos` | Estágios `CONCLUIDO` criados no ano | [`/api/estagios?estado=CONCLUIDO&de&ate`](estagios.md) |
 | `resumo.meta`, `metaData` | A meta do ano letivo e a data efetiva ([anos-letivos](anos-letivos.md)) | — |
 | `resumo.diferencaAnoAnterior`, `anoAnterior` | `comEstagio` menos os estudantes com estágio no ano anterior (o último que acabou antes do ativo) até à mesma data de há um ano; `null` sem ano anterior | — |
 | `resumo.frase` | Regras fixas, por ordem: comparação com o ano anterior, quantos faltam para a meta, curso pelo menos 15 pontos abaixo da taxa geral, estágios sem orientador; no máximo 2. Sem nenhuma: «X de Y estudantes já têm estágio.» | — |
-| `prazo` | Etapa em curso (a que começou mais tarde, se houver sobreposição): o fim dela, `emCurso = true`. Entre etapas: o início da próxima, `emCurso = false`, `numero = null`. Depois da última: `null` | — |
-| `prazo.numero` | Registo: cartas por validar; Candidaturas: estudantes sem estágio; Preparação: estágios `EM_PREPARACAO`; Estágios e Relatórios: estágios `EM_CURSO` | a lista do número |
-| `colocacaoPorCurso` | Por curso ativo: `comEstagio`, `estudantes` e `taxa`, com as regras do resumo | `/api/estudantes?cursoId&comEstagio=true` e `?cursoId&ativos=true` |
+| `prazo` | O próximo prazo comum. `tipo`: `REGISTO_DOCUMENTACAO`, `CANDIDATURAS` ou `NOTAS_FECHADAS`. Etapa em curso (a que começou mais tarde, se houver sobreposição): o fim dela, `emCurso = true`. Entre etapas: o início da próxima, `emCurso = false`, `numero = null`. Depois das etapas, com `notasFechadasAte` no ano letivo e ainda não passada: esse dia, `emCurso = true`. Sem nada disto: `null` | — |
+| `prazo.numero` | Registo: cartas por validar; Candidaturas: estudantes sem estágio; Notas fechadas: estudantes com o estágio concluído à espera da nota (`percurso.concluidosSemNota`) | a lista do número |
+| `colocacaoPorCurso` | Por curso ativo: `comEstagio`, `estudantes` e `taxa`, com as regras do resumo | `/api/estudantes?cursoId&comEstagio=true` e `?cursoId&doAno=true` |
 | `estudantesPorEmpresa` | As 5 empresas com mais estágios não interrompidos criados no ano (desempate pelo nome); `interna` e `externa` vêm do registo da empresa | `/api/estagios?empresaId&semInterrompidos=true&de&ate` |
 | `outrasEmpresas`, `outrosEstudantes` | Quantas empresas ficaram de fora e a soma dos seus estágios | — |
 | `orientadores.top` | Os 5 orientadores com mais estágios `EM_PREPARACAO` ou `EM_CURSO` (desempate pelo nome); `departamento` pode ser `null` | `/api/estagios?orientadorId&aDecorrer=true` |
 | `orientadores.semOrientador` | O mesmo que `pendentes.estagiosSemOrientador` | `/api/estagios?semOrientador=true` |
 | `orientadores.limite` | O limite da instituição ([instituicao](instituicao.md)); `null` sem limite | — |
+| `percurso` | Onde estão os estudantes do ano (somam `resumo.estudantes`). Cada um conta pelo seu estágio do ano (há no máximo um não interrompido, `uk_estagio_ativo_estudante`): `emPreparacao`, `aDecorrer`, `concluidosSemNota` (concluído sem avaliação `FECHADA`), `avaliados` (com ela). Sem estágio: `aCandidatar` (com candidatura `SUBMETIDA`, `EM_ENTREVISTA` ou `APROVADA`) ou `semCandidatura` | estudantes `?semCandidatura=true` / `?aCandidatar=true`; estágios `?estado=EM_PREPARACAO\|EM_CURSO\|CONCLUIDO&avaliacao=pendente\|fechada&ultimo=true&de&ate` |
 | `melhorDesempenho` | Até 5 empresas com avaliações `FECHADA` de estágios concluídos criados no ano, pela média (desc) e nome; `concluidos` são todos os concluídos do ano nessa empresa | `/api/estagios?empresaId&estado=CONCLUIDO&de&ate` |
 
 ## `GET /api/painel/coordenacao/empresas?termo=&page=0&size=6` — tabela «Empresas»

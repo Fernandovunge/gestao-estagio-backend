@@ -552,4 +552,154 @@ class ListasDoPainelIntegracaoTest {
         assertThat(pagina.getContent()).hasSize(1);
         assertThat(pagina.getTotalElements()).isEqualTo(2);
     }
+
+    // ── Percurso dos estudantes: cada parte da barra é igual à lista que abre ──
+
+    private long estudantesDaSituacao(boolean semCandidatura, boolean aCandidatar) {
+        return estudantes.listarFiltrados(null, false, false, false, false, semCandidatura, aCandidatar, null, PAGINA, coordenacao)
+                .getTotalElements();
+    }
+
+    private List<Long> estagiosDoPasso(String estado, String avaliacao) {
+        var f = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(
+                com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.valueOf(estado), false, false, false, null, null, null,
+                null, false, DE, ATE, null, false, avaliacao, true);
+        return estagios.listar(coordenacao, f, PAGINA).getContent().stream().map(x -> x.id()).toList();
+    }
+
+    @Test
+    void percurso_cadaParteIgualASuaLista() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        estudante(curso, true, true);                                                   // sem candidatura
+        candidatura(estudante(curso, true, true), "SUBMETIDA", "2026-10-01T10:00:00Z");   // a candidatar-se
+        candidatura(estudante(curso, true, true), "REPROVADA", "2026-10-01T10:00:00Z");   // fechada: sem candidatura
+        estagioEm(e, estudante(curso, true, true), "EM_PREPARACAO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(outroCurso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        long avaliado = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(avaliado, "FECHADA", 15, "APROVADO");
+        long aberta = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(aberta, "EM_CURSO", 12, null);                                          // ainda sem nota fechada
+
+        var r = painelAgora();
+        var p = r.percurso();
+
+        assertThat(p.semCandidatura()).isEqualTo(2).isEqualTo(estudantesDaSituacao(true, false));
+        assertThat(p.aCandidatar()).isEqualTo(1).isEqualTo(estudantesDaSituacao(false, true));
+        assertThat(p.emPreparacao()).isEqualTo(1).isEqualTo(estagiosDoPasso("EM_PREPARACAO", null).size());
+        assertThat(p.aDecorrer()).isEqualTo(1).isEqualTo(estagiosDoPasso("EM_CURSO", null).size());
+        assertThat(p.concluidosSemNota()).isEqualTo(2).isEqualTo(estagiosDoPasso("CONCLUIDO", "pendente").size());
+        assertThat(p.avaliados()).isEqualTo(1).isEqualTo(estagiosDoPasso("CONCLUIDO", "fechada").size());
+        assertThat(p.semCandidatura() + p.aCandidatar() + p.emPreparacao() + p.aDecorrer() + p.concluidosSemNota() + p.avaliados())
+                .isEqualTo(r.resumo().estudantes());
+    }
+
+    @Test
+    void percurso_contaDesativadaOuSemCurso_naoContaNemNaLista() {
+        // Um estudante só tem um estágio não interrompido (uk_estagio_ativo_estudante); o que o filtro "ultimo"
+        // acrescenta à lista é o mesmo universo da barra: contas ativas com curso.
+        anoAtivo();
+        long e = empresa("Kianda");
+        long ativo = estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, false, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        long semCurso = estudante(curso, true, true);
+        jdbc.update("update estudante set curso_id = null where usuario_id = ?", semCurso);
+        estagioEm(e, semCurso, "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        assertThat(painelAgora().percurso().aDecorrer()).isEqualTo(1);
+        assertThat(estagiosDoPasso("EM_CURSO", null)).containsExactly(ativo);
+    }
+
+    @Test
+    void percurso_soInterrompido_contaComoSemEstagio() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long ana = estudante(curso, true, true);
+        estagioEm(e, ana, "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        long bia = estudante(curso, true, true);
+        estagioEm(e, bia, "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        candidatura(bia, "EM_ENTREVISTA", "2026-11-01T10:00:00Z");
+
+        var p = painelAgora().percurso();
+
+        assertThat(p.semCandidatura()).isEqualTo(1);
+        assertThat(p.aCandidatar()).isEqualTo(1);
+        assertThat(p.emPreparacao() + p.aDecorrer() + p.concluidosSemNota() + p.avaliados()).isZero();
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, false, false, true, false, null, PAGINA, coordenacao))).containsExactly(ana);
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, false, false, false, true, null, PAGINA, coordenacao))).containsExactly(bia);
+    }
+
+    @Test
+    void percurso_semAnoAtivo_nulo() {
+        jdbc.update("update ano_letivo set ativo = false");
+        assertThat(painelAgora().percurso()).isNull();
+        assertThat(estudantesDaSituacao(true, false)).isZero();
+    }
+
+    @Test
+    void depoisDasCandidaturas_oPrazoSaoAsNotasComOsQueEsperamNota() {
+        anoAtivo();
+        jdbc.update("delete from etapa_ano_letivo");
+        jdbc.update("update ano_letivo set notas_fechadas_ate = fim where ativo");
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+
+        var r = painelAgora();
+
+        assertThat(r.prazo().tipo()).isEqualTo("NOTAS_FECHADAS");
+        assertThat(r.prazo().numero()).isEqualTo(r.percurso().concluidosSemNota()).isEqualTo(1L);
+    }
+
+    @Test
+    void percurso_estagioCriadoAntesDoAnoAindaACorrer_contaNoAno() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long ana = estudante(curso, true, true);
+        long est = estagioEm(e, ana, "EM_CURSO", "2026-08-20T10:00:00Z");   // confirmado antes de 1 set.
+
+        var r = painelAgora();
+
+        assertThat(r.percurso().aDecorrer()).isEqualTo(1);
+        assertThat(r.percurso().semCandidatura()).isZero();
+        assertThat(r.resumo().comEstagio()).isEqualTo(1);
+        assertThat(estagiosDoPasso("EM_CURSO", null)).containsExactly(est);
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, true, false, null, PAGINA, coordenacao))).containsExactly(ana);
+        assertThat(estudantesDaSituacao(true, false)).isZero();
+    }
+
+    @Test
+    void percurso_concluidoEmAnoAnterior_saiDoPainelDoAno() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long antigo = estudante(curso, true, true);
+        estagioEm(e, antigo, "CONCLUIDO", "2025-10-01T10:00:00Z");
+        long novo = estudante(curso, true, true);
+
+        var r = painelAgora();
+
+        assertThat(r.percurso().semCandidatura()).isEqualTo(1);
+        assertThat(r.percurso().concluidosSemNota() + r.percurso().avaliados()).isZero();
+        assertThat(r.resumo().estudantes()).isEqualTo(1);
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, false, true, null, PAGINA, coordenacao))).containsExactly(novo);
+        assertThat(ids(estudantes.listarFiltrados(null, false, false, false, false, true, false, null, PAGINA, coordenacao))).containsExactly(novo);
+        assertThat(estagiosDoPasso("CONCLUIDO", "pendente")).isEmpty();
+    }
+
+    @Test
+    void colocacaoPorCurso_osEstudantesDoCursoSaoAListaDoAno() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");   // de um ano anterior: sai
+        long com = estudante(curso, true, true);
+        estagioEm(e, com, "EM_CURSO", "2026-10-01T10:00:00Z");
+        long sem = estudante(curso, true, true);
+        estudante(curso, false, true);                                                    // conta desativada
+
+        var c = painelAgora().colocacaoPorCurso().stream().filter(x -> x.cursoId() == curso).findFirst().orElseThrow();
+        var lista = estudantes.listarFiltrados(curso, false, false, false, false, false, false, true, null, PAGINA, coordenacao);
+
+        assertThat(c.estudantes()).isEqualTo(2).isEqualTo(lista.getTotalElements());
+        assertThat(ids(lista)).containsExactlyInAnyOrder(com, sem);
+    }
 }

@@ -157,14 +157,26 @@ public class ConsultasPainel {
     }
 
     /**
-     * "Com estágio" (painel E4): conta ativa, curso definido e um estágio não interrompido criado em [:de, :ate[.
-     * Condição sobre o estudante {@code e} e a sua conta {@code u}; a mesma na contagem e na lista.
+     * Os estudantes do ano: conta ativa, curso definido e sem um estágio já concluído num ano anterior (criado antes de
+     * :de) — esses já fizeram o estágio e saem do painel do ano (como no relatório Mapa).
      */
-    public static final String COM_ESTAGIO = """
+    public static final String DO_ANO = """
             u.conta_ativa and e.curso_id is not null
-              and exists (select 1 from estagio s where s.estudante_id = e.usuario_id and s.estado <> 'INTERROMPIDO'
-                          and s.criado_em >= :de and s.criado_em < :ate)
+              and not exists (select 1 from estagio s0 where s0.estudante_id = e.usuario_id and s0.estado = 'CONCLUIDO'
+                              and s0.criado_em < :de)
             """;
+
+    /** O estágio do ano de {@code s}: não interrompido e criado em [:de, :ate[ ou ainda em preparação ou em curso. */
+    public static final String ESTAGIO_DO_ANO =
+            "s.estado <> 'INTERROMPIDO' and ((s.criado_em >= :de and s.criado_em < :ate) or s.estado in ('EM_PREPARACAO', 'EM_CURSO'))";
+
+    /**
+     * "Com estágio" (painel E4): um estudante do ano ({@link #DO_ANO}) com o seu estágio do ano ({@link #ESTAGIO_DO_ANO}),
+     * mesmo que confirmado antes do início do ano. Condição sobre o estudante {@code e} e a sua conta {@code u}; a mesma
+     * na contagem e na lista.
+     */
+    public static final String COM_ESTAGIO = DO_ANO
+            + " and exists (select 1 from estagio s where s.estudante_id = e.usuario_id and " + ESTAGIO_DO_ANO + ")";
 
     /** Os estudantes com estágio no período (a lista que o número "Com estágio" abre). */
     public List<Long> comEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
@@ -182,9 +194,63 @@ public class ConsultasPainel {
                 """, instituicaoId, de, ate).getSingleResult()).longValue();
     }
 
+    /** Tem alguma candidatura em aberto (SUBMETIDA, EM_ENTREVISTA ou APROVADA: {@code EstadoCandidatura.ATIVOS}). */
+    public static final String EM_ABERTO = "exists (select 1 from candidatura c where c.estudante_id = e.usuario_id and c.estado in ("
+            + com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.ATIVOS.stream().map(x -> "'" + x.name() + "'").sorted()
+                    .collect(java.util.stream.Collectors.joining(", ")) + "))";
+
+    /** Os estudantes do ano ({@link #DO_ANO}): o total da barra do percurso e da colocação por curso. */
+    public List<Long> doAno(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes(DO_ANO, instituicaoId, cursoId, de, ate);
+    }
+
+    /** Percurso: sem estágio no período e sem candidaturas em aberto. */
+    public List<Long> semCandidatura(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes(DO_ANO + " and not (" + COM_ESTAGIO + ") and not " + EM_ABERTO,
+                instituicaoId, cursoId, de, ate);
+    }
+
+    /** Percurso: sem estágio no período, com alguma candidatura em aberto. */
+    public List<Long> aCandidatar(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes(DO_ANO + " and not (" + COM_ESTAGIO + ") and " + EM_ABERTO,
+                instituicaoId, cursoId, de, ate);
+    }
+
+    /**
+     * Onde estão os estudantes do ano ({@link #DO_ANO}): cada um conta pelo seu estágio do ano ({@link #ESTAGIO_DO_ANO};
+     * há no máximo um não interrompido por estudante) ou, sem ele, por ter ou não candidaturas em aberto.
+     * As mesmas condições que {@link #semCandidatura}, {@link #aCandidatar} e o filtro {@code ultimo} dos estágios.
+     */
+    public com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Percurso percurso(Long instituicaoId, Instant de, Instant ate) {
+        Object[] l = (Object[]) nativa("""
+                with ultimo as (
+                    select distinct on (s.estudante_id) s.estudante_id, s.id, s.estado from estagio s
+                    where %2$s
+                    order by s.estudante_id, s.criado_em desc, s.id desc)
+                select
+                  count(*) filter (where ul.id is null and not %1$s),
+                  count(*) filter (where ul.id is null and %1$s),
+                  count(*) filter (where ul.estado = 'EM_PREPARACAO'),
+                  count(*) filter (where ul.estado = 'EM_CURSO'),
+                  count(*) filter (where ul.estado = 'CONCLUIDO' and not exists
+                      (select 1 from avaliacao a where a.estagio_id = ul.id and a.estado = 'FECHADA')),
+                  count(*) filter (where ul.estado = 'CONCLUIDO' and exists
+                      (select 1 from avaliacao a where a.estagio_id = ul.id and a.estado = 'FECHADA'))
+                from estudante e join usuario u on u.id = e.usuario_id
+                left join ultimo ul on ul.estudante_id = e.usuario_id
+                where e.instituicao_id = :i and %3$s
+                """.formatted(EM_ABERTO, ESTAGIO_DO_ANO, DO_ANO), instituicaoId, de, ate).getSingleResult();
+        return new com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Percurso(
+                n(l[0]), n(l[1]), n(l[2]), n(l[3]), n(l[4]), n(l[5]));
+    }
+
+    private static long n(Object o) {
+        return ((Number) o).longValue();
+    }
+
     /** Os estudantes ativos com curso que não estão em {@link #comEstagio}. */
     public List<Long> semEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
-        return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")",
+        return idsDeEstudantes(DO_ANO + " and not (" + COM_ESTAGIO + ")",
                 instituicaoId, cursoId, de, ate);
     }
 
@@ -206,8 +272,10 @@ public class ConsultasPainel {
         String sql = "select e.usuario_id from estudante e join usuario u on u.id = e.usuario_id"
                 + " where e.instituicao_id = :i and " + condicao + (cursoId == null ? "" : " and e.curso_id = :c");
         var q = em.createNativeQuery(sql).setParameter("i", instituicaoId)
-                .setParameter("de", java.sql.Timestamp.from(de == null ? SEMPRE_DE : de))
-                .setParameter("ate", java.sql.Timestamp.from(ate == null ? SEMPRE_ATE : ate));
+                .setParameter("de", java.sql.Timestamp.from(de == null ? SEMPRE_DE : de));
+        if (sql.contains(":ate")) {
+            q.setParameter("ate", java.sql.Timestamp.from(ate == null ? SEMPRE_ATE : ate));
+        }
         if (cursoId != null) {
             q.setParameter("c", cursoId);
         }
@@ -251,7 +319,7 @@ public class ConsultasPainel {
 
     /** Estudantes ativos com curso sem estágio, por curso (a mesma condição de {@link #semEstagio}). */
     public Map<Long, Long> semEstagioPorCurso(Long instituicaoId, Instant de, Instant ate) {
-        return contarPorCurso("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")", instituicaoId, de, ate);
+        return contarPorCurso(DO_ANO + " and not (" + COM_ESTAGIO + ")", instituicaoId, de, ate);
     }
 
     private Map<Long, Long> contarPorCurso(String condicao, Long instituicaoId, Instant de, Instant ate) {

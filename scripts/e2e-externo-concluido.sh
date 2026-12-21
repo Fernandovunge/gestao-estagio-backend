@@ -88,9 +88,7 @@ login INF501 "$TMPE"; EST=$(trocar_senha "$(campo "d['token']")" "$TMPE" "$SENHA
 
 # ---------- ano letivo ----------
 json POST /anos-letivos "$COORD" '{"designacao":"2026/2027","inicio":"2026-09-15","fim":"2027-07-31","etapas":[
- {"tipo":"REGISTO_DOCUMENTACAO","inicio":"2026-09-15","fim":"2026-10-31"},{"tipo":"CANDIDATURAS","inicio":"2026-10-01","fim":"2026-11-30"},
- {"tipo":"PREPARACAO","inicio":"2026-12-01","fim":"2027-01-15"},{"tipo":"ESTAGIOS","inicio":"2027-01-18","fim":"2027-05-28"},
- {"tipo":"RELATORIOS_AVALIACAO","inicio":"2027-06-01","fim":"2027-07-31"}]}'
+ {"tipo":"REGISTO_DOCUMENTACAO","inicio":"2026-09-15","fim":"2026-10-31"},{"tipo":"CANDIDATURAS","inicio":"2026-10-01","fim":"2026-11-30"}]}'
 passo "a coordenação cria o ano letivo" 201
 
 # ---------- pedido do estudante ----------

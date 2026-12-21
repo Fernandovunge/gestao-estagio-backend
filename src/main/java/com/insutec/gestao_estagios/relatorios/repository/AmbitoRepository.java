@@ -7,7 +7,7 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.util.Optional;
 
-/** As consultas do âmbito dos relatórios: o curso (da instituição) e o início da etapa de Preparação do ano letivo. */
+/** As consultas do âmbito dos relatórios: o curso (da instituição) e o fim da etapa de Candidaturas do ano letivo. */
 @Repository
 public class AmbitoRepository {
 
@@ -23,8 +23,8 @@ public class AmbitoRepository {
     }
 
     /** Nulo se o ano letivo não tiver a etapa. */
-    public LocalDate inicioPreparacao(long anoLetivoId) {
-        return jdbc.query("select inicio from etapa_ano_letivo where ano_letivo_id = ? and tipo = 'PREPARACAO'",
+    public LocalDate fimCandidaturas(long anoLetivoId) {
+        return jdbc.query("select fim from etapa_ano_letivo where ano_letivo_id = ? and tipo = 'CANDIDATURAS'",
                 rs -> rs.next() ? rs.getObject(1, Date.class).toLocalDate() : null, anoLetivoId);
     }
 }

@@ -108,10 +108,7 @@ read EB_ID EB < <(criar_estudante INF3A14 b@insutec.ao)
 # ---------- ano letivo ----------
 ANO_JSON="{\"designacao\":\"2026/2027\",\"inicio\":\"$(DAQUI -45)\",\"fim\":\"$(DAQUI 270)\",\"etapas\":[
  {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DAQUI -45)\",\"fim\":\"$(DAQUI 1)\"},
- {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DAQUI -29)\",\"fim\":\"$(DAQUI 31)\"},
- {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DAQUI 32)\",\"fim\":\"$(DAQUI 77)\"},
- {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DAQUI 80)\",\"fim\":\"$(DAQUI 210)\"},
- {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DAQUI 213)\",\"fim\":\"$(DAQUI 270)\"}]}"
+ {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DAQUI -29)\",\"fim\":\"$(DAQUI 31)\"}]}"
 json POST /anos-letivos "$COORD" "$ANO_JSON"
 passo "primeiro ano letivo fica ativo, etapa atual candidaturas" 201 "d['ativo'] and d['etapaAtual'] == 'CANDIDATURAS' and d['diasAteFimEtapa'] == 31"
 json POST /anos-letivos "$COORD" "$ANO_JSON"; passo "ano letivo repetido dá 409" 409

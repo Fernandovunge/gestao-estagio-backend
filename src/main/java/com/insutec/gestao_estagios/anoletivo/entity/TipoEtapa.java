@@ -1,12 +1,12 @@
 package com.insutec.gestao_estagios.anoletivo.entity;
 
-/** As cinco etapas do ano letivo, pela ordem em que começam. */
+/**
+ * As etapas comuns do ano letivo, pela ordem em que começam. A preparação, os estágios e a avaliação não são etapas:
+ * cada empresa marca as datas do seu estágio (o painel mostra-os no percurso dos estudantes).
+ */
 public enum TipoEtapa {
     REGISTO_DOCUMENTACAO("Registo e documentação"),
-    CANDIDATURAS("Candidaturas"),
-    PREPARACAO("Preparação dos estágios"),
-    ESTAGIOS("Estágios"),
-    RELATORIOS_AVALIACAO("Relatórios e avaliação");
+    CANDIDATURAS("Candidaturas");
 
     private final String nome;
 

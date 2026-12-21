@@ -102,10 +102,7 @@ json POST /estudantes "$COORD" "{\"nomeCompleto\":\"Ana Estudante\",\"email\":\"
 passo "estudante criado" 201
 json POST /anos-letivos "$COORD" "{\"designacao\":\"2026/2027\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA 260)\",\"etapas\":[
  {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA -50)\"},
- {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -49)\",\"fim\":\"$(DIA -30)\"},
- {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DIA -29)\",\"fim\":\"$(DIA 10)\"},
- {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA 11)\",\"fim\":\"$(DIA 200)\"},
- {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA 201)\",\"fim\":\"$(DIA 260)\"}]}"
+ {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -49)\",\"fim\":\"$(DIA -30)\"}]}"
 passo "ano letivo criado" 201; ANO=$(campo "d['id']")
 for T in pauta mapa sem-estagio taxa horas entidades documentacao; do
   pedido GET "/relatorios/coordenacao/$T?formato=pdf" "$COORD"

@@ -72,17 +72,11 @@ json POST /usuarios/instituicao "$ADMIN" '{"nomeCompleto":"Coordenação","email
 login coord@insutec.ao "$T"; COORD=$(trocar_senha "$(campo "d['token']")" "$T" "$SENHA")
 json POST /anos-letivos "$COORD" "{\"designacao\":\"2026/2027\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA 250)\",\"etapas\":[
   {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DIA -60)\",\"fim\":\"$(DIA 20)\"},
-  {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -30)\",\"fim\":\"$(DIA 30)\"},
-  {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DIA 31)\",\"fim\":\"$(DIA 60)\"},
-  {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA 61)\",\"fim\":\"$(DIA 200)\"},
-  {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA 201)\",\"fim\":\"$(DIA 250)\"}]}"
+  {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -30)\",\"fim\":\"$(DIA 30)\"}]}"
 passo "ano letivo criado" 201; ANO=$(campo "d['id']")
 json POST /anos-letivos "$COORD" "{\"designacao\":\"2024/2025\",\"inicio\":\"$(DIA -800)\",\"fim\":\"$(DIA -500)\",\"etapas\":[
   {\"tipo\":\"REGISTO_DOCUMENTACAO\",\"inicio\":\"$(DIA -800)\",\"fim\":\"$(DIA -700)\"},
-  {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -700)\",\"fim\":\"$(DIA -650)\"},
-  {\"tipo\":\"PREPARACAO\",\"inicio\":\"$(DIA -650)\",\"fim\":\"$(DIA -600)\"},
-  {\"tipo\":\"ESTAGIOS\",\"inicio\":\"$(DIA -600)\",\"fim\":\"$(DIA -550)\"},
-  {\"tipo\":\"RELATORIOS_AVALIACAO\",\"inicio\":\"$(DIA -550)\",\"fim\":\"$(DIA -500)\"}]}"
+  {\"tipo\":\"CANDIDATURAS\",\"inicio\":\"$(DIA -700)\",\"fim\":\"$(DIA -650)\"}]}"
 ANTIGO=$(campo "d['id']")
 json POST /cursos "$COORD" '{"nome":"Engenharia Informática","sigla":"EI"}'; CURSO=$(campo "d['id']")
 json POST /tipos-documento "$COORD" '{"nome":"Declaração de frequência","obrigatorio":true}'; T_FREQ=$(campo "d['id']")

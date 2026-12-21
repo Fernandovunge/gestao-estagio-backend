@@ -51,8 +51,8 @@ public class AmbitoService {
             cursoNome = repositorio.nomeCurso(cursoId, instituicao)
                     .orElseThrow(() -> new RecursoNaoEncontradoException("Curso não encontrado."));
         }
-        LocalDate preparacao = repositorio.inicioPreparacao(ano.getId());
-        return new Ambito(instituicao, ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim(), preparacao, cursoId,
+        LocalDate fimCandidaturas = repositorio.fimCandidaturas(ano.getId());
+        return new Ambito(instituicao, ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim(), fimCandidaturas, cursoId,
                 cursoNome, usuarioAtual.usuario(autor).getNomeCompleto(), relogio.instant());
     }
 

@@ -1,7 +1,6 @@
 package com.insutec.gestao_estagios.painel.dto;
 
 import com.insutec.gestao_estagios.anoletivo.dto.AnoLetivoResponse;
-import com.insutec.gestao_estagios.anoletivo.entity.TipoEtapa;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -25,8 +24,15 @@ public record PainelCoordenacaoResponse(
         long outrasEmpresas,
         long outrosEstudantes,
         Orientadores orientadores,
-        List<EmpresaNota> melhorDesempenho
+        List<EmpresaNota> melhorDesempenho,
+        /** Onde estão os estudantes ativos com curso (a barra do «Hoje»); null sem ano letivo ativo. */
+        Percurso percurso
 ) {
+    /** As 6 partes do percurso, pela ordem; somam {@code resumo.estudantes}. */
+    public record Percurso(long semCandidatura, long aCandidatar, long emPreparacao, long aDecorrer,
+                           long concluidosSemNota, long avaliados) {
+    }
+
     /** estudantes = contas ativas; empresasParceiras = aprovadas. */
     public record Cabecalho(long estudantes, long empresasParceiras, long orientadores) {
     }
@@ -40,7 +46,7 @@ public record PainelCoordenacaoResponse(
     }
 
     /** emCurso: data é o fim da etapa; senão é o início da próxima. numero é null fora de uma etapa. */
-    public record Prazo(TipoEtapa etapa, LocalDate data, boolean emCurso, int dias, Long numero) {
+    public record Prazo(String tipo, LocalDate data, boolean emCurso, int dias, Long numero) {
     }
 
     public record CursoColocacao(Long cursoId, String nome, long comEstagio, long estudantes, Double taxa) {

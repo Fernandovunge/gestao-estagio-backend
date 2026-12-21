@@ -9,22 +9,22 @@ import java.time.YearMonth;
 import java.util.List;
 
 /**
- * Sobre o que é um relatório da coordenação: a instituição, o ano letivo (com o início da etapa de Preparação, se houver)
+ * Sobre o que é um relatório da coordenação: a instituição, o ano letivo (com o fim da etapa de Candidaturas, se houver)
  * e o curso ({@code cursoId} nulo = todos), mais quem o pediu e quando. {@code mes}: o mês escolhido nos relatórios
  * mensais (G, E, O); nulo nos do ano letivo inteiro.
  */
 public record Ambito(long instituicaoId, long anoLetivoId, String anoDesignacao, LocalDate inicio, LocalDate fim,
-                     LocalDate inicioPreparacao, Long cursoId, String cursoNome, String pedidoPor, Instant emitidoEm,
+                     LocalDate fimCandidaturas, Long cursoId, String cursoNome, String pedidoPor, Instant emitidoEm,
                      YearMonth mes) {
 
     /** Um âmbito do ano letivo inteiro (sem mês). */
     public Ambito(long instituicaoId, long anoLetivoId, String anoDesignacao, LocalDate inicio, LocalDate fim,
-                  LocalDate inicioPreparacao, Long cursoId, String cursoNome, String pedidoPor, Instant emitidoEm) {
-        this(instituicaoId, anoLetivoId, anoDesignacao, inicio, fim, inicioPreparacao, cursoId, cursoNome, pedidoPor, emitidoEm, null);
+                  LocalDate fimCandidaturas, Long cursoId, String cursoNome, String pedidoPor, Instant emitidoEm) {
+        this(instituicaoId, anoLetivoId, anoDesignacao, inicio, fim, fimCandidaturas, cursoId, cursoNome, pedidoPor, emitidoEm, null);
     }
 
     public Ambito comMes(YearMonth m) {
-        return new Ambito(instituicaoId, anoLetivoId, anoDesignacao, inicio, fim, inicioPreparacao, cursoId, cursoNome, pedidoPor,
+        return new Ambito(instituicaoId, anoLetivoId, anoDesignacao, inicio, fim, fimCandidaturas, cursoId, cursoNome, pedidoPor,
                 emitidoEm, m);
     }
 
