@@ -38,6 +38,14 @@ public class AnoLetivo {
     @Column(nullable = false)
     private Boolean ativo = false;
 
+    /** Percentagem de estudantes com estágio a atingir (1–100); null = sem meta. */
+    @Column(name = "meta_colocacao")
+    private Integer metaColocacao;
+
+    /** Até quando; null com meta = o fim da etapa de candidaturas. */
+    @Column(name = "meta_colocacao_data")
+    private LocalDate metaColocacaoData;
+
     @OneToMany(mappedBy = "anoLetivo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("inicio ASC")
     private List<EtapaAnoLetivo> etapas = new ArrayList<>();

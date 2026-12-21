@@ -38,9 +38,13 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
     { "tipo": "PREPARACAO", "inicio": "2026-12-01", "fim": "2027-01-15" },
     { "tipo": "ESTAGIOS", "inicio": "2027-01-18", "fim": "2027-05-28" },
     { "tipo": "RELATORIOS_AVALIACAO", "inicio": "2027-06-01", "fim": "2027-07-31" }
-  ]
+  ],
+  "metaColocacao": 80,
+  "metaColocacaoData": null
 }
 ```
+
+- **Meta de colocação** (opcional): `metaColocacao` = percentagem de estudantes com estágio a atingir (1–100); `metaColocacaoData` = até quando, dentro do ano letivo. Sem data, vale o fim da etapa de candidaturas. O painel da coordenação compara a taxa de colocação com ela.
 
 ## Resposta
 
@@ -49,7 +53,9 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
   "id": 1, "designacao": "2026/2027", "inicio": "2026-09-15", "fim": "2027-07-31", "ativo": true,
   "etapas": [ { "tipo": "CANDIDATURAS", "nome": "Candidaturas", "inicio": "2026-10-01", "fim": "2026-11-30" } ],
   "etapaAtual": "CANDIDATURAS",
-  "diasAteFimEtapa": 31
+  "diasAteFimEtapa": 31,
+  "metaColocacao": 80,
+  "metaColocacaoData": "2026-11-30"
 }
 ```
 
@@ -58,6 +64,7 @@ Calendário do ano letivo: as datas de cada etapa. Usado pelo [painel da coorden
 | Código | Mensagem |
 |---|---|
 | 400 | `Escreva o ano letivo como 2026/2027.` · `Indique a data de início …` |
+| 422 | `A meta de colocação tem de estar entre 1% e 100%.` · `A data da meta tem de ficar dentro do ano letivo.` |
 | 404 | `Ano letivo não encontrado.` · `Não há um ano letivo ativo.` |
 | 409 | `Já existe o ano letivo 2026/2027.` |
 | 422 | `O ano letivo começa depois de terminar.` · `Falta a etapa "Estágios".` · `A etapa "Candidaturas" está repetida.` · `A etapa "Candidaturas" começa depois de terminar.` · `As datas da etapa "Candidaturas" têm de estar dentro do ano letivo.` |

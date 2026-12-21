@@ -61,7 +61,45 @@ class AnoLetivoServiceTest {
     }
 
     static AnoLetivoRequest pedido(List<EtapaRequest> etapas) {
-        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas);
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas, null, null);
+    }
+
+    static AnoLetivoRequest comMeta(Integer meta, LocalDate data) {
+        return new AnoLetivoRequest("2026/2027", d("2026-09-15"), d("2027-07-31"), etapas(), meta, data);
+    }
+
+    @Test
+    void metaSemData_usaOFimDasCandidaturas() {
+        AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comMeta(80, null), coordenacao);
+        assertThat(r.metaColocacao()).isEqualTo(80);
+        assertThat(r.metaColocacaoData()).isEqualTo(d("2026-11-30"));
+    }
+
+    @Test
+    void metaComData_mantemAData() {
+        AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comMeta(75, d("2027-01-31")), coordenacao);
+        assertThat(r.metaColocacaoData()).isEqualTo(d("2027-01-31"));
+    }
+
+    @Test
+    void semMeta_dataNula() {
+        AnoLetivoResponse r = servico("2026-10-30T09:00:00Z").criar(comMeta(null, null), coordenacao);
+        assertThat(r.metaColocacao()).isNull();
+        assertThat(r.metaColocacaoData()).isNull();
+    }
+
+    @Test
+    void metaForaDe1a100_recusada() {
+        for (int m : new int[] {0, 101}) {
+            assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(comMeta(m, null), coordenacao))
+                    .isInstanceOf(RegraNegocioException.class).hasMessage("A meta de colocação tem de estar entre 1% e 100%.");
+        }
+    }
+
+    @Test
+    void dataDaMetaForaDoAno_recusada() {
+        assertThatThrownBy(() -> servico("2026-10-30T09:00:00Z").criar(comMeta(80, d("2027-08-01")), coordenacao))
+                .isInstanceOf(RegraNegocioException.class).hasMessage("A data da meta tem de ficar dentro do ano letivo.");
     }
 
     @BeforeEach

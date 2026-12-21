@@ -14,6 +14,10 @@ public record AnoLetivoRequest(
         String designacao,
         @NotNull(message = "Indique a data de início do ano letivo.") LocalDate inicio,
         @NotNull(message = "Indique a data de fim do ano letivo.") LocalDate fim,
-        @NotNull(message = "Indique as etapas do ano letivo.") List<@Valid EtapaRequest> etapas
+        @NotNull(message = "Indique as etapas do ano letivo.") List<@Valid EtapaRequest> etapas,
+        /** Opcional: percentagem de estudantes com estágio a atingir (1–100). */
+        Integer metaColocacao,
+        /** Opcional: até quando; vazio = o fim da etapa de candidaturas. */
+        LocalDate metaColocacaoData
 ) {
 }

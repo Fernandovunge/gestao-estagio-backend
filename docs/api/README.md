@@ -22,6 +22,7 @@ Esta página explica tudo o que é comum a todas as rotas. Cada módulo tem depo
 | Documentos de apoio | [documentos-apoio.md](documentos-apoio.md) | `/api/documentos-apoio` |
 | Estágio externo | [estagios-externos.md](estagios-externos.md) | `/api/estagios-externos/pedidos` |
 | Painel da coordenação | [painel.md](painel.md) | `/api/painel/coordenacao` |
+| Definições da instituição | [instituicao.md](instituicao.md) | `/api/instituicao/definicoes` |
 | Painel do ADMIN | [painel-admin.md](painel-admin.md) | `/api/painel/admin`, `/api/painel/admin/emails-falhados` |
 | Falhas em segundo plano | [falhas.md](falhas.md) | `/api/admin/falhas` |
 | Estatísticas do ano letivo | [estatisticas.md](estatisticas.md) | `/api/estatisticas/coordenacao` |

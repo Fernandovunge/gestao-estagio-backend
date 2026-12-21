@@ -31,6 +31,10 @@ public class Instituicao {
     @Column(name = "conta_ativa", nullable = false)
     private Boolean contaAtiva = true;
 
+    /** Máximo de estagiários (em preparação e em curso) por orientador; null = sem limite. */
+    @Column(name = "limite_estagiarios_orientador")
+    private Integer limiteEstagiariosOrientador;
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;
 

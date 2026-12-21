@@ -16,7 +16,10 @@ public record AnoLetivoResponse(
         boolean ativo,
         List<Etapa> etapas,
         TipoEtapa etapaAtual,
-        Integer diasAteFimEtapa
+        Integer diasAteFimEtapa,
+        Integer metaColocacao,
+        /** A data efetiva da meta: a guardada ou, sem ela, o fim da etapa de candidaturas; null sem meta. */
+        LocalDate metaColocacaoData
 ) {
     public record Etapa(TipoEtapa tipo, String nome, LocalDate inicio, LocalDate fim) {
         static Etapa de(EtapaAnoLetivo e) {
@@ -29,6 +32,19 @@ public record AnoLetivoResponse(
                 Boolean.TRUE.equals(a.getAtivo()),
                 a.getEtapas().stream().map(Etapa::de).toList(),
                 atual == null ? null : atual.getTipo(),
-                atual == null ? null : (int) java.time.temporal.ChronoUnit.DAYS.between(hoje, atual.getFim()));
+                atual == null ? null : (int) java.time.temporal.ChronoUnit.DAYS.between(hoje, atual.getFim()),
+                a.getMetaColocacao(), dataDaMeta(a));
+    }
+
+    /** A data guardada ou, sem ela, o fim da etapa de candidaturas; null sem meta. */
+    public static LocalDate dataDaMeta(AnoLetivo a) {
+        if (a.getMetaColocacao() == null) {
+            return null;
+        }
+        if (a.getMetaColocacaoData() != null) {
+            return a.getMetaColocacaoData();
+        }
+        return a.getEtapas().stream().filter(e -> e.getTipo() == TipoEtapa.CANDIDATURAS)
+                .map(EtapaAnoLetivo::getFim).findFirst().orElse(a.getFim());
     }
 }
