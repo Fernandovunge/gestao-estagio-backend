@@ -168,12 +168,22 @@ public class EstudanteService {
         return listarFiltrados(cursoId, ativos, aptos, false, false, termo, pageable, autor);
     }
 
-    /** Também com/sem estágio no ano letivo ativo (os números do painel E4); sem ano ativo, a lista vem vazia. */
     @Transactional(readOnly = true)
     public Page<EstudanteResponse> listarFiltrados(Long cursoId, boolean ativos, boolean aptos, boolean comEstagio,
                                                    boolean semEstagio, String termo, Pageable pageable, Authentication autor) {
+        return listarFiltrados(cursoId, ativos, aptos, comEstagio, semEstagio, false, false, termo, pageable, autor);
+    }
+
+    /**
+     * Também com/sem estágio no ano letivo ativo (os números do painel E4) e, sem estágio, sem candidatura ou a
+     * candidatar-se (o percurso); sem ano ativo, estas listas vêm vazias.
+     */
+    @Transactional(readOnly = true)
+    public Page<EstudanteResponse> listarFiltrados(Long cursoId, boolean ativos, boolean aptos, boolean comEstagio,
+                                                   boolean semEstagio, boolean semCandidatura, boolean aCandidatar,
+                                                   String termo, Pageable pageable, Authentication autor) {
         String t = termo == null ? "" : termo.trim().toLowerCase();
-        boolean porIds = aptos || comEstagio || semEstagio;
+        boolean porIds = aptos || comEstagio || semEstagio || semCandidatura || aCandidatar;
         if (cursoId == null && !ativos && !porIds && t.isEmpty()) {
             return listarEstudantes(pageable);
         }
@@ -188,7 +198,10 @@ public class EstudanteService {
                     return Page.empty(pageable);
                 }
                 Instant de = periodo.get()[0], ate = periodo.get()[1];
-                ids = comEstagio ? consultas.comEstagio(i, cursoId, de, ate) : consultas.semEstagio(i, cursoId, de, ate);
+                ids = comEstagio ? consultas.comEstagio(i, cursoId, de, ate)
+                        : semEstagio ? consultas.semEstagio(i, cursoId, de, ate)
+                        : semCandidatura ? consultas.semCandidatura(i, cursoId, de, ate)
+                        : consultas.aCandidatar(i, cursoId, de, ate);
             }
             if (ids.isEmpty()) {
                 return Page.empty(pageable);

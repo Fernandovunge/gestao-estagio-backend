@@ -89,7 +89,7 @@ public class PainelCoordenacaoService {
 
         if (ano.isEmpty()) {
             return new PainelCoordenacaoResponse(null, totais(cursos), candidaturas(porEstado), pendentes, porCurso,
-                    cabecalho, null, null, List.of(), List.of(), 0, 0, orientadores, List.of());
+                    cabecalho, null, null, List.of(), List.of(), 0, 0, orientadores, List.of(), null);
         }
         AnoLetivo a = ano.get();
         LocalDate hoje = anoLetivo.hoje();
@@ -122,8 +122,9 @@ public class PainelCoordenacaoService {
                 consultas.concluidos(i, de, ate), a.getMetaColocacao(), AnoLetivoResponse.dataDaMeta(a), diferenca,
                 anterior.map(AnoLetivo::getDesignacao).orElse(null), frase);
 
+        PainelCoordenacaoResponse.Percurso percurso = consultas.percurso(i, de, ate);
         Prazo prazo = PrazoPainel.de(a, hoje).map(p -> new Prazo(p.tipo(), p.data(), p.emCurso(), p.dias(),
-                p.emCurso() ? numeroDoPrazo(p, i, cartas, totalEstudantes - comEstagio) : null)).orElse(null);
+                p.emCurso() ? numeroDoPrazo(p, cartas, totalEstudantes - comEstagio, percurso) : null)).orElse(null);
 
         List<EmpresaEstudantes> empresas = consultas.estudantesPorEmpresa(i, de, ate);
         List<EmpresaEstudantes> resto = empresas.subList(Math.min(TOPO, empresas.size()), empresas.size());
@@ -132,7 +133,7 @@ public class PainelCoordenacaoService {
                 pendentes, porCurso, cabecalho, resumo, prazo, colocacao,
                 List.copyOf(empresas.subList(0, Math.min(TOPO, empresas.size()))), resto.size(),
                 resto.stream().mapToLong(EmpresaEstudantes::estudantes).sum(), orientadores,
-                consultas.melhorDesempenho(i, de, ate, TOPO));
+                consultas.melhorDesempenho(i, de, ate, TOPO), percurso);
     }
 
     /** A tabela «Empresas» do ano letivo ativo; sem ano ativo, vazia. */
@@ -148,10 +149,11 @@ public class PainelCoordenacaoService {
     }
 
     /** O número que acompanha o prazo: o que ainda falta tratar na etapa em curso. */
-    private Long numeroDoPrazo(PrazoPainel p, Long i, long cartas, long semEstagio) {
+    private static Long numeroDoPrazo(PrazoPainel p, long cartas, long semEstagio, PainelCoordenacaoResponse.Percurso percurso) {
         return switch (p.tipo()) {
             case "REGISTO_DOCUMENTACAO" -> cartas;
             case "CANDIDATURAS" -> semEstagio;
+            case PrazoPainel.NOTAS_FECHADAS -> percurso.concluidosSemNota();
             default -> null;
         };
     }

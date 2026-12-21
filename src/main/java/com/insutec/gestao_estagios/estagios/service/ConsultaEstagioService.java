@@ -101,7 +101,7 @@ public class ConsultaEstagioService {
                         gestao && f.tipo() != null ? f.tipo().name() : null, gestao && f.semInterrompidos(),
                         gestao && f.de() != null ? f.de().atStartOfDay(RegrasVaga.LUANDA).toInstant() : Instant.EPOCH,
                         gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE,
-                        gestao && f.aDecorrer(), pageable)
+                        gestao && f.aDecorrer(), gestao ? f.avaliacaoValida() : null, gestao && f.ultimo(), pageable)
                 .map(e -> paraResponse(e, autor));
     }
 

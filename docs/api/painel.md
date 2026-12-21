@@ -21,7 +21,8 @@
   "outrasEmpresas": 11, "outrosEstudantes": 23,
   "orientadores": { "top": [ { "orientadorId": 7, "nome": "Prof. Ana Lopes", "departamento": "Informática", "estagiarios": 9 } ],
                     "semOrientador": 3, "limite": 8 },
-  "melhorDesempenho": [ { "empresaId": 4, "nome": "Kianda Tech", "concluidos": 6, "notaMedia": 16.2 } ]
+  "melhorDesempenho": [ { "empresaId": 4, "nome": "Kianda Tech", "concluidos": 6, "notaMedia": 16.2 } ],
+  "percurso": { "semCandidatura": 8, "aCandidatar": 0, "emPreparacao": 0, "aDecorrer": 9, "concluidosSemNota": 2, "avaliados": 4 }
 }
 ```
 
@@ -37,7 +38,7 @@
 
 ### Números do painel E4 (2026-12-21)
 
-O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao último, em Luanda. Sem ano ativo, `resumo` e `prazo` são `null` e `colocacaoPorCurso`, `estudantesPorEmpresa` e `melhorDesempenho` vêm vazios.
+O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao último, em Luanda. Sem ano ativo, `resumo`, `prazo` e `percurso` são `null` e `colocacaoPorCurso`, `estudantesPorEmpresa` e `melhorDesempenho` vêm vazios.
 
 | Campo | Cálculo | A lista que abre |
 |---|---|---|
@@ -60,6 +61,7 @@ O ano é o ano letivo ativo, do primeiro dia às 00h00 ao dia a seguir ao últim
 | `orientadores.top` | Os 5 orientadores com mais estágios `EM_PREPARACAO` ou `EM_CURSO` (desempate pelo nome); `departamento` pode ser `null` | `/api/estagios?orientadorId&aDecorrer=true` |
 | `orientadores.semOrientador` | O mesmo que `pendentes.estagiosSemOrientador` | `/api/estagios?semOrientador=true` |
 | `orientadores.limite` | O limite da instituição ([instituicao](instituicao.md)); `null` sem limite | — |
+| `percurso` | Onde estão os estudantes ativos com curso (somam `resumo.estudantes`). Cada um conta pelo seu estágio não interrompido criado no ano (há no máximo um, `uk_estagio_ativo_estudante`): `emPreparacao`, `aDecorrer`, `concluidosSemNota` (concluído sem avaliação `FECHADA`), `avaliados` (com ela). Sem estágio: `aCandidatar` (com candidatura `SUBMETIDA`, `EM_ENTREVISTA` ou `APROVADA`) ou `semCandidatura` | estudantes `?semCandidatura=true` / `?aCandidatar=true`; estágios `?estado=EM_PREPARACAO\|EM_CURSO\|CONCLUIDO&avaliacao=pendente\|fechada&ultimo=true&de&ate` |
 | `melhorDesempenho` | Até 5 empresas com avaliações `FECHADA` de estágios concluídos criados no ano, pela média (desc) e nome; `concluidos` são todos os concluídos do ano nessa empresa | `/api/estagios?empresaId&estado=CONCLUIDO&de&ate` |
 
 ## `GET /api/painel/coordenacao/empresas?termo=&page=0&size=6` — tabela «Empresas»

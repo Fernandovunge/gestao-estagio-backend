@@ -24,8 +24,15 @@ public record PainelCoordenacaoResponse(
         long outrasEmpresas,
         long outrosEstudantes,
         Orientadores orientadores,
-        List<EmpresaNota> melhorDesempenho
+        List<EmpresaNota> melhorDesempenho,
+        /** Onde estão os estudantes ativos com curso (a barra do «Hoje»); null sem ano letivo ativo. */
+        Percurso percurso
 ) {
+    /** As 6 partes do percurso, pela ordem; somam {@code resumo.estudantes}. */
+    public record Percurso(long semCandidatura, long aCandidatar, long emPreparacao, long aDecorrer,
+                           long concluidosSemNota, long avaliados) {
+    }
+
     /** estudantes = contas ativas; empresasParceiras = aprovadas. */
     public record Cabecalho(long estudantes, long empresasParceiras, long orientadores) {
     }

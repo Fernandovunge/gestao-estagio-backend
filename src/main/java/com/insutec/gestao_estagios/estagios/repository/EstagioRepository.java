@@ -75,6 +75,18 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                    or e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
                                    com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO))
               and e.criadoEm >= :de and e.criadoEm < :ate
+              and (:avaliacao is null
+                   or (:avaliacao = 'fechada' and exists (select a from Avaliacao a where a.estagio = e
+                        and a.estado = com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.FECHADA))
+                   or (:avaliacao = 'pendente' and not exists (select a from Avaliacao a where a.estagio = e
+                        and a.estado = com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.FECHADA)))
+              and (:ultimo = false
+                   or (e.estudante.usuario.contaAtiva = true and e.estudante.curso is not null
+                       and e.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO
+                       and not exists (select s2 from Estagio s2 where s2.estudante = e.estudante
+                            and s2.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO
+                            and s2.criadoEm >= :de and s2.criadoEm < :ate
+                            and (s2.criadoEm > e.criadoEm or (s2.criadoEm = e.criadoEm and s2.id > e.id)))))
             """)
     @EntityGraph(attributePaths = {"estudante.usuario", "estudante.curso", "empresa", "orientador.usuario", "supervisor.usuario"})
     Page<Estagio> pesquisar(@Param("estudanteId") Long estudanteId,
@@ -94,6 +106,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("de") java.time.Instant de,
                             @Param("ate") java.time.Instant ate,
                             @Param("aDecorrer") boolean aDecorrer,
+                            @Param("avaliacao") String avaliacao,
+                            @Param("ultimo") boolean ultimo,
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */

@@ -182,6 +182,55 @@ public class ConsultasPainel {
                 """, instituicaoId, de, ate).getSingleResult()).longValue();
     }
 
+    /** Tem alguma candidatura em aberto (SUBMETIDA, EM_ENTREVISTA ou APROVADA: {@code EstadoCandidatura.ATIVOS}). */
+    public static final String EM_ABERTO = "exists (select 1 from candidatura c where c.estudante_id = e.usuario_id and c.estado in ("
+            + com.insutec.gestao_estagios.candidaturas.entity.EstadoCandidatura.ATIVOS.stream().map(x -> "'" + x.name() + "'").sorted()
+                    .collect(java.util.stream.Collectors.joining(", ")) + "))";
+
+    /** Percurso: sem estágio no período e sem candidaturas em aberto. */
+    public List<Long> semCandidatura(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ") and not " + EM_ABERTO,
+                instituicaoId, cursoId, de, ate);
+    }
+
+    /** Percurso: sem estágio no período, com alguma candidatura em aberto. */
+    public List<Long> aCandidatar(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
+        return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ") and " + EM_ABERTO,
+                instituicaoId, cursoId, de, ate);
+    }
+
+    /**
+     * Onde estão os estudantes ativos com curso: cada um conta pelo seu estágio mais recente (não interrompido, criado
+     * no período; o maior criado_em e, em empate, o maior id) ou, sem estágio, por ter ou não candidaturas em aberto.
+     * As mesmas condições que {@link #semCandidatura}, {@link #aCandidatar} e o filtro {@code ultimo} dos estágios.
+     */
+    public com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Percurso percurso(Long instituicaoId, Instant de, Instant ate) {
+        Object[] l = (Object[]) nativa("""
+                with ultimo as (
+                    select distinct on (s.estudante_id) s.estudante_id, s.id, s.estado from estagio s
+                    where s.estado <> 'INTERROMPIDO' and s.criado_em >= :de and s.criado_em < :ate
+                    order by s.estudante_id, s.criado_em desc, s.id desc)
+                select
+                  count(*) filter (where ul.id is null and not %1$s),
+                  count(*) filter (where ul.id is null and %1$s),
+                  count(*) filter (where ul.estado = 'EM_PREPARACAO'),
+                  count(*) filter (where ul.estado = 'EM_CURSO'),
+                  count(*) filter (where ul.estado = 'CONCLUIDO' and not exists
+                      (select 1 from avaliacao a where a.estagio_id = ul.id and a.estado = 'FECHADA')),
+                  count(*) filter (where ul.estado = 'CONCLUIDO' and exists
+                      (select 1 from avaliacao a where a.estagio_id = ul.id and a.estado = 'FECHADA'))
+                from estudante e join usuario u on u.id = e.usuario_id
+                left join ultimo ul on ul.estudante_id = e.usuario_id
+                where e.instituicao_id = :i and u.conta_ativa and e.curso_id is not null
+                """.formatted(EM_ABERTO), instituicaoId, de, ate).getSingleResult();
+        return new com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.Percurso(
+                n(l[0]), n(l[1]), n(l[2]), n(l[3]), n(l[4]), n(l[5]));
+    }
+
+    private static long n(Object o) {
+        return ((Number) o).longValue();
+    }
+
     /** Os estudantes ativos com curso que não estão em {@link #comEstagio}. */
     public List<Long> semEstagio(Long instituicaoId, Long cursoId, Instant de, Instant ate) {
         return idsDeEstudantes("u.conta_ativa and e.curso_id is not null and not (" + COM_ESTAGIO + ")",
