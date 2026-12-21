@@ -64,7 +64,8 @@ class ConsultaCandidaturaServiceTest {
         UsuarioAtual usuarioAtual = new UsuarioAtual(usuarioRepository);
         AcessoCandidatura acesso = new AcessoCandidatura(candidaturaRepository, empresaAtual, usuarioAtual, contaService);
         servico = new ConsultaCandidaturaService(acesso, candidaturaRepository, new CandidaturaMapper(mock(EstagioRepository.class)),
-                usuarioAtual, empresaAtual, contaService, perfilService, cvService);
+                usuarioAtual, empresaAtual, contaService, perfilService, cvService,
+                mock(com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository.class));
 
         candidatura = candidatura(1, vaga(5, empresa(3), 1), estudante(10), EstadoCandidatura.SUBMETIDA);
         candidatura.mudarPara(EstadoCandidatura.NAO_SELECIONADA, "x", OrigemTransicao.EMPRESA, null, "Perfil fraco.");

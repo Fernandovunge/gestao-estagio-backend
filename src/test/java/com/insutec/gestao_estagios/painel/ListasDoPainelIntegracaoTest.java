@@ -787,4 +787,47 @@ class ListasDoPainelIntegracaoTest {
         assertThat(porId.get(aval)).contains(15.5);
         assertThat(porId.get(aberta)).isEmpty();
     }
+
+    // ── Listas com cartões: candidaturas com pesquisa, empresa, ano letivo e contagens ──
+
+    private FiltroCandidaturas candidaturasDoAno(List<EstadoCandidatura> estados, String termo, Long empresaId, Long anoId) {
+        return new FiltroCandidaturas(estados, null, null, null, null, null, termo, empresaId, anoId);
+    }
+
+    @Test
+    void cartoesCandidaturas_cadaContagemIgualALista() {
+        anoAtivo();
+        long ano = anoAtivoId();
+        candidatura(estudante(curso, true, true), "SUBMETIDA", "2026-10-01T10:00:00Z");
+        candidatura(estudante(curso, true, true), "EM_ENTREVISTA", "2026-10-02T10:00:00Z");
+        candidatura(estudante(curso, true, true), "CONFIRMADA", "2026-10-03T10:00:00Z");
+        candidatura(estudante(curso, true, true), "REPROVADA", "2026-10-04T10:00:00Z");
+        candidatura(estudante(curso, true, true), "EXPIRADA", "2026-10-05T10:00:00Z");
+        candidatura(estudante(curso, true, true), "SUBMETIDA", "2025-10-01T10:00:00Z");   // de outro ano
+
+        var c = candidaturas.contagens(candidaturasDoAno(null, null, null, ano), coordenacao);
+
+        assertThat(c.emAberto()).isEqualTo(2).isEqualTo(lista(candidaturasDoAno(
+                List.of(EstadoCandidatura.SUBMETIDA, EstadoCandidatura.EM_ENTREVISTA, EstadoCandidatura.APROVADA), null, null, ano)).size());
+        assertThat(c.confirmadas()).isEqualTo(1).isEqualTo(lista(candidaturasDoAno(List.of(EstadoCandidatura.CONFIRMADA), null, null, ano)).size());
+        assertThat(c.terminadas()).isEqualTo(2).isEqualTo(lista(candidaturasDoAno(
+                ConsultaCandidaturaService.TERMINADAS, null, null, ano)).size());
+        assertThat(lista(candidaturasDoAno(null, null, null, null))).hasSize(6);
+        assertThat(candidaturas.contagens(candidaturasDoAno(null, null, null, null), coordenacao).emAberto()).isEqualTo(3);
+    }
+
+    @Test
+    void candidaturas_termoProcuraEstudanteEVaga_eEmpresaFiltra() {
+        anoAtivo();
+        long ana = estudante(curso, true, true);
+        jdbc.update("update usuario set nome_completo = 'Ana Kiala' where id = ?", ana);
+        long c1 = candidatura(ana, "SUBMETIDA", "2026-10-01T10:00:00Z");
+        long c2 = candidatura(estudante(curso, true, true), "SUBMETIDA", "2026-10-01T10:00:00Z");
+        jdbc.update("update vaga set titulo = 'Estágio de Redes' where id = (select vaga_id from candidatura where id = ?)", c2);
+        long empresaDaC2 = jdbc.queryForObject("select v.empresa_id from candidatura c join vaga v on v.id = c.vaga_id where c.id = ?", Long.class, c2);
+
+        assertThat(lista(candidaturasDoAno(null, "kiala", null, null))).containsExactly(c1);
+        assertThat(lista(candidaturasDoAno(null, "REDES", null, null))).containsExactly(c2);
+        assertThat(lista(candidaturasDoAno(null, null, empresaDaC2, null))).containsExactly(c2);
+    }
 }

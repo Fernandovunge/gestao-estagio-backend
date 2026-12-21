@@ -91,6 +91,9 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
               and (:estudanteId is null or c.estudante.id = :estudanteId)
               and (:cursoId is null or c.estudante.curso.id = :cursoId)
               and c.submetidaEm >= :de and c.submetidaEm < :ate
+              and (:termo is null or lower(c.estudante.usuario.nomeCompleto) like :termo
+                   or lower(c.estudante.numeroEstudante) like :termo or lower(c.vaga.titulo) like :termo)
+              and (:empresaId is null or c.vaga.empresa.id = :empresaId)
             order by c.atualizadaEm desc, c.id desc
             """)
     Page<Candidatura> daInstituicao(@Param("instituicaoId") Long instituicaoId,
@@ -100,6 +103,8 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
                                     @Param("cursoId") Long cursoId,
                                     @Param("de") Instant de,
                                     @Param("ate") Instant ate,
+                                    @Param("termo") String termo,
+                                    @Param("empresaId") Long empresaId,
                                     Pageable pageable);
 
     /** Grava só a compatibilidade e a elegibilidade (atualização em massa: não mexe na versão da candidatura). */

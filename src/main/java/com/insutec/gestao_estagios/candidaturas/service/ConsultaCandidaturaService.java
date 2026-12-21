@@ -47,11 +47,20 @@ public class ConsultaCandidaturaService {
     private final ContaService contaService;
     private final PerfilEstudanteService perfilService;
     private final CvService cvService;
+    private final com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos;
+
+    /** Os cartões da lista da coordenação: em aberto, confirmadas e terminadas (todos os outros estados). */
+    public static final List<EstadoCandidatura> EM_ABERTO = List.of(EstadoCandidatura.SUBMETIDA,
+            EstadoCandidatura.EM_ENTREVISTA, EstadoCandidatura.APROVADA);
+    public static final List<EstadoCandidatura> TERMINADAS = java.util.Arrays.stream(EstadoCandidatura.values())
+            .filter(e -> !EM_ABERTO.contains(e) && e != EstadoCandidatura.CONFIRMADA).toList();
 
     public ConsultaCandidaturaService(AcessoCandidatura acesso, CandidaturaRepository candidaturaRepository,
                                       CandidaturaMapper mapper, UsuarioAtual usuarioAtual,
                                       EmpresaAtual empresaAtual, ContaService contaService,
-                                      PerfilEstudanteService perfilService, CvService cvService) {
+                                      PerfilEstudanteService perfilService, CvService cvService,
+                                      com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos) {
+        this.anos = anos;
         this.acesso = acesso;
         this.candidaturaRepository = candidaturaRepository;
         this.mapper = mapper;
@@ -90,14 +99,41 @@ public class ConsultaCandidaturaService {
                 ? List.of(EstadoCandidatura.values()) : f.estados();
         Instant de = f.de() == null ? Instant.EPOCH : f.de().atStartOfDay(LUANDA).toInstant();
         Instant ate = f.ate() == null ? SEMPRE : f.ate().plusDays(1).atStartOfDay(LUANDA).toInstant();
+        // O ano letivo (submetidas no ano): só sem datas explícitas, que mandam (as ligações do painel).
+        if (f.anoLetivoId() != null && f.de() == null && f.ate() == null) {
+            var ano = anos.findByIdAndInstituicao_Id(f.anoLetivoId(), instituicaoId)
+                    .orElseThrow(() -> new com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException("Ano letivo não encontrado."));
+            de = ano.getInicio().atStartOfDay(LUANDA).toInstant();
+            ate = ano.getFim().plusDays(1).atStartOfDay(LUANDA).toInstant();
+        }
+        String termo = f.termo() == null || f.termo().isBlank() ? null : "%" + f.termo().trim().toLowerCase() + "%";
         return candidaturaRepository.daInstituicao(instituicaoId, estados, f.vagaId(), f.estudanteId(), f.cursoId(),
-                        de, ate, pageable)
+                        de, ate, termo, f.empresaId(), pageable)
                 .map(mapper::completa);
     }
 
-    /** Filtros da lista de candidaturas da coordenação; null = sem filtro. */
+    /** Os números dos cartões: a mesma lista com os estados de cada cartão (igual à lista por construção). */
+    public Contagens contagens(FiltroCandidaturas f, Authentication autor) {
+        var um = org.springframework.data.domain.PageRequest.of(0, 1);
+        java.util.function.Function<List<EstadoCandidatura>, Long> total = estados -> daInstituicao(
+                new FiltroCandidaturas(estados, f.vagaId(), f.estudanteId(), f.cursoId(), f.de(), f.ate(), f.termo(),
+                        f.empresaId(), f.anoLetivoId()), um, autor).getTotalElements();
+        return new Contagens(total.apply(EM_ABERTO), total.apply(List.of(EstadoCandidatura.CONFIRMADA)), total.apply(TERMINADAS));
+    }
+
+    public record Contagens(long emAberto, long confirmadas, long terminadas) {
+    }
+
+    /**
+     * Filtros da lista de candidaturas da coordenação; null = sem filtro. termo: nome ou número do estudante ou título
+     * da vaga; anoLetivoId: submetidas no ano (ignorado com de/ate).
+     */
     public record FiltroCandidaturas(List<EstadoCandidatura> estados, Long vagaId, Long estudanteId, Long cursoId,
-                                     LocalDate de, LocalDate ate) {
+                                     LocalDate de, LocalDate ate, String termo, Long empresaId, Long anoLetivoId) {
+        public FiltroCandidaturas(List<EstadoCandidatura> estados, Long vagaId, Long estudanteId, Long cursoId,
+                                  LocalDate de, LocalDate ate) {
+            this(estados, vagaId, estudanteId, cursoId, de, ate, null, null, null);
+        }
     }
 
     public CandidaturaResponse detalhe(Long id, Authentication autor) {
