@@ -31,7 +31,13 @@ public record FiltroEstagios(
          * Percurso: só o estágio que conta no percurso dos estudantes — não interrompido, de estudantes com a conta ativa
          * e curso, criado no período ou (mesmo criado antes) ainda em preparação ou em curso.
          */
-        boolean ultimo) {
+        boolean ultimo,
+        /**
+         * Listas com cartões: o ano letivo da instituição (null = todos os anos). No ano ativo também contam os estágios
+         * ainda em preparação ou em curso criados antes; nos outros, só a data de criação. Com {@code de}/{@code ate}
+         * explícitos o ano é ignorado (as datas mandam).
+         */
+        Long anoLetivoId) {
 
     public enum TipoEstagio { EMPRESA, INTERNO, EXTERNO }
 
@@ -49,12 +55,26 @@ public record FiltroEstagios(
                 de, ate, null, false);
     }
 
+    /** Os filtros do percurso, sem o ano letivo. */
+    public FiltroEstagios(EstadoEstagio estado, boolean atrasado, boolean semOrientador, boolean interrupcaoPedida,
+                          String termo, Long cursoId, Long orientadorId, TipoEstagio tipo, boolean semInterrompidos,
+                          LocalDate de, LocalDate ate, Long empresaId, boolean aDecorrer, String avaliacao, boolean ultimo) {
+        this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, tipo, semInterrompidos,
+                de, ate, empresaId, aDecorrer, avaliacao, ultimo, null);
+    }
+
+    /** O mesmo filtro com o estado (e a avaliação) de um cartão: as contagens correm a lista com cada um. */
+    public FiltroEstagios comCartao(EstadoEstagio estadoDoCartao, String avaliacaoDoCartao) {
+        return new FiltroEstagios(estadoDoCartao, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId,
+                tipo, semInterrompidos, de, ate, empresaId, aDecorrer, avaliacaoDoCartao, ultimo, anoLetivoId);
+    }
+
     /** Os filtros do painel E4, sem os do percurso. */
     public FiltroEstagios(EstadoEstagio estado, boolean atrasado, boolean semOrientador, boolean interrupcaoPedida,
                           String termo, Long cursoId, Long orientadorId, TipoEstagio tipo, boolean semInterrompidos,
                           LocalDate de, LocalDate ate, Long empresaId, boolean aDecorrer) {
         this(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId, orientadorId, tipo, semInterrompidos,
-                de, ate, empresaId, aDecorrer, null, false);
+                de, ate, empresaId, aDecorrer, null, false, null);
     }
 
     /** "fechada", "pendente" ou null (os outros valores não filtram). */

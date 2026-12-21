@@ -44,6 +44,8 @@ public class ConsultaEstagioService {
     private final ProntidaoPlano prontidaoPlano;
     private final RecalculoPrazos recalculo;
     private final Clock relogio;
+    private final com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos;
+    private final com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes;
 
     public ConsultaEstagioService(EstagioRepository estagioRepository,
                                   HistoricoEstagioRepository historicoRepository,
@@ -55,7 +57,11 @@ public class ConsultaEstagioService {
                                   ContaService contaService,
                                   ProntidaoPlano prontidaoPlano,
                                   RecalculoPrazos recalculo,
-                                  Clock relogio) {
+                                  Clock relogio,
+                                  com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos,
+                                  com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes) {
+        this.anos = anos;
+        this.avaliacoes = avaliacoes;
         this.recalculo = recalculo;
         this.estagioRepository = estagioRepository;
         this.historicoRepository = historicoRepository;
@@ -94,15 +100,49 @@ public class ConsultaEstagioService {
         if (gestao && f.orientadorId() != null) {
             orientador = f.orientadorId();
         }
-        return estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
+        // O ano letivo (listas com cartões): só sem datas explícitas, que mandam (as ligações do painel).
+        Instant de = gestao && f.de() != null ? f.de().atStartOfDay(RegrasVaga.LUANDA).toInstant() : Instant.EPOCH;
+        Instant ate = gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE;
+        boolean incluirAtivos = false;
+        if (gestao && f.anoLetivoId() != null && f.de() == null && f.ate() == null) {
+            var ano = anos.findByIdAndInstituicao_Id(f.anoLetivoId(), contaService.instituicaoDoAutor(autor).getId())
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Ano letivo não encontrado."));
+            de = ano.getInicio().atStartOfDay(RegrasVaga.LUANDA).toInstant();
+            ate = ano.getFim().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant();
+            incluirAtivos = Boolean.TRUE.equals(ano.getAtivo());
+        }
+        Page<EstagioResponse> pagina = estagioRepository.pesquisar(estudante, empresa, supervisor, orientador, instituicao,
                         f.estado(), f.atrasado(), hoje(),
                         gestao && f.semOrientador(), gestao && f.interrupcaoPedida(),
                         gestao ? f.termoPesquisa() : null, gestao ? f.cursoId() : null,
                         gestao && f.tipo() != null ? f.tipo().name() : null, gestao && f.semInterrompidos(),
-                        gestao && f.de() != null ? f.de().atStartOfDay(RegrasVaga.LUANDA).toInstant() : Instant.EPOCH,
-                        gestao && f.ate() != null ? f.ate().plusDays(1).atStartOfDay(RegrasVaga.LUANDA).toInstant() : SEMPRE,
-                        gestao && f.aDecorrer(), gestao ? f.avaliacaoValida() : null, gestao && f.ultimo(), pageable)
+                        de, ate, gestao && f.aDecorrer(), gestao ? f.avaliacaoValida() : null, gestao && f.ultimo(),
+                        incluirAtivos, pageable)
                 .map(e -> paraResponse(e, autor));
+        if (!gestao || pagina.isEmpty()) {
+            return pagina;
+        }
+        // A nota final fechada, numa só consulta para a página.
+        java.util.Map<Long, Double> notas = new java.util.HashMap<>();
+        avaliacoes.findByEstagio_IdIn(pagina.getContent().stream().map(EstagioResponse::id).toList()).stream()
+                .filter(a -> a.getEstado() == com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.FECHADA
+                        && a.getNotaFinal() != null)
+                .forEach(a -> notas.put(a.getEstagio().getId(), a.getNotaFinal().doubleValue()));
+        return pagina.map(r -> notas.containsKey(r.id()) ? r.comNotaFinal(notas.get(r.id())) : r);
+    }
+
+    /**
+     * Os números dos cartões da lista: a mesma lista, com os mesmos filtros e o estado (e a avaliação) de cada cartão.
+     * Por construção, cada número é igual à lista que o cartão abre.
+     */
+    @Transactional(readOnly = true)
+    public EstagioResponse.Contagens contagens(Authentication autor, FiltroEstagios f) {
+        var um = org.springframework.data.domain.PageRequest.of(0, 1);
+        java.util.function.BiFunction<EstadoEstagio, String, Long> total =
+                (estado, avaliacao) -> listar(autor, f.comCartao(estado, avaliacao), um).getTotalElements();
+        return new EstagioResponse.Contagens(total.apply(EstadoEstagio.EM_PREPARACAO, null),
+                total.apply(EstadoEstagio.EM_CURSO, null), total.apply(EstadoEstagio.CONCLUIDO, "pendente"),
+                total.apply(EstadoEstagio.CONCLUIDO, "fechada"), total.apply(EstadoEstagio.INTERROMPIDO, null));
     }
 
     @Transactional(readOnly = true)

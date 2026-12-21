@@ -702,4 +702,89 @@ class ListasDoPainelIntegracaoTest {
         assertThat(c.estudantes()).isEqualTo(2).isEqualTo(lista.getTotalElements());
         assertThat(ids(lista)).containsExactlyInAnyOrder(com, sem);
     }
+
+    // ── Listas com cartões: a lista de estágios com o ano letivo e as contagens dos cartões ──
+
+    private long anoAtivoId() {
+        return jdbc.queryForObject("select id from ano_letivo where instituicao_id = ? and ativo", Long.class, inst);
+    }
+
+    private com.insutec.gestao_estagios.estagios.dto.FiltroEstagios doAno(Long anoId, String estado, String avaliacao) {
+        return new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(
+                estado == null ? null : com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.valueOf(estado),
+                false, false, false, null, null, null, null, false, null, null, null, false, avaliacao, false, anoId);
+    }
+
+    private List<Long> idsEstagios(com.insutec.gestao_estagios.estagios.dto.FiltroEstagios f) {
+        return estagios.listar(coordenacao, f, PAGINA).getContent().stream().map(x -> x.id()).toList();
+    }
+
+    @Test
+    void cartoesEstagios_cadaContagemIgualALista() {
+        anoAtivo();
+        long ano = anoAtivoId();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "EM_PREPARACAO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-02T10:00:00Z");
+        long pend = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        long aval = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(aval, "FECHADA", 15, "APROVADO");
+        estagioEm(e, estudante(curso, true, true), "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");   // de um ano anterior
+
+        var c = estagios.contagens(coordenacao, doAno(ano, null, null));
+
+        assertThat(c.emPreparacao()).isEqualTo(1).isEqualTo(idsEstagios(doAno(ano, "EM_PREPARACAO", null)).size());
+        assertThat(c.aDecorrer()).isEqualTo(2).isEqualTo(idsEstagios(doAno(ano, "EM_CURSO", null)).size());
+        assertThat(c.aEsperaDaNota()).isEqualTo(1);
+        assertThat(idsEstagios(doAno(ano, "CONCLUIDO", "pendente"))).containsExactly(pend);
+        assertThat(c.avaliados()).isEqualTo(1);
+        assertThat(idsEstagios(doAno(ano, "CONCLUIDO", "fechada"))).containsExactly(aval);
+        assertThat(c.interrompidos()).isEqualTo(1).isEqualTo(idsEstagios(doAno(ano, "INTERROMPIDO", null)).size());
+    }
+
+    @Test
+    void anoLetivo_ativoIncluiOEmCursoCriadoAntes_passadoSoPelaCriacao() {
+        anoAtivo();
+        long ativo = anoAtivoId();
+        long passado = jdbc.queryForObject("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2025/2026', date '2025-09-01', date '2026-07-31', false) returning id", Long.class, inst);
+        long e = empresa("Kianda");
+        long antigoACorrer = estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2024-10-01T10:00:00Z");
+        long doPassado = estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2025-10-01T10:00:00Z");
+        long concluidoAntes = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");
+        long novo = estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        assertThat(idsEstagios(doAno(ativo, null, null))).containsExactlyInAnyOrder(antigoACorrer, doPassado, novo);
+        assertThat(idsEstagios(doAno(passado, null, null))).containsExactlyInAnyOrder(doPassado, concluidoAntes);
+        assertThat(idsEstagios(doAno(null, null, null))).hasSize(4);
+        assertThat(estagios.contagens(coordenacao, doAno(passado, null, null)).aDecorrer()).isEqualTo(1);
+    }
+
+    @Test
+    void cartoesEstagios_comAsLigacoesDoPainel_ultimoEDatas() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-08-20T10:00:00Z");
+        estagioEm(e, estudante(curso, false, true), "EM_CURSO", "2026-10-01T10:00:00Z");   // conta desativada
+        var f = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, null, null, null,
+                null, false, DE, ATE, null, false, null, true, null);
+
+        assertThat(estagios.contagens(coordenacao, f).aDecorrer()).isEqualTo(painelAgora().percurso().aDecorrer()).isEqualTo(1);
+    }
+
+    @Test
+    void notaFinal_naLista_soComAvaliacaoFechada() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        long aval = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(aval, "FECHADA", 15.5, "APROVADO");
+        long aberta = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(aberta, "EM_CURSO", 12, null);
+
+        var porId = estagios.listar(coordenacao, doAno(null, null, null), PAGINA).getContent().stream()
+                .collect(java.util.stream.Collectors.toMap(x -> x.id(), x -> java.util.Optional.ofNullable(x.notaFinal())));
+        assertThat(porId.get(aval)).contains(15.5);
+        assertThat(porId.get(aberta)).isEmpty();
+    }
 }
