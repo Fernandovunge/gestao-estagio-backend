@@ -50,6 +50,15 @@ Para repor a senha de um estudante: `POST /api/usuarios/{id}/repor-senha` ([cont
 | `numeroEstudante` | texto | sim | Máx. 30, único. Serve também para fazer login. |
 | `cursoId` | número | não | Curso **ativo** da mesma instituição |
 | `anoCurricular` | número | não | 1 a 6 |
+| `telefone` | texto | não | 9 dígitos a começar por 9 ou 2 (pode ter +244); guardado como `+244 923 456 789` |
+| `numeroBi` | texto | não | 9 dígitos, 2 letras e 3 dígitos; sem espaços e em maiúsculas; único (409 «Já existe um estudante com este n.º do BI.») |
+| `turma` | texto | não | Máx. 30, letras, algarismos e hífen |
+| `turno` | `DIURNO` \| `POS_LABORAL` | não | |
+| `emergenciaNome` | texto | não | Máx. 150, nome e apelido |
+| `emergenciaParentesco` | texto | não | Máx. 50, só letras |
+| `emergenciaTelefone` | texto | não | Como `telefone` |
+
+Os campos opcionais (desde 2026-12-22) são os mesmos da edição; em branco ficam vazios.
 
 ```json
 {

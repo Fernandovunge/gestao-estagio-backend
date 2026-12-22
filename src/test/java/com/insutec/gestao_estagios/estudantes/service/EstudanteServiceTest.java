@@ -8,6 +8,8 @@ import com.insutec.gestao_estagios.estudantes.dto.EstudanteRegistadoResponse;
 import com.insutec.gestao_estagios.estudantes.dto.EstudanteResponse;
 import com.insutec.gestao_estagios.estudantes.dto.ResgistroEstudanteRequest;
 import com.insutec.gestao_estagios.estudantes.entity.Estudante;
+import com.insutec.gestao_estagios.estudantes.entity.Turno;
+import com.insutec.gestao_estagios.shared.exception.RecursoDuplicadoException;
 import com.insutec.gestao_estagios.estudantes.repository.EstudanteRepository;
 import com.insutec.gestao_estagios.identity.entity.Usuario;
 import com.insutec.gestao_estagios.identity.repository.UsuarioRepository;
@@ -74,7 +76,7 @@ class EstudanteServiceTest {
         contaCriadaCom("Tmp7xKq2PzRb");
 
         EstudanteRegistadoResponse resposta = estudanteService.registarEstudante(
-                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF2024A01", null, null),
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF2024A01", null, null, null, null, null, null, null, null, null),
                 coordenacao);
 
         ArgumentCaptor<ContaService.NovaConta> pedido = ArgumentCaptor.forClass(ContaService.NovaConta.class);
@@ -92,7 +94,7 @@ class EstudanteServiceTest {
                 .thenThrow(new RegraNegocioException("O curso indicado não existe ou está inativo."));
 
         assertThatThrownBy(() -> estudanteService.registarEstudante(
-                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", 7L, (short) 2),
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", 7L, (short) 2, null, null, null, null, null, null, null),
                 coordenacao))
                 .isInstanceOf(RegraNegocioException.class);
     }
@@ -103,7 +105,7 @@ class EstudanteServiceTest {
         when(cursoService.obterAtivo(7L, 1L)).thenReturn(curso(7, "Engenharia Informática"));
 
         EstudanteRegistadoResponse resposta = estudanteService.registarEstudante(
-                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", 7L, (short) 3),
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", 7L, (short) 3, null, null, null, null, null, null, null),
                 coordenacao);
 
         assertThat(resposta.cursoId()).isEqualTo(7L);
@@ -116,7 +118,7 @@ class EstudanteServiceTest {
         contaCriadaCom("Tmp7xKq2PzRb");
 
         EstudanteRegistadoResponse resposta = estudanteService.registarEstudante(
-                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null),
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null, null, null, null, null, null, null, null),
                 coordenacao);
 
         assertThat(resposta.cursoId()).isNull();
@@ -159,10 +161,41 @@ class EstudanteServiceTest {
     }
 
     @Test
+    void registoGuardaOsDadosOpcionais() {
+        contaCriadaCom("Tmp7xKq2PzRb");
+        ArgumentCaptor<Estudante> guardado = ArgumentCaptor.forClass(Estudante.class);
+
+        estudanteService.registarEstudante(new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null,
+                "923456789", "000123456 lA 042", " EISI-4A ", Turno.POS_LABORAL, "Maria Vunge", "Mãe", "923456780"),
+                coordenacao);
+
+        verify(estudanteRepository).save(guardado.capture());
+        Estudante e = guardado.getValue();
+        assertThat(e.getUsuario().getTelefone()).isEqualTo("+244 923 456 789");
+        assertThat(e.getNumeroBi()).isEqualTo("000123456LA042");
+        assertThat(e.getTurma()).isEqualTo("EISI-4A");
+        assertThat(e.getTurno()).isEqualTo(Turno.POS_LABORAL);
+        assertThat(e.getEmergenciaNome()).isEqualTo("Maria Vunge");
+        assertThat(e.getEmergenciaParentesco()).isEqualTo("Mãe");
+        assertThat(e.getEmergenciaTelefone()).isEqualTo("+244 923 456 780");
+    }
+
+    @Test
+    void registoComBiRepetidoRecusaSemCriarConta() {
+        when(estudanteRepository.existsByNumeroBi("000123456LA042")).thenReturn(true);
+
+        assertThatThrownBy(() -> estudanteService.registarEstudante(new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao",
+                "INF1", null, null, null, "000123456la042", null, null, null, null, null), coordenacao))
+                .isInstanceOf(RecursoDuplicadoException.class)
+                .hasMessage("Já existe um estudante com este n.º do BI.");
+        verify(contaService, org.mockito.Mockito.never()).criarConta(any());
+    }
+
+    @Test
     void registoMarcaVetor() {
         contaCriadaCom("Tmp7xKq2PzRb");
         EstudanteRegistadoResponse resposta = estudanteService.registarEstudante(
-                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null), coordenacao);
+                new ResgistroEstudanteRequest("Aluno", "aluno@insutec.ao", "INF1", null, null, null, null, null, null, null, null, null), coordenacao);
         assertThat(resposta.numeroEstudante()).isEqualTo("INF1");
         verify(marcador).estudante(10L);
     }
