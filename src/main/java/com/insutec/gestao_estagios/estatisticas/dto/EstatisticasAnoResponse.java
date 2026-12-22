@@ -39,7 +39,11 @@ public record EstatisticasAnoResponse(
     /** interna: a linha da própria instituição (estágios internos). */
     public record EmpresaTop(Long empresaId, String nome, boolean externa, long estagiarios, Double notaMedia, boolean interna) {}
 
-    public record Notas(long concluidos, long aprovados, Double taxaAprovacao, List<Intervalo> distribuicao) {}
+    /**
+     * {@code faixas}: as avaliações pela parte inteira da nota em 0–9, 10–13, 14–16 e 17–20 (as da tabela das empresas);
+     * {@code distribuicao}: os seis intervalos antigos (exportação CSV).
+     */
+    public record Notas(long concluidos, long aprovados, Double taxaAprovacao, List<Intervalo> distribuicao, List<Long> faixas) {}
 
     public record Intervalo(double de, double ate, long total) {}
 

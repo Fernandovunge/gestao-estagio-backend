@@ -199,7 +199,10 @@ public class EstatisticasService {
                 + " count(*) filter (where floor(a.nota_final) between 12 and 13) as b2,"
                 + " count(*) filter (where floor(a.nota_final) between 14 and 15) as b3,"
                 + " count(*) filter (where floor(a.nota_final) between 16 and 17) as b4,"
-                + " count(*) filter (where floor(a.nota_final) >= 18) as b5 "
+                + " count(*) filter (where floor(a.nota_final) >= 18) as b5,"
+                + " count(*) filter (where floor(a.nota_final) between 10 and 13) as f1,"
+                + " count(*) filter (where floor(a.nota_final) between 14 and 16) as f2,"
+                + " count(*) filter (where floor(a.nota_final) >= 17) as f3 "
                 + ESTAGIOS_DO_ANO.replace("where", "join avaliacao a on a.estagio_id = s.id where") + " and a.estado = 'FECHADA'";
         return jdbc.queryForObject(sql, (rs, i) -> {
             long concluidos = rs.getLong("concluidos");
@@ -211,7 +214,8 @@ public class EstatisticasService {
                     new EstatisticasAnoResponse.Intervalo(16, 17.9, rs.getLong("b4")),
                     new EstatisticasAnoResponse.Intervalo(18, 20, rs.getLong("b5")));
             long aprovados = rs.getLong("aprovados");
-            return new NotasComMedia(new Notas(concluidos, aprovados, pct(aprovados, concluidos), distribuicao),
+            List<Long> faixas = List.of(rs.getLong("b0"), rs.getLong("f1"), rs.getLong("f2"), rs.getLong("f3"));
+            return new NotasComMedia(new Notas(concluidos, aprovados, pct(aprovados, concluidos), distribuicao, faixas),
                     umaCasa((Number) rs.getObject("media")));
         }, p.estagios());
     }
@@ -289,7 +293,7 @@ public class EstatisticasService {
     }
 
     private static Notas notasVazias() {
-        return new Notas(0, 0, null, List.of());
+        return new Notas(0, 0, null, List.of(), List.of(0L, 0L, 0L, 0L));
     }
 
     private static Horas horasVazias() {
