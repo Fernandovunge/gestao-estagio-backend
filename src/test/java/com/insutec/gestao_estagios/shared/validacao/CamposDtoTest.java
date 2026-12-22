@@ -53,9 +53,18 @@ class CamposDtoTest {
 
     @Test
     void registoDeEstudante() {
-        assertThat(mensagens(new ResgistroEstudanteRequest("Ana Lopes", "ana@insutec.ao", "EISI26001", 2L, (short) 4))).isEmpty();
-        assertThat(mensagens(new ResgistroEstudanteRequest("Carlos Junior 123", "1223@insutec.ao", "1234", 2L, (short) 4)))
+        assertThat(mensagens(new ResgistroEstudanteRequest("Ana Lopes", "ana@insutec.ao", "EISI26001", 2L, (short) 4, null, null, null, null, null, null, null))).isEmpty();
+        assertThat(mensagens(new ResgistroEstudanteRequest("Carlos Junior 123", "1223@insutec.ao", "1234", 2L, (short) 4, null, null, null, null, null, null, null)))
                 .contains(Regras.MSG_NOME_PESSOA, Regras.MSG_EMAIL_INICIO, Regras.MSG_NUMERO_ESTUDANTE);
+    }
+
+    @Test
+    void registoDeEstudanteComDadosOpcionais() {
+        assertThat(mensagens(new ResgistroEstudanteRequest("Ana Lopes", "ana@insutec.ao", "EISI26001", 2L, (short) 4,
+                "923456789", "000123456LA042", "EISI-4A", null, "Maria Lopes", "Mãe", "923456780"))).isEmpty();
+        assertThat(mensagens(new ResgistroEstudanteRequest("Ana Lopes", "ana@insutec.ao", "EISI26001", 2L, (short) 4,
+                "12", "123", "#@€@%@^", null, "Aghahwhwhwbwbwbwbb", "123", "45"))).hasSize(5)
+                .contains(Regras.MSG_TURMA, Regras.MSG_NOME_PESSOA, Regras.MSG_PARENTESCO);
     }
 
     @Test

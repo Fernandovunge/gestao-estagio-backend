@@ -39,6 +39,8 @@ public interface EstudanteRepository extends JpaRepository<Estudante,Long> {
 
     boolean existsByNumeroBiAndIdNot(String numeroBi, Long id);
 
+    boolean existsByNumeroBi(String numeroBi);
+
     Optional<Estudante> findByNumeroEstudanteIgnoreCase(String numeroEstudante);
 
     boolean existsByNumeroEstudante(String numeroEstudante);

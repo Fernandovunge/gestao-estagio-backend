@@ -81,6 +81,13 @@ public class EstudanteService {
                     "Já existe um estudante com este número.");
         }
 
+        String bi = Bi.normalizar(request.numeroBi());
+        if (bi != null && estudanteRepository.existsByNumeroBi(bi)) {
+            throw new RecursoDuplicadoException("Já existe um estudante com este n.º do BI.");
+        }
+        String telefone = Telefone.normalizar(request.telefone());
+        String emergenciaTelefone = Telefone.normalizar(request.emergenciaTelefone());
+
         Instituicao instituicao = contaService.instituicaoDoAutor(autor);
 
         // Validar o curso antes de criar a conta.
@@ -95,6 +102,13 @@ public class EstudanteService {
         estudante.setInstituicao(instituicao);
         estudante.setCurso(curso);
         estudante.setAnoCurricular(request.anoCurricular());
+        conta.usuario().setTelefone(telefone);
+        estudante.setNumeroBi(bi);
+        estudante.setTurma(Texto.opcional(request.turma()));
+        estudante.setTurno(request.turno());
+        estudante.setEmergenciaNome(Texto.opcional(request.emergenciaNome()));
+        estudante.setEmergenciaParentesco(Texto.opcional(request.emergenciaParentesco()));
+        estudante.setEmergenciaTelefone(emergenciaTelefone);
 
         Estudante guardado = estudanteRepository.save(estudante);
         marcador.estudante(conta.usuario().getId());
