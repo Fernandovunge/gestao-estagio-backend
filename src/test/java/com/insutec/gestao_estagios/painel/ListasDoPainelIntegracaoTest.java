@@ -51,6 +51,7 @@ class ListasDoPainelIntegracaoTest {
     @Autowired private ConsultaCandidaturaService candidaturas;
     @Autowired private com.insutec.gestao_estagios.estagios.service.ConsultaEstagioService estagios;
     @Autowired private com.insutec.gestao_estagios.painel.service.PainelCoordenacaoService painel;
+    @Autowired private com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService empresasCoord;
 
     private long inst;
     private long curso;
@@ -829,5 +830,75 @@ class ListasDoPainelIntegracaoTest {
         assertThat(lista(candidaturasDoAno(null, "kiala", null, null))).containsExactly(c1);
         assertThat(lista(candidaturasDoAno(null, "REDES", null, null))).containsExactly(c2);
         assertThat(lista(candidaturasDoAno(null, null, empresaDaC2, null))).containsExactly(c2);
+    }
+
+    // ── Listas com cartões: empresas da coordenação com os números do ano e as contagens ──
+
+    private com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService.Filtro filtroEmpresas(
+            String termo, String estado, boolean comEstagiarios) {
+        return new com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService.Filtro(termo,
+                estado == null ? null : com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.valueOf(estado), comEstagiarios);
+    }
+
+    private List<Long> idsEmpresas(com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService.Filtro f) {
+        return empresasCoord.listar(f, PAGINA, coordenacao).getContent().stream().map(x -> x.empresa().id()).toList();
+    }
+
+    @Test
+    void cartoesEmpresas_cadaContagemIgualALista_eCombinados() {
+        anoAtivo();
+        long comEst = empresa("Alfa Lda");
+        long semEst = empresa("Beta Lda");
+        long pendente = empresa("Gama Lda");
+        jdbc.update("update empresa set estado_aprovacao = 'PENDENTE' where id = ?", pendente);
+        estagioEm(comEst, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+        estagioEm(pendente, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var todas = empresasCoord.contagens(filtroEmpresas("lda", null, false), coordenacao);
+        assertThat(todas.aprovadas()).isEqualTo(2).isEqualTo(idsEmpresas(filtroEmpresas("lda", "APROVADA", false)).size());
+        assertThat(todas.porAprovar()).isEqualTo(1).isEqualTo(idsEmpresas(filtroEmpresas("lda", "PENDENTE", false)).size());
+        assertThat(todas.comEstagiarios()).isEqualTo(2).isEqualTo(idsEmpresas(filtroEmpresas("lda", null, true)).size());
+
+        // Combinados: «Aprovadas» com «Com estagiários» marcados — cada cartão conta sem o seu próprio filtro.
+        var combinados = empresasCoord.contagens(filtroEmpresas("lda", "APROVADA", true), coordenacao);
+        assertThat(combinados.aprovadas()).isEqualTo(1).isEqualTo(idsEmpresas(filtroEmpresas("lda", "APROVADA", true)).size());
+        assertThat(combinados.comEstagiarios()).isEqualTo(1);
+        assertThat(idsEmpresas(filtroEmpresas("lda", "APROVADA", true))).containsExactly(comEst);
+        assertThat(idsEmpresas(filtroEmpresas("lda", "APROVADA", false))).containsExactly(comEst, semEst);
+    }
+
+    @Test
+    void empresasCoord_numerosDoAnoIguaisAListaDeEstagios() {
+        anoAtivo();
+        long ano = anoAtivoId();
+        long e = empresa("Kianda Tech");
+        estagioEm(e, estudante(curso, true, true), "EM_CURSO", "2026-08-20T10:00:00Z");      // criado antes, a decorrer
+        long concl = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+        avaliacao(concl, "FECHADA", 16, "APROVADO");
+        estagioEm(e, estudante(curso, true, true), "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");     // ano anterior
+
+        var linha = empresasCoord.listar(filtroEmpresas("kianda", null, false), PAGINA, coordenacao).getContent().get(0);
+        var doAno = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, null, null, null,
+                null, false, null, null, e, false, null, false, ano);
+
+        assertThat(linha.estagiariosAno()).isEqualTo(3).isEqualTo(estagios.listar(coordenacao, doAno, PAGINA).getTotalElements());
+        assertThat(linha.aDecorrer()).isEqualTo(1);
+        assertThat(linha.concluidos()).isEqualTo(1).isEqualTo(estagios.listar(coordenacao,
+                doAno.comCartao(com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.CONCLUIDO, null), PAGINA).getTotalElements());
+        assertThat(linha.notaMedia()).isEqualTo(16.0);
+    }
+
+    @Test
+    void empresasCoord_termoNomeOuNif_semAnoAtivo() {
+        long e = empresa("Delta Serviços");
+        String nif = jdbc.queryForObject("select nif from empresa where id = ?", String.class, e);
+        jdbc.update("update ano_letivo set ativo = false");
+
+        assertThat(idsEmpresas(filtroEmpresas("delta", null, false))).containsExactly(e);
+        assertThat(idsEmpresas(filtroEmpresas(nif, null, false))).containsExactly(e);
+        var linha = empresasCoord.listar(filtroEmpresas("delta", null, true), PAGINA, coordenacao).getContent();
+        assertThat(linha).hasSize(1);
+        assertThat(linha.get(0).estagiariosAno()).isZero();
     }
 }
