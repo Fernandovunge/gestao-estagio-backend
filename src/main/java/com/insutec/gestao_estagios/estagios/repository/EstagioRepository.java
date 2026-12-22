@@ -62,8 +62,8 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
               and (:interrupcaoPedida = false or exists (
                    select p from PedidoInterrupcao p where p.estagio = e
                      and p.estado = com.insutec.gestao_estagios.estagios.entity.EstadoPedido.ABERTO))
-              and (:termo is null or lower(e.estudante.usuario.nomeCompleto) like :termo
-                   or lower(e.estudante.numeroEstudante) like :termo)
+              and (:termo is null or lower(e.estudante.usuario.nomeCompleto) like :termo escape '\\'
+                   or lower(e.estudante.numeroEstudante) like :termo escape '\\')
               and (:cursoId is null or e.estudante.curso.id = :cursoId)
               and (:tipo is null
                    or (:tipo = 'EXTERNO' and e.externo = true)

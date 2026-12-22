@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Cada número do painel da coordenação abre uma lista com exatamente os registos que contou. */
 @SpringBootTest(properties = {"app.bootstrap-admin.nome=", "app.bootstrap-admin.email=", "app.bootstrap-admin.senha="})
@@ -897,9 +898,10 @@ class ListasDoPainelIntegracaoTest {
 
         assertThat(idsEmpresas(filtroEmpresas("delta", null, false))).containsExactly(e);
         assertThat(idsEmpresas(filtroEmpresas(nif, null, false))).containsExactly(e);
-        var linha = empresasCoord.listar(filtroEmpresas("delta", null, true), PAGINA, coordenacao).getContent();
-        assertThat(linha).hasSize(1);
-        assertThat(linha.get(0).estagiariosAno()).isZero();
+        // Sem ano ativo não há «este ano»: o cartão conta 0 e a lista com ele vem vazia.
+        assertThat(empresasCoord.listar(filtroEmpresas("delta", null, true), PAGINA, coordenacao).getContent()).isEmpty();
+        assertThat(empresasCoord.contagens(filtroEmpresas("delta", null, false), coordenacao).comEstagiarios()).isZero();
+        assertThat(empresasCoord.listar(filtroEmpresas("delta", null, false), PAGINA, coordenacao).getContent().get(0).estagiariosAno()).isZero();
     }
 
     @Test
@@ -915,5 +917,77 @@ class ListasDoPainelIntegracaoTest {
         assertThat(nomes.size()).isGreaterThanOrEqualTo(56);
         assertThat(nomes).extracting(com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService.Nome::id).contains(externa);
         assertThat(nomes.get(0).nome().compareToIgnoreCase(nomes.get(1).nome())).isLessThanOrEqualTo(0);
+    }
+
+    // ── Pontos pequenos das listas ──
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.insutec.gestao_estagios.estagios.controller.EstagioController estagioController;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.insutec.gestao_estagios.candidaturas.controller.CandidaturaController candidaturaController;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.insutec.gestao_estagios.empresas.controller.EmpresasCoordenacaoController empresasCoordController;
+
+    @Test
+    void comEstagiarios_naoContaEmpresaSoComEstagioInterrompido() {
+        anoAtivo();
+        long so = empresa("Ómega Lda");
+        estagioEm(so, estudante(curso, true, true), "INTERROMPIDO", "2026-10-01T10:00:00Z");
+        long com = empresa("Ómega Dois Lda");
+        estagioEm(com, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        assertThat(idsEmpresas(filtroEmpresas("ómega", null, true))).containsExactly(com);
+        assertThat(empresasCoord.contagens(filtroEmpresas("ómega", null, false), coordenacao).comEstagiarios()).isEqualTo(1);
+    }
+
+    @Test
+    void pesquisa_percentagemESublinhadoSaoLetras() {
+        anoAtivo();
+        long a = empresa("Alfa_1");
+        empresa("AlfaX1");
+        assertThat(idsEmpresas(filtroEmpresas("a_1", null, false))).containsExactly(a);
+        assertThat(idsEmpresas(filtroEmpresas("%", null, false))).isEmpty();
+        long ana = estudante(curso, true, true);
+        jdbc.update("update usuario set nome_completo = 'Ana 100% Kiala' where id = ?", ana);
+        long c = candidatura(ana, "SUBMETIDA", "2026-10-01T10:00:00Z");
+        candidatura(estudante(curso, true, true), "SUBMETIDA", "2026-10-01T10:00:00Z");
+        assertThat(lista(candidaturasDoAno(null, "100%", null, null))).containsExactly(c);
+        assertThat(lista(candidaturasDoAno(null, "_", null, null))).isEmpty();
+        long e = empresa("Kianda");
+        long s = estagioEm(e, ana, "EM_CURSO", "2026-10-01T10:00:00Z");
+        var f = new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, "100%", null, null);
+        assertThat(idsEstagios(f)).containsExactly(s);
+        assertThat(idsEstagios(new com.insutec.gestao_estagios.estagios.dto.FiltroEstagios(null, false, false, false, "_", null, null))).isEmpty();
+    }
+
+    @Test
+    void anoLetivoDeOutraInstituicao_404() {
+        long outra = jdbc.queryForObject("insert into instituicao (nome, sigla) values ('Outra', 'OUT') returning id", Long.class);
+        long anoDeOutra = jdbc.queryForObject("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2026/2027', date '2026-09-01', date '2027-07-31', true) returning id", Long.class, outra);
+
+        assertThatThrownBy(() -> estagios.listar(coordenacao, doAno(anoDeOutra, null, null), PAGINA))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+        assertThatThrownBy(() -> candidaturas.daInstituicao(candidaturasDoAno(null, null, null, anoDeOutra), PAGINA, coordenacao))
+                .isInstanceOf(com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void contagens_soParaACoordenacaoEOAdmin() {
+        for (String papel : new String[] {"ORIENTADOR", "EMPRESA", "ESTUDANTE", "SUPERVISOR"}) {
+            var auth = Fabrica.autenticacao(999, papel);
+            org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(auth);
+            try {
+                assertThatThrownBy(() -> estagioController.contagens(false, false, false, null, null, null, null, false, null, null, null, false, false, null, auth))
+                        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+                assertThatThrownBy(() -> candidaturaController.contagens(null, null, null, null, null, null, auth))
+                        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+                assertThatThrownBy(() -> empresasCoordController.contagens(null, null, false, auth))
+                        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+                assertThatThrownBy(() -> empresasCoordController.nomes())
+                        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+            } finally {
+                org.springframework.security.core.context.SecurityContextHolder.clearContext();
+            }
+        }
     }
 }

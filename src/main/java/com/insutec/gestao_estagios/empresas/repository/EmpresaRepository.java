@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
 
 public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
     boolean existsByNif(String nif);
@@ -30,17 +31,18 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
 
     /**
      * A lista da coordenação: parceiras (sem as dos estágios externos nem a da instituição), pelo nome ou NIF, pelo
-     * estado e, com {@code comEstagiarios}, só as com estágios da instituição no ano (criados em [:de, :ate[ ou, com
+     * estado e, com {@code comEstagiarios}, só as com estágios não interrompidos da instituição no ano (criados em [:de, :ate[ ou, com
      * {@code incluirAtivos}, ainda em preparação ou em curso). Por nome.
      */
     @Query("""
             select em from Empresa em
             where em.estadoAprovacao not in (com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.EXTERNA, com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa.INTERNA)
               and (:estado is null or em.estadoAprovacao = :estado)
-              and (:termo is null or lower(em.nome) like :termo or lower(em.nif) like :termo)
+              and (:termo is null or lower(em.nome) like :termo escape '\\' or lower(em.nif) like :termo escape '\\')
               and (:comEstagiarios = false or exists (
                    select s from com.insutec.gestao_estagios.estagios.entity.Estagio s
                    where s.empresa = em and s.estudante.instituicao.id = :instituicaoId
+                     and s.estado <> com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.INTERROMPIDO
                      and ((s.criadoEm >= :de and s.criadoEm < :ate)
                           or (:incluirAtivos = true and s.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
                                                                      com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO)))))
@@ -49,8 +51,8 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
                                 @Param("estado") EstadoAprovacaoEmpresa estado,
                                 @Param("comEstagiarios") boolean comEstagiarios,
                                 @Param("instituicaoId") Long instituicaoId,
-                                @Param("de") java.time.Instant de,
-                                @Param("ate") java.time.Instant ate,
+                                @Param("de") Instant de,
+                                @Param("ate") Instant ate,
                                 @Param("incluirAtivos") boolean incluirAtivos,
                                 Pageable pageable);
 

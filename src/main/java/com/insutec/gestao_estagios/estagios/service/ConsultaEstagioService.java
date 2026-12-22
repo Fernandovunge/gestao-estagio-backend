@@ -25,6 +25,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository;
+import com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.function.BiFunction;
+import org.springframework.data.domain.PageRequest;
 
 /** Leitura do estágio: lista por perfil, detalhe com pendências e histórico. */
 @Service
@@ -44,8 +51,8 @@ public class ConsultaEstagioService {
     private final ProntidaoPlano prontidaoPlano;
     private final RecalculoPrazos recalculo;
     private final Clock relogio;
-    private final com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos;
-    private final com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes;
+    private final AnoLetivoRepository anos;
+    private final AvaliacaoRepository avaliacoes;
 
     public ConsultaEstagioService(EstagioRepository estagioRepository,
                                   HistoricoEstagioRepository historicoRepository,
@@ -58,8 +65,8 @@ public class ConsultaEstagioService {
                                   ProntidaoPlano prontidaoPlano,
                                   RecalculoPrazos recalculo,
                                   Clock relogio,
-                                  com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos,
-                                  com.insutec.gestao_estagios.avaliacao.repository.AvaliacaoRepository avaliacoes) {
+                                  AnoLetivoRepository anos,
+                                  AvaliacaoRepository avaliacoes) {
         this.anos = anos;
         this.avaliacoes = avaliacoes;
         this.recalculo = recalculo;
@@ -123,9 +130,9 @@ public class ConsultaEstagioService {
             return pagina;
         }
         // A nota final fechada, numa só consulta para a página.
-        java.util.Map<Long, Double> notas = new java.util.HashMap<>();
+        Map<Long, Double> notas = new HashMap<>();
         avaliacoes.findByEstagio_IdIn(pagina.getContent().stream().map(EstagioResponse::id).toList()).stream()
-                .filter(a -> a.getEstado() == com.insutec.gestao_estagios.avaliacao.entity.EstadoAvaliacao.FECHADA
+                .filter(a -> a.getEstado() == EstadoAvaliacao.FECHADA
                         && a.getNotaFinal() != null)
                 .forEach(a -> notas.put(a.getEstagio().getId(), a.getNotaFinal().doubleValue()));
         return pagina.map(r -> notas.containsKey(r.id()) ? r.comNotaFinal(notas.get(r.id())) : r);
@@ -137,8 +144,8 @@ public class ConsultaEstagioService {
      */
     @Transactional(readOnly = true)
     public EstagioResponse.Contagens contagens(Authentication autor, FiltroEstagios f) {
-        var um = org.springframework.data.domain.PageRequest.of(0, 1);
-        java.util.function.BiFunction<EstadoEstagio, String, Long> total =
+        var um = PageRequest.of(0, 1);
+        BiFunction<EstadoEstagio, String, Long> total =
                 (estado, avaliacao) -> listar(autor, f.comCartao(estado, avaliacao), um).getTotalElements();
         return new EstagioResponse.Contagens(total.apply(EstadoEstagio.EM_PREPARACAO, null),
                 total.apply(EstadoEstagio.EM_CURSO, null), total.apply(EstadoEstagio.CONCLUIDO, "pendente"),

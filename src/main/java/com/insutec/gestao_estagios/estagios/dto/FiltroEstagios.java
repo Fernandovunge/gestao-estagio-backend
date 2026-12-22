@@ -3,6 +3,7 @@ package com.insutec.gestao_estagios.estagios.dto;
 import com.insutec.gestao_estagios.estagios.entity.EstadoEstagio;
 
 import java.time.LocalDate;
+import com.insutec.gestao_estagios.shared.pesquisa.Pesquisa;
 
 /**
  * Filtros da lista de estágios. Do semOrientador em diante só valem para a coordenação (e o ADMIN):
@@ -84,6 +85,6 @@ public record FiltroEstagios(
 
     /** "  Ana " → "%ana%"; vazio → null. */
     public String termoPesquisa() {
-        return termo == null || termo.isBlank() ? null : "%" + termo.trim().toLowerCase() + "%";
+        return Pesquisa.like(termo);
     }
 }
