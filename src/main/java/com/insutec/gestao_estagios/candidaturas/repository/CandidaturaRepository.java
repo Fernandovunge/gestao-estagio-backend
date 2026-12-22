@@ -91,8 +91,8 @@ public interface CandidaturaRepository extends JpaRepository<Candidatura, Long> 
               and (:estudanteId is null or c.estudante.id = :estudanteId)
               and (:cursoId is null or c.estudante.curso.id = :cursoId)
               and c.submetidaEm >= :de and c.submetidaEm < :ate
-              and (:termo is null or lower(c.estudante.usuario.nomeCompleto) like :termo
-                   or lower(c.estudante.numeroEstudante) like :termo or lower(c.vaga.titulo) like :termo)
+              and (:termo is null or lower(c.estudante.usuario.nomeCompleto) like :termo escape '\\'
+                   or lower(c.estudante.numeroEstudante) like :termo escape '\\' or lower(c.vaga.titulo) like :termo escape '\\')
               and (:empresaId is null or c.vaga.empresa.id = :empresaId)
             order by c.atualizadaEm desc, c.id desc
             """)

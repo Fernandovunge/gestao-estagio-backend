@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.empresas.entity.Empresa;
 import com.insutec.gestao_estagios.empresas.entity.EstadoAprovacaoEmpresa;
 import com.insutec.gestao_estagios.empresas.repository.EmpresaRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
+import com.insutec.gestao_estagios.shared.pesquisa.Pesquisa;
 import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -97,9 +98,12 @@ public class EmpresasCoordenacaoService {
     }
 
     private Page<Empresa> pagina(Filtro f, Pageable pagina, Long i, Optional<AnoLetivo> ano) {
-        String termo = f.termo() == null || f.termo().isBlank() ? null : "%" + f.termo().trim().toLowerCase() + "%";
-        // Sem ano ativo, "com estagiários" não filtra (não há ano a que se referir).
-        boolean comEstagiarios = f.comEstagiarios() && ano.isPresent();
+        String termo = Pesquisa.like(f.termo());
+        // Sem ano ativo não há «este ano»: «com estagiários» dá uma lista vazia (e o cartão 0).
+        if (f.comEstagiarios() && ano.isEmpty()) {
+            return Page.empty(pagina);
+        }
+        boolean comEstagiarios = f.comEstagiarios();
         Instant de = ano.map(a -> a.getInicio().atStartOfDay(LUANDA).toInstant()).orElse(Instant.EPOCH);
         Instant ate = ano.map(a -> a.getFim().plusDays(1).atStartOfDay(LUANDA).toInstant()).orElse(Instant.EPOCH);
         return empresas.daCoordenacao(termo, f.estado(), comEstagiarios, i, de, ate, true, pagina);

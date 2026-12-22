@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.candidaturas.service;
 
+import com.insutec.gestao_estagios.shared.pesquisa.Pesquisa;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import com.insutec.gestao_estagios.candidaturas.dto.CandidaturaResponse;
@@ -27,6 +28,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
+import com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository;
+import com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException;
+import java.util.Arrays;
+import java.util.function.Function;
+import org.springframework.data.domain.PageRequest;
 
 /**
  * Consultas de candidaturas. O estudante nunca recebe as observações
@@ -47,19 +53,19 @@ public class ConsultaCandidaturaService {
     private final ContaService contaService;
     private final PerfilEstudanteService perfilService;
     private final CvService cvService;
-    private final com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos;
+    private final AnoLetivoRepository anos;
 
     /** Os cartões da lista da coordenação: em aberto, confirmadas e terminadas (todos os outros estados). */
     public static final List<EstadoCandidatura> EM_ABERTO = List.of(EstadoCandidatura.SUBMETIDA,
             EstadoCandidatura.EM_ENTREVISTA, EstadoCandidatura.APROVADA);
-    public static final List<EstadoCandidatura> TERMINADAS = java.util.Arrays.stream(EstadoCandidatura.values())
+    public static final List<EstadoCandidatura> TERMINADAS = Arrays.stream(EstadoCandidatura.values())
             .filter(e -> !EM_ABERTO.contains(e) && e != EstadoCandidatura.CONFIRMADA).toList();
 
     public ConsultaCandidaturaService(AcessoCandidatura acesso, CandidaturaRepository candidaturaRepository,
                                       CandidaturaMapper mapper, UsuarioAtual usuarioAtual,
                                       EmpresaAtual empresaAtual, ContaService contaService,
                                       PerfilEstudanteService perfilService, CvService cvService,
-                                      com.insutec.gestao_estagios.anoletivo.repository.AnoLetivoRepository anos) {
+                                      AnoLetivoRepository anos) {
         this.anos = anos;
         this.acesso = acesso;
         this.candidaturaRepository = candidaturaRepository;
@@ -102,11 +108,11 @@ public class ConsultaCandidaturaService {
         // O ano letivo (submetidas no ano): só sem datas explícitas, que mandam (as ligações do painel).
         if (f.anoLetivoId() != null && f.de() == null && f.ate() == null) {
             var ano = anos.findByIdAndInstituicao_Id(f.anoLetivoId(), instituicaoId)
-                    .orElseThrow(() -> new com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException("Ano letivo não encontrado."));
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Ano letivo não encontrado."));
             de = ano.getInicio().atStartOfDay(LUANDA).toInstant();
             ate = ano.getFim().plusDays(1).atStartOfDay(LUANDA).toInstant();
         }
-        String termo = f.termo() == null || f.termo().isBlank() ? null : "%" + f.termo().trim().toLowerCase() + "%";
+        String termo = Pesquisa.like(f.termo());
         return candidaturaRepository.daInstituicao(instituicaoId, estados, f.vagaId(), f.estudanteId(), f.cursoId(),
                         de, ate, termo, f.empresaId(), pageable)
                 .map(mapper::completa);
@@ -114,8 +120,8 @@ public class ConsultaCandidaturaService {
 
     /** Os números dos cartões: a mesma lista com os estados de cada cartão (igual à lista por construção). */
     public Contagens contagens(FiltroCandidaturas f, Authentication autor) {
-        var um = org.springframework.data.domain.PageRequest.of(0, 1);
-        java.util.function.Function<List<EstadoCandidatura>, Long> total = estados -> daInstituicao(
+        var um = PageRequest.of(0, 1);
+        Function<List<EstadoCandidatura>, Long> total = estados -> daInstituicao(
                 new FiltroCandidaturas(estados, f.vagaId(), f.estudanteId(), f.cursoId(), f.de(), f.ate(), f.termo(),
                         f.empresaId(), f.anoLetivoId()), um, autor).getTotalElements();
         return new Contagens(total.apply(EM_ABERTO), total.apply(List.of(EstadoCandidatura.CONFIRMADA)), total.apply(TERMINADAS));

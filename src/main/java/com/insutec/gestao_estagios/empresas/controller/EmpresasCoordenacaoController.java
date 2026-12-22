@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.List;
 
 /** A lista de empresas da coordenação (só consulta), com os números do ano letivo ativo e os cartões. */
 @RestController
@@ -37,7 +38,7 @@ public class EmpresasCoordenacaoController {
 
     /** Todas as empresas (id e nome), por nome, para o filtro «Empresa» das outras listas. */
     @GetMapping("/nomes")
-    public java.util.List<EmpresasCoordenacaoService.Nome> nomes() {
+    public List<EmpresasCoordenacaoService.Nome> nomes() {
         return servico.nomes();
     }
 
