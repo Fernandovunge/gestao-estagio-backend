@@ -139,9 +139,12 @@ public class PainelCoordenacaoService {
     /** A tabela «Empresas» do ano letivo ativo; sem ano ativo, vazia. */
     @Transactional(readOnly = true)
     public Page<EmpresaPainelResponse> empresas(
-            String termo, Pageable pagina, Authentication autor) {
+            String termo, Long anoLetivoId, Pageable pagina, Authentication autor) {
         Long i = contaService.instituicaoDoAutor(autor).getId();
-        Optional<AnoLetivo> ano = anoLetivo.ativo(i);
+        // O ano escolhido nas Estatísticas (de outra instituição: 404) ou, sem ele, o ativo.
+        Optional<AnoLetivo> ano = anoLetivoId == null ? anoLetivo.ativo(i)
+                : Optional.of(anos.findByIdAndInstituicao_Id(anoLetivoId, i)
+                        .orElseThrow(() -> new com.insutec.gestao_estagios.shared.exception.RecursoNaoEncontradoException("Ano letivo não encontrado.")));
         if (ano.isEmpty()) {
             return Page.empty(pagina);
         }

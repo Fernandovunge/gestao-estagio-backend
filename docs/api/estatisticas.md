@@ -60,3 +60,13 @@ Mudar as datas de um ano letivo muda os números desse ano.
 ### Como testar
 
 `bash scripts/e2e-estatisticas.sh` (15 passos, base temporária, email desligado).
+
+## Empresas do ano escolhido (2026-12-22)
+
+A resposta traz também, para o ano escolhido (os mesmos números do antigo «Hoje», agora nas Estatísticas):
+- `estudantesPorEmpresa`, `outrasEmpresas`, `outrosEstudantes` — as 5 empresas com mais estágios criados no ano (sem os interrompidos); o resto soma-se nos `outras*`. Abrem `/api/estagios?empresaId&semInterrompidos&de&ate` com as datas desse ano.
+- `melhorDesempenho` — até 5 empresas pela nota final média das avaliações fechadas dos estágios do ano.
+
+`empresas` (o top antigo) mantém-se para a exportação CSV.
+
+A tabela `GET /api/painel/coordenacao/empresas` aceita `anoLetivoId` (sem ele, o ano ativo; de outra instituição, 404).

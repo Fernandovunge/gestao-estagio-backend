@@ -52,6 +52,7 @@ class ListasDoPainelIntegracaoTest {
     @Autowired private ConsultaCandidaturaService candidaturas;
     @Autowired private com.insutec.gestao_estagios.estagios.service.ConsultaEstagioService estagios;
     @Autowired private com.insutec.gestao_estagios.painel.service.PainelCoordenacaoService painel;
+    @Autowired private com.insutec.gestao_estagios.estatisticas.service.EstatisticasService estatisticas;
     @Autowired private com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService empresasCoord;
 
     private long inst;
@@ -484,7 +485,7 @@ class ListasDoPainelIntegracaoTest {
     // ── Tarefa 5 (painel E4): tabela de estágios por empresa ──
 
     private List<com.insutec.gestao_estagios.painel.dto.EmpresaPainelResponse> tabela(String termo, int size) {
-        return painel.empresas(termo, PageRequest.of(0, size), coordenacao).getContent();
+        return painel.empresas(termo, null, PageRequest.of(0, size), coordenacao).getContent();
     }
 
     @Test
@@ -550,7 +551,7 @@ class ListasDoPainelIntegracaoTest {
         estagioEm(empresa("Unitel"), estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
 
         assertThat(tabela("KIA", 50)).extracting(l -> l.nome()).containsExactly("Kianda");
-        var pagina = painel.empresas(null, PageRequest.of(0, 1), coordenacao);
+        var pagina = painel.empresas(null, null, PageRequest.of(0, 1), coordenacao);
         assertThat(pagina.getContent()).hasSize(1);
         assertThat(pagina.getTotalElements()).isEqualTo(2);
     }
@@ -989,5 +990,30 @@ class ListasDoPainelIntegracaoTest {
                 org.springframework.security.core.context.SecurityContextHolder.clearContext();
             }
         }
+    }
+
+    // ── Estatísticas do ano: as empresas e o melhor desempenho do ano escolhido ──
+
+    @Test
+    void estatisticas_empresasEMelhorDesempenhoDoAnoEscolhido() {
+        anoAtivo();
+        long passado = jdbc.queryForObject("insert into ano_letivo (instituicao_id, designacao, inicio, fim, ativo) values (?, '2025/2026', date '2025-09-01', date '2026-07-31', false) returning id", Long.class, inst);
+        long kianda = empresa("Kianda");
+        long inami = empresa("Inami");
+        long antigo = estagioEm(kianda, estudante(curso, true, true), "CONCLUIDO", "2025-10-01T10:00:00Z");
+        avaliacao(antigo, "FECHADA", 17, "APROVADO");
+        estagioEm(inami, estudante(curso, true, true), "EM_CURSO", "2026-10-01T10:00:00Z");
+
+        var doPassado = estatisticas.doAno(passado, coordenacao);
+        assertThat(doPassado.estudantesPorEmpresa()).extracting(x -> x.empresaId()).containsExactly(kianda);
+        assertThat(doPassado.melhorDesempenho()).extracting(x -> x.empresaId()).containsExactly(kianda);
+        assertThat(doPassado.outrasEmpresas()).isZero();
+        assertThat(painel.empresas(null, passado, PageRequest.of(0, 10), coordenacao).getContent())
+                .extracting(x -> x.empresaId()).containsExactly(kianda);
+
+        var doAtivo = estatisticas.doAno(null, coordenacao);
+        assertThat(doAtivo.estudantesPorEmpresa()).extracting(x -> x.empresaId()).containsExactly(inami);
+        assertThat(painel.empresas(null, null, PageRequest.of(0, 10), coordenacao).getContent())
+                .extracting(x -> x.empresaId()).containsExactly(inami);
     }
 }
