@@ -70,3 +70,7 @@ A resposta traz também, para o ano escolhido (os mesmos números do antigo «Ho
 `empresas` (o top antigo) mantém-se para a exportação CSV.
 
 A tabela `GET /api/painel/coordenacao/empresas` aceita `anoLetivoId` (sem ele, o ano ativo; de outra instituição, 404).
+
+## Notas em faixas (2026-12-22)
+
+`notas.faixas` — as avaliações fechadas do ano pela parte inteira da nota final: `[0–9, 10–13, 14–16, 17–20]`, as mesmas faixas (e cores, no frontend) da tabela das empresas. `notas.distribuicao` (os seis intervalos) mantém-se para a exportação CSV.

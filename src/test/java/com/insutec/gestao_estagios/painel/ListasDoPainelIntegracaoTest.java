@@ -1016,4 +1016,15 @@ class ListasDoPainelIntegracaoTest {
         assertThat(painel.empresas(null, null, PageRequest.of(0, 10), coordenacao).getContent())
                 .extracting(x -> x.empresaId()).containsExactly(inami);
     }
+
+    @Test
+    void estatisticas_notasNasQuatroFaixasDaTabelaDasEmpresas() {
+        anoAtivo();
+        long e = empresa("Kianda");
+        for (double nota : new double[] {9.9, 10, 13.9, 14, 16.9, 17, 20}) {
+            long s = estagioEm(e, estudante(curso, true, true), "CONCLUIDO", "2026-10-01T10:00:00Z");
+            avaliacao(s, "FECHADA", nota, nota >= 10 ? "APROVADO" : "REPROVADO");
+        }
+        assertThat(estatisticas.doAno(null, coordenacao).notas().faixas()).containsExactly(1L, 2L, 2L, 2L);
+    }
 }
