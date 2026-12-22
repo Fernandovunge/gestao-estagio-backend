@@ -57,7 +57,7 @@ public final class EstagioMapper {
                 e.getHorasDeclaradas(),
                 e.isInterno(),
                 e.getSetor(),
-                fimDoPlano);
+                fimDoPlano, null);
     }
 
     private static Contactos contactos(Estagio e, boolean verEmergencia) {

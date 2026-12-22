@@ -244,3 +244,8 @@ O script `bash scripts/e2e-fase2.sh` faz tudo isto numa base temporária. À mã
    - `PUT /{id}/entrevista` com uma data futura;
    - `POST /{id}/aprovar`.
 5. **Estudante:** `GET /api/candidaturas/minhas` mostra o `prazoResposta`. Depois `POST /{id}/confirmar` → `CONFIRMADA`, e a vaga fica `ENCERRADA`.
+
+## Lista da coordenação: pesquisa, empresa, ano letivo e cartões (2026-12-22)
+
+- `GET /api/candidaturas` (coordenação) aceita também `termo` (nome ou número do estudante, ou título da vaga; sem distinguir maiúsculas), `empresaId` (a empresa da vaga) e `anoLetivoId` (submetidas no ano letivo da instituição, em Luanda; ignorado com `de`/`ate`, que mandam).
+- `GET /api/candidaturas/contagens` (ADMIN, INSTITUICAO), com os mesmos filtros menos o estado, devolve `{ "emAberto", "confirmadas", "terminadas" }`: em aberto = `SUBMETIDA`, `EM_ENTREVISTA`, `APROVADA`; confirmadas = `CONFIRMADA`; terminadas = os outros estados. Cada número é o total da lista com esses estados.

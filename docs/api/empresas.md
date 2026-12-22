@@ -261,3 +261,15 @@ o convite antigo é apagado e o ADMIN tem de usar `reenviar-convite`.
 - **Email:** se o email de contacto for também o de entrada de uma conta **que já foi ativada** (mesmo que a empresa esteja agora desativada), mudá-lo aqui dá 422 `O email de uma empresa com conta muda pelo pedido de alteração de email.` (usar `POST /api/usuarios/{responsavel}/email`; ao confirmar, o `emailContacto` acompanha). Empresas por aprovar, à espera de ativação ou externas mudam-no diretamente, como antes.
 - `GET` / `PUT /api/empresas/me` (EMPRESA): a ficha da própria empresa — `telefone`, `endereco`, `localidade`, `website`, `representanteNome`, `representanteCargo`, `setorAtividade`, `descricao`. Nome, NIF e email não existem neste pedido (400).
 - `EmpresaResponse` traz `localidade`, `representanteNome`, `representanteCargo`, `website` e `emailPendente` (do responsável).
+
+## Lista da coordenação com os números do ano (2026-12-22)
+
+| Verbo | Rota | Acesso |
+|---|---|---|
+| GET | `/api/empresas/coordenacao?termo=&estado=&comEstagiarios=&page=&size=` | ADMIN, INSTITUICAO |
+| GET | `/api/empresas/coordenacao/contagens?termo=&estado=&comEstagiarios=` | ADMIN, INSTITUICAO |
+| GET | `/api/empresas/coordenacao/nomes` | ADMIN, INSTITUICAO — todas as empresas (também a da instituição e as dos estágios externos), `[{ "id", "nome" }]` por nome, para o filtro «Empresa» das listas |
+
+- A lista tem as parceiras (sem as dos estágios externos nem a da instituição), por nome; `termo` procura no nome ou no NIF; `estado` filtra pelo estado de aprovação; `comEstagiarios=true` deixa só as que têm estágios da instituição no ano letivo ativo (criados no ano ou, mesmo criados antes, ainda em preparação ou em curso). Sem ano ativo, `comEstagiarios` não filtra. `size` até 50.
+- Cada linha: `{ "empresa": <EmpresaResponse>, "estagiariosAno", "aDecorrer", "concluidos", "notaMedia" }`, do ano letivo ativo com a mesma regra — iguais a `GET /api/estagios?empresaId=&anoLetivoId=<ativo>` (e `&estado=CONCLUIDO`).
+- As contagens: `{ "aprovadas", "porAprovar", "comEstagiarios" }`; «aprovadas» e «porAprovar» contam com a pesquisa e `comEstagiarios`, sem o estado; «comEstagiarios» conta com a pesquisa e o estado.

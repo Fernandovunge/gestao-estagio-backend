@@ -75,7 +75,7 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                    or e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
                                    com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO))
               and ((e.criadoEm >= :de and e.criadoEm < :ate)
-                   or (:ultimo = true and e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
+                   or ((:ultimo = true or :incluirAtivos = true) and e.estado in (com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_PREPARACAO,
                                                        com.insutec.gestao_estagios.estagios.entity.EstadoEstagio.EM_CURSO)))
               and (:avaliacao is null
                    or (:avaliacao = 'fechada' and exists (select a from Avaliacao a where a.estagio = e
@@ -106,6 +106,7 @@ public interface EstagioRepository extends JpaRepository<Estagio, Long> {
                             @Param("aDecorrer") boolean aDecorrer,
                             @Param("avaliacao") String avaliacao,
                             @Param("ultimo") boolean ultimo,
+                            @Param("incluirAtivos") boolean incluirAtivos,
                             Pageable pageable);
 
     /** Os estágios em que é o orientador atual, com o estudante, o curso e a empresa na mesma consulta. */

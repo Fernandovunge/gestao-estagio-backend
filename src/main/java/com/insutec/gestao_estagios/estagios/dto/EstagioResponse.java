@@ -52,5 +52,19 @@ public record EstagioResponse(
         /** Só no interno: o setor do INSUTEC. */
         String setor,
         /** Só no interno: o último prazo calculado pelas horas com o horário atual (aviso se passar da data de fim). */
-        LocalDate fimDoPlano) {
+        LocalDate fimDoPlano,
+        /** A nota final da avaliação fechada (lista da coordenação); null sem ela. */
+        Double notaFinal) {
+
+    public EstagioResponse comNotaFinal(Double nota) {
+        return new EstagioResponse(id, estado, estudante, numeroEstudante, cursoNome, vaga, empresa, supervisor, orientador,
+                dataInicio, dataFim, inicioEfetivo, horasSemanais, diasTrabalho, horaEntrada, horaSaida, pausaMinutos,
+                modalidade, diasPresenciais, local, atrasado, pendencias, pedidoInterrupcaoAberto, motivoInterrupcao, externo,
+                horarioConfirmadoEm, acompanhamento, contactos, semAcompanhamento, horasDeclaradas, interno, setor, fimDoPlano,
+                nota);
+    }
+
+    /** Os números dos cartões da lista de estágios da coordenação. */
+    public record Contagens(long emPreparacao, long aDecorrer, long aEsperaDaNota, long avaliados, long interrompidos) {
+    }
 }

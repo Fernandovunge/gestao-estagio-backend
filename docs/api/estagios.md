@@ -53,7 +53,7 @@ Um estágio (ou registo, atividade, observação…) fora do alcance de quem ped
 
 | Verbo | Rota | Acesso |
 |---|---|---|
-| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&tipo=&semInterrompidos=&de=&ate=&empresaId=&aDecorrer=&avaliacao=&ultimo=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
+| GET | `/api/estagios?estado=&atrasado=&semOrientador=&interrupcaoPedida=&termo=&cursoId=&orientadorId=&tipo=&semInterrompidos=&de=&ate=&empresaId=&aDecorrer=&avaliacao=&ultimo=&anoLetivoId=&page=&size=` | Todos (cada um vê os seus; os filtros a partir de `semOrientador` só para a coordenação e o ADMIN) |
 | GET | `/api/estagios/meu` | ESTUDANTE |
 | GET | `/api/estagios/acompanhamento?todos=` | ORIENTADOR, SUPERVISOR, EMPRESA (os seus estágios, com o progresso; ver abaixo) |
 | GET | `/api/estagios/{id}` · `/{id}/historico` · `/{id}/resumo` | Todos |
@@ -104,6 +104,7 @@ Página de estágios, cada um no formato do detalhe. O âmbito vem do papel de q
 | `aDecorrer=true` | Coordenação, ADMIN | Só `EM_PREPARACAO` e `EM_CURSO` (os estagiários de cada orientador no painel) |
 | `avaliacao=fechada\|pendente` | Coordenação, ADMIN | Com a avaliação `FECHADA` / sem ela (outro valor não filtra): «Avaliados» e «Concluídos, à espera da nota» do percurso |
 | `ultimo=true` | Coordenação, ADMIN | Só o estágio que conta no percurso: não interrompido, de estudantes com a conta ativa e curso, criado entre `de` e `ate` ou, mesmo criado antes, ainda em preparação ou em curso |
+| `anoLetivoId=` | Coordenação, ADMIN | Os estágios do ano letivo da instituição: criados entre o início e o fim do ano (Luanda) e, no ano ativo, também os ainda em preparação ou em curso criados antes. Com `de`/`ate` explícitos o ano é ignorado. Sem ele, todos os anos |
 
 Nos outros papéis os filtros da coordenação são ignorados: não alargam o que cada um pode ver.
 
@@ -469,3 +470,10 @@ O percurso completo está em `scripts/e2e-fase4.sh`.
 ## Contactos no detalhe do estágio (2026-11-21)
 
 `EstagioResponse.contactos`: `estudante`, `supervisor`, `orientador` (telefones) e `emergencia` (`nome`, `parentesco`, `telefone`) do estagiário. A emergência vai ao próprio, à coordenação e ao ADMIN sempre; à empresa, ao supervisor e ao orientador só com o estágio `EM_PREPARACAO` ou `EM_CURSO`. Nos outros casos a chave `emergencia` é omitida.
+
+
+## Contagens dos cartões (coordenação)
+
+`GET /api/estagios/contagens` (ADMIN, INSTITUICAO) com os mesmos filtros da lista, menos `estado` e `avaliacao`. Devolve `{ "emPreparacao", "aDecorrer", "aEsperaDaNota", "avaliados", "interrompidos" }`: cada número é o total da lista com esse cartão (`estado=EM_PREPARACAO`, `EM_CURSO`, `CONCLUIDO&avaliacao=pendente`, `CONCLUIDO&avaliacao=fechada`, `INTERROMPIDO`).
+
+Na lista da coordenação, cada estágio traz `notaFinal`: a nota da avaliação `FECHADA`, ou `null`.

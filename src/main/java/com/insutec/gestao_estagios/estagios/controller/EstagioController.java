@@ -162,10 +162,33 @@ public class EstagioController {
                                         @RequestParam(defaultValue = "false") boolean aDecorrer,
                                         @RequestParam(required = false) String avaliacao,
                                         @RequestParam(defaultValue = "false") boolean ultimo,
+                                        @RequestParam(required = false) Long anoLetivoId,
                                         @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable,
                                         Authentication autor) {
         return consulta.listar(autor, new FiltroEstagios(estado, atrasado, semOrientador, interrupcaoPedida, termo, cursoId,
-                orientadorId, tipo, semInterrompidos, de, ate, empresaId, aDecorrer, avaliacao, ultimo), pageable);
+                orientadorId, tipo, semInterrompidos, de, ate, empresaId, aDecorrer, avaliacao, ultimo, anoLetivoId), pageable);
+    }
+
+    /** Os números dos cartões da lista (os mesmos filtros, sem o estado nem a avaliação). */
+    @GetMapping("/contagens")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public EstagioResponse.Contagens contagens(@RequestParam(defaultValue = "false") boolean atrasado,
+                                        @RequestParam(defaultValue = "false") boolean semOrientador,
+                                        @RequestParam(defaultValue = "false") boolean interrupcaoPedida,
+                                        @RequestParam(required = false) String termo,
+                                        @RequestParam(required = false) Long cursoId,
+                                        @RequestParam(required = false) Long orientadorId,
+                                        @RequestParam(required = false) FiltroEstagios.TipoEstagio tipo,
+                                        @RequestParam(defaultValue = "false") boolean semInterrompidos,
+                                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate de,
+                                        @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate ate,
+                                        @RequestParam(required = false) Long empresaId,
+                                        @RequestParam(defaultValue = "false") boolean aDecorrer,
+                                        @RequestParam(defaultValue = "false") boolean ultimo,
+                                        @RequestParam(required = false) Long anoLetivoId,
+                                        Authentication autor) {
+        return consulta.contagens(autor, new FiltroEstagios(null, atrasado, semOrientador, interrupcaoPedida, termo, cursoId,
+                orientadorId, tipo, semInterrompidos, de, ate, empresaId, aDecorrer, null, ultimo, anoLetivoId));
     }
 
     /** Os estágios do orientador ou do supervisor com o progresso e o que está pendente (painel). */

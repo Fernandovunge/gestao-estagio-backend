@@ -87,10 +87,27 @@ public class CandidaturaController {
                                                    @RequestParam(required = false) Long cursoId,
                                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
                                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+                                                   @RequestParam(required = false) String termo,
+                                                   @RequestParam(required = false) Long empresaId,
+                                                   @RequestParam(required = false) Long anoLetivoId,
                                                    @PageableDefault(size = 20) Pageable pageable,
                                                    Authentication autenticacao) {
         return consulta.daInstituicao(new ConsultaCandidaturaService.FiltroCandidaturas(estado, vagaId, estudanteId,
-                cursoId, de, ate), pageable, autenticacao);
+                cursoId, de, ate, termo, empresaId, anoLetivoId), pageable, autenticacao);
+    }
+
+    /** Os números dos cartões da lista da coordenação (os mesmos filtros, sem o estado). */
+    @GetMapping("/candidaturas/contagens")
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
+    public ConsultaCandidaturaService.Contagens contagens(@RequestParam(required = false) Long cursoId,
+                                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate de,
+                                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ate,
+                                                         @RequestParam(required = false) String termo,
+                                                         @RequestParam(required = false) Long empresaId,
+                                                         @RequestParam(required = false) Long anoLetivoId,
+                                                         Authentication autenticacao) {
+        return consulta.contagens(new ConsultaCandidaturaService.FiltroCandidaturas(null, null, null, cursoId, de, ate,
+                termo, empresaId, anoLetivoId), autenticacao);
     }
 
     @GetMapping("/candidaturas/{id}")
