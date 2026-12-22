@@ -64,9 +64,10 @@ public class PainelController {
     @PreAuthorize("hasAnyRole('ADMIN', 'INSTITUICAO')")
     public Page<EmpresaPainelResponse> empresas(
             @RequestParam(required = false) String termo,
+            @RequestParam(required = false) Long anoLetivoId,
             @PageableDefault(size = 6) Pageable pagina,
             Authentication autor) {
-        return coordenacao.empresas(termo, PageRequest.of(pagina.getPageNumber(),
+        return coordenacao.empresas(termo, anoLetivoId, PageRequest.of(pagina.getPageNumber(),
                 Math.min(pagina.getPageSize(), 50)), autor);
     }
 }

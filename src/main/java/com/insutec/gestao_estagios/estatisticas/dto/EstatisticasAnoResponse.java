@@ -15,7 +15,13 @@ public record EstatisticasAnoResponse(
         Empresas empresas,
         Notas notas,
         Horas horas,
-        InterrupcoesPorOrigem interrupcoesPorOrigem
+        InterrupcoesPorOrigem interrupcoesPorOrigem,
+        /** As 5 empresas com mais estágios do ano (criados no ano, sem os interrompidos); o resto soma-se em outras*. */
+        List<com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EmpresaEstudantes> estudantesPorEmpresa,
+        long outrasEmpresas,
+        long outrosEstudantes,
+        /** Até 5 empresas pela nota final média das avaliações fechadas dos estágios do ano. */
+        List<com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EmpresaNota> melhorDesempenho
 ) {
     public record AnoResumo(Long id, String designacao, LocalDate inicio, LocalDate fim) {}
 

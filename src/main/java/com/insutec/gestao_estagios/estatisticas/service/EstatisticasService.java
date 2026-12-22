@@ -77,8 +77,14 @@ public class EstatisticasService {
     private final JdbcTemplate jdbc;
     private final AnoLetivoRepository anos;
     private final ContaService contaService;
+    private final com.insutec.gestao_estagios.painel.repository.ConsultasPainel consultasPainel;
 
-    public EstatisticasService(JdbcTemplate jdbc, AnoLetivoRepository anos, ContaService contaService) {
+    /** As empresas do painel que passaram para as Estatísticas (o mesmo topo de 5). */
+    private static final int TOPO = 5;
+
+    public EstatisticasService(JdbcTemplate jdbc, AnoLetivoRepository anos, ContaService contaService,
+                               com.insutec.gestao_estagios.painel.repository.ConsultasPainel consultasPainel) {
+        this.consultasPainel = consultasPainel;
         this.jdbc = jdbc;
         this.anos = anos;
         this.contaService = contaService;
@@ -129,8 +135,16 @@ public class EstatisticasService {
         Resumo resumo = new Resumo(total.procuraram(), total.colocados(), pct(total.colocados(), total.procuraram()),
                 total.dias(), notas.media(), interrupcoes, pct(interrupcoes, estagiosDoAno));
 
+        // As empresas do ano (vindas do «Hoje»), com as mesmas consultas do painel e o período deste ano.
+        var de = ano.getInicio().atStartOfDay(LUANDA).toInstant();
+        var ate = ano.getFim().plusDays(1).atStartOfDay(LUANDA).toInstant();
+        var porEmpresa = consultasPainel.estudantesPorEmpresa(instituicao, de, ate);
+        var resto = porEmpresa.subList(Math.min(TOPO, porEmpresa.size()), porEmpresa.size());
         return new EstatisticasAnoResponse(new AnoResumo(ano.getId(), ano.getDesignacao(), ano.getInicio(), ano.getFim()),
-                resumo, cursos, funil(p), empresas(p), notas.notas(), horas(p), interrupcoesPorOrigem(p));
+                resumo, cursos, funil(p), empresas(p), notas.notas(), horas(p), interrupcoesPorOrigem(p),
+                List.copyOf(porEmpresa.subList(0, Math.min(TOPO, porEmpresa.size()))), resto.size(),
+                resto.stream().mapToLong(com.insutec.gestao_estagios.painel.dto.PainelCoordenacaoResponse.EmpresaEstudantes::estudantes).sum(),
+                consultasPainel.melhorDesempenho(instituicao, de, ate, TOPO));
     }
 
     /**
@@ -284,6 +298,7 @@ public class EstatisticasService {
 
     private static EstatisticasAnoResponse vazio() {
         return new EstatisticasAnoResponse(null, new Resumo(0, 0, null, null, null, 0, null), List.of(), funilVazio(),
-                new Empresas(0, List.of()), notasVazias(), horasVazias(), new InterrupcoesPorOrigem(0, 0, 0));
+                new Empresas(0, List.of()), notasVazias(), horasVazias(), new InterrupcoesPorOrigem(0, 0, 0),
+                List.of(), 0, 0, List.of());
     }
 }
