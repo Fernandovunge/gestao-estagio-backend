@@ -901,4 +901,19 @@ class ListasDoPainelIntegracaoTest {
         assertThat(linha).hasSize(1);
         assertThat(linha.get(0).estagiariosAno()).isZero();
     }
+
+    @Test
+    void empresasCoord_nomesParaOFiltro_todasPorNome_semLimiteDe50() {
+        for (int k = 0; k < 55; k++) {
+            empresa(String.format("Empresa %02d", k));
+        }
+        long externa = empresa("Zeta Externa");
+        jdbc.update("update empresa set estado_aprovacao = 'EXTERNA' where id = ?", externa);
+
+        var nomes = empresasCoord.nomes();
+
+        assertThat(nomes.size()).isGreaterThanOrEqualTo(56);
+        assertThat(nomes).extracting(com.insutec.gestao_estagios.empresas.service.EmpresasCoordenacaoService.Nome::id).contains(externa);
+        assertThat(nomes.get(0).nome().compareToIgnoreCase(nomes.get(1).nome())).isLessThanOrEqualTo(0);
+    }
 }

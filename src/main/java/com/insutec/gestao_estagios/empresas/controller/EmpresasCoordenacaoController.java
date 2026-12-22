@@ -35,6 +35,12 @@ public class EmpresasCoordenacaoController {
                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50)), autor);
     }
 
+    /** Todas as empresas (id e nome), por nome, para o filtro «Empresa» das outras listas. */
+    @GetMapping("/nomes")
+    public java.util.List<EmpresasCoordenacaoService.Nome> nomes() {
+        return servico.nomes();
+    }
+
     @GetMapping("/contagens")
     public EmpresasCoordenacaoService.Contagens contagens(@RequestParam(required = false) String termo,
                                                           @RequestParam(required = false) EstadoAprovacaoEmpresa estado,

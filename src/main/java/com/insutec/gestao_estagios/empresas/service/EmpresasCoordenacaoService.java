@@ -38,6 +38,10 @@ public class EmpresasCoordenacaoService {
     public record Contagens(long aprovadas, long porAprovar, long comEstagiarios) {
     }
 
+    /** Uma empresa para o filtro «Empresa» das listas: só o id e o nome. */
+    public record Nome(long id, String nome) {
+    }
+
     private final EmpresaRepository empresas;
     private final RespostasEmpresa respostas;
     private final AnoLetivoRepository anos;
@@ -66,6 +70,19 @@ public class EmpresasCoordenacaoService {
                     : new EmpresaCoordResponse(respostas.de(e), numero(n[1]), numero(n[2]), numero(n[3]),
                             n[4] == null ? null : Math.round(((Number) n[4]).doubleValue() * 10) / 10.0);
         });
+    }
+
+    /**
+     * Todas as empresas, por nome, para o filtro «Empresa» das listas de estágios e candidaturas — também a da
+     * instituição e as dos estágios externos, que aparecem nos estágios (sem limite: são só nomes).
+     */
+    @Transactional(readOnly = true)
+    public List<Nome> nomes() {
+        List<?> linhas = em.createNativeQuery("select id, nome from empresa order by lower(nome), id").getResultList();
+        return linhas.stream().map(o -> {
+            Object[] l = (Object[]) o;
+            return new Nome(numero(l[0]), (String) l[1]);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
