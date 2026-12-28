@@ -130,7 +130,7 @@ class EdicaoPorQuemGereIntegracaoTest {
     // ---------- Estudante (coordenação) ----------
 
     private static AtualizarEstudanteRequest estudante(String bi, String turno) {
-        return new AtualizarEstudanteRequest("Ana Silva", null, null, "923000111", bi, "EISI 4.º A",
+        return new AtualizarEstudanteRequest("Ana Silva", null, null, "923000111", bi, "EISI-4A",
                 turno == null ? null : Turno.valueOf(turno),
                 "Rosa Silva", "Mãe", "923000222");
     }
@@ -141,7 +141,7 @@ class EdicaoPorQuemGereIntegracaoTest {
 
         assertThat(r.numeroBi()).isEqualTo("000000000LA000");
         assertThat(r.telefone()).isEqualTo("+244 923 000 111");
-        assertThat(r.turma()).isEqualTo("EISI 4.º A");
+        assertThat(r.turma()).isEqualTo("EISI-4A");
         assertThat(r.turno()).isEqualTo("POS_LABORAL");
         assertThat(r.emergenciaNome()).isEqualTo("Rosa Silva");
         assertThat(r.emergenciaParentesco()).isEqualTo("Mãe");
