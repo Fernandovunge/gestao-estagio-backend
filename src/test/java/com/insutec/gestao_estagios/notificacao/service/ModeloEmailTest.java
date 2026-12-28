@@ -35,6 +35,11 @@ class ModeloEmailTest {
     }
 
     @Test
+    void botaoNoAzulDoInsutec() {
+        assertThat(modelo.aviso(aviso("Título", null)).html()).contains("background:#2a5eac").doesNotContain("#1d4ed8");
+    }
+
+    @Test
     void semLinkApontaParaOInicio() {
         assertThat(modelo.aviso(aviso("Título", null)).html()).contains("href=\"http://localhost:4200/inicio\"");
     }

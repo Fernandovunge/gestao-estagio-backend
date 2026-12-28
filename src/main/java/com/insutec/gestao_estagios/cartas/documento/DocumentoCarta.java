@@ -17,12 +17,12 @@ public class DocumentoCarta {
 
     private static final String CSS = """
             @page { size: A4; margin: 18mm 20mm 16mm 22mm; }
-            body { margin: 0; font-family: 'Public Sans', sans-serif; font-size: 10.5pt; color: #1c2629; }
+            body { margin: 0; font-family: 'Public Sans', sans-serif; font-size: 10.5pt; color: #1a2433; }
             .topo { width: 100%; border-collapse: collapse; }
             .topo td { vertical-align: top; padding: 0; }
             .logo { height: 58px; }
-            .nome { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 12pt; color: #173f46; width: 260px; }
-            .destino { border: 1px solid #1c2629; padding: 10px 14px; text-align: center; text-transform: uppercase; line-height: 1.55;
+            .nome { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 12pt; color: #103e7e; width: 260px; }
+            .destino { border: 1px solid #1a2433; padding: 10px 14px; text-align: center; text-transform: uppercase; line-height: 1.55;
                        font-size: 9.6pt; width: 220px; }
             .assunto { margin: 34px 0 22px; }
             .saudacao { margin: 0 0 10px; }
@@ -32,13 +32,13 @@ public class DocumentoCarta {
             .assinatura { position: relative; width: 300px; margin: 6px 0 0 70px; height: 80px; }
             .assinatura img.ass { position: absolute; left: 40px; top: 0; height: 70px; }
             .assinatura img.carimbo { position: absolute; left: 175px; top: -10px; height: 92px; opacity: 0.9; }
-            .linha { width: 300px; margin-left: 70px; border-top: 1px solid #1c2629; padding-top: 4px; text-align: center; line-height: 1.5; }
-            .verificacao { position: fixed; bottom: 0; left: 0; right: 0; border-top: 1px solid #d9dfe0; padding-top: 8px;
-                           font-size: 8pt; color: #5b6b6e; }
+            .linha { width: 300px; margin-left: 70px; border-top: 1px solid #1a2433; padding-top: 4px; text-align: center; line-height: 1.5; }
+            .verificacao { position: fixed; bottom: 0; left: 0; right: 0; border-top: 1px solid #dbe2ec; padding-top: 8px;
+                           font-size: 8pt; color: #55627a; }
             .verificacao table { border-collapse: collapse; }
             .verificacao td { vertical-align: middle; padding: 0 10px 0 0; }
             .verificacao img { width: 74px; height: 74px; }
-            .verificacao b { color: #1c2629; }
+            .verificacao b { color: #1a2433; }
             """;
 
     private final ConversorPdf conversor;

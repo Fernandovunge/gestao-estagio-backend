@@ -126,7 +126,7 @@ public class ModeloEmail {
                 + "<p style=\"color:#6b7280;font-size:13px;margin:0 0 16px\">" + SISTEMA + "</p>"
                 + "<h2 style=\"color:#111827;font-size:20px;margin:0 0 12px\">" + e(titulo) + "</h2>"
                 + "<div style=\"color:#374151;font-size:15px;line-height:1.5\">" + corpo + "</div>"
-                + "<p style=\"margin:24px 0 0\"><a href=\"" + e(link) + "\" style=\"background:#1d4ed8;color:#fff;"
+                + "<p style=\"margin:24px 0 0\"><a href=\"" + e(link) + "\" style=\"background:#2a5eac;color:#fff;"
                 + "padding:10px 18px;border-radius:6px;text-decoration:none\">" + e(botao) + "</a></p>"
                 + "</div></body></html>";
     }

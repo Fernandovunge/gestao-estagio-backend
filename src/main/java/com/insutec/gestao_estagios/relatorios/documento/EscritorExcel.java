@@ -53,7 +53,7 @@ public class EscritorExcel {
         for (String[] par : f.identificacao()) {
             ws.value(linha, 0, par[0]);
             ws.value(linha, 1, par[1]);
-            ws.style(linha, 0).fontColor("5B6B6E").set();
+            ws.style(linha, 0).fontColor("55627A").set();
             linha++;
         }
         linha++;
