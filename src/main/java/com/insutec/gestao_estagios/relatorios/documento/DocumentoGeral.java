@@ -54,7 +54,7 @@ public class DocumentoGeral implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         Geral g = dados.recolher(a);
-        ModeloDocumento m = new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
+        ModeloDocumento m = new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
                 a.identificacao(), a.rodape())
                 .paragrafo("1. Síntese do período", sintese(a, g));
         if (g.pendencias().isEmpty()) {

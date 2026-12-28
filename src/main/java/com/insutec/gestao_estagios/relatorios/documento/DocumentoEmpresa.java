@@ -40,7 +40,7 @@ public class DocumentoEmpresa {
     }
 
     public String html(RelatorioEmpresa r, boolean resumido) {
-        ModeloDocumento m = new ModeloDocumento(Cores.EMPRESA, "Sistema de Gestão de Estágios", referencia(r), TITULO,
+        ModeloDocumento m = new ModeloDocumento(Cores.INSUTEC, "Sistema de Gestão de Estágios", referencia(r), TITULO,
                 identificacao(r), RODAPE);
         int n = 1;
         m.paragrafo(n++ + ". Síntese do período", sintese(r, 2));

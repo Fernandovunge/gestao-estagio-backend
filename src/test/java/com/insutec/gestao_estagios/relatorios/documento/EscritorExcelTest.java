@@ -39,8 +39,8 @@ class EscritorExcelTest {
         Tabela t = new Tabela(List.of(new Tabela.Coluna("Estudante", false)), List.of(List.of(Tabela.Celula.de("Ana"))));
         List<EscritorExcel.Folha> folhas = List.of(new EscritorExcel.Folha("F", "T", List.of(), t));
 
-        assertThat(estilos(new EscritorExcel().escrever(folhas))).contains("0E5A78").doesNotContain("103E7E");
-        assertThat(estilos(new EscritorExcel().escrever(folhas, Cores.COORDENACAO))).contains("103E7E").doesNotContain("0E5A78");
+        assertThat(estilos(new EscritorExcel().escrever(folhas))).contains("10437E").doesNotContain("0E5A78");
+        assertThat(estilos(new EscritorExcel().escrever(folhas, Cores.INSUTEC))).contains("10437E").doesNotContain("103E7E");
     }
 
     private static String estilos(byte[] xlsx) throws Exception {

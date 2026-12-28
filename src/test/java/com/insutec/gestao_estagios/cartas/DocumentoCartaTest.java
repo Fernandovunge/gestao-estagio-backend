@@ -68,7 +68,7 @@ class DocumentoCartaTest {
     @Test
     void coresDoInsutec() {
         String html = new DocumentoCarta(new ConversorPdf()).html(dados());
-        assertThat(html).contains("color: #103e7e").doesNotContain("#173f46").doesNotContain("#1c2629");
+        assertThat(html).contains("color: #10437e").doesNotContain("#103e7e").doesNotContain("#173f46").doesNotContain("#1c2629");
     }
 
     @Test

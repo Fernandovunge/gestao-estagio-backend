@@ -39,7 +39,7 @@ public class DocumentoEntidades implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         List<LinhaEntidade> linhas = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paragrafo("1. Síntese", sintese(a, linhas))
                 .tabela("2. Por entidade", tabela(linhas), "Vagas: as publicadas no ano letivo para os cursos da instituição ou sem "
@@ -50,7 +50,7 @@ public class DocumentoEntidades implements DocumentoCoordenacao {
     @Override
     public byte[] xlsx(Ambito a) {
         return excel.escrever(List.of(new EscritorExcel.Folha("Por entidade", tipo().titulo(), a.identificacao(),
-                tabela(dados.recolher(a)))), Cores.COORDENACAO);
+                tabela(dados.recolher(a)))), Cores.INSUTEC);
     }
 
     private static LinhaEntidade total(List<LinhaEntidade> linhas) {

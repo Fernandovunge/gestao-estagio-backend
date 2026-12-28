@@ -76,7 +76,7 @@ class EmailRelatorioSemanalTest {
                 .contains("2. Ficha de avaliação por preencher — Ana Manuel (Prazo a 5 dez.)")
                 .contains("http://localhost:4200/empresa")
                 .contains("Sistema de Gestão de Estágios do INSUTEC");
-        assertThat(e.html()).contains("Exmo.(a) Senhor(a) Responsável,").contains("Aceder ao sistema").contains("#0e5a78")
+        assertThat(e.html()).contains("Exmo.(a) Senhor(a) Responsável,").contains("Aceder ao sistema").contains("#10437e").doesNotContain("#0e5a78")
                 .contains("<ol");
     }
 

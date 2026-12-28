@@ -21,7 +21,7 @@ public class DocumentoCarta {
             .topo { width: 100%; border-collapse: collapse; }
             .topo td { vertical-align: top; padding: 0; }
             .logo { height: 58px; }
-            .nome { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 12pt; color: #103e7e; width: 260px; }
+            .nome { font-family: 'Source Serif 4', serif; font-weight: 600; font-size: 12pt; color: #10437e; width: 260px; }
             .destino { border: 1px solid #1a2433; padding: 10px 14px; text-align: center; text-transform: uppercase; line-height: 1.55;
                        font-size: 9.6pt; width: 220px; }
             .assunto { margin: 34px 0 22px; }

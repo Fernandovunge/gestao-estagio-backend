@@ -37,7 +37,7 @@ public class DocumentoHoras implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         List<LinhaHoras> linhas = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paisagem()
                 .paragrafo("1. Síntese", sintese(a, linhas))
@@ -50,7 +50,7 @@ public class DocumentoHoras implements DocumentoCoordenacao {
     @Override
     public byte[] xlsx(Ambito a) {
         return excel.escrever(List.of(new EscritorExcel.Folha("Por estudante", tipo().titulo(), a.identificacao(),
-                tabela(dados.recolher(a)))), Cores.COORDENACAO);
+                tabela(dados.recolher(a)))), Cores.INSUTEC);
     }
 
     static String sintese(Ambito a, List<LinhaHoras> linhas) {

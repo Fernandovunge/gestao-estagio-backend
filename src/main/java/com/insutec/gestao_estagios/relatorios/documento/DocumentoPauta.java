@@ -46,7 +46,7 @@ public class DocumentoPauta implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         List<BlocoCurso> blocos = dados.recolher(a);
-        ModeloDocumento m = new ModeloDocumento(Cores.COORDENACAO, AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        ModeloDocumento m = new ModeloDocumento(Cores.INSUTEC, AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape());
         m.paragrafo("1. Síntese", sintese(a, blocos.stream().flatMap(b -> b.linhas().stream()).toList()));
         int n = 2;
@@ -65,7 +65,7 @@ public class DocumentoPauta implements DocumentoCoordenacao {
         if (folhas.isEmpty()) {
             folhas.add(new EscritorExcel.Folha("Pauta", tipo().titulo(), a.identificacao(), new Tabela(COLUNAS, List.of())));
         }
-        return excel.escrever(folhas, Cores.COORDENACAO);
+        return excel.escrever(folhas, Cores.INSUTEC);
     }
 
     static String sintese(Ambito a, List<LinhaPauta> linhas) {

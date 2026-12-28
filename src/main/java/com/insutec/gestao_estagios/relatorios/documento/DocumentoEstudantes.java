@@ -53,7 +53,7 @@ public class DocumentoEstudantes implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         Estudantes e = dados.recolher(a);
-        ModeloDocumento m = new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
+        ModeloDocumento m = new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
                 a.identificacao(), a.rodape())
                 .paragrafo("1. Síntese", sintese(e));
         if (e.porCurso().isEmpty()) {

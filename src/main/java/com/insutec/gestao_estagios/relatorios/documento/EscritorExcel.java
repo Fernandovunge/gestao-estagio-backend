@@ -26,7 +26,7 @@ public class EscritorExcel {
     private static final Pattern PERCENTAGEM = Pattern.compile("^(-?\\d+(?:[.,]\\d+)?)\\s*%$");
 
     public byte[] escrever(List<Folha> folhas) {
-        return escrever(folhas, Cores.EMPRESA);
+        return escrever(folhas, Cores.INSUTEC);
     }
 
     /** Com o cabeçalho das tabelas na cor do papel (azul para a coordenação). */
