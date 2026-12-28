@@ -36,7 +36,7 @@ class ModeloEmailTest {
 
     @Test
     void botaoNoAzulDoInsutec() {
-        assertThat(modelo.aviso(aviso("Título", null)).html()).contains("background:#2a5eac").doesNotContain("#1d4ed8");
+        assertThat(modelo.aviso(aviso("Título", null)).html()).contains("background:#104cba").doesNotContain("#2a5eac");
     }
 
     @Test

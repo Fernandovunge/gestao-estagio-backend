@@ -41,7 +41,7 @@ public class DocumentoTaxa implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         Taxa t = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paragrafo("1. Síntese", sintese(a, t))
                 .tabela("2. Por curso", porCurso(t), null)
@@ -58,7 +58,7 @@ public class DocumentoTaxa implements DocumentoCoordenacao {
                 new EscritorExcel.Folha("Evolução da taxa", "Evolução da taxa de aprovação", a.identificacao(),
                         evolucao(t, l -> l.taxa() == null ? "—" : l.taxa() + " %")),
                 new EscritorExcel.Folha("Evolução da média", "Evolução da média final", a.identificacao(),
-                        evolucao(t, l -> Formatos.umaCasa(l.media())))), Cores.COORDENACAO);
+                        evolucao(t, l -> Formatos.umaCasa(l.media())))), Cores.INSUTEC);
     }
 
     static String sintese(Ambito a, Taxa t) {

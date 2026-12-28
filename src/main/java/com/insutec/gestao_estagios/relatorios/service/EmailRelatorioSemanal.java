@@ -26,7 +26,7 @@ import java.util.List;
 public class EmailRelatorioSemanal implements EmailEspecial {
 
     private static final String PREFIXO = "relatorio-semanal:";
-    private static final String COR_EMPRESA = Cores.EMPRESA.papel();
+    private static final String COR = Cores.INSUTEC.papel();
     private static final String ASSINATURA = "Sistema de Gestão de Estágios do INSUTEC";
 
     private final RelatorioEmpresaService dados;
@@ -125,12 +125,12 @@ public class EmailRelatorioSemanal implements EmailEspecial {
         }
         return "<!doctype html><html><body style=\"margin:0;background:#f4f6fa;font-family:Arial,Helvetica,sans-serif;color:#1a2433\">"
                 + "<div style=\"max-width:600px;margin:24px auto;background:#fff;border:1px solid #dbe2ec\">"
-                + "<div style=\"padding:18px 28px;border-bottom:2px solid " + COR_EMPRESA + "\">"
-                + "<div style=\"font-family:Georgia,serif;font-size:16px;font-weight:bold;color:" + COR_EMPRESA + "\">"
+                + "<div style=\"padding:18px 28px;border-bottom:2px solid " + COR + "\">"
+                + "<div style=\"font-family:Georgia,serif;font-size:16px;font-weight:bold;color:" + COR + "\">"
                 + "Instituto Superior de Tecnologias e Gestão — INSUTEC</div>"
                 + "<div style=\"font-size:12px;color:#55627a;margin-top:2px\">Sistema de Gestão de Estágios</div></div>"
                 + "<div style=\"padding:24px 28px;font-size:14px;line-height:1.55\">" + corpo
-                + "<p style=\"margin:22px 0\"><a href=\"" + e(link) + "\" style=\"background:" + COR_EMPRESA + ";color:#fff;"
+                + "<p style=\"margin:22px 0\"><a href=\"" + e(link) + "\" style=\"background:" + COR + ";color:#fff;"
                 + "padding:10px 20px;text-decoration:none;font-weight:bold;display:inline-block\">Aceder ao sistema</a></p>"
                 + p("Com os melhores cumprimentos,") + "<p style=\"margin:0\">" + e(ASSINATURA) + "</p></div>"
                 + "<div style=\"padding:12px 28px;border-top:1px solid #dbe2ec;font-size:11px;color:#55627a\">"

@@ -1,8 +1,10 @@
 package com.insutec.gestao_estagios.relatorios.documento;
 
-/** A cor de cada papel nos documentos: os tons do INSUTEC, iguais aos do sistema (docs/06-cores-por-papel.md). */
+/**
+ * A cor dos documentos: a mesma do sistema e do site do INSUTEC (docs/06-cores-por-papel.md, frontend).
+ * Linhas e cabeçalhos das tabelas no azul profundo das secções do site; títulos no azul-noite do rodapé.
+ */
 public record Cores(String papel, String titulo) {
 
-    public static final Cores EMPRESA = new Cores("#0e5a78", "#0a3f55");
-    public static final Cores COORDENACAO = new Cores("#103e7e", "#0b2a57");
+    public static final Cores INSUTEC = new Cores("#10437e", "#012758");
 }

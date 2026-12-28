@@ -47,7 +47,7 @@ public class DocumentoOrientadores implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         Orientadores o = dados.recolher(a);
-        ModeloDocumento m = new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
+        ModeloDocumento m = new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(),
                 a.identificacao(), a.rodape())
                 .paragrafo("1. Síntese", sintese(o));
         if (o.carga().isEmpty()) {
@@ -76,7 +76,7 @@ public class DocumentoOrientadores implements DocumentoCoordenacao {
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Por orientador", "Carga e acompanhamento por orientador", a.identificacao(), carga(o.carga())),
                 new EscritorExcel.Folha("Pendências", "Pendências por orientador", a.identificacao(), pendencias(o.pendencias(), false)),
-                new EscritorExcel.Folha("Por curso", "Distribuição por curso", a.identificacao(), porCurso(o))), Cores.COORDENACAO);
+                new EscritorExcel.Folha("Por curso", "Distribuição por curso", a.identificacao(), porCurso(o))), Cores.INSUTEC);
     }
 
     static String sintese(Orientadores o) {

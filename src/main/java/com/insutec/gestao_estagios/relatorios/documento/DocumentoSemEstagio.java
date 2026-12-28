@@ -38,7 +38,7 @@ public class DocumentoSemEstagio implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         List<LinhaAlerta> linhas = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paragrafo("1. Síntese", sintese(a, linhas))
                 .tabela("2. Estudantes em alerta", estudantes(linhas), notaAnoPassado(a))
@@ -52,7 +52,7 @@ public class DocumentoSemEstagio implements DocumentoCoordenacao {
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Estudantes", tipo().titulo(), a.identificacao(), estudantes(linhas)),
                 new EscritorExcel.Folha("Por motivo", "Estudantes sem estágio por motivo", a.identificacao(), porMotivo(linhas))),
-                Cores.COORDENACAO);
+                Cores.INSUTEC);
     }
 
     /** Num ano terminado: os documentos não guardam a história, por isso os motivos ligados a eles são os de hoje. */

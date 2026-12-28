@@ -44,7 +44,7 @@ public class DocumentoDocumentacao implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         Documentacao d = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paisagem()
                 .paragrafo("1. Síntese", sintese(a, d))
@@ -59,7 +59,7 @@ public class DocumentoDocumentacao implements DocumentoCoordenacao {
         Documentacao d = dados.recolher(a);
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Estudantes", tipo().titulo(), a.identificacao(), porEstudante(d)),
-                new EscritorExcel.Folha("Por documento", "Por tipo de documento", a.identificacao(), porTipo(d))), Cores.COORDENACAO);
+                new EscritorExcel.Folha("Por documento", "Por tipo de documento", a.identificacao(), porTipo(d))), Cores.INSUTEC);
     }
 
     private static boolean problema(String estado) {

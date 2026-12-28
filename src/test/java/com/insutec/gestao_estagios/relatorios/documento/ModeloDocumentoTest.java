@@ -15,7 +15,7 @@ class ModeloDocumentoTest {
     private final ConversorPdf conversor = new ConversorPdf();
 
     private static ModeloDocumento modelo() {
-        return new ModeloDocumento(Cores.EMPRESA, "Sistema de Gestão de Estágios", "RS-0001-2026-48",
+        return new ModeloDocumento(Cores.INSUTEC, "Sistema de Gestão de Estágios", "RS-0001-2026-48",
                 "Relatório de Acompanhamento de Estágios",
                 List.of(new String[]{"Entidade acolhedora", "Kianda Tech, Lda."}, new String[]{"Período", "23 a 29 nov. 2026"},
                         new String[]{"Destinatário", "Responsável pelos estágios"}, new String[]{"Emitido em", "30 nov. 2026, 07:00"}),
@@ -81,10 +81,10 @@ class ModeloDocumentoTest {
     }
 
     @Test
-    void usaACorDoPapel() {
-        String html = new ModeloDocumento(Cores.COORDENACAO, "Coordenação de Estágios", "RC", "T", List.of(), "R")
+    void usaACorDoInsutec() {
+        String html = new ModeloDocumento(Cores.INSUTEC, "Coordenação de Estágios", "RC", "T", List.of(), "R")
                 .tabela("1. X", tabela(1, "a"), null).html();
-        assertThat(html).contains("#103e7e").doesNotContain("#0e5a78");
+        assertThat(html).contains("#10437e").contains("#012758").doesNotContain("#103e7e").doesNotContain("#0e5a78");
     }
 
     @Test

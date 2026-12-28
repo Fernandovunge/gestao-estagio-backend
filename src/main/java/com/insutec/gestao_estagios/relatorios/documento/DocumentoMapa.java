@@ -39,7 +39,7 @@ public class DocumentoMapa implements DocumentoCoordenacao {
 
     String html(Ambito a) {
         List<LinhaMapa> linhas = dados.recolher(a);
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(tipo()), tipo().titulo(), a.identificacao(),
                 a.rodape())
                 .paisagem()
                 .paragrafo("1. Síntese", sintese(a, linhas))
@@ -53,7 +53,7 @@ public class DocumentoMapa implements DocumentoCoordenacao {
         List<LinhaMapa> linhas = dados.recolher(a);
         return excel.escrever(List.of(
                 new EscritorExcel.Folha("Estudantes", tipo().titulo(), a.identificacao(), estudantes(linhas)),
-                new EscritorExcel.Folha("Totais", "Totais por estado", a.identificacao(), totais(linhas))), Cores.COORDENACAO);
+                new EscritorExcel.Folha("Totais", "Totais por estado", a.identificacao(), totais(linhas))), Cores.INSUTEC);
     }
 
     static String sintese(Ambito a, List<LinhaMapa> linhas) {

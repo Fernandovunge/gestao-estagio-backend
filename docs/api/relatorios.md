@@ -2,7 +2,7 @@
 
 [← Guia da API](README.md)
 
-Relatórios formais para **descarregar em PDF ou Excel**. O PDF é gerado no servidor a partir de XHTML (OpenHTMLtoPDF, letras Public Sans e Source Serif 4 embutidas), com cabeçalho institucional, referência, numeração de páginas e cabeçalhos de tabela na cor do papel (os tons do INSUTEC: empresa `#0e5a78`, coordenação `#103e7e`). O Excel (FastExcel) tem uma folha por secção, com números e percentagens como valores. Desenho em `docs/superpowers/specs/2026-12-04-relatorios-design.md` (frontend).
+Relatórios formais para **descarregar em PDF ou Excel**. O PDF é gerado no servidor a partir de XHTML (OpenHTMLtoPDF, letras Public Sans e Source Serif 4 embutidas), com cabeçalho institucional, referência, numeração de páginas e cabeçalhos de tabela na cor do papel (a cor do INSUTEC, igual para todos: `#10437e`, títulos `#012758`). O Excel (FastExcel) tem uma folha por secção, com números e percentagens como valores. Desenho em `docs/superpowers/specs/2026-12-04-relatorios-design.md` (frontend).
 
 Existem o **relatório da empresa** (passo 1), o seu **envio semanal por email** (passo 2) e os **relatórios da coordenação**: os do ano letivo (passos 3a e 3b: pauta, mapa, estudantes sem estágio, taxa, horas, entidades, documentação e a declaração de orientação) e os mensais (passo 3c: geral, estudantes e orientadores).
 
@@ -118,7 +118,7 @@ Todas as **segundas-feiras a partir das 07:00 (Luanda)** o relatório da semana 
 
 Cada descarga fica no registo de acessos como `RELATORIO_EMITIDO`, com o identificador `coordenacao:<tipo>:<anoLetivoId>:<cursoId|todos>:<formato>` (nos mensais com `:<AAAA-MM>` no fim).
 
-O documento usa a cor da coordenação (`#103e7e`, também nos cabeçalhos do Excel), a referência `RC-<código>-<ano>-<mês>` (o mês da emissão; nos mensais, o mês do relatório) e a identificação Âmbito (ano letivo e curso ou "Todos os cursos"), Período, Pedido por e Emitido em.
+O documento usa a cor do INSUTEC (`#10437e`, também nos cabeçalhos do Excel), a referência `RC-<código>-<ano>-<mês>` (o mês da emissão; nos mensais, o mês do relatório) e a identificação Âmbito (ano letivo e curso ou "Todos os cursos"), Período, Pedido por e Emitido em.
 
 ### Regras de dados
 

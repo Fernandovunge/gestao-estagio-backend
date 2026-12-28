@@ -28,7 +28,7 @@ public final class DocumentoDeclaracao {
                 linhas.stream().map(l -> List.of(Celula.de(l.estudante()), Celula.de(l.curso()), Celula.de(l.entidade()),
                         Celula.de(l.fim() == null ? Formatos.data(l.inicio()) : Formatos.periodo(l.inicio(), l.fim())),
                         Celula.de(l.nota() == null ? "—" : Formatos.umaCasa(l.nota()) + " valores"))).toList());
-        return new ModeloDocumento(Cores.COORDENACAO, DocumentoPauta.AREA, a.referencia(CODIGO), TITULO,
+        return new ModeloDocumento(Cores.INSUTEC, DocumentoPauta.AREA, a.referencia(CODIGO), TITULO,
                 List.of(new String[]{"Orientador", orientador}, new String[]{"Ano letivo", a.anoDesignacao()},
                         new String[]{"Emitido em", Formatos.dataHora(a.emitidoEm())}),
                 a.rodape())
