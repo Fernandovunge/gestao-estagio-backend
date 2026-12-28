@@ -66,6 +66,12 @@ class DocumentoCartaTest {
     }
 
     @Test
+    void coresDoInsutec() {
+        String html = new DocumentoCarta(new ConversorPdf()).html(dados());
+        assertThat(html).contains("color: #103e7e").doesNotContain("#173f46").doesNotContain("#1c2629");
+    }
+
+    @Test
     void semLogotipoUsaONome() {
         DadosCarta d = dados();
         DadosCarta sem = new DadosCarta(d.entidade(), d.destinatario(), d.data(), d.paragrafos(), d.signatarioTitulo(), d.signatarioNome(),

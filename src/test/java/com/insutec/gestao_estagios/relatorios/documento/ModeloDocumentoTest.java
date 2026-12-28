@@ -84,7 +84,7 @@ class ModeloDocumentoTest {
     void usaACorDoPapel() {
         String html = new ModeloDocumento(Cores.COORDENACAO, "Coordenação de Estágios", "RC", "T", List.of(), "R")
                 .tabela("1. X", tabela(1, "a"), null).html();
-        assertThat(html).contains("#1d4ed8").doesNotContain("#173f46");
+        assertThat(html).contains("#103e7e").doesNotContain("#0e5a78");
     }
 
     @Test
