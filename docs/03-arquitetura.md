@@ -250,6 +250,7 @@ Gerido pelas migrations em `src/main/resources/db/migration/`:
 | `V37__metas_painel` | `ano_letivo.meta_colocacao` (1–100) e `meta_colocacao_data`; `instituicao.limite_estagiarios_orientador` (1–99), para o painel E4 (2026-12-21) |
 | `V38__prazos_comuns` | `etapa_ano_letivo` só com REGISTO_DOCUMENTACAO e CANDIDATURAS (apaga as outras 3); `ano_letivo.notas_fechadas_ate` (dentro do ano), para o percurso dos estudantes (2026-12-21) |
 | `V39__logotipo_instituicao` | `instituicao.logotipo_ficheiro_id` (o logótipo de todo o sistema); o que estava em `carta_configuracao.logotipo_ficheiro_id` passa para lá e essa coluna sai (2026-12-29) |
+| `V40__morada_instituicao` | `instituicao.morada` (até 200), ao lado do email e do telefone; os três aparecem nos rodapés dos PDF (2026-12-29) |
 | `V34__recalcular_compatibilidade` | Põe `candidatura.elegivel` a null nas candidaturas ativas, para o `RecalculoInicial` as recalcular com a regra nova (o que falta conta 0) (2026-12-10) |
 | `V28__um_estagio_ativo_por_estudante` | Retira o índice `uk_candidatura_confirmada_estudante` e cria `uk_estagio_ativo_estudante` (um estágio não interrompido por estudante, também nos externos e internos): depois de uma interrupção o estudante pode confirmar outra oferta (2026-11-25) |
 | `V20__falhas_sistema` | `falha_sistema` (falhas das tarefas em segundo plano para o ADMIN; índice único parcial `(tipo, chave)` das em aberto) |

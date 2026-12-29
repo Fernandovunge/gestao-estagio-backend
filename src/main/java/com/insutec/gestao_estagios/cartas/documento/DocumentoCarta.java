@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.cartas.documento;
 
 import com.insutec.gestao_estagios.cartas.modelo.DadosCarta;
 import com.insutec.gestao_estagios.relatorios.documento.ConversorPdf;
+import com.insutec.gestao_estagios.relatorios.documento.ModeloDocumento;
 import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
@@ -39,6 +40,7 @@ public class DocumentoCarta {
             .verificacao td { vertical-align: middle; padding: 0 10px 0 0; }
             .verificacao img { width: 74px; height: 74px; }
             .verificacao b { color: #1a2433; }
+            .verificacao .contactos { margin-top: 3px; }
             """;
 
     private final ConversorPdf conversor;
@@ -78,7 +80,7 @@ public class DocumentoCarta {
         h.append("<div class=\"verificacao\"><table><tr><td>").append(img(CodigoQr.png(d.url(), 220), "qr")).append("</td><td>")
                 .append("Carta n.º <b>").append(e(d.numero())).append("</b> · Código de verificação <b>").append(e(d.codigo()))
                 .append("</b><br/>Confirme a autenticidade desta carta lendo o QR ou em<br/>").append(e(d.url()))
-                .append("</td></tr></table></div>");
+                .append(ModeloDocumento.LUGAR_CONTACTOS).append("</td></tr></table></div>");
         return h.append("</body></html>").toString();
     }
 

@@ -4,7 +4,6 @@ import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.dto.IdentidadeInstituicao;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
 import com.insutec.gestao_estagios.instituicao.repository.InstituicaoRepository;
-import com.insutec.gestao_estagios.relatorios.documento.FonteLogotipo;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import com.insutec.gestao_estagios.shared.seguranca.UsuarioAtual;
@@ -20,7 +19,7 @@ import java.util.Optional;
  * nas páginas públicas, nos relatórios em PDF e na carta. Sem logótipo mostra-se o selo «IN».
  */
 @Service
-public class LogotipoService implements FonteLogotipo {
+public class LogotipoService {
 
     static final long LIMITE = 1024 * 1024;
 
@@ -37,10 +36,10 @@ public class LogotipoService implements FonteLogotipo {
         this.usuarioAtual = usuarioAtual;
     }
 
-    /** A identidade da instituição do sistema, para as páginas públicas e o menu. */
+    /** A identidade da instituição do sistema (com a versão do logótipo). */
     @Transactional(readOnly = true)
     public IdentidadeInstituicao identidade() {
-        return new IdentidadeInstituicao(instituicoes.findFirstByOrderByIdAsc().map(LogotipoService::versao).orElse(null));
+        return instituicoes.findFirstByOrderByIdAsc().map(IdentidadeInstituicao::de).orElse(null);
     }
 
     /** O logótipo da instituição do sistema e o seu tipo (image/png ou image/jpeg), se houver. */
@@ -61,7 +60,7 @@ public class LogotipoService implements FonteLogotipo {
         if (antigo != null) {
             armazenamento.apagar(antigo);
         }
-        return new IdentidadeInstituicao(novo.getId());
+        return IdentidadeInstituicao.de(inst);
     }
 
     @Transactional
@@ -73,7 +72,7 @@ public class LogotipoService implements FonteLogotipo {
         if (antigo != null) {
             armazenamento.apagar(antigo);
         }
-        return new IdentidadeInstituicao(null);
+        return IdentidadeInstituicao.de(inst);
     }
 
     /** Os bytes do logótipo de uma instituição (para a carta); null se não houver. */
@@ -83,14 +82,9 @@ public class LogotipoService implements FonteLogotipo {
     }
 
     /** O logótipo da instituição do sistema, para o cabeçalho dos relatórios em PDF; null se não houver. */
-    @Override
     @Transactional(readOnly = true)
     public byte[] daInstituicaoPrincipal() {
         return imagemPublica().map(Imagem::bytes).orElse(null);
-    }
-
-    private static Long versao(Instituicao i) {
-        return i.getLogotipo() == null ? null : i.getLogotipo().getId();
     }
 
     public record Imagem(byte[] bytes, String tipo) {

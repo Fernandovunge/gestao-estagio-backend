@@ -9,6 +9,7 @@ import com.insutec.gestao_estagios.cartas.documento.DocumentoCarta;
 import com.insutec.gestao_estagios.cartas.modelo.DadosCarta;
 import com.insutec.gestao_estagios.cartas.service.CartaConfiguracaoService;
 import com.insutec.gestao_estagios.relatorios.documento.ConversorPdf;
+import com.insutec.gestao_estagios.relatorios.documento.ModeloDocumento;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -63,6 +64,12 @@ class DocumentoCartaTest {
                 .contains("Luanda, aos 6 de dezembro de 2026").contains("MSc. Rui Neto").contains("Coordenador dos Cursos das Engenharias")
                 .contains("CE-2026-0042").contains("7KQ4-M2XD-9PTA").contains("https://estagios.insutec.ao/verificar-carta/7KQ4-M2XD-9PTA");
         assertThat(html.split("<img src=\"data:image/png;base64,", -1)).hasSize(5);
+    }
+
+    @Test
+    void oRodapeTemOLugarDosContactosDaInstituicao() {
+        String html = new DocumentoCarta(new ConversorPdf()).html(dados());
+        assertThat(html).contains("7KQ4-M2XD-9PTA" + ModeloDocumento.LUGAR_CONTACTOS);
     }
 
     @Test

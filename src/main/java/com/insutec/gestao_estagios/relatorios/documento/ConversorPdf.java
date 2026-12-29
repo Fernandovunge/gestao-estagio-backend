@@ -28,31 +28,40 @@ public class ConversorPdf {
      */
     private static final String AVISO_SYMBOL = "org.apache.pdfbox.pdmodel.font.PDType1Font";
 
-    private final FonteLogotipo logotipo;
+    private final FonteIdentidade identidade;
 
     /** Sem logótipo (testes e documentos fora do sistema). */
     public ConversorPdf() {
-        this(() -> null);
+        this(() -> FonteIdentidade.DadosIdentidade.PADRAO);
     }
 
     @Autowired
-    public ConversorPdf(FonteLogotipo logotipo) {
-        this.logotipo = logotipo;
+    public ConversorPdf(FonteIdentidade identidade) {
+        this.identidade = identidade;
         LoggingSystem.get(ConversorPdf.class.getClassLoader()).setLogLevel(AVISO_SYMBOL, LogLevel.ERROR);
     }
 
-    /** Põe o logótipo da instituição no lugar marcado pelo cabeçalho dos relatórios; sem logótipo, o lugar fica vazio. */
-    String comLogotipo(String html) {
-        if (!html.contains(ModeloDocumento.LUGAR_LOGOTIPO)) {
+    /**
+     * Põe o logótipo, o nome e os contactos da instituição nos lugares que o modelo marcou (cabeçalho e rodapé dos
+     * relatórios, rodapé da carta); sem logótipo ou sem contactos, o lugar fica vazio.
+     */
+    String comIdentidade(String html) {
+        boolean temLugar = html.contains(ModeloDocumento.LUGAR_LOGOTIPO) || html.contains(ModeloDocumento.LUGAR_NOME)
+                || html.contains(ModeloDocumento.LUGAR_CONTACTOS_RODAPE) || html.contains(ModeloDocumento.LUGAR_CONTACTOS);
+        if (!temLugar) {
             return html;
         }
-        byte[] imagem = logotipo.daInstituicaoPrincipal();
-        String img = imagem == null ? "" : "<img class=\"logotipo\" src=\"" + TipoImagem.dataUri(imagem) + "\"/>";
-        return html.replace(ModeloDocumento.LUGAR_LOGOTIPO, img);
+        FonteIdentidade.DadosIdentidade d = identidade.atual();
+        String contactos = d.contactos() == null ? "" : d.contactos();
+        String img = d.logotipo() == null ? "" : "<img class=\"logotipo\" src=\"" + TipoImagem.dataUri(d.logotipo()) + "\"/>";
+        return html.replace(ModeloDocumento.LUGAR_LOGOTIPO, img)
+                .replace(ModeloDocumento.LUGAR_NOME, ModeloDocumento.e(d.nomeCompleto()))
+                .replace(ModeloDocumento.LUGAR_CONTACTOS_RODAPE, contactos.isEmpty() ? "" : " · " + ModeloDocumento.textoCss(contactos))
+                .replace(ModeloDocumento.LUGAR_CONTACTOS, contactos.isEmpty() ? "" : "<div class=\"contactos\">" + ModeloDocumento.e(contactos) + "</div>");
     }
 
     public byte[] converter(String html) {
-        html = comLogotipo(html);
+        html = comIdentidade(html);
         try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PdfRendererBuilder construtor = new PdfRendererBuilder();
             construtor.useFastMode();

@@ -26,12 +26,6 @@ public class LogotipoController {
         this.servico = servico;
     }
 
-    /** Sem login: diz se há logótipo e a sua versão (o endereço da imagem leva-a, para a troca se ver logo). */
-    @GetMapping("/api/publico/identidade")
-    public IdentidadeInstituicao identidade() {
-        return servico.identidade();
-    }
-
     /** Sem login: a imagem do logótipo; 404 se não houver. */
     @GetMapping("/api/publico/logotipo")
     public ResponseEntity<byte[]> logotipoPublico() {

@@ -7,13 +7,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * A moldura comum dos relatórios (spec 2026-12-04, secção 3): cabeçalho do INSUTEC, título, identificação,
+ * A moldura comum dos relatórios (spec 2026-12-04, secção 3): cabeçalho da instituição (logótipo e nome), título, identificação,
  * secções numeradas e rodapé com "Página X de Y". Gera XHTML para o {@link ConversorPdf}; todo o texto é escapado.
  */
 public final class ModeloDocumento {
 
     /** O lugar do logótipo da instituição no cabeçalho; o {@link ConversorPdf} troca-o pela imagem (ou por nada). */
     public static final String LUGAR_LOGOTIPO = "<!--logotipo-->";
+    /** O lugar do nome da instituição ("nome — sigla") no cabeçalho. */
+    public static final String LUGAR_NOME = "<!--nome-instituicao-->";
+    /** O lugar dos contactos no rodapé de cada página (texto do CSS); o conversor junta " · contactos" ou nada. */
+    public static final String LUGAR_CONTACTOS_RODAPE = "@@contactos@@";
+    /** O lugar dos contactos dentro do HTML (a carta); o conversor põe um {@code <div class="contactos">} ou nada. */
+    public static final String LUGAR_CONTACTOS = "<!--contactos-->";
 
     private static final String CSS = lerCss();
 
@@ -25,7 +31,7 @@ public final class ModeloDocumento {
     public ModeloDocumento(Cores cores, String area, String referencia, String titulo, List<String[]> identificacao, String rodape) {
         this.cores = cores;
         this.rodape = rodape;
-        corpo.append("<table class=\"topo\"><tr><td>").append(LUGAR_LOGOTIPO).append("<div class=\"instituicao\">Instituto Superior de Tecnologias e Gestão — INSUTEC</div>")
+        corpo.append("<table class=\"topo\"><tr><td>").append(LUGAR_LOGOTIPO).append("<div class=\"instituicao\">").append(LUGAR_NOME).append("</div>")
                 .append("<div class=\"area\">").append(e(area)).append("</div></td>")
                 .append("<td class=\"ref\">Ref.ª ").append(e(referencia)).append("</td></tr></table>")
                 .append("<h1>").append(e(titulo)).append("</h1>");
@@ -123,9 +129,14 @@ public final class ModeloDocumento {
 
     public String html() {
         String css = CSS.replace("{{TAMANHO}}", paisagem ? "A4 landscape" : "A4").replace("{{PAPEL}}", cores.papel()).replace("{{TITULO}}", cores.titulo())
-                .replace("{{RODAPE}}", rodape.replace("\\", "\\\\").replace("\"", "\\\""));
+                .replace("{{RODAPE}}", textoCss(rodape) + LUGAR_CONTACTOS_RODAPE);
         return "<!DOCTYPE html><html lang=\"pt\"><head><meta charset=\"UTF-8\"/><style>" + css + "</style></head><body>"
                 + corpo + "</body></html>";
+    }
+
+    /** Texto para dentro de uma cadeia do CSS ("..."). */
+    static String textoCss(String texto) {
+        return texto.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     static String e(String texto) {

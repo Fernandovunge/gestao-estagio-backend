@@ -29,6 +29,9 @@ public class Instituicao {
     @Column(name = "telefone", length = 30)
     private String telefone;
 
+    @Column(name = "morada", length = 200)
+    private String morada;
+
     @Column(name = "conta_ativa", nullable = false)
     private Boolean contaAtiva = true;
 

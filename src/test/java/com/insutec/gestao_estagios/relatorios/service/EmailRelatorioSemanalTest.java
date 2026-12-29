@@ -8,6 +8,7 @@ import com.insutec.gestao_estagios.notificacao.entity.TipoNotificacao;
 import com.insutec.gestao_estagios.notificacao.service.Email;
 import com.insutec.gestao_estagios.notificacao.service.ModeloEmail;
 import com.insutec.gestao_estagios.relatorios.documento.ConversorPdf;
+import com.insutec.gestao_estagios.relatorios.documento.FonteIdentidade;
 import com.insutec.gestao_estagios.relatorios.documento.EscritorExcel;
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.LinhaMovimento;
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa.Pendencia;
@@ -31,7 +32,8 @@ class EmailRelatorioSemanalTest {
 
     private final RelatorioEmpresaService dados = mock(RelatorioEmpresaService.class);
     private final EmailRelatorioSemanal email = new EmailRelatorioSemanal(dados,
-            new DocumentoEmpresa(new ConversorPdf(), new EscritorExcel()), new ModeloEmail("http://localhost:4200/"));
+            new DocumentoEmpresa(new ConversorPdf(), new EscritorExcel()), new ModeloEmail("http://localhost:4200/"),
+            () -> new FonteIdentidade.DadosIdentidade(null, "Instituto de Teste — IT", ""));
 
     private static RelatorioEmpresa relatorio(String nome, List<Pendencia> pendencias) {
         return new RelatorioEmpresa(527L, nome, "5417100001", SEGUNDA, DOMINGO, Instant.parse("2026-11-30T06:00:00Z"),
@@ -78,6 +80,7 @@ class EmailRelatorioSemanalTest {
                 .contains("Sistema de Gestão de Estágios do INSUTEC");
         assertThat(e.html()).contains("Exmo.(a) Senhor(a) Responsável,").contains("Aceder ao sistema").contains("#10437e").doesNotContain("#0e5a78")
                 .contains("<ol");
+        assertThat(e.html()).contains("Instituto de Teste — IT").doesNotContain("Tecnologias e Gestão");
     }
 
     @Test
