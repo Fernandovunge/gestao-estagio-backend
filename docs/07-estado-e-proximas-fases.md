@@ -54,6 +54,7 @@
 | Painel da coordenação E4 (backend + frontend) | em curso, ramo `painel-e4` (2026-12-21) | **V37** (meta de colocação e limite por orientador); números novos no painel (resumo com frase, prazo, colocação por curso, empresas, orientadores, melhor desempenho), filtros novos nas listas. Ver [api/painel.md](api/painel.md) |
 | Percurso dos estudantes no painel (backend + frontend) | em curso, ramo `percurso` (2026-12-21) | **V38** (só prazos comuns no ano letivo, `notas_fechadas_ate`); `percurso` no painel; filtros novos nas listas. **Próxima migração livre: V39**. Ver [api/painel.md](api/painel.md) |
 | Listas da coordenação com cartões (backend + frontend) | em curso, ramo `listas` (2026-12-22) | Contagens dos cartões em estágios, candidaturas e empresas; ano letivo nas listas; lista de empresas da coordenação com os números do ano. Sem migrações (próxima livre: V39) |
+| Logótipo da instituição (backend + frontend) | em curso, ramo `logotipo` (2026-12-29) | A coordenação carrega o logótipo em Configuração › Identidade; aparece no menu, na entrada, nas páginas públicas, nos relatórios em PDF e na carta. **V39** passa o logótipo da carta para a instituição (**próxima livre: V40**). Ver [api/instituicao.md](api/instituicao.md#logótipo) |
 
 > Os números das migrações nesta tabela são os da numeração antiga (V1–V20). Em 2026-11-01 as migrações foram reescritas de raiz, em português e por módulo (V1–V12); ver [3.6](03-arquitetura.md#36-modelo-de-dados).
 

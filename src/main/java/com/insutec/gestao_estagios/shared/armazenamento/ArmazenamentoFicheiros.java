@@ -93,6 +93,27 @@ public class ArmazenamentoFicheiros {
         return guardar(ficheiro, pasta, dono, limiteBytes, "image/png", ".png");
     }
 
+    /**
+     * Uma imagem PNG ou JPEG (o logótipo), decidida pelos primeiros bytes, até {@code limiteBytes};
+     * outro formato → 422 com {@code mensagemSeNaoImagem}.
+     */
+    public Ficheiro guardarImagem(MultipartFile ficheiro, String pasta, Usuario dono, long limiteBytes, String mensagemSeNaoImagem) {
+        if (ficheiro == null || ficheiro.isEmpty()) {
+            throw new RegraNegocioException("O ficheiro está vazio.");
+        }
+        byte[] inicio;
+        try (InputStream entrada = ficheiro.getInputStream()) {
+            inicio = entrada.readNBytes(8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        String tipo = TipoImagem.mime(inicio);
+        if (tipo == null) {
+            throw new RegraNegocioException(mensagemSeNaoImagem);
+        }
+        return guardar(ficheiro, pasta, dono, limiteBytes, tipo, tipo.equals(TipoImagem.PNG) ? ".png" : ".jpg");
+    }
+
     /** Um ficheiro gerado pelo sistema (ex.: o PDF de uma carta emitida), guardado como os enviados. */
     public Ficheiro guardarGerado(byte[] conteudo, String nomeOriginal, String pasta, Usuario dono, String tipoConteudo, String extensao) {
         return guardar(new Gerado(conteudo, nomeOriginal, tipoConteudo), pasta, dono, Long.MAX_VALUE, tipoConteudo, extensao);

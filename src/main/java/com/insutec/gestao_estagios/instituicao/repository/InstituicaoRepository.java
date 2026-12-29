@@ -7,4 +7,7 @@ import java.util.Optional;
 
 public interface InstituicaoRepository extends JpaRepository<Instituicao, Long> {
     Optional<Instituicao> findBySiglaIgnoreCase(String sigla);
+
+    /** A instituição do sistema (há uma só): a que aparece nas páginas públicas e nos relatórios. */
+    Optional<Instituicao> findFirstByOrderByIdAsc();
 }

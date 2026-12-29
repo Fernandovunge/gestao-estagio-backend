@@ -247,9 +247,7 @@ class PedidoCartaIntegracaoTest {
         assertThat(r.instituicao()).isEqualTo(i.get("nome") + " (" + i.get("sigla") + ")");
         assertThatThrownBy(() -> configuracao.imagem("carimbo", coordenacao))
                 .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Ainda não carregou o carimbo.");
-        assertThatThrownBy(() -> configuracao.imagem("logotipo", coordenacao))
-                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Ainda não carregou o logótipo.");
-        configuracao.guardarLogotipo(new MockMultipartFile("ficheiro", "l.png", "image/png", CoordenadorCursoIntegracaoTest.PNG), coordenacao);
-        assertThat(configuracao.imagem("logotipo", coordenacao)).isEqualTo(CoordenadorCursoIntegracaoTest.PNG);
+        // O logótipo já não é da carta: é o da instituição (LogotipoIntegracaoTest).
+        assertThatThrownBy(() -> configuracao.imagem("logotipo", coordenacao)).isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

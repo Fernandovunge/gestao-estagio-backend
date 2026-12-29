@@ -38,21 +38,10 @@ public class CartaConfiguracaoController {
         return servico.guardarCarimbo(ficheiro, autor);
     }
 
-    @PutMapping(value = "/logotipo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public CartaConfiguracaoResponse logotipo(@RequestParam("ficheiro") MultipartFile ficheiro, Authentication autor) {
-        return servico.guardarLogotipo(ficheiro, autor);
-    }
-
     /** O carimbo carregado, para a folha do modelo; 404 se ainda não há. */
     @GetMapping("/carimbo")
     public ResponseEntity<byte[]> verCarimbo(Authentication autor) {
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(servico.imagem("carimbo", autor));
-    }
-
-    /** O logótipo carregado, para a folha do modelo; 404 se ainda não há. */
-    @GetMapping("/logotipo")
-    public ResponseEntity<byte[]> verLogotipo(Authentication autor) {
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).body(servico.imagem("logotipo", autor));
     }
 
     @GetMapping("/pre-visualizacao")

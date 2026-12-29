@@ -29,3 +29,4 @@ td { padding: 4px 6px; border-bottom: 1px solid #dbe2ec; font-size: 8.6pt; verti
 .local { margin-top: 22px; }
 .assinatura { margin: 56px 0 0 auto; width: 230px; text-align: center; font-size: 9pt; }
 .assinatura .linha { border-top: 1px solid #1a2433; margin-bottom: 5px; }
+.logotipo { display: block; height: 34px; margin-bottom: 6px; }

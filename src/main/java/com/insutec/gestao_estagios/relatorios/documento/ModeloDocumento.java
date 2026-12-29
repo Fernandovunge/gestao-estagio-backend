@@ -12,6 +12,9 @@ import java.util.List;
  */
 public final class ModeloDocumento {
 
+    /** O lugar do logótipo da instituição no cabeçalho; o {@link ConversorPdf} troca-o pela imagem (ou por nada). */
+    public static final String LUGAR_LOGOTIPO = "<!--logotipo-->";
+
     private static final String CSS = lerCss();
 
     private final Cores cores;
@@ -22,7 +25,7 @@ public final class ModeloDocumento {
     public ModeloDocumento(Cores cores, String area, String referencia, String titulo, List<String[]> identificacao, String rodape) {
         this.cores = cores;
         this.rodape = rodape;
-        corpo.append("<table class=\"topo\"><tr><td><div class=\"instituicao\">Instituto Superior de Tecnologias e Gestão — INSUTEC</div>")
+        corpo.append("<table class=\"topo\"><tr><td>").append(LUGAR_LOGOTIPO).append("<div class=\"instituicao\">Instituto Superior de Tecnologias e Gestão — INSUTEC</div>")
                 .append("<div class=\"area\">").append(e(area)).append("</div></td>")
                 .append("<td class=\"ref\">Ref.ª ").append(e(referencia)).append("</td></tr></table>")
                 .append("<h1>").append(e(titulo)).append("</h1>");

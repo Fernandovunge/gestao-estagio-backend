@@ -54,7 +54,9 @@ class AvisosDocumentoPedidoIntegracaoTest {
 
     @BeforeEach
     void limpar() {
-        jdbc.execute("truncate notificacao, estagio, candidatura, vaga, documento_estudante, ficheiro, estudante, tipo_documento, empresa, curso restart identity cascade");
+        jdbc.execute("truncate notificacao, estagio, candidatura, vaga, documento_estudante, estudante, tipo_documento, empresa, curso restart identity cascade");
+        // delete e não truncate: a instituição aponta para o ficheiro do logótipo e o truncate em cascata apagá-la-ia.
+        jdbc.update("delete from ficheiro");
         jdbc.update("delete from usuario_papel");
         jdbc.update("delete from usuario");
         insutec = jdbc.queryForObject("select id from instituicao where sigla = 'INSUTEC'", Long.class);

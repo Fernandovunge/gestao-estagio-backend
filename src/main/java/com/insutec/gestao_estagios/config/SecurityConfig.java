@@ -78,6 +78,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // Verificação pública da carta de estágio (spec 2026-12-06): a entidade lê o QR sem conta.
                         .requestMatchers(HttpMethod.GET, "/api/publico/cartas/**").permitAll()
+                        // O logótipo da instituição aparece na página de entrada, antes do login.
+                        .requestMatchers(HttpMethod.GET, "/api/publico/identidade", "/api/publico/logotipo").permitAll()
 
                         .requestMatchers(
                         HttpMethod.POST,

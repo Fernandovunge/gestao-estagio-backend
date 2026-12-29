@@ -26,10 +26,6 @@ public class CartaConfiguracao {
     @JoinColumn(name = "carimbo_ficheiro_id")
     private Ficheiro carimbo;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "logotipo_ficheiro_id")
-    private Ficheiro logotipo;
-
     @Column(name = "atualizado_em", nullable = false)
     private Instant atualizadoEm;
 
