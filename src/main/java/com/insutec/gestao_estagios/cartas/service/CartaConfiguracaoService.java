@@ -120,6 +120,19 @@ public class CartaConfiguracaoService {
         return resposta(c, contaService.instituicaoDoAutor(autor));
     }
 
+    /** Tira o carimbo: as cartas emitidas a seguir saem sem ele; as já emitidas não mudam. */
+    @Transactional
+    public CartaConfiguracaoResponse removerCarimbo(Authentication autor) {
+        CartaConfiguracao c = daInstituicao(autor);
+        Ficheiro antigo = c.getCarimbo();
+        c.setCarimbo(null);
+        repositorio.saveAndFlush(c);
+        if (antigo != null) {
+            armazenamento.apagar(antigo);
+        }
+        return resposta(c, contaService.instituicaoDoAutor(autor));
+    }
+
     /** O texto da instituição, ou o inicial se nunca foi gravado. */
     @Transactional(readOnly = true)
     public String texto(long instituicaoId) {
