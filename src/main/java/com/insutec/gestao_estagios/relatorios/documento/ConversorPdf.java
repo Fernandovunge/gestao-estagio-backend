@@ -3,6 +3,8 @@ package com.insutec.gestao_estagios.relatorios.documento;
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.boot.logging.LogLevel;
+import com.insutec.gestao_estagios.shared.armazenamento.TipoImagem;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.logging.LoggingSystem;
 import org.springframework.stereotype.Component;
 
@@ -26,11 +28,31 @@ public class ConversorPdf {
      */
     private static final String AVISO_SYMBOL = "org.apache.pdfbox.pdmodel.font.PDType1Font";
 
+    private final FonteLogotipo logotipo;
+
+    /** Sem logótipo (testes e documentos fora do sistema). */
     public ConversorPdf() {
+        this(() -> null);
+    }
+
+    @Autowired
+    public ConversorPdf(FonteLogotipo logotipo) {
+        this.logotipo = logotipo;
         LoggingSystem.get(ConversorPdf.class.getClassLoader()).setLogLevel(AVISO_SYMBOL, LogLevel.ERROR);
     }
 
+    /** Põe o logótipo da instituição no lugar marcado pelo cabeçalho dos relatórios; sem logótipo, o lugar fica vazio. */
+    String comLogotipo(String html) {
+        if (!html.contains(ModeloDocumento.LUGAR_LOGOTIPO)) {
+            return html;
+        }
+        byte[] imagem = logotipo.daInstituicaoPrincipal();
+        String img = imagem == null ? "" : "<img class=\"logotipo\" src=\"" + TipoImagem.dataUri(imagem) + "\"/>";
+        return html.replace(ModeloDocumento.LUGAR_LOGOTIPO, img);
+    }
+
     public byte[] converter(String html) {
+        html = comLogotipo(html);
         try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
             PdfRendererBuilder construtor = new PdfRendererBuilder();
             construtor.useFastMode();

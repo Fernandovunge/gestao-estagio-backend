@@ -6,7 +6,7 @@ import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
-import java.util.Base64;
+import com.insutec.gestao_estagios.shared.armazenamento.TipoImagem;
 
 /**
  * A carta de estágio (spec 2026-12-06, secção 6), segundo o modelo do INSUTEC: logótipo, caixa do destinatário, assunto,
@@ -82,8 +82,8 @@ public class DocumentoCarta {
         return h.append("</body></html>").toString();
     }
 
-    private static String img(byte[] png, String classe) {
-        return "<img src=\"data:image/png;base64," + Base64.getEncoder().encodeToString(png) + "\" class=\"" + classe + "\"/>";
+    private static String img(byte[] imagem, String classe) {
+        return "<img src=\"" + TipoImagem.dataUri(imagem) + "\" class=\"" + classe + "\"/>";
     }
 
     private static String e(String texto) {

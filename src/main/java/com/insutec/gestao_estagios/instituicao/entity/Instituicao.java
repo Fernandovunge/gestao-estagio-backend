@@ -1,5 +1,6 @@
 package com.insutec.gestao_estagios.instituicao.entity;
 
+import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -34,6 +35,11 @@ public class Instituicao {
     /** Máximo de estagiários (em preparação e em curso) por orientador; null = sem limite. */
     @Column(name = "limite_estagiarios_orientador")
     private Integer limiteEstagiariosOrientador;
+
+    /** O logótipo da instituição (PNG ou JPG); null = mostra-se o selo «IN». */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "logotipo_ficheiro_id")
+    private Ficheiro logotipo;
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private Instant criadoEm;

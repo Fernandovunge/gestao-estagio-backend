@@ -7,6 +7,7 @@ import com.insutec.gestao_estagios.cartas.modelo.DadosCarta;
 import com.insutec.gestao_estagios.cartas.repository.CartaConfiguracaoRepository;
 import com.insutec.gestao_estagios.identity.service.ContaService;
 import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
+import com.insutec.gestao_estagios.instituicao.service.LogotipoService;
 import com.insutec.gestao_estagios.relatorios.documento.Formatos;
 import com.insutec.gestao_estagios.shared.armazenamento.ArmazenamentoFicheiros;
 import com.insutec.gestao_estagios.shared.armazenamento.Ficheiro;
@@ -24,12 +25,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A configuração da carta de estágio (spec 2026-12-06, secção 6): o texto com campos, o carimbo e o logótipo.
+ * A configuração da carta de estágio (spec 2026-12-06, secção 6): o texto com campos e o carimbo.
+ * O logótipo é o da instituição (Configuração › Identidade, {@link LogotipoService}).
  * Os parágrafos separam-se por uma linha em branco.
  */
 @Service
@@ -67,15 +68,18 @@ public class CartaConfiguracaoService {
     private final ArmazenamentoFicheiros armazenamento;
     private final DocumentoCarta documento;
     private final Clock relogio;
+    private final LogotipoService logotipo;
 
     public CartaConfiguracaoService(CartaConfiguracaoRepository repositorio, ContaService contaService, UsuarioAtual usuarioAtual,
-                                    ArmazenamentoFicheiros armazenamento, DocumentoCarta documento, Clock relogio) {
+                                    ArmazenamentoFicheiros armazenamento, DocumentoCarta documento, Clock relogio,
+                                    LogotipoService logotipo) {
         this.repositorio = repositorio;
         this.contaService = contaService;
         this.usuarioAtual = usuarioAtual;
         this.armazenamento = armazenamento;
         this.documento = documento;
         this.relogio = relogio;
+        this.logotipo = logotipo;
     }
 
     /** 400 com a lista dos válidos ao primeiro campo desconhecido. */
@@ -116,34 +120,28 @@ public class CartaConfiguracaoService {
         return resposta(c, contaService.instituicaoDoAutor(autor));
     }
 
-    @Transactional
-    public CartaConfiguracaoResponse guardarLogotipo(MultipartFile ficheiro, Authentication autor) {
-        CartaConfiguracao c = daInstituicao(autor);
-        c.setLogotipo(trocar(c.getLogotipo(), ficheiro, "O logótipo tem de ser uma imagem PNG.", autor));
-        return resposta(c, contaService.instituicaoDoAutor(autor));
-    }
-
     /** O texto da instituição, ou o inicial se nunca foi gravado. */
     @Transactional(readOnly = true)
     public String texto(long instituicaoId) {
         return repositorio.findById(instituicaoId).map(CartaConfiguracao::getTexto).filter(t -> !t.isBlank()).orElse(TEXTO_INICIAL);
     }
 
-    /** As imagens da instituição (nulas se não foram carregadas). */
+    /** O carimbo e o logótipo da instituição, por esta ordem (nulos se não foram carregados). */
     @Transactional(readOnly = true)
     public byte[][] imagens(long instituicaoId) {
-        CartaConfiguracao c = repositorio.findById(instituicaoId).orElse(null);
-        Function<Ficheiro, byte[]> ler = f -> f == null ? null : armazenamento.bytes(f);
-        return c == null ? new byte[][]{null, null} : new byte[][]{ler.apply(c.getCarimbo()), ler.apply(c.getLogotipo())};
+        byte[] carimbo = repositorio.findById(instituicaoId).map(CartaConfiguracao::getCarimbo).map(armazenamento::bytes).orElse(null);
+        return new byte[][]{carimbo, logotipo.daInstituicao(instituicaoId)};
     }
 
-    /** O carimbo ou o logótipo da instituição da coordenação, para os mostrar no modelo; 404 se ainda não foi carregado. */
+    /** O carimbo da instituição da coordenação, para o mostrar no modelo; 404 se ainda não foi carregado (ou se pede outra imagem). */
     @Transactional(readOnly = true)
     public byte[] imagem(String tipo, Authentication autor) {
-        boolean carimbo = "carimbo".equals(tipo);
+        if (!"carimbo".equals(tipo)) {
+            throw new RecursoNaoEncontradoException("O logótipo muda-se em Configuração › Identidade.");
+        }
         return repositorio.findById(contaService.instituicaoDoAutor(autor).getId())
-                .map(c -> carimbo ? c.getCarimbo() : c.getLogotipo()).map(armazenamento::bytes)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(carimbo ? "Ainda não carregou o carimbo." : "Ainda não carregou o logótipo."));
+                .map(CartaConfiguracao::getCarimbo).map(armazenamento::bytes)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Ainda não carregou o carimbo."));
     }
 
     /** O carimbo da instituição de quem pede (o coordenador de curso vê-o junto da sua assinatura). */
@@ -195,6 +193,6 @@ public class CartaConfiguracaoService {
     private static CartaConfiguracaoResponse resposta(CartaConfiguracao c, Instituicao inst) {
         List<String> campos = new ArrayList<>(CAMPOS.stream().map(x -> "{" + x + "}").toList());
         return new CartaConfiguracaoResponse(c == null || c.getTexto() == null ? TEXTO_INICIAL : c.getTexto(), campos,
-                c != null && c.getCarimbo() != null, c != null && c.getLogotipo() != null, TEXTO_INICIAL, nomeInstituicao(inst));
+                c != null && c.getCarimbo() != null, TEXTO_INICIAL, nomeInstituicao(inst));
     }
 }
