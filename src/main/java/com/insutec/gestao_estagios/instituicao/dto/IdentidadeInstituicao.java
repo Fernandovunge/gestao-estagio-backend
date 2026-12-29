@@ -1,8 +1,15 @@
 package com.insutec.gestao_estagios.instituicao.dto;
 
+import com.insutec.gestao_estagios.instituicao.entity.Instituicao;
+
 /**
- * O que as páginas (também as públicas) precisam para mostrar a marca da instituição.
- * {@code logotipo} é a versão do logótipo (muda a cada troca, para o navegador não usar o antigo); null = sem logótipo.
+ * O que qualquer pessoa vê da instituição (sem sessão): o nome, a sigla, os contactos e a versão do logótipo
+ * ({@code logotipo}: o id do ficheiro, que muda a cada troca; null se não há).
  */
-public record IdentidadeInstituicao(Long logotipo) {
+public record IdentidadeInstituicao(Long logotipo, String nome, String sigla, String email, String telefone, String morada) {
+
+    public static IdentidadeInstituicao de(Instituicao i) {
+        return new IdentidadeInstituicao(i.getLogotipo() == null ? null : i.getLogotipo().getId(), i.getNome(), i.getSigla(),
+                i.getEmailContacto(), i.getTelefone(), i.getMorada());
+    }
 }

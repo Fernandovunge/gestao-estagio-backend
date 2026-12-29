@@ -196,7 +196,7 @@ class ContaServiceTest {
     @Test
     void instituicaoDoAutorAdminEhInsutec() {
         guardarNoRepositorio(usuario(1, "admin@x.ao", "ADMIN"));
-        when(instituicaoRepository.findBySiglaIgnoreCase("INSUTEC"))
+        when(instituicaoRepository.findFirstByOrderByIdAsc())
                 .thenReturn(Optional.of(insutec));
 
         assertThat(contaService.instituicaoDoAutor(autenticacao(1, "ADMIN")))

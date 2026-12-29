@@ -34,8 +34,6 @@ import java.util.Set;
 @Service
 public class ContaService {
 
-    private static final String SIGLA_PADRAO = "INSUTEC";
-
     /** Papéis cuja senha a coordenação (INSTITUICAO) pode repor. */
     private static final Set<String> GERIDOS_PELA_INSTITUICAO =
             Set.of("ESTUDANTE", "ORIENTADOR");
@@ -121,9 +119,10 @@ public class ContaService {
             return usuario.getInstituicao();
         }
 
-        return instituicaoRepository.findBySiglaIgnoreCase(SIGLA_PADRAO)
+        // Sem instituição na conta (o admin): a do sistema, que é só uma. Não depende da sigla, que o admin pode mudar.
+        return instituicaoRepository.findFirstByOrderByIdAsc()
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "A instituição INSUTEC não está registada."));
+                        "A instituição ainda não está registada."));
     }
 
     /**

@@ -2,6 +2,7 @@ package com.insutec.gestao_estagios.relatorios.service;
 
 import com.insutec.gestao_estagios.relatorios.documento.Cores;
 import com.insutec.gestao_estagios.relatorios.documento.DocumentoEmpresa;
+import com.insutec.gestao_estagios.relatorios.documento.FonteIdentidade;
 import com.insutec.gestao_estagios.relatorios.modelo.RelatorioEmpresa;
 
 import com.insutec.gestao_estagios.notificacao.entity.Notificacao;
@@ -32,11 +33,14 @@ public class EmailRelatorioSemanal implements EmailEspecial {
     private final RelatorioEmpresaService dados;
     private final DocumentoEmpresa documento;
     private final ModeloEmail modelo;
+    private final FonteIdentidade identidade;
 
-    public EmailRelatorioSemanal(RelatorioEmpresaService dados, DocumentoEmpresa documento, ModeloEmail modelo) {
+    public EmailRelatorioSemanal(RelatorioEmpresaService dados, DocumentoEmpresa documento, ModeloEmail modelo,
+                                 FonteIdentidade identidade) {
         this.dados = dados;
         this.documento = documento;
         this.modelo = modelo;
+        this.identidade = identidade;
     }
 
     /** "relatorio-semanal:<empresa>:<segunda-feira>", única por empresa e semana (índice da V30). */
@@ -110,7 +114,7 @@ public class EmailRelatorioSemanal implements EmailEspecial {
                 .append("\n\nPode deixar de receber este relatório na página Relatórios do sistema.").toString();
     }
 
-    private static String html(RelatorioEmpresa r, String periodo, String link) {
+    private String html(RelatorioEmpresa r, String periodo, String link) {
         StringBuilder corpo = new StringBuilder();
         corpo.append(p("Exmo.(a) Senhor(a) Responsável,")).append(p(abertura(r, periodo)));
         if (r.pendencias().isEmpty()) {
@@ -127,7 +131,7 @@ public class EmailRelatorioSemanal implements EmailEspecial {
                 + "<div style=\"max-width:600px;margin:24px auto;background:#fff;border:1px solid #dbe2ec\">"
                 + "<div style=\"padding:18px 28px;border-bottom:2px solid " + COR + "\">"
                 + "<div style=\"font-family:Georgia,serif;font-size:16px;font-weight:bold;color:" + COR + "\">"
-                + "Instituto Superior de Tecnologias e Gestão — INSUTEC</div>"
+                + e(identidade.atual().nomeCompleto()) + "</div>"
                 + "<div style=\"font-size:12px;color:#55627a;margin-top:2px\">Sistema de Gestão de Estágios</div></div>"
                 + "<div style=\"padding:24px 28px;font-size:14px;line-height:1.55\">" + corpo
                 + "<p style=\"margin:22px 0\"><a href=\"" + e(link) + "\" style=\"background:" + COR + ";color:#fff;"
