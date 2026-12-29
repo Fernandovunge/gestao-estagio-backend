@@ -38,6 +38,11 @@ public class CartaConfiguracaoController {
         return servico.guardarCarimbo(ficheiro, autor);
     }
 
+    @DeleteMapping("/carimbo")
+    public CartaConfiguracaoResponse removerCarimbo(Authentication autor) {
+        return servico.removerCarimbo(autor);
+    }
+
     /** O carimbo carregado, para a folha do modelo; 404 se ainda não há. */
     @GetMapping("/carimbo")
     public ResponseEntity<byte[]> verCarimbo(Authentication autor) {

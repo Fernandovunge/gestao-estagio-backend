@@ -27,6 +27,7 @@ Um coordenador pode ter vários cursos; um curso tem no máximo um coordenador *
 | GET / PUT | `/api/cartas/configuracao` | `{texto}`; parágrafos separados por uma linha em branco; campos `{curso}`, `{estudante}`, `{numero_estudante}`, `{duracao_horas}` (80), `{orientador}`, `{email_orientador}`, `{entidade}`, `{destinatario}`, `{instituicao}` ("nome (sigla)"). Campo desconhecido → 400 com a lista dos válidos. Sem texto gravado vale o do modelo do INSUTEC, neutro quanto ao género. A resposta traz ainda `campos`, `temCarimbo`, `textoInicial` (o do modelo, para «Repor o texto original») e `instituicao` ("nome (sigla)") |
 | PUT | `/api/cartas/configuracao/carimbo` | PNG até 1 MB |
 | GET | `/api/cartas/configuracao/carimbo` | O PNG carregado, para a folha do modelo no ecrã; 404 `Ainda não carregou o carimbo.` |
+| DELETE | `/api/cartas/configuracao/carimbo` | Tira o carimbo e apaga a imagem; as cartas emitidas a seguir saem sem carimbo (as já emitidas não mudam). Sem carimbo, não faz nada. |
 
 O logótipo do cabeçalho da carta é o da instituição ([api/instituicao.md](instituicao.md#logótipo)); desde 2026-12-29 já não se carrega aqui. Sem logótipo, o cabeçalho usa o nome da instituição.
 | GET | `/api/cartas/configuracao/pre-visualizacao` | PDF com dados de exemplo |

@@ -240,6 +240,20 @@ class PedidoCartaIntegracaoTest {
     }
 
     @Test
+    void removerOCarimbo_apagaOFicheiroEAsProximasCartasSaemSemEle() {
+        configuracao.guardarCarimbo(new MockMultipartFile("ficheiro", "c.png", "image/png", CoordenadorCursoIntegracaoTest.PNG), coordenacao);
+        Long ficheiro = jdbc.queryForObject("select carimbo_ficheiro_id from carta_configuracao where instituicao_id = ?", Long.class, inst);
+
+        assertThat(configuracao.removerCarimbo(coordenacao).temCarimbo()).isFalse();
+        assertThat(jdbc.queryForObject("select count(*) from ficheiro where id = ?", Integer.class, ficheiro)).isZero();
+        assertThat(configuracao.imagens(inst)[0]).isNull();
+        assertThatThrownBy(() -> configuracao.imagem("carimbo", coordenacao))
+                .isInstanceOf(RecursoNaoEncontradoException.class).hasMessage("Ainda não carregou o carimbo.");
+        // Sem carimbo, remover outra vez não falha.
+        assertThat(configuracao.removerCarimbo(coordenacao).temCarimbo()).isFalse();
+    }
+
+    @Test
     void configuracaoDaOTextoInicialAInstituicaoEAsImagens() {
         var r = configuracao.obter(coordenacao);
         assertThat(r.textoInicial()).isEqualTo(CartaConfiguracaoService.TEXTO_INICIAL);
